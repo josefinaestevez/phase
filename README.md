@@ -23,8 +23,8 @@ Phase shows the active transits in your chart today and offers grounded descript
 | Today's transit positions | **Real** — same library, computed for current date |
 | Aspect calculations | **Real** — conjunction, sextile, square, trine, opposition with configurable orbs |
 | Transit interpretations / descriptions | **Hand-written** — ~15 specific high-impact transits + a generic generator for all other combos |
-| Geocoding (birth place → coordinates) | **Not implemented** — birth place is display-only in this version |
-| Birth time input | **Implemented** — optional HH:MM field with UTC offset selector; Moon accurate to <1° when provided |
+| Geocoding (birth place → coordinates) | **Implemented** — place autocomplete via Nominatim (OSM); returns lat/lon used for timezone resolution |
+| Birth time input | **Implemented** — optional HH:MM field; timezone resolved automatically from birth place coordinates via `geo-tz`, Moon accurate to <1° when provided |
 | House system | **Not implemented** — requires birth time + coordinates |
 
 If the ephemeris provider throws at runtime, the app automatically falls back to a mock provider so the UI never hard-crashes. The result will include `"provider": "mock"` and the UI shows a notice.
