@@ -37,10 +37,13 @@ export type TransitIntensity = "mild" | "moderate" | "strong";
 
 // Input from the user
 export interface BirthData {
-  birthDate: string;   // ISO date string, e.g. "1990-06-15"
-  birthPlace: string;  // display only (no geocoding)
-  birthTime?: string;  // optional, HH:MM format, e.g. "14:30"
-  utcOffset?: number;  // UTC offset in hours, e.g. -5 or 5.5; required when birthTime is set
+  birthDate: string;    // ISO date string, e.g. "1990-06-15"
+  birthPlace: string;   // display name, e.g. "New York City, New York, United States"
+  birthTime?: string;   // optional, HH:MM format, e.g. "14:30"
+  lat?: number;         // from place autocomplete; used to resolve timezone server-side
+  lon?: number;
+  // Internal — resolved from lat/lon by the API route, never sent by the client
+  utcOffset?: number;
 }
 
 // Position of a planet in the zodiac
@@ -84,7 +87,8 @@ export interface TransitRequest {
   birthDate: string;
   birthPlace: string;
   birthTime?: string;
-  utcOffset?: number;
+  lat?: number;
+  lon?: number;
 }
 
 export interface TransitResponse {

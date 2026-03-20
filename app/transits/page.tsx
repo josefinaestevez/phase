@@ -131,9 +131,7 @@ export default function TransitsPage() {
               {submittedData && (
                 <p className="text-sm text-slate-500">
                   Born {formatDate(submittedData.birthDate)}
-                  {submittedData.birthTime && (
-                    <> at {submittedData.birthTime} {formatOffset(submittedData.utcOffset ?? 0)}</>
-                  )}
+                  {submittedData.birthTime && <> at {submittedData.birthTime}</>}
                   {" "}· {submittedData.birthPlace}
                 </p>
               )}
@@ -202,15 +200,6 @@ export default function TransitsPage() {
       </main>
     </div>
   );
-}
-
-function formatOffset(offset: number): string {
-  const sign = offset >= 0 ? "+" : "-";
-  const abs = Math.abs(offset);
-  const hours = Math.floor(abs);
-  const minutes = Math.round((abs % 1) * 60);
-  if (minutes === 0) return `UTC${sign}${hours}`;
-  return `UTC${sign}${hours}:${String(minutes).padStart(2, "0")}`;
 }
 
 function formatDate(isoDate: string): string {

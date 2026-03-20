@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "astronomy-engine": "^2.1.19",
+    "geo-tz": "^8.1.6",
     "next": "^16.2.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
