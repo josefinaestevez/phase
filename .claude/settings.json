@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "WebFetch(domain:nominatim.org)"
+      "WebFetch(domain:nominatim.org)",
+      "Read(//Users/jestevez/Development/**)",
+      "Bash(npm uninstall:*)"
     ]
   }
 }

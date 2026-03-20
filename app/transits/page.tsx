@@ -27,19 +27,12 @@ export default function TransitsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-
       const json = await res.json();
-
-      if (!res.ok || json.error) {
-        throw new Error(json.error ?? "Something went wrong.");
-      }
-
+      if (!res.ok || json.error) throw new Error(json.error ?? "Something went wrong.");
       setResult(json.data);
       setPageState("results");
     } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : "An unexpected error occurred."
-      );
+      setErrorMessage(err instanceof Error ? err.message : "An unexpected error occurred.");
       setPageState("error");
     }
   }
@@ -52,20 +45,20 @@ export default function TransitsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950">
+    <div className="min-h-screen bg-arcana-ink">
       {/* Top nav */}
-      <header className="border-b border-slate-800/60 px-4 py-4">
+      <header className="border-b border-arcana-gold/10 px-4 py-4">
         <div className="mx-auto flex max-w-2xl items-center justify-between">
           <Link
             href="/"
-            className="text-sm font-medium tracking-[0.2em] text-amber-400 uppercase hover:text-amber-300"
+            className="font-serif text-arcana-gold/60 tracking-[0.25em] uppercase text-sm hover:text-arcana-gold"
           >
             Phase
           </Link>
           {pageState !== "form" && (
             <button
               onClick={handleReset}
-              className="text-sm text-slate-400 hover:text-slate-200"
+              className="font-sans text-sm text-arcana-mist/50 hover:text-arcana-mist"
             >
               ← New calculation
             </button>
@@ -74,69 +67,69 @@ export default function TransitsPage() {
       </header>
 
       <main className="mx-auto max-w-2xl px-4 py-12">
-        {/* FORM STATE */}
+        {/* FORM */}
         {pageState === "form" && (
           <div>
             <div className="mb-8 text-center">
-              <h1 className="mb-2 text-3xl font-light text-slate-100">
+              <h1 className="mb-2 font-serif font-light text-3xl text-arcana-parchment">
                 Your transits for today
               </h1>
-              <p className="text-slate-400">
+              <p className="font-sans text-arcana-mist">
                 Enter your birth details to see what&apos;s active in your sky right now.
               </p>
             </div>
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6 sm:p-8">
+            <div className="rounded-2xl border border-arcana-gold/15 bg-arcana-ink/60 p-6 sm:p-8">
               <BirthForm onSubmit={handleFormSubmit} isLoading={false} />
             </div>
           </div>
         )}
 
-        {/* LOADING STATE */}
+        {/* LOADING */}
         {pageState === "loading" && (
           <div className="text-center">
             <LoadingSpinner label="Calculating your planetary transits..." />
-            <p className="mt-4 text-sm text-slate-500">
+            <p className="font-sans text-sm text-arcana-mist/40">
               Computing positions for today and your birth date.
             </p>
           </div>
         )}
 
-        {/* ERROR STATE */}
+        {/* ERROR */}
         {pageState === "error" && (
           <div className="text-center">
-            <div className="mx-auto mb-6 flex h-12 w-12 items-center justify-center rounded-full border border-rose-800 bg-rose-950/50">
-              <span className="text-rose-400 text-xl">!</span>
+            <div className="mx-auto mb-6 flex h-12 w-12 items-center justify-center rounded-full border border-rose-800/50 bg-rose-950/30">
+              <span className="text-rose-400">!</span>
             </div>
-            <h2 className="mb-2 text-xl font-light text-slate-100">
+            <h2 className="mb-2 font-serif font-light text-xl text-arcana-parchment">
               Something went wrong
             </h2>
-            <p className="mb-6 text-sm text-slate-400">{errorMessage}</p>
+            <p className="mb-6 font-sans text-sm text-arcana-mist">{errorMessage}</p>
             <button
               onClick={handleReset}
-              className="rounded-full bg-slate-800 px-6 py-2.5 text-sm text-slate-200 hover:bg-slate-700"
+              className="rounded-full border border-arcana-gold/30 px-6 py-2.5 font-sans text-sm text-arcana-parchment hover:bg-arcana-gold/10"
             >
               Try again
             </button>
           </div>
         )}
 
-        {/* RESULTS STATE */}
+        {/* RESULTS */}
         {pageState === "results" && result && (
           <div>
             {/* Results header */}
             <div className="mb-8 text-center">
-              <h1 className="mb-1 text-2xl font-light text-slate-100">
+              <h1 className="mb-1 font-serif font-light text-2xl text-arcana-parchment">
                 Your transits for {formatDate(result.calculatedFor)}
               </h1>
               {submittedData && (
-                <p className="text-sm text-slate-500">
+                <p className="font-sans text-sm text-arcana-mist/50">
                   Born {formatDate(submittedData.birthDate)}
                   {submittedData.birthTime && <> at {submittedData.birthTime}</>}
                   {" "}· {submittedData.birthPlace}
                 </p>
               )}
               {result.provider === "mock" && (
-                <div className="mt-3 inline-block rounded-full border border-amber-700/50 bg-amber-950/30 px-3 py-1 text-xs text-amber-600">
+                <div className="mt-3 inline-block rounded-full border border-arcana-gold/30 bg-arcana-gold/5 px-3 py-1 font-sans text-xs text-arcana-gold/60">
                   Demo data — ephemeris calculation unavailable
                 </div>
               )}
@@ -144,21 +137,19 @@ export default function TransitsPage() {
 
             {/* No transits edge case */}
             {result.transits.length === 0 ? (
-              <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-8 text-center">
-                <p className="text-slate-400">
+              <div className="rounded-xl border border-arcana-gold/15 p-8 text-center">
+                <p className="font-sans text-arcana-mist">
                   No significant transits found for today. Check back soon.
                 </p>
               </div>
             ) : (
               <>
                 <div className="mb-4 flex items-center justify-between">
-                  <p className="text-xs text-slate-600">
-                    {result.transits.length} active transit
-                    {result.transits.length !== 1 ? "s" : ""} found
+                  <p className="font-sans text-xs text-arcana-mist/30">
+                    {result.transits.length} active transit{result.transits.length !== 1 ? "s" : ""}
                   </p>
-                  <p className="text-xs text-slate-600">Sorted by intensity</p>
+                  <p className="font-sans text-xs text-arcana-mist/30">Sorted by intensity</p>
                 </div>
-
                 <div className="space-y-3">
                   {result.transits.map((transit) => (
                     <TransitCard key={transit.id} transit={transit} />
@@ -167,19 +158,19 @@ export default function TransitsPage() {
               </>
             )}
 
-            {/* Natal snapshot (collapsible-style, always shown) */}
+            {/* Natal positions */}
             <section className="mt-10">
-              <h2 className="mb-3 text-xs font-medium uppercase tracking-widest text-slate-600">
+              <h2 className="mb-3 font-sans text-xs font-medium uppercase tracking-widest text-arcana-mist/30">
                 Your natal positions
               </h2>
-              <div className="rounded-xl border border-slate-800 bg-slate-900/40 px-5 py-4">
+              <div className="rounded-xl border border-arcana-gold/10 bg-arcana-ink/40 px-5 py-4">
                 <div className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
                   {result.natalPositions.map((pos) => (
                     <div key={pos.planet} className="flex items-baseline gap-1.5">
-                      <span className="text-xs text-slate-500 w-16 shrink-0">
+                      <span className="w-16 shrink-0 font-sans text-xs text-arcana-mist/40">
                         {pos.planet}
                       </span>
-                      <span className="text-xs font-medium text-slate-300">
+                      <span className="font-sans text-xs font-medium text-arcana-parchment/70">
                         {pos.sign} {Math.floor(pos.degreeInSign)}°
                       </span>
                     </div>
@@ -188,8 +179,7 @@ export default function TransitsPage() {
               </div>
             </section>
 
-            {/* Footer note */}
-            <p className="mt-8 text-center text-xs text-slate-700">
+            <p className="mt-8 text-center font-sans text-xs text-arcana-mist/20">
               Calculated using real ephemeris data.
               {submittedData?.birthTime
                 ? " All positions are precise."

@@ -1,13 +1,12 @@
 export default function LoadingSpinner({ label = "Calculating..." }: { label?: string }) {
   return (
     <div className="flex flex-col items-center gap-4 py-16">
-      {/* Animated ring */}
       <div
-        className="h-12 w-12 rounded-full border-2 border-slate-700 border-t-amber-400 animate-spin"
+        className="h-10 w-10 rounded-full border border-arcana-gold/20 border-t-arcana-gold animate-spin"
         role="status"
         aria-label={label}
       />
-      <p className="text-sm text-slate-400">{label}</p>
+      <p className="font-sans text-sm text-arcana-mist/60">{label}</p>
     </div>
   );
 }

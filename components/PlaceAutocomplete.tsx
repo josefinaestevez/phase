@@ -11,7 +11,6 @@ interface PlaceAutocompleteProps {
   onClear: () => void;
 }
 
-/** Split a Nominatim display_name into a primary label and secondary detail. */
 function splitDisplayName(displayName: string): { primary: string; secondary: string } {
   const idx = displayName.indexOf(",");
   if (idx === -1) return { primary: displayName, secondary: "" };
@@ -24,7 +23,6 @@ function splitDisplayName(displayName: string): { primary: string; secondary: st
 export default function PlaceAutocomplete({
   id,
   placeholder = "e.g. New York, NY",
-  className,
   onSelect,
   onClear,
 }: PlaceAutocompleteProps) {
@@ -33,12 +31,11 @@ export default function PlaceAutocomplete({
   const [isLoading, setIsLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
-  const [isConfirmed, setIsConfirmed] = useState(false); // true when user picked from dropdown
+  const [isConfirmed, setIsConfirmed] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Close dropdown when clicking outside
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
@@ -73,7 +70,6 @@ export default function PlaceAutocomplete({
     setInputValue(value);
     setIsConfirmed(false);
     onClear();
-
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => fetchSuggestions(value), 300);
   }
@@ -88,7 +84,6 @@ export default function PlaceAutocomplete({
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (!isOpen || suggestions.length === 0) return;
-
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setActiveIndex((i) => Math.min(i + 1, suggestions.length - 1));
@@ -103,12 +98,9 @@ export default function PlaceAutocomplete({
     }
   }
 
-  const baseInputClass =
-    "w-full rounded-lg border bg-slate-900 px-4 py-3 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 pr-10";
-
   const borderClass = isConfirmed
-    ? "border-emerald-600 focus:border-emerald-500 focus:ring-emerald-500"
-    : "border-slate-700 focus:border-amber-400 focus:ring-amber-400";
+    ? "border-arcana-gold/60 focus:border-arcana-gold focus:ring-arcana-gold/30"
+    : "border-arcana-gold/20 focus:border-arcana-gold/60 focus:ring-arcana-gold/20";
 
   return (
     <div ref={containerRef} className="relative">
@@ -122,29 +114,27 @@ export default function PlaceAutocomplete({
           onKeyDown={handleKeyDown}
           onFocus={() => suggestions.length > 0 && setIsOpen(true)}
           placeholder={placeholder}
-          className={`${baseInputClass} ${borderClass} ${className ?? ""}`}
+          className={`w-full rounded-lg border bg-arcana-ink px-4 py-3 pr-10 font-sans text-arcana-parchment placeholder-arcana-mist/30 focus:outline-none focus:ring-1 ${borderClass}`}
           role="combobox"
           aria-expanded={isOpen}
           aria-autocomplete="list"
           aria-haspopup="listbox"
         />
 
-        {/* Status icon on the right */}
         <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm">
           {isLoading && (
-            <span className="block h-4 w-4 rounded-full border border-slate-600 border-t-amber-400 animate-spin" />
+            <span className="block h-4 w-4 rounded-full border border-arcana-gold/20 border-t-arcana-gold animate-spin" />
           )}
           {!isLoading && isConfirmed && (
-            <span className="text-emerald-500">✓</span>
+            <span className="text-arcana-gold/70">✓</span>
           )}
         </div>
       </div>
 
-      {/* Suggestions dropdown */}
       {isOpen && suggestions.length > 0 && (
         <ul
           role="listbox"
-          className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-slate-700 bg-slate-900 shadow-xl"
+          className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-arcana-gold/20 bg-arcana-ink shadow-xl"
         >
           {suggestions.map((result, index) => {
             const { primary, secondary } = splitDisplayName(result.displayName);
@@ -156,12 +146,12 @@ export default function PlaceAutocomplete({
                 onMouseDown={() => handleSelect(result)}
                 onMouseEnter={() => setActiveIndex(index)}
                 className={`cursor-pointer px-4 py-3 ${
-                  index === activeIndex ? "bg-slate-800" : "hover:bg-slate-800/60"
-                } ${index > 0 ? "border-t border-slate-800" : ""}`}
+                  index === activeIndex ? "bg-arcana-gold/10" : "hover:bg-arcana-gold/5"
+                } ${index > 0 ? "border-t border-arcana-gold/10" : ""}`}
               >
-                <span className="block text-sm text-slate-100">{primary}</span>
+                <span className="block font-sans text-sm text-arcana-parchment">{primary}</span>
                 {secondary && (
-                  <span className="block text-xs text-slate-500 truncate">{secondary}</span>
+                  <span className="block font-sans text-xs text-arcana-mist/50 truncate">{secondary}</span>
                 )}
               </li>
             );

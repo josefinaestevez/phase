@@ -30,11 +30,9 @@ export default function BirthForm({ onSubmit, isLoading }: BirthFormProps) {
   }
 
   const inputClass =
-    "w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-3 text-slate-100 placeholder-slate-500 focus:border-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-400";
+    "w-full rounded-lg border border-arcana-gold/20 bg-arcana-ink px-4 py-3 font-sans text-arcana-parchment placeholder-arcana-mist/30 focus:border-arcana-gold/60 focus:outline-none focus:ring-1 focus:ring-arcana-gold/30";
 
-  const labelClass = "mb-1.5 block text-sm font-medium text-slate-300";
-
-  const canSubmit = !isLoading && !!birthDate && !!place;
+  const labelClass = "mb-1.5 block font-sans text-sm text-arcana-mist";
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
@@ -59,7 +57,7 @@ export default function BirthForm({ onSubmit, isLoading }: BirthFormProps) {
       <div>
         <label htmlFor="birthTime" className={labelClass}>
           Birth time{" "}
-          <span className="font-normal text-slate-500">(optional)</span>
+          <span className="text-arcana-mist/40">(optional)</span>
         </label>
         <input
           id="birthTime"
@@ -70,13 +68,13 @@ export default function BirthForm({ onSubmit, isLoading }: BirthFormProps) {
           style={{ colorScheme: "dark" }}
         />
         {!birthTime && (
-          <p className="mt-1.5 text-xs text-slate-500">
+          <p className="mt-1.5 font-sans text-xs text-arcana-mist/40">
             Improves Moon sign accuracy when provided.
           </p>
         )}
       </div>
 
-      {/* Birth place — autocomplete resolves timezone automatically */}
+      {/* Birth place — autocomplete */}
       <div>
         <label htmlFor="birthPlace" className={labelClass}>
           Birth place
@@ -86,15 +84,15 @@ export default function BirthForm({ onSubmit, isLoading }: BirthFormProps) {
           onSelect={(result) => setPlace(result)}
           onClear={() => setPlace(null)}
         />
-        <p className="mt-1.5 text-xs text-slate-500">
+        <p className="mt-1.5 font-sans text-xs text-arcana-mist/40">
           Select from the suggestions to enable accurate timezone detection.
         </p>
       </div>
 
       <button
         type="submit"
-        disabled={!canSubmit}
-        className="w-full rounded-full bg-amber-400 py-3 text-sm font-semibold text-slate-950 hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+        disabled={isLoading || !birthDate || !place}
+        className="w-full rounded-full bg-arcana-gold py-3 font-sans text-sm font-medium text-arcana-ink hover:bg-arcana-gold/90 disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-arcana-gold focus-visible:ring-offset-2 focus-visible:ring-offset-arcana-ink"
       >
         {isLoading ? "Calculating..." : "Show my transits"}
       </button>
