@@ -37,8 +37,10 @@ export type TransitIntensity = "mild" | "moderate" | "strong";
 
 // Input from the user
 export interface BirthData {
-  birthDate: string; // ISO date string, e.g. "1990-06-15"
-  birthPlace: string; // display only in MVP (no geocoding)
+  birthDate: string;   // ISO date string, e.g. "1990-06-15"
+  birthPlace: string;  // display only (no geocoding)
+  birthTime?: string;  // optional, HH:MM format, e.g. "14:30"
+  utcOffset?: number;  // UTC offset in hours, e.g. -5 or 5.5; required when birthTime is set
 }
 
 // Position of a planet in the zodiac
@@ -81,6 +83,8 @@ export interface TransitResult {
 export interface TransitRequest {
   birthDate: string;
   birthPlace: string;
+  birthTime?: string;
+  utcOffset?: number;
 }
 
 export interface TransitResponse {

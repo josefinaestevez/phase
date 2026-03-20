@@ -130,7 +130,11 @@ export default function TransitsPage() {
               </h1>
               {submittedData && (
                 <p className="text-sm text-slate-500">
-                  Born {formatDate(submittedData.birthDate)} · {submittedData.birthPlace}
+                  Born {formatDate(submittedData.birthDate)}
+                  {submittedData.birthTime && (
+                    <> at {submittedData.birthTime} {formatOffset(submittedData.utcOffset ?? 0)}</>
+                  )}
+                  {" "}· {submittedData.birthPlace}
                 </p>
               )}
               {result.provider === "mock" && (
@@ -188,14 +192,25 @@ export default function TransitsPage() {
 
             {/* Footer note */}
             <p className="mt-8 text-center text-xs text-slate-700">
-              Transits are calculated using real ephemeris data. Positions are approximate
-              when no birth time is provided.
+              Calculated using real ephemeris data.
+              {submittedData?.birthTime
+                ? " All positions are precise."
+                : " Moon position is approximate without a birth time."}
             </p>
           </div>
         )}
       </main>
     </div>
   );
+}
+
+function formatOffset(offset: number): string {
+  const sign = offset >= 0 ? "+" : "-";
+  const abs = Math.abs(offset);
+  const hours = Math.floor(abs);
+  const minutes = Math.round((abs % 1) * 60);
+  if (minutes === 0) return `UTC${sign}${hours}`;
+  return `UTC${sign}${hours}:${String(minutes).padStart(2, "0")}`;
 }
 
 function formatDate(isoDate: string): string {

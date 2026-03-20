@@ -24,7 +24,7 @@ Phase shows the active transits in your chart today and offers grounded descript
 | Aspect calculations | **Real** — conjunction, sextile, square, trine, opposition with configurable orbs |
 | Transit interpretations / descriptions | **Hand-written** — ~15 specific high-impact transits + a generic generator for all other combos |
 | Geocoding (birth place → coordinates) | **Not implemented** — birth place is display-only in this version |
-| Birth time input | **Not implemented** — date-only; Moon position may be ±6° inaccurate |
+| Birth time input | **Implemented** — optional HH:MM field with UTC offset selector; Moon accurate to <1° when provided |
 | House system | **Not implemented** — requires birth time + coordinates |
 
 If the ephemeris provider throws at runtime, the app automatically falls back to a mock provider so the UI never hard-crashes. The result will include `"provider": "mock"` and the UI shows a notice.

@@ -8,17 +8,40 @@ interface BirthFormProps {
   isLoading: boolean;
 }
 
+// All supported UTC offsets in hours, including common fractional zones
+const UTC_OFFSETS: number[] = [
+  -12, -11, -10, -9.5, -9, -8, -7, -6, -5, -4, -3.5, -3, -2, -1,
+  0,
+  1, 2, 3, 3.5, 4, 4.5, 5, 5.5, 5.75, 6, 6.5, 7, 8, 8.75, 9, 9.5,
+  10, 10.5, 11, 12, 12.75, 13, 14,
+];
+
+function formatOffset(offset: number): string {
+  const sign = offset >= 0 ? "+" : "-";
+  const abs = Math.abs(offset);
+  const hours = Math.floor(abs);
+  const minutes = Math.round((abs % 1) * 60);
+  if (minutes === 0) return `UTC${sign}${hours}`;
+  return `UTC${sign}${hours}:${String(minutes).padStart(2, "0")}`;
+}
+
 export default function BirthForm({ onSubmit, isLoading }: BirthFormProps) {
   const [birthDate, setBirthDate] = useState("");
   const [birthPlace, setBirthPlace] = useState("");
+  const [birthTime, setBirthTime] = useState("");
+  const [utcOffset, setUtcOffset] = useState(0);
 
-  // Max date is today (can't be born in the future)
   const today = new Date().toISOString().split("T")[0];
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!birthDate || !birthPlace.trim()) return;
-    onSubmit({ birthDate, birthPlace: birthPlace.trim() });
+    onSubmit({
+      birthDate,
+      birthPlace: birthPlace.trim(),
+      birthTime: birthTime || undefined,
+      utcOffset: birthTime ? utcOffset : undefined,
+    });
   }
 
   const inputClass =
@@ -28,6 +51,7 @@ export default function BirthForm({ onSubmit, isLoading }: BirthFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      {/* Birth date */}
       <div>
         <label htmlFor="birthDate" className={labelClass}>
           Birth date
@@ -42,11 +66,54 @@ export default function BirthForm({ onSubmit, isLoading }: BirthFormProps) {
           className={inputClass}
           style={{ colorScheme: "dark" }}
         />
-        <p className="mt-1.5 text-xs text-slate-500">
-          Time of birth is not required for this version.
-        </p>
       </div>
 
+      {/* Birth time + UTC offset (side by side when time is entered) */}
+      <div className={birthTime ? "grid grid-cols-2 gap-3" : undefined}>
+        <div>
+          <label htmlFor="birthTime" className={labelClass}>
+            Birth time{" "}
+            <span className="font-normal text-slate-500">(optional)</span>
+          </label>
+          <input
+            id="birthTime"
+            type="time"
+            value={birthTime}
+            onChange={(e) => setBirthTime(e.target.value)}
+            className={inputClass}
+            style={{ colorScheme: "dark" }}
+          />
+          {!birthTime && (
+            <p className="mt-1.5 text-xs text-slate-500">
+              Improves Moon accuracy by up to ±12°.
+            </p>
+          )}
+        </div>
+
+        {/* UTC offset — only shown when a time is entered */}
+        {birthTime && (
+          <div>
+            <label htmlFor="utcOffset" className={labelClass}>
+              UTC offset
+            </label>
+            <select
+              id="utcOffset"
+              value={utcOffset}
+              onChange={(e) => setUtcOffset(Number(e.target.value))}
+              className={inputClass}
+              style={{ colorScheme: "dark" }}
+            >
+              {UTC_OFFSETS.map((offset) => (
+                <option key={offset} value={offset}>
+                  {formatOffset(offset)}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
+
+      {/* Birth place */}
       <div>
         <label htmlFor="birthPlace" className={labelClass}>
           Birth place

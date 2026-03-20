@@ -4,8 +4,8 @@
  * aspects between transiting (current) planets and natal (birth) planets.
  *
  * Accuracy: ecliptic longitudes accurate to < 1° for all major planets.
- * Limitation: natal positions use birth date only (no birth time), so the
- * Moon's natal position may be off by up to ±6°. All other planets are fine.
+ * Without birth time: Moon may be off by up to ±12° (moves ~0.5°/hr).
+ * With birth time + UTC offset: Moon is accurate to < 1°.
  */
 import * as Astronomy from "astronomy-engine";
 import type {
@@ -111,11 +111,28 @@ function findAspect(lon1: number, lon2: number) {
   return null;
 }
 
+/**
+ * Construct the birth moment as a UTC Date.
+ * - With time + offset: converts local birth time to UTC precisely.
+ * - Without time: defaults to noon UTC on the birth date (±12° Moon error).
+ */
+function buildBirthDate(birthData: BirthData): Date {
+  if (birthData.birthTime) {
+    const offset = birthData.utcOffset ?? 0;
+    const sign = offset >= 0 ? "+" : "-";
+    const absOffset = Math.abs(offset);
+    const hh = String(Math.floor(absOffset)).padStart(2, "0");
+    const mm = String(Math.round((absOffset % 1) * 60)).padStart(2, "0");
+    return new Date(`${birthData.birthDate}T${birthData.birthTime}:00${sign}${hh}:${mm}`);
+  }
+  return new Date(birthData.birthDate + "T12:00:00Z");
+}
+
 export async function getTransits(
   birthData: BirthData,
   today: Date = new Date()
 ): Promise<TransitResult> {
-  const birthDate = new Date(birthData.birthDate + "T12:00:00Z"); // noon UTC for date-only input
+  const birthDate = buildBirthDate(birthData);
 
   // Calculate natal planetary positions (from birth date)
   const natalPositions: PlanetPosition[] = NATAL_PLANETS.map((planet) => {
