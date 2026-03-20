@@ -25,7 +25,7 @@ Phase shows the active transits in your chart today and offers grounded descript
 | Transit interpretations / descriptions | **Hand-written** — ~15 specific high-impact transits + a generic generator for all other combos |
 | Geocoding (birth place → coordinates) | **Implemented** — place autocomplete via Nominatim (OSM); returns lat/lon used for timezone resolution |
 | Birth time input | **Implemented** — optional HH:MM field; timezone resolved automatically from birth place coordinates via `geo-tz`, Moon accurate to <1° when provided |
-| House system | **Not implemented** — requires birth time + coordinates |
+| House system | **Not implemented** — out of scope for MVP (birth time + coordinates are available when needed) |
 
 If the ephemeris provider throws at runtime, the app automatically falls back to a mock provider so the UI never hard-crashes. The result will include `"provider": "mock"` and the UI shows a notice.
 
