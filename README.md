@@ -39,7 +39,7 @@ Requests are validated at the API boundary (real calendar date, `HH:MM` time, co
 
 ### Prerequisites
 
-- Node.js 20.9+
+- Node.js 20.19+ or 22.12+
 - npm
 
 ### Install and run
