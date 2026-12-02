@@ -80,13 +80,13 @@ function longitudeToPosition(planet: Planet, longitude: number): PlanetPosition 
   };
 }
 
-function getAngularDifference(lon1: number, lon2: number): number {
+export function getAngularDifference(lon1: number, lon2: number): number {
   let diff = Math.abs(lon1 - lon2);
   if (diff > 180) diff = 360 - diff;
   return diff;
 }
 
-function findAspect(lon1: number, lon2: number) {
+export function findAspect(lon1: number, lon2: number) {
   const diff = getAngularDifference(lon1, lon2);
   for (const aspect of ASPECTS) {
     const orb = Math.abs(diff - aspect.angle);
@@ -102,7 +102,7 @@ function findAspect(lon1: number, lon2: number) {
  * - With time + offset: converts local birth time to UTC precisely.
  * - Without time: defaults to noon UTC on the birth date (±12° Moon error).
  */
-function buildBirthDate(birthData: BirthData): Date {
+export function buildBirthDate(birthData: BirthData): Date {
   if (birthData.birthTime) {
     const offset = birthData.utcOffset ?? 0;
     const sign = offset >= 0 ? "+" : "-";
