@@ -1,7 +1,19 @@
 import type { AspectType, Planet } from "@/types";
 import type { Language } from "@/lib/translations";
 
-export type GlossaryTerm = AspectType | Planet | "transit" | "natal" | "orb";
+export type GlossaryTerm =
+  | AspectType
+  | Planet
+  | "transit"
+  | "natal"
+  | "orb"
+  | "ascendant"
+  | "midheaven"
+  | "house"
+  | "retrograde"
+  | "lunar nodes"
+  | "true node"
+  | "mean node";
 
 export const GLOSSARY: Record<Language, Record<GlossaryTerm, string>> = {
   en: {
@@ -11,6 +23,20 @@ export const GLOSSARY: Record<Language, Record<GlossaryTerm, string>> = {
       "Refers to your birth chart: where the planets were at the moment you were born.",
     orb:
       "How far, in degrees, the angle is from exact; the smaller it is, the stronger the influence.",
+    ascendant:
+      "The sign rising on the eastern horizon at your birth, linked to how you meet the world.",
+    midheaven:
+      "The highest point of the sky at your birth, linked to your public life and direction.",
+    house:
+      "One of twelve slices of the sky at your birth, each tied to an area of everyday life.",
+    retrograde:
+      "Seen from Earth, the planet seemed to move backwards, often read as its themes turning inward.",
+    "lunar nodes":
+      "Where the Moon's path crosses the Sun's, often read as the North Node's growth and the South Node's habits.",
+    "true node":
+      "The node's exact position at your birth, which wobbles a little; Phase uses it by default.",
+    "mean node":
+      "An averaged, steadily moving node that smooths out the wobble; some astrologers prefer it.",
     conjunction:
       "The two planets line up in the same spot, so their themes blend and feel amplified.",
     sextile:

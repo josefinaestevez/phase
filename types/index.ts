@@ -95,3 +95,101 @@ export interface TransitResponse {
   data?: TransitResult;
   error?: string;
 }
+
+// ── Natal chart ──────────────────────────────────────────────────────────────
+
+/** House systems the reader can choose; Placidus is the default. */
+export type HouseSystem =
+  | "placidus"
+  | "koch"
+  | "whole-sign"
+  | "equal"
+  | "porphyry"
+  | "regiomontanus";
+
+/** True (osculating, the default) or mean lunar node. */
+export type NodeType = "true" | "mean";
+
+export type LunarNode = "North Node" | "South Node";
+
+export interface NatalPlanet extends PlanetPosition {
+  retrograde: boolean;
+  /** 1–12 in the selected house system; only when the houses are known. */
+  house?: number;
+}
+
+export interface NatalAspect {
+  id: string;
+  planetA: Planet;
+  planetB: Planet;
+  aspect: Aspect;
+}
+
+/** A planet within the node orb of a node (conjunct the South Node = opposite the North Node). */
+export interface NodeContact {
+  id: string;
+  planet: Planet;
+  node: LunarNode;
+  orb: number;
+}
+
+/** One node convention as computed on the server: longitudes and contacts. */
+export interface NodeLongitudes {
+  north: number;
+  south: number;
+  contacts: NodeContact[];
+}
+
+export interface NodePosition {
+  node: LunarNode;
+  longitude: number;
+  house?: number;
+}
+
+export interface NatalAngles {
+  ascendant: number; // ecliptic longitude 0–360
+  midheaven: number;
+}
+
+export interface NatalHouses {
+  /** The system the reader asked for. */
+  requested: HouseSystem;
+  /** The system actually used: Whole Sign when the requested one is undefined here. */
+  system: HouseSystem;
+  fallback: boolean;
+  /** Twelve cusp longitudes; cusps[0] is the 1st house. */
+  cusps: number[];
+}
+
+/** What /api/chart returns: every house system and both nodes, so settings switch instantly. */
+export interface NatalChart {
+  planets: NatalPlanet[];
+  aspects: NatalAspect[];
+  nodes: Record<NodeType, NodeLongitudes>;
+  /** Angles and houses need the birth time and place; absent otherwise. */
+  angles?: NatalAngles;
+  houses?: Record<HouseSystem, NatalHouses>;
+  birthTimeKnown: boolean;
+  /** The birth moment the chart was cast for, as a UTC ISO timestamp. */
+  calculatedFor: string;
+}
+
+/** The chart as shown, for one house system and node type (see lib/natal/view.ts). */
+export interface ChartSettings {
+  houseSystem: HouseSystem;
+  nodeType: NodeType;
+}
+
+export interface ChartView extends ChartSettings {
+  planets: NatalPlanet[];
+  aspects: NatalAspect[];
+  nodes: { north: NodePosition; south: NodePosition; contacts: NodeContact[] };
+  angles?: NatalAngles;
+  houses?: NatalHouses;
+  birthTimeKnown: boolean;
+}
+
+export interface ChartResponse {
+  data?: NatalChart;
+  error?: string;
+}

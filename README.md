@@ -6,7 +6,7 @@ A simple astrology-based reflection app that shows your planetary transits for t
 
 **Live demo:** https://phase-sandy.vercel.app/ — an MVP, built to explore the idea end to end.
 
-Enter your birth date and place, and Phase calculates which planets are currently making aspects to the planets in your natal chart — explained in plain language, without mystical jargon.
+Enter your birth date and place, and Phase calculates which planets are currently making aspects to the planets in your natal chart — explained in plain language, without mystical jargon. A second tab shows the full birth chart (carta natal) for the same details.
 
 ---
 
@@ -25,15 +25,44 @@ Phase shows the active transits in your chart today and offers grounded descript
 | Planetary position calculations | **Real** — uses [astronomy-engine](https://github.com/cosinekitty/astronomy-engine), a pure TypeScript ephemeris library |
 | Natal chart from birth date | **Real** — accurate ecliptic longitudes for Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn; without a birth time, local noon at the birth place is assumed (Moon within ~±7.5°) |
 | Today's transit positions | **Real** — same library, computed for current date |
-| Aspect calculations | **Real** — conjunction, sextile, square, trine, opposition; fixed orbs of 8° (6° for sextiles) |
+| Aspect calculations | **Real** — conjunction, sextile, square, trine, opposition; transits use fixed orbs of 8° (6° for sextiles); the birth chart widens them for the Sun and Moon (see [Birth chart](#birth-chart)) |
 | Transit interpretations / descriptions | **Hand-written** — ~15 specific high-impact transits + a generic generator for all other combos |
 | Geocoding (birth place → coordinates) | **Implemented** — explicit place search via Nominatim (OSM), cached and rate-limited server-side; returns lat/lon used for timezone resolution |
 | Birth time input | **Implemented** — optional HH:MM field; timezone resolved automatically from birth place coordinates via `geo-tz` and converted to UTC with the DST rules in effect at birth; Moon accurate to <1° when provided |
-| House system | **Not implemented** — out of scope for MVP (birth time + coordinates are available when needed) |
+| Birth chart (carta natal) | **Real** — Sun to Pluto with sign, degree, retrograde flag and house; lunar nodes; Ascendant, Midheaven and 12 house cusps; aspects between natal planets; SVG wheel plus readable lists. See [Birth chart](#birth-chart) |
+| House systems | **Real** — Placidus (default), Koch, Whole Sign, Equal, Porphyry and Regiomontanus, chosen under "Chart settings"; Placidus and Koch fall back to Whole Sign beyond the polar circles; needs a birth time |
+| Lunar nodes | **Real** — true (osculating, default) or mean node, chosen under "Chart settings" |
 | "Your day in plain words" summary | **AI-generated, optional** — Gemini (`gemini-3.5-flash-lite`) turns today's transits into a short jargon-free summary; hidden when `GEMINI_API_KEY` is unset |
 | Glossary of terms | **Hand-written** — one-sentence explanations of each planet, aspect, "transit", "natal" and "orb", shown in each card and in a "How to read this" section |
 
 Requests are validated at the API boundary (real calendar date, `HH:MM` time, coordinate ranges) and rejected with a `400`. If the ephemeris provider still throws, the app falls back to a mock provider; the result includes `"provider": "mock"` and the UI states that the transits shown are sample data, not the user's chart.
+
+---
+
+## Birth chart
+
+After the transits load, the **Birth chart** tab (or "See your full birth chart" under the natal positions) calls `POST /api/chart` with the same birth details. It lives next to the transits rather than on its own URL because birth data is only kept in the page's memory: a separate route would have to put the date, time and coordinates in the URL or in browser storage. Once saved people land (#5), a per-person route can reuse the same component.
+
+- **Planets**: Sun to Pluto, from the same apparent geocentric longitudes as the transits (true ecliptic and equinox of date). A planet is flagged retrograde when its longitude decreases over ±6 h around birth.
+- **Lunar nodes**: the North Node and the South Node opposite it, with sign, degree and house, and ☊ ☋ on the wheel. The default is the **true (osculating) node**, the node of the Moon's instantaneous orbit, computed from astronomy-engine's geocentric Moon position and velocity (orbit normal r × v rotated into the true ecliptic of date). The **mean node** is the smoothed node from Meeus' polynomial (Astronomical Algorithms, eq. 47.7) plus nutation in longitude. Against Swiss Ephemeris the mean node agrees within 0.2″ and the true node within 8″ on the reference charts. Nodes take part in aspects only as conjunctions within 5° (conjunct the South Node = opposite the North Node).
+- **Angles**: the Midheaven and Ascendant come from the local apparent sidereal time (astronomy-engine's GAST plus the birthplace longitude) and the true obliquity of the ecliptic. Beyond the polar circles the Ascendant is taken on the side of the zodiac that follows the Midheaven, as Swiss Ephemeris and astro.com do.
+- **Houses** (`lib/natal/houses.ts`, one pure function per system sharing RAMC, obliquity, Ascendant and Midheaven):
+  - **Placidus** (default): iterative semi-arc method; cusps 11 and 12 sit one and two thirds of the way along each cusp's own diurnal semi-arc from the Midheaven, cusps 2 and 3 likewise along the nocturnal semi-arc from the IC.
+  - **Koch** (birthplace / GOH): the Midheaven degree's diurnal and nocturnal semi-arcs are trisected in oblique ascension, and each cusp is the degree rising on the birthplace horizon at that time.
+  - **Regiomontanus**: the celestial equator is divided into 30° arcs from the meridian and projected onto the ecliptic through the north and south points of the horizon.
+  - **Porphyry**: each quadrant between the angles is split into three equal arcs of longitude.
+  - **Equal**: 30° houses from the exact Ascendant; the Midheaven is shown separately and is not the 10th cusp.
+  - **Whole Sign**: the rising sign is the 1st house, each following sign the next.
+- **Polar latitudes**: Placidus and Koch are undefined where some degrees never rise or set (|latitude| ≥ 90° − obliquity, about 66.6°), and are also rejected if any cusp fails to converge or the cusps come out of order. The chart then uses Whole Sign houses and says which system was asked for. Regiomontanus, Porphyry, Equal and Whole Sign keep working; beyond the polar circles the Ascendant is taken on the side of the zodiac after the Midheaven (as in Swiss Ephemeris), and Regiomontanus cusps are kept in zodiacal order with the MC on cusp 10 (Swiss Ephemeris lists the same points in reverse there: its cusp n is our cusp 14 − n, so house numbers for Regiomontanus charts beyond the polar circles differ from astro.com's, a planet in its house n being in our house 13 − n). At the poles themselves the Ascendant is undefined, so latitudes are capped at ±89.9° for the angles and houses.
+- **Chart settings**: a collapsed "Chart settings" section on the Birth chart tab lets readers who already work with a particular system pick the house system and node type. `/api/chart` returns every house system and both nodes (about 5 KB in all), so switching is instant and needs no new request; the choice lives in component state only, like the birth data.
+- **No birth time**: houses, Ascendant and Midheaven are hidden with a short explanation; planets are cast for local noon at the birthplace, as for transits, so the Moon may be off by up to about 6–7°. If the birthplace timezone can't be resolved, houses are hidden too.
+- **Aspects**: conjunction, sextile, square, trine and opposition between natal planets, tightest first. Orbs (`lib/natal/orbs.ts`) follow the common natal convention: 10° when the Sun or Moon is involved (7° for sextiles), otherwise 8° (6° for sextiles). Transits keep their own 8° / 6°.
+- **Wheel**: inline SVG with the Ascendant on the left and the zodiac counter-clockwise; crowded planet glyphs are spread apart with leader lines to their true degree. It is a picture with a short text alternative; every value is also in the lists below it, which are what screen readers and small screens rely on.
+- **"Your chart in plain words"**: optional Gemini summary, only requested when the reader presses the button, never on load. `POST /api/chart/summary` builds the prompt from the computed chart only, as shown with the reader's house system and node type, caches per birth date, time, coordinates, house system and node type for 24 h (500 entries), shares the per-client limits of `/api/summary` (separate counters) and the same instance-wide Gemini caps, so it adds no extra model budget.
+
+If the summary can't be generated, the tab says so with a "Try again" button (on the transits tab a failed summary is simply left out). Changing a chart setting resets the button, so a summary always matches the chart shown.
+
+Accuracy is checked against Swiss Ephemeris (see [Tests](#tests)): planets agree within about 11″, angles and cusps in every house system within 0.3″ and the nodes within 8″ on the reference charts.
 
 ---
 
@@ -97,6 +126,10 @@ phase/
 │   ├── transits/
 │   │   └── page.tsx            # Server page: checks whether the summary is enabled, renders TransitsView
 │   └── api/
+│       ├── chart/
+│       │   ├── route.ts        # POST /api/chart — natal chart for the submitted birth details
+│       │   └── summary/
+│       │       └── route.ts    # POST /api/chart/summary — on-demand Gemini summary of the chart
 │       ├── geocode/
 │       │   └── route.ts        # GET /api/geocode — cached, rate-limited Nominatim proxy
 │       ├── summary/
@@ -105,7 +138,9 @@ phase/
 │           └── route.ts        # POST /api/transits — validates input, calls transit service
 │
 ├── components/
-│   ├── TransitsView.tsx        # Transit form + results (client component, single page flow)
+│   ├── TransitsView.tsx        # Transit form + results with "Today's transits" / "Birth chart" tabs
+│   ├── NatalChartView.tsx      # Birth chart tab: wheel, planets, angles, houses, aspects
+│   ├── ChartWheel.tsx          # Decorative SVG chart wheel
 │   ├── BirthForm.tsx           # Birth date, optional time and place
 │   ├── PlaceSearch.tsx         # Place search with an accessible result listbox
 │   ├── TransitCard.tsx         # Individual transit display card with term explanations
@@ -121,6 +156,20 @@ phase/
 │   ├── glossary.ts             # Plain-language definitions of planets, aspects and terms
 │   ├── translations.ts         # User-facing strings for the summary, glossary and guide
 │   ├── rate-limit.ts           # In-memory cache, rate limiters and client IP helper for API routes
+│   ├── summary-http.ts         # Error responses shared by the two summary routes
+│   ├── symbols.ts              # Planet, sign and aspect glyphs and colours
+│   ├── zodiac.ts               # Sign order (client-safe)
+│   ├── natal/
+│   │   ├── chart.ts              # Natal chart: planets, retrograde, houses, aspects
+│   │   ├── houses.ts             # Sidereal time, ASC/MC and cusps for every house system
+│   │   ├── nodes.ts              # True and mean lunar nodes
+│   │   ├── orbs.ts               # Natal aspect and node orbs
+│   │   ├── view.ts               # Chart as shown for the selected settings (client-safe)
+│   │   ├── angles.ts             # Degree helpers (client-safe)
+│   │   ├── wheel.ts              # Glyph collision spreading for the wheel
+│   │   ├── format.ts             # Sign / degree / arcminute formatting
+│   │   ├── interpretations.ts    # Plain-language house themes
+│   │   └── summary.ts            # Gemini prompt and cache key for the chart summary
 │   ├── geo/
 │   │   └── timezone.ts         # IANA timezone from coordinates; DST-aware local time → UTC
 │   └── transits/
@@ -162,13 +211,16 @@ No changes needed in the API route, components, or types.
 
 - Upcoming transits (next 30 days)
 - Save and revisit your chart
-- House system and rising sign
+- Other points in the birth chart (Chiron, Part of Fortune, Vertex)
+- A per-person birth chart route once saved people (#5) exist
 
 ---
 
 ## Tests
 
 Unit tests use [Vitest](https://vitest.dev/) and cover the pure logic in `lib/`: aspect math, UTC offsets, local time → UTC conversion across DST transitions, request validation, a known-date ephemeris check (the Sun at 0° at the March 2024 equinox), summary request validation, prompt building, caching, call caps, the overall deadline, transient-error retries, timeouts and quota handling with a stubbed Gemini client, tolerance of the summary output schema and glossary completeness.
+
+Birth chart tests (`lib/natal/`) cover house maths (cusp order, polar fallback, house lookup), glyph spreading, formatting, retrograde detection and natal aspects, plus four reference charts compared with Swiss Ephemeris 3.00 output from Astrodienst's public [swetest page](https://www.astro.com/swisseph/swetest.htm): Albert Einstein (Astrodatabank AA birth data), a Berlin birth on the 1990 spring-forward day (through the DST-aware timezone conversion), Buenos Aires (southern hemisphere) and Tromsø (69°N, Placidus/Koch fallback). Each is checked for planets, both nodes, the angles and all six house systems. Tolerances are 0.01° for planets and nodes and 0.002° (7″) for angles and cusps; observed differences are at most 11″, 8″ and 0.3″.
 
 ```bash
 npm test

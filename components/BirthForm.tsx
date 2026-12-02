@@ -67,7 +67,7 @@ export default function BirthForm({ onSubmit, isLoading }: BirthFormProps) {
       <div>
         <label htmlFor="birthTime" className={labelClass}>
           Birth time{" "}
-          <span className="text-arcana-mist/40">(optional)</span>
+          <span className="text-arcana-mist/80">(optional)</span>
         </label>
         <input
           id="birthTime"
@@ -78,7 +78,7 @@ export default function BirthForm({ onSubmit, isLoading }: BirthFormProps) {
           style={{ colorScheme: "dark" }}
         />
         {!birthTime && (
-          <p className="mt-1.5 font-sans text-xs text-arcana-mist/40">
+          <p className="mt-1.5 font-sans text-xs text-arcana-mist/80">
             Improves Moon sign accuracy when provided.
           </p>
         )}
@@ -94,7 +94,7 @@ export default function BirthForm({ onSubmit, isLoading }: BirthFormProps) {
           onSelect={(result) => setPlace(result)}
           onClear={() => setPlace(null)}
         />
-        <p className="mt-1.5 font-sans text-xs text-arcana-mist/40">
+        <p className="mt-1.5 font-sans text-xs text-arcana-mist/80">
           Search, then pick a result so we can detect the timezone.
         </p>
       </div>

@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import { isGeminiConfigured, isQuotaError, isTimeoutError, quotaRetryAfterMs } from "@/lib/gemini";
+import { isGeminiConfigured } from "@/lib/gemini";
 import { toBirthData } from "@/lib/geo/timezone";
 import { TtlCache, WindowRateLimiter, rateLimit } from "@/lib/rate-limit";
 import type { SummaryResponse } from "@/lib/schemas";
 import { generateSummary, summaryCacheKey, summaryCacheTtlMs } from "@/lib/summary";
+import { summaryErrorResponse, summaryUnavailable as unavailable } from "@/lib/summary-http";
 import { fetchTransits } from "@/lib/transits";
 import { validateTransitRequest } from "@/lib/validation";
 
@@ -14,16 +15,6 @@ const unidentifiedLimiter = new WindowRateLimiter(5, 60_000);
 // Entries expire after at most 3 h, and at the end of the UTC day they were generated for.
 const cache = new TtlCache<SummaryResponse>(MAX_CACHED_SUMMARIES, 86_400_000);
 const inFlight = new Map<string, Promise<SummaryResponse>>();
-
-const unavailable = () => NextResponse.json({ error: "Summary unavailable" }, { status: 503 });
-
-/** The model's quota is spent; the client hides the card and may ask again later. */
-function resting(retryAfterMs: number): NextResponse {
-  return NextResponse.json(
-    { error: "Summaries are resting for now. Please try again later." },
-    { status: 503, headers: { "Retry-After": String(Math.max(1, Math.ceil(retryAfterMs / 1000))) } }
-  );
-}
 
 export async function POST(request: Request): Promise<NextResponse> {
   if (!isGeminiConfigured()) return unavailable();
@@ -63,15 +54,6 @@ export async function POST(request: Request): Promise<NextResponse> {
   try {
     return NextResponse.json(await pending);
   } catch (err) {
-    if (isQuotaError(err)) {
-      console.warn("Summary skipped, Gemini quota reached");
-      return resting(quotaRetryAfterMs(err));
-    }
-    if (isTimeoutError(err)) {
-      console.warn("Summary generation timed out");
-      return NextResponse.json({ error: "Summary timed out" }, { status: 504 });
-    }
-    console.error("Summary generation failed:", err);
-    return NextResponse.json({ error: "Could not generate a summary" }, { status: 500 });
+    return summaryErrorResponse(err);
   }
 }

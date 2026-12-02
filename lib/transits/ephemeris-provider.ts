@@ -11,7 +11,6 @@
 import * as Astronomy from "astronomy-engine";
 import type {
   Planet,
-  ZodiacSign,
   PlanetPosition,
   AspectType,
   Transit,
@@ -24,15 +23,10 @@ import {
   getIntensity,
 } from "./interpretations";
 import { zonedTimeToUtc } from "@/lib/geo/timezone";
-
-const ZODIAC_SIGNS: ZodiacSign[] = [
-  "Aries", "Taurus", "Gemini", "Cancer",
-  "Leo", "Virgo", "Libra", "Scorpio",
-  "Sagittarius", "Capricorn", "Aquarius", "Pisces",
-];
+import { ZODIAC_SIGNS } from "@/lib/zodiac";
 
 // Map from our Planet type to astronomy-engine Body enum
-const PLANET_TO_BODY: Record<Planet, Astronomy.Body> = {
+export const PLANET_TO_BODY: Record<Planet, Astronomy.Body> = {
   Sun: Astronomy.Body.Sun,
   Moon: Astronomy.Body.Moon,
   Mercury: Astronomy.Body.Mercury,
@@ -71,7 +65,7 @@ export function getEclipticLongitude(body: Astronomy.Body, date: Date): number {
   return Astronomy.Ecliptic(vector).elon;
 }
 
-function longitudeToPosition(planet: Planet, longitude: number): PlanetPosition {
+export function longitudeToPosition(planet: Planet, longitude: number): PlanetPosition {
   const signIndex = Math.floor(longitude / 30);
   const degreeInSign = longitude % 30;
   return {
