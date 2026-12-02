@@ -116,6 +116,7 @@ export default function PlaceSearch({
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === "Enter") {
+      if (isConfirmed && !isOpen) return;
       e.preventDefault();
       if (isOpen && activeIndex >= 0) handleSelect(suggestions[activeIndex]);
       else search();
