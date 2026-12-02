@@ -12,6 +12,9 @@ export const GEMINI_TIMEOUT_MS = 15_000;
  */
 export const GEMINI_DEADLINE_MS = 18_000;
 
+/** Pause before the single retry after a transient upstream error. */
+export const TRANSIENT_RETRY_DELAY_MS = 800;
+
 /** An attempt with less time than this left before the deadline is not started. */
 const MIN_ATTEMPT_MS = 1_000;
 
@@ -70,6 +73,22 @@ export function quotaRetryAfterMs(err: unknown): number {
   return err instanceof GeminiBudgetExceededError ? err.retryAfterMs : QUOTA_RETRY_AFTER_MS;
 }
 
+/**
+ * True for upstream hiccups worth one quick retry: HTTP 503 UNAVAILABLE (e.g.
+ * "The model is currently experiencing high demand") or 500 INTERNAL. Quota
+ * errors are never transient.
+ */
+export function isTransientError(err: unknown): boolean {
+  if (isQuotaError(err) || typeof err !== "object" || err === null) return false;
+  const status = (err as { status?: unknown }).status;
+  if (status === 503 || status === 500) return true;
+  const message = (err as { message?: unknown }).message;
+  return (
+    typeof message === "string" &&
+    (/"status":\s*"(UNAVAILABLE|INTERNAL)"/.test(message) || /high demand/i.test(message))
+  );
+}
+
 /** True when the call was aborted by the request timeout. */
 export function isTimeoutError(err: unknown): boolean {
   return err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError");
@@ -123,9 +142,11 @@ export function attemptTimeoutMs(deadline: number, now = Date.now()): number {
 }
 
 /**
- * One model call returning parsed JSON. `deadline` (epoch ms, default
- * GEMINI_DEADLINE_MS from now) bounds the call; pass the same value to every
- * attempt of one generation so retries share a single overall budget.
+ * Calls the model and returns parsed JSON. `deadline` (epoch ms, default
+ * GEMINI_DEADLINE_MS from now) bounds the whole call; pass the same value to
+ * every attempt of one generation so retries share a single overall budget.
+ * A transient upstream error is retried once after TRANSIENT_RETRY_DELAY_MS,
+ * if the deadline leaves room; quota errors are never retried.
  */
 export async function generateJson(options: {
   prompt: string;
@@ -133,8 +154,24 @@ export async function generateJson(options: {
   temperature: number;
   deadline?: number;
 }): Promise<unknown> {
+  const deadline = options.deadline ?? geminiDeadline();
+  try {
+    return await callModel(options, deadline);
+  } catch (err) {
+    const roomForRetry = deadline - Date.now() >= TRANSIENT_RETRY_DELAY_MS + MIN_ATTEMPT_MS;
+    if (!isTransientError(err) || !roomForRetry) throw err;
+    console.warn("Gemini temporarily unavailable, retrying once:", err);
+    await new Promise((resolve) => setTimeout(resolve, TRANSIENT_RETRY_DELAY_MS));
+    return callModel(options, deadline);
+  }
+}
+
+async function callModel(
+  options: { prompt: string; systemInstruction: string; temperature: number },
+  deadline: number
+): Promise<unknown> {
   const genai = getClient();
-  const timeout = attemptTimeoutMs(options.deadline ?? geminiDeadline());
+  const timeout = attemptTimeoutMs(deadline);
   acquireCall();
   const result = await genai.models.generateContent({
     model: MODEL,

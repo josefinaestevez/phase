@@ -47,7 +47,7 @@ The project runs on the **Gemini free tier** (about 10 requests per minute and a
 - **Per instance**: at most 8 Gemini calls per minute and 200 per day (`GEMINI_CALLS_PER_MINUTE` and `GEMINI_CALLS_PER_DAY` in `lib/gemini.ts`).
 - **Cache**: summaries are kept for up to 3 hours (never past the end of the UTC day), keyed by birth date, time, coordinates and the exact transit set they describe (each transit's aspect and intensity), at most 500 entries. When a transit starts, ends or changes strength, the next request gets a fresh summary. Concurrent identical requests share one call, so repeat visits cost nothing.
 
-Each model call is capped at 15 s (`GEMINI_TIMEOUT_MS`), and one summary gets 18 s in total (`GEMINI_DEADLINE_MS`), retries included: a retry after malformed output only gets the time the first attempt left, and the route answers `504` when the deadline runs out. When Gemini reports a quota error (429, `RESOURCE_EXHAUSTED` or 402) or the instance budget is spent, the route answers `503` with a `Retry-After` header and does not retry. The page checks on the server whether `GEMINI_API_KEY` is set and only requests a summary if it is; if the transits are sample data or the request fails or takes more than 22 s, the card is simply left out.
+Each model call is capped at 15 s (`GEMINI_TIMEOUT_MS`), and one summary gets 18 s in total (`GEMINI_DEADLINE_MS`), retries included: a retry after malformed output only gets the time the first attempt left, and the route answers `504` when the deadline runs out. A transient Gemini error (503 `UNAVAILABLE`, e.g. "high demand", or 500 `INTERNAL`) is retried once after 800 ms if the deadline leaves room. When Gemini reports a quota error (429, `RESOURCE_EXHAUSTED` or 402) or the instance budget is spent, the route answers `503` with a `Retry-After` header and never retries. The page checks on the server whether `GEMINI_API_KEY` is set and only requests a summary if it is; if the transits are sample data or the request fails or takes more than 22 s, the card is simply left out.
 
 **Privacy**: today's transit list (planets, aspects and orbs, never names, places or birth details) is sent to Google Gemini, and the card says so. Google may use free-tier prompts to improve its products, so use a paid tier if that matters for your deployment.
 
@@ -168,7 +168,7 @@ No changes needed in the API route, components, or types.
 
 ## Tests
 
-Unit tests use [Vitest](https://vitest.dev/) and cover the pure logic in `lib/`: aspect math, UTC offsets, local time → UTC conversion across DST transitions, request validation, a known-date ephemeris check (the Sun at 0° at the March 2024 equinox), summary request validation, prompt building, caching, call caps, timeouts and quota handling with a stubbed Gemini client, tolerance of the summary output schema and glossary completeness.
+Unit tests use [Vitest](https://vitest.dev/) and cover the pure logic in `lib/`: aspect math, UTC offsets, local time → UTC conversion across DST transitions, request validation, a known-date ephemeris check (the Sun at 0° at the March 2024 equinox), summary request validation, prompt building, caching, call caps, the overall deadline, transient-error retries, timeouts and quota handling with a stubbed Gemini client, tolerance of the summary output schema and glossary completeness.
 
 ```bash
 npm test
