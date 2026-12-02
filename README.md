@@ -77,9 +77,9 @@ phase/
 │
 ├── lib/
 │   ├── validation.ts           # Pure request validation for /api/transits
+│   ├── rate-limit.ts           # In-memory cache, rate limiters and client IP helper for API routes
 │   ├── geo/
-│   │   ├── timezone.ts         # IANA timezone from coordinates; DST-aware local time → UTC
-│   │   └── rate-limit.ts       # In-memory cache and rate limiters for geocoding
+│   │   └── timezone.ts         # IANA timezone from coordinates; DST-aware local time → UTC
 │   └── transits/
 │       ├── index.ts              # Service entry point — ephemeris, mock fallback on failure
 │       ├── ephemeris-provider.ts # Real calculations via astronomy-engine

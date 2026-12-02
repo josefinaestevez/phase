@@ -5,7 +5,14 @@
  * A per-client limit stops one caller from consuming the shared budget.
  */
 import { NextRequest, NextResponse } from "next/server";
-import { IntervalScheduler, TtlCache, WindowRateLimiter, normalizeQuery } from "@/lib/geo/rate-limit";
+import {
+  IntervalScheduler,
+  TtlCache,
+  WindowRateLimiter,
+  clientIp,
+  normalizeQuery,
+  tooManyRequests,
+} from "@/lib/rate-limit";
 
 interface NominatimResult {
   place_id: number;
@@ -31,28 +38,11 @@ const upstream = new IntervalScheduler(1_000, 1_000);
 const inFlight = new Map<string, Promise<GeocodeResult[]>>();
 const CACHE_HEADERS = { "Cache-Control": `public, s-maxage=${ONE_DAY_SECONDS}` };
 
-// Assumes deployment on Vercel, which overwrites both headers with the real
-// client IP. Behind other proxies these headers may be client-controlled.
-function clientIp(req: NextRequest): string | null {
-  return (
-    req.headers.get("x-real-ip")?.trim() ||
-    req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-    null
-  );
-}
-
 function clientQuota(req: NextRequest): { limiter: WindowRateLimiter; key: string } {
   const ip = clientIp(req);
   return ip
     ? { limiter: clientLimiter, key: ip }
     : { limiter: unidentifiedClientLimiter, key: "unknown" };
-}
-
-function tooManyRequests(error: string, retryAfterSeconds: number) {
-  return NextResponse.json(
-    { error },
-    { status: 429, headers: { "Retry-After": String(retryAfterSeconds) } }
-  );
 }
 
 async function lookup(query: string, wait: number): Promise<GeocodeResult[]> {
@@ -109,7 +99,7 @@ export async function GET(req: NextRequest) {
   if (!limiter.tryAcquire(key)) {
     return tooManyRequests(
       "Too many searches. Please try again in a moment.",
-      Math.max(1, Math.ceil(limiter.retryAfterMs(key) / 1000))
+      limiter.retryAfterMs(key)
     );
   }
 
@@ -118,7 +108,7 @@ export async function GET(req: NextRequest) {
     limiter.release(key);
     return tooManyRequests(
       "Place search is busy — please try again in a moment.",
-      Math.ceil(upstream.pendingMs() / 1000)
+      upstream.pendingMs()
     );
   }
 
