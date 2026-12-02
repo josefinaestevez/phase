@@ -4,7 +4,8 @@
  * aspects between transiting (current) planets and natal (birth) planets.
  *
  * Accuracy: ecliptic longitudes accurate to < 1° for all major planets.
- * Without birth time: Moon may be off by up to ~±6.5° (moves ~0.55°/hr over ±12h).
+ * Without birth time: local noon at the birthplace is assumed, so the true time is
+ * within ±12h and the Moon (~12–15°/day) may be off by up to ~±6.5–7.5°.
  * With birth time + birthplace timezone: Moon is accurate to < 1°.
  */
 import * as Astronomy from "astronomy-engine";
@@ -101,11 +102,10 @@ export function findAspect(lon1: number, lon2: number) {
 /**
  * Construct the birth moment as a UTC Date.
  * - With time: converts local birth time to UTC using the birthplace timezone.
- * - Without time: defaults to noon UTC on the birth date (Moon up to ~±6.5° off).
+ * - Without time: defaults to local noon at the birthplace (Moon up to ~±6.5–7.5° off).
  */
-export function buildBirthDate({ birthDate, birthTime, timezone = "UTC" }: BirthData): Date {
-  if (birthTime) return zonedTimeToUtc(birthDate, birthTime, timezone);
-  return new Date(birthDate + "T12:00:00Z");
+export function buildBirthDate({ birthDate, birthTime = "12:00", timezone = "UTC" }: BirthData): Date {
+  return zonedTimeToUtc(birthDate, birthTime, timezone);
 }
 
 export async function getTransits(
