@@ -100,7 +100,9 @@ function Summary({ summary }: { summary: SummaryResponse }) {
         </p>
       )}
 
-      <p className="mt-4 font-sans text-xs text-arcana-mist/40">{t.disclaimer}</p>
+      <p className="mt-4 font-sans text-xs text-arcana-mist/40">
+        {t.disclaimer} {t.privacy}
+      </p>
     </section>
   );
 }
