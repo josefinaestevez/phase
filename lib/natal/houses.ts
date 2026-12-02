@@ -213,7 +213,8 @@ export function regiomontanusCusps(ramcDeg: number, obliquity: number, latitude:
   // Beyond the polar circles the Ascendant may be the opposite of the point
   // actually rising (see ascendant()). The divisions then mirror, and Swiss
   // Ephemeris lists the cusps in reverse zodiacal order; we keep zodiacal
-  // order with the MC on cusp 10, i.e. its house n becomes our house 14 − n.
+  // order with the MC on cusp 10. So SE's cusp n is our cusp 14 − n, and a
+  // planet in its house n is in our house 13 − n (counting 0 as 12).
   const mirrored = Math.abs(normalizeDegrees(risingPoint(ramcDeg, obliquity, latitude) - asc + 180) - 180) > 90;
   return mirrored
     ? quadrantCusps(mc, cusp(5, mc, asc), cusp(4, mc, asc), asc, cusp(2, asc, ic), cusp(1, asc, ic))

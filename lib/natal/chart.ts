@@ -31,8 +31,6 @@ import { computeAnglesAndHouses, normalizeDegrees } from "./houses";
 import { northNode } from "./nodes";
 import { NATAL_ASPECT_ANGLES, NODE_ORB, natalOrb } from "./orbs";
 
-
-
 /** Every body in the chart, Sun to Pluto. */
 export const CHART_PLANETS: Planet[] = TRANSIT_PLANETS;
 

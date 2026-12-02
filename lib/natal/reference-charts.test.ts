@@ -21,8 +21,8 @@
  * as "failed, Porphyry calculated instead"; we fall back to Whole Sign
  * (checked against its W output). For Regiomontanus there it lists the cusps
  * in reverse zodiacal order with the IC on cusp 10; we return the same twelve
- * points in zodiacal order with the MC on cusp 10, so its house n is our
- * house 14 − n (checked below).
+ * points in zodiacal order with the MC on cusp 10: SE's cusp n is our cusp
+ * 14 − n, so a planet in its house n is in our house 13 − n (checked below).
  */
 import { describe, expect, it } from "vitest";
 import type { BirthData, HouseSystem, Planet } from "@/types";
@@ -287,6 +287,8 @@ describe.each(CHARTS)("$name", (ref) => {
     (system, expected) => {
       const houses = frame.houses[system];
       expect(houses.system).toBe(system);
+      expect(houses.cusps).toHaveLength(12);
+      expect(expected).toHaveLength(12);
       expected.forEach((cusp, i) => {
         expect(delta(houses.cusps[i], cusp), `cusp ${i + 1}`).toBeLessThanOrEqual(ANGLE_TOLERANCE);
       });
@@ -310,11 +312,12 @@ describe("Tromsø: systems undefined beyond the polar circle", () => {
     ];
     const { cusps, fallback } = frame.houses.regiomontanus;
     expect(fallback).toBe(false);
+    expect(cusps).toHaveLength(12);
     cusps.forEach((cusp, i) => {
       const house = i + 1;
       const theirs = swissEphemeris[((14 - house - 1) % 12 + 12) % 12];
       expect(delta(cusp, theirs), `cusp ${house}`).toBeLessThanOrEqual(ANGLE_TOLERANCE);
     });
     expect(delta(cusps[9], frame.midheaven)).toBeLessThan(1e-9);
-});
+  });
 });
