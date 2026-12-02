@@ -44,10 +44,10 @@ function allowClient(req: NextRequest): boolean {
   return ip ? clientLimiter.tryAcquire(ip) : unidentifiedClientLimiter.tryAcquire("unknown");
 }
 
-function tooManyRequests() {
+function tooManyRequests(error: string, retryAfterSeconds: number) {
   return NextResponse.json(
-    { error: "Too many searches. Please try again in a moment." },
-    { status: 429, headers: { "Retry-After": "1" } }
+    { error },
+    { status: 429, headers: { "Retry-After": String(retryAfterSeconds) } }
   );
 }
 
@@ -63,10 +63,17 @@ export async function GET(req: NextRequest) {
   const cached = cache.get(query);
   if (cached) return NextResponse.json(cached, { headers: cacheHeaders });
 
-  if (!allowClient(req)) return tooManyRequests();
+  if (!allowClient(req)) {
+    return tooManyRequests("Too many searches. Please try again in a moment.", 1);
+  }
 
   const wait = upstream.reserve();
-  if (wait === null) return tooManyRequests();
+  if (wait === null) {
+    return tooManyRequests(
+      "Place search is busy — please try again in a moment.",
+      Math.ceil(upstream.pendingMs() / 1000)
+    );
+  }
   if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
 
   const url = new URL("https://nominatim.openstreetmap.org/search");

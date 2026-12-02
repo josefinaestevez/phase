@@ -73,4 +73,13 @@ describe("IntervalScheduler", () => {
     expect(scheduler.reserve(300)).toBeNull();
     expect(scheduler.reserve(2_000)).toBe(0);
   });
+
+  it("reports how long until the queue drains", () => {
+    const scheduler = new IntervalScheduler(1_000, 1_000);
+    expect(scheduler.pendingMs(0)).toBe(0);
+    scheduler.reserve(0);
+    scheduler.reserve(200);
+    expect(scheduler.pendingMs(300)).toBe(1_700);
+    expect(scheduler.pendingMs(5_000)).toBe(0);
+  });
 });

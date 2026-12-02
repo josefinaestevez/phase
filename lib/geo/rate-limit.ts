@@ -76,7 +76,8 @@ function evictOldest(map: Map<string, unknown>): void {
 
 /**
  * Spaces calls at least `intervalMs` apart. `reserve` returns how long the
- * caller must wait for its slot, or null if that exceeds `maxWaitMs`.
+ * caller must wait for its slot, or null if that exceeds `maxWaitMs`;
+ * `pendingMs` is how long until the queue drains.
  */
 export class IntervalScheduler {
   private nextSlotAt = 0;
@@ -88,5 +89,9 @@ export class IntervalScheduler {
     if (wait > this.maxWaitMs) return null;
     this.nextSlotAt = now + wait + this.intervalMs;
     return wait;
+  }
+
+  pendingMs(now = Date.now()): number {
+    return Math.max(0, this.nextSlotAt - now);
   }
 }
