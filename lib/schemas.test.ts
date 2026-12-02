@@ -32,6 +32,14 @@ describe("summaryResponseSchema", () => {
     expect(parsed.themes).toEqual(["a", "b", "c"]);
   });
 
+  it("drops duplicate themes, ignoring case, before capping", () => {
+    const parsed = summaryResponseSchema.parse({
+      ...valid,
+      themes: ["Rest", "rest ", "REST", "focus", "Focus", "care", "play"],
+    });
+    expect(parsed.themes).toEqual(["Rest", "focus", "care"]);
+  });
+
   it("truncates overlong text", () => {
     const parsed = summaryResponseSchema.parse({ ...valid, summary: "x".repeat(5000) });
     expect(parsed.summary).toHaveLength(1000);
