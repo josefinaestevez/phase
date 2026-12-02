@@ -28,6 +28,8 @@ const cache = new TtlCache<GeocodeResult[]>(500, ONE_DAY_SECONDS * 1000);
 const clientLimiter = new WindowRateLimiter(10, 60_000);
 const unidentifiedClientLimiter = new WindowRateLimiter(5, 60_000);
 const upstream = new IntervalScheduler(1_000, 1_000);
+const inFlight = new Map<string, Promise<GeocodeResult[]>>();
+const CACHE_HEADERS = { "Cache-Control": `public, s-maxage=${ONE_DAY_SECONDS}` };
 
 // Assumes deployment on Vercel, which overwrites both headers with the real
 // client IP. Behind other proxies these headers may be client-controlled.
@@ -53,6 +55,42 @@ function tooManyRequests(error: string, retryAfterSeconds: number) {
   );
 }
 
+async function lookup(query: string, wait: number): Promise<GeocodeResult[]> {
+  if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+
+  const url = new URL("https://nominatim.openstreetmap.org/search");
+  url.searchParams.set("q", query);
+  url.searchParams.set("format", "json");
+  url.searchParams.set("limit", "5");
+
+  const res = await fetch(url, {
+    headers: {
+      "User-Agent": "Phase/0.1 (+https://github.com/josefinaestevez/phase)",
+      "Accept-Language": "en",
+    },
+    next: { revalidate: ONE_DAY_SECONDS },
+  });
+  if (!res.ok) throw new Error(`Nominatim responded ${res.status}`);
+
+  const data: NominatimResult[] = await res.json();
+  const results = data.map((item) => ({
+    placeId: item.place_id,
+    displayName: item.display_name,
+    lat: parseFloat(item.lat),
+    lon: parseFloat(item.lon),
+  }));
+  cache.set(query, results);
+  return results;
+}
+
+async function respond(results: Promise<GeocodeResult[]>) {
+  try {
+    return NextResponse.json(await results, { headers: CACHE_HEADERS });
+  } catch {
+    return NextResponse.json({ error: "Place search is unavailable." }, { status: 502 });
+  }
+}
+
 export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams.get("q");
   const query = q ? normalizeQuery(q) : "";
@@ -61,9 +99,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json<GeocodeResult[]>([]);
   }
 
-  const cacheHeaders = { "Cache-Control": `public, s-maxage=${ONE_DAY_SECONDS}` };
   const cached = cache.get(query);
-  if (cached) return NextResponse.json(cached, { headers: cacheHeaders });
+  if (cached) return NextResponse.json(cached, { headers: CACHE_HEADERS });
+
+  const pending = inFlight.get(query);
+  if (pending) return respond(pending);
 
   const { limiter, key } = clientQuota(req);
   if (!limiter.tryAcquire(key)) {
@@ -81,37 +121,8 @@ export async function GET(req: NextRequest) {
       Math.ceil(upstream.pendingMs() / 1000)
     );
   }
-  if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
 
-  const url = new URL("https://nominatim.openstreetmap.org/search");
-  url.searchParams.set("q", query);
-  url.searchParams.set("format", "json");
-  url.searchParams.set("limit", "5");
-
-  try {
-    const res = await fetch(url, {
-      headers: {
-        "User-Agent": "Phase/0.1 (+https://github.com/josefinaestevez/phase)",
-        "Accept-Language": "en",
-      },
-      next: { revalidate: ONE_DAY_SECONDS },
-    });
-
-    if (!res.ok) {
-      return NextResponse.json({ error: "Place search is unavailable." }, { status: 502 });
-    }
-
-    const data: NominatimResult[] = await res.json();
-    const results: GeocodeResult[] = data.map((item) => ({
-      placeId: item.place_id,
-      displayName: item.display_name,
-      lat: parseFloat(item.lat),
-      lon: parseFloat(item.lon),
-    }));
-
-    cache.set(query, results);
-    return NextResponse.json(results, { headers: cacheHeaders });
-  } catch {
-    return NextResponse.json({ error: "Place search is unavailable." }, { status: 502 });
-  }
+  const results = lookup(query, wait).finally(() => inFlight.delete(query));
+  inFlight.set(query, results);
+  return respond(results);
 }
