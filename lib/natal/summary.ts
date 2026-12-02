@@ -7,7 +7,7 @@
  */
 import { generateJson, geminiDeadline } from "@/lib/gemini";
 import { summaryResponseSchema, type SummaryResponse } from "@/lib/schemas";
-import type { ChartSettings, ChartView, TransitRequest } from "@/types";
+import type { ChartView, TransitRequest } from "@/types";
 import { toZodiacDegree } from "./format";
 
 const MAX_ASPECTS = 8;
@@ -48,10 +48,12 @@ Return JSON only — no markdown, no code fences, no explanation.`;
 
 /**
  * Cache key: the inputs the chart is computed from (the place name is only a
- * label; the timezone is derived from the coordinates) plus the reader's
- * house system and node type, which change the houses in the prompt.
+ * label; the timezone is derived from the coordinates) plus the house system
+ * actually used and the node type, which change the prompt. Keying on the
+ * system used (not the one requested) lets charts without houses, and
+ * Placidus/Koch charts that fell back to Whole Sign, share entries.
  */
-export function natalSummaryCacheKey(input: TransitRequest, settings: ChartSettings): string {
+export function natalSummaryCacheKey(input: TransitRequest, view: ChartView): string {
   const coordinate = (value: number | undefined) => (value == null ? "" : value.toFixed(4));
   return [
     "natal",
@@ -59,8 +61,8 @@ export function natalSummaryCacheKey(input: TransitRequest, settings: ChartSetti
     input.birthTime ?? "",
     coordinate(input.lat),
     coordinate(input.lon),
-    settings.houseSystem,
-    settings.nodeType,
+    view.houses?.system ?? "none",
+    view.nodeType,
   ].join("|");
 }
 

@@ -35,9 +35,16 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  // The reader's chart settings; unknown values fall back to the defaults.
+  // The reader's chart settings: defaults when missing, 400 when not allowed.
   const settings = parseChartSettings(body);
-  const key = natalSummaryCacheKey(validation.data, settings);
+  if (!settings) {
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
+
+  // Computing the chart is cheap (milliseconds) and the cache key depends on
+  // the house system actually used.
+  const view = chartView(computeNatalChart(toBirthData(validation.data)), settings);
+  const key = natalSummaryCacheKey(validation.data, view);
   const cached = cache.get(key);
   if (cached) return NextResponse.json(cached);
 
@@ -46,9 +53,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     const limited = rateLimit(request, limiter, unidentifiedLimiter);
     if (limited) return limited;
 
-    const birthData = toBirthData(validation.data);
-    pending = Promise.resolve()
-      .then(() => generateNatalSummary(chartView(computeNatalChart(birthData), settings)))
+    pending = generateNatalSummary(view)
       .then((summary) => {
         cache.set(key, summary);
         return summary;

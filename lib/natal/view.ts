@@ -14,17 +14,20 @@ export const HOUSE_SYSTEM_IDS: HouseSystem[] = [
 ];
 export const NODE_TYPES: NodeType[] = ["true", "mean"];
 
-/** Reads settings from untrusted input, falling back to the defaults. */
-export function parseChartSettings(input: unknown): ChartSettings {
+/**
+ * Reads settings from untrusted input. A missing value takes the default; a
+ * value that is present but not allowed makes the whole input invalid (null).
+ */
+export function parseChartSettings(input: unknown): ChartSettings | null {
   const { houseSystem, nodeType } = (typeof input === "object" && input !== null ? input : {}) as Record<
     string,
     unknown
   >;
+  if (houseSystem != null && !HOUSE_SYSTEM_IDS.includes(houseSystem as HouseSystem)) return null;
+  if (nodeType != null && !NODE_TYPES.includes(nodeType as NodeType)) return null;
   return {
-    houseSystem: HOUSE_SYSTEM_IDS.includes(houseSystem as HouseSystem)
-      ? (houseSystem as HouseSystem)
-      : DEFAULT_SETTINGS.houseSystem,
-    nodeType: NODE_TYPES.includes(nodeType as NodeType) ? (nodeType as NodeType) : DEFAULT_SETTINGS.nodeType,
+    houseSystem: (houseSystem as HouseSystem | undefined) ?? DEFAULT_SETTINGS.houseSystem,
+    nodeType: (nodeType as NodeType | undefined) ?? DEFAULT_SETTINGS.nodeType,
   };
 }
 

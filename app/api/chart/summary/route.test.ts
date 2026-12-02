@@ -90,6 +90,21 @@ describe("POST /api/chart/summary", () => {
     expect(prompt).toContain("Mean North Node");
   });
 
+  it("rejects chart settings that are present but not allowed", async () => {
+    expect((await post({ ...valid(), houseSystem: "campanus" })).status).toBe(400);
+    expect((await post({ ...valid(), nodeType: "osculating" })).status).toBe(400);
+    expect((await post({ ...valid(), houseSystem: 7 })).status).toBe(400);
+    expect(gemini.generateJson).not.toHaveBeenCalled();
+  });
+
+  it("shares a cache entry when the requested system falls back to the same one", async () => {
+    const tromso = { ...valid(), lat: 69.6492, lon: 18.9553, birthDate: "2000-01-01", birthTime: "12:00" };
+    await post({ ...tromso, houseSystem: "placidus" });
+    await post({ ...tromso, houseSystem: "koch" });
+    await post({ ...tromso, houseSystem: "whole-sign" });
+    expect(gemini.generateJson).toHaveBeenCalledTimes(1);
+  });
+
   it("answers quota errors with a resting 503 and timeouts with 504", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     gemini.generateJson.mockRejectedValueOnce(new GeminiBudgetExceededError(12_300));

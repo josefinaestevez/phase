@@ -18,12 +18,18 @@ describe("parseChartSettings", () => {
     expect(DEFAULT_SETTINGS).toEqual({ houseSystem: "placidus", nodeType: "true" });
   });
 
-  it("accepts known values and ignores anything else", () => {
+  it("accepts known values and defaults missing ones", () => {
     expect(parseChartSettings({ houseSystem: "koch", nodeType: "mean" })).toEqual({
       houseSystem: "koch",
       nodeType: "mean",
     });
-    expect(parseChartSettings({ houseSystem: "campanus", nodeType: 3 })).toEqual(DEFAULT_SETTINGS);
+    expect(parseChartSettings({ nodeType: "mean" })).toEqual({ houseSystem: "placidus", nodeType: "mean" });
+  });
+
+  it("rejects values that are present but not allowed", () => {
+    expect(parseChartSettings({ houseSystem: "campanus" })).toBeNull();
+    expect(parseChartSettings({ nodeType: 3 })).toBeNull();
+    expect(parseChartSettings({ houseSystem: "" })).toBeNull();
   });
 });
 
