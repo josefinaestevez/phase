@@ -114,17 +114,20 @@ type SummaryState = "idle" | "requested" | "failed";
 
 /**
  * On-demand Gemini summary. Pressing the button replaces it with the card, so
- * focus moves to the container; a failure is announced with a retry button.
+ * focus moves to the container while it loads; a failure is announced and
+ * focus moves to its "Try again" button.
  */
 function ChartSummary({ birthData, settings }: { birthData: BirthData; settings: ChartSettings }) {
   const [state, setState] = useState<SummaryState>("idle");
   const [attempt, setAttempt] = useState(0);
   const container = useRef<HTMLDivElement>(null);
+  const retryButton = useRef<HTMLButtonElement>(null);
   const copy = translations.en.chartSummary;
   const body = useMemo(() => ({ ...birthData, ...settings }), [birthData, settings]);
 
   useEffect(() => {
-    if (state !== "idle") container.current?.focus();
+    if (state === "requested") container.current?.focus();
+    if (state === "failed") retryButton.current?.focus();
   }, [state]);
 
   return (
@@ -154,6 +157,7 @@ function ChartSummary({ birthData, settings }: { birthData: BirthData; settings:
           <div className="rounded-xl border border-arcana-gold/15 bg-arcana-ink/80 p-5 text-center">
             <p className="mb-4 font-sans text-sm text-arcana-mist">{copy.unavailable}</p>
             <button
+              ref={retryButton}
               onClick={() => {
                 setAttempt((n) => n + 1);
                 setState("requested");
@@ -201,12 +205,21 @@ function ChartSettingsPanel({
       </summary>
       <p className="mt-3 text-xs leading-relaxed text-arcana-mist/80">{t.settings.hint}</p>
       <div className="mt-4 grid gap-5 sm:grid-cols-2">
-        <fieldset disabled={!hasHouses} className="disabled:opacity-60">
+        <fieldset
+          disabled={!hasHouses}
+          aria-describedby={hasHouses ? undefined : "house-system-hint"}
+        >
           <legend className="mb-2 text-xs font-medium uppercase tracking-widest text-arcana-mist/80">
             {t.settings.houseSystem}
           </legend>
+          {!hasHouses && (
+            <p id="house-system-hint" className="mb-2 text-xs text-arcana-mist">
+              {t.settings.needsBirthTime}
+            </p>
+          )}
           {HOUSE_SYSTEM_IDS.map((id) => (
-            <label key={id} className={option}>
+            // Only the unavailable options are dimmed; the hint above stays at full contrast.
+            <label key={id} className={hasHouses ? option : `${option} cursor-not-allowed opacity-60`}>
               <input
                 type="radio"
                 name="house-system"

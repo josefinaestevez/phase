@@ -58,6 +58,7 @@ export interface Translations {
       hint: string;
       houseSystem: string;
       node: string;
+      needsBirthTime: string;
     };
     houseSystems: Record<HouseSystem, { label: string; description: string }>;
     nodeTypes: Record<NodeType, { label: string; description: string }>;
@@ -138,6 +139,7 @@ export const translations: Record<Language, Translations> = {
         hint: "For readers who already use a particular house system or node. The defaults suit most people.",
         houseSystem: "House system",
         node: "Lunar node",
+        needsBirthTime: "Needs a birth time.",
       },
       houseSystems: {
         placidus: {
