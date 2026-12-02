@@ -187,7 +187,7 @@ export default function TransitsPage() {
               Calculated using real ephemeris data.
               {submittedData?.birthTime
                 ? " All positions are precise."
-                : " Moon position is approximate without a birth time."}
+                : " Without a birth time we assume local noon, so your Moon may be off by up to ~7°."}
             </p>
           </div>
         )}

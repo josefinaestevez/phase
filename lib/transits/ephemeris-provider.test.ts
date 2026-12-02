@@ -43,7 +43,12 @@ describe("findAspect", () => {
 describe("buildBirthDate", () => {
   const base = { birthDate: "1990-06-15", birthPlace: "Somewhere" };
 
-  it("defaults to noon UTC without a birth time", () => {
+  it("defaults to local noon at the birthplace without a birth time", () => {
+    const date = buildBirthDate({ ...base, timezone: "America/New_York" });
+    expect(date.toISOString()).toBe("1990-06-15T16:00:00.000Z");
+  });
+
+  it("defaults to noon UTC without a birth time or timezone", () => {
     expect(buildBirthDate(base).toISOString()).toBe("1990-06-15T12:00:00.000Z");
   });
 
