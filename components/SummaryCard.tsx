@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useEffectEvent, useId, useState } from "react";
 import type { SummaryResponse } from "@/lib/schemas";
 import { translations } from "@/lib/translations";
 import type { BirthData } from "@/types";
@@ -22,18 +22,26 @@ const REQUEST_TIMEOUT_MS = 22_000;
 
 /**
  * Optional plain-language summary. Any failure (unconfigured, quota, timeout)
- * hides the card silently; the transit cards below carry the same content.
+ * hides the card; on the transits tab that is silent, because the transit
+ * cards carry the same content. `onUnavailable` lets a caller that showed a
+ * button (the birth chart) tell the reader instead.
  */
 export default function SummaryCard({
   birthData,
   endpoint = "/api/summary",
   copy = t,
+  onUnavailable,
+  body,
 }: {
   birthData: BirthData;
+  /** Request body, when it carries more than the birth data; keep it referentially stable. */
+  body?: object;
   endpoint?: string;
   copy?: SummaryCopy;
+  onUnavailable?: () => void;
 }) {
   const [summary, setSummary] = useState<SummaryResponse | "loading" | "hidden">("loading");
+  const reportUnavailable = useEffectEvent(() => onUnavailable?.());
 
   useEffect(() => {
     const controller = new AbortController();
@@ -46,13 +54,16 @@ export default function SummaryCard({
     fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(birthData),
+      body: JSON.stringify(body ?? birthData),
       signal: controller.signal,
     })
       .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
       .then(setSummary)
       .catch(() => {
-        if (timedOut || !controller.signal.aborted) setSummary("hidden");
+        if (timedOut || !controller.signal.aborted) {
+          setSummary("hidden");
+          reportUnavailable();
+        }
       })
       .finally(() => clearTimeout(timeout));
 
@@ -60,7 +71,7 @@ export default function SummaryCard({
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [birthData, endpoint]);
+  }, [birthData, body, endpoint]);
 
   // The live region stays mounted so screen readers announce the summary when it arrives.
   return (
