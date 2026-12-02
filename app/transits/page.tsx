@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import BirthForm from "@/components/BirthForm";
 import TransitCard from "@/components/TransitCard";
+import HowToRead from "@/components/HowToRead";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import type { BirthData, TransitResult } from "@/types";
 
@@ -150,6 +151,7 @@ export default function TransitsPage() {
               </div>
             ) : (
               <>
+                <HowToRead />
                 <div className="mb-4 flex items-center justify-between">
                   <p className="font-sans text-xs text-arcana-mist/30">
                     {result.transits.length} active transit{result.transits.length !== 1 ? "s" : ""}
