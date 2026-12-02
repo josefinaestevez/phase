@@ -30,7 +30,7 @@ Phase shows the active transits in your chart today and offers grounded descript
 | Geocoding (birth place → coordinates) | **Implemented** — explicit place search via Nominatim (OSM), cached and rate-limited server-side; returns lat/lon used for timezone resolution |
 | Birth time input | **Implemented** — optional HH:MM field; timezone resolved automatically from birth place coordinates via `geo-tz` and converted to UTC with the DST rules in effect at birth; Moon accurate to <1° when provided |
 | House system | **Not implemented** — out of scope for MVP (birth time + coordinates are available when needed) |
-| "Your day in plain words" summary | **AI-generated, optional** — Gemini (`gemini-2.5-flash`) turns today's transits into a short jargon-free summary; hidden when `GEMINI_API_KEY` is unset |
+| "Your day in plain words" summary | **AI-generated, optional** — Gemini (`gemini-3.5-flash-lite`) turns today's transits into a short jargon-free summary; hidden when `GEMINI_API_KEY` is unset |
 | Glossary of terms | **Hand-written** — one-sentence explanations of each planet, aspect, "transit", "natal" and "orb", shown in each card and in a "How to read this" section |
 
 Requests are validated at the API boundary (real calendar date, `HH:MM` time, coordinate ranges) and rejected with a `400`. If the ephemeris provider still throws, the app falls back to a mock provider; the result includes `"provider": "mock"` and the UI states that the transits shown are sample data, not the user's chart.

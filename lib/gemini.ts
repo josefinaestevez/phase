@@ -1,7 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 import { WindowRateLimiter } from "@/lib/rate-limit";
 
-const MODEL = "gemini-2.5-flash";
+const MODEL = "gemini-3.5-flash-lite";
 
 /** Per-request timeout; the SDK aborts the call after this. */
 export const GEMINI_TIMEOUT_MS = 15_000;
