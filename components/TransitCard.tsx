@@ -76,6 +76,7 @@ export default function TransitCard({ transit }: TransitCardProps) {
       <details className="mt-4 font-sans text-xs">
         <summary className="cursor-pointer text-arcana-mist/50 hover:text-arcana-mist focus-visible:outline focus-visible:outline-arcana-gold/50">
           {t.terms.toggle}
+          <span className="sr-only"> ({label})</span>
         </summary>
         <dl className="mt-3 space-y-2 border-l border-arcana-gold/15 pl-3">
           {[...terms].map(([term, name]) => (
