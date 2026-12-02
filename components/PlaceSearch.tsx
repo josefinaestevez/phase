@@ -37,6 +37,7 @@ export default function PlaceSearch({
   const [message, setMessage] = useState("");
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<AbortController | null>(null);
   const listboxId = useId();
   const optionId = (index: number) => `${listboxId}-option-${index}`;
 
@@ -55,10 +56,15 @@ export default function PlaceSearch({
 
   async function search() {
     if (!canSearch) return;
+    searchRef.current?.abort();
+    const controller = new AbortController();
+    searchRef.current = controller;
     setIsLoading(true);
     setMessage("");
     try {
-      const res = await fetch(`/api/geocode?q=${encodeURIComponent(query)}`);
+      const res = await fetch(`/api/geocode?q=${encodeURIComponent(query)}`, {
+        signal: controller.signal,
+      });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Place search failed.");
 
@@ -68,15 +74,18 @@ export default function PlaceSearch({
       setActiveIndex(results.length > 0 ? 0 : -1);
       if (results.length === 0) setMessage("No places found. Try a different spelling.");
     } catch (err) {
+      if (controller.signal.aborted) return;
       setSuggestions([]);
       setIsOpen(false);
       setMessage(err instanceof Error ? err.message : "Place search failed.");
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) setIsLoading(false);
     }
   }
 
   function handleInputChange(value: string) {
+    searchRef.current?.abort();
+    setIsLoading(false);
     setInputValue(value);
     setSuggestions([]);
     setIsOpen(false);
