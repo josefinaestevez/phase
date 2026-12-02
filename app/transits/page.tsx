@@ -27,8 +27,10 @@ export default function TransitsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      const json = await res.json();
-      if (!res.ok || json.error) throw new Error(json.error ?? "Something went wrong.");
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json || json.error) {
+        throw new Error(json?.error ?? "Something went wrong. Please try again.");
+      }
       setResult(json.data);
       setPageState("results");
     } catch (err) {

@@ -4,6 +4,15 @@ import { resolveTimezone } from "@/lib/geo/timezone";
 import { validateTransitRequest } from "@/lib/validation";
 import type { TransitResponse, BirthData } from "@/types";
 
+function timezoneAt(lat: number, lon: number): string | undefined {
+  try {
+    return resolveTimezone(lat, lon);
+  } catch (err) {
+    console.error("[/api/transits] Timezone lookup failed:", err);
+    return undefined;
+  }
+}
+
 export async function POST(req: NextRequest) {
   let body: unknown;
 
@@ -32,7 +41,7 @@ export async function POST(req: NextRequest) {
     birthTime,
     lat,
     lon,
-    timezone: lat != null && lon != null ? resolveTimezone(lat, lon) : undefined,
+    timezone: lat != null && lon != null ? timezoneAt(lat, lon) : undefined,
   };
 
   try {
