@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Transit } from "@/types";
 
 const { generateJson } = vi.hoisted(() => ({ generateJson: vi.fn() }));
-vi.mock("@/lib/gemini", () => ({ generateJson }));
+vi.mock("@/lib/gemini", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/gemini")>()),
+  generateJson,
+}));
 
 import {
   SYSTEM_PROMPT,
@@ -63,6 +66,16 @@ describe("generateSummary", () => {
     generateJson.mockResolvedValueOnce({ nope: true }).mockResolvedValueOnce(summary);
     await expect(generateSummary([transit()])).resolves.toEqual(summary);
     expect(generateJson).toHaveBeenCalledTimes(2);
+  });
+
+  it("shares one overall deadline across the retry", async () => {
+    generateJson.mockResolvedValueOnce({ nope: true }).mockResolvedValueOnce(summary);
+    const before = Date.now();
+    await generateSummary([transit()]);
+    const [[first], [second]] = generateJson.mock.calls;
+    expect(first.deadline).toBe(second.deadline);
+    expect(first.deadline).toBeGreaterThanOrEqual(before + 18_000);
+    expect(first.deadline).toBeLessThanOrEqual(Date.now() + 18_000);
   });
 
   it("gives up after a second bad response", async () => {

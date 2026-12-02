@@ -3,8 +3,17 @@ import { WindowRateLimiter } from "@/lib/rate-limit";
 
 const MODEL = "gemini-3.5-flash-lite";
 
-/** Per-request timeout; the SDK aborts the call after this. */
+/** Per-attempt cap; the SDK aborts a single call after this. */
 export const GEMINI_TIMEOUT_MS = 15_000;
+
+/**
+ * Overall budget for one generation, covering every attempt and retry, so the
+ * route answers before the client gives up (22 s in SummaryCard).
+ */
+export const GEMINI_DEADLINE_MS = 18_000;
+
+/** An attempt with less time than this left before the deadline is not started. */
+const MIN_ATTEMPT_MS = 1_000;
 
 /**
  * Instance-wide caps on model calls, kept below the Gemini free tier
@@ -94,12 +103,38 @@ export function parseModelJson(raw: string): unknown {
   }
 }
 
+/** Starts the overall deadline for one generation (an absolute epoch-ms time). */
+export function geminiDeadline(now = Date.now()): number {
+  return now + GEMINI_DEADLINE_MS;
+}
+
+function deadlineExceeded(): DOMException {
+  return new DOMException("Gemini deadline exceeded", "TimeoutError");
+}
+
+/**
+ * Time the next attempt may take: the per-attempt cap, shortened to what is
+ * left before `deadline`. Throws a TimeoutError when too little is left.
+ */
+export function attemptTimeoutMs(deadline: number, now = Date.now()): number {
+  const remaining = deadline - now;
+  if (remaining < MIN_ATTEMPT_MS) throw deadlineExceeded();
+  return Math.min(GEMINI_TIMEOUT_MS, remaining);
+}
+
+/**
+ * One model call returning parsed JSON. `deadline` (epoch ms, default
+ * GEMINI_DEADLINE_MS from now) bounds the call; pass the same value to every
+ * attempt of one generation so retries share a single overall budget.
+ */
 export async function generateJson(options: {
   prompt: string;
   systemInstruction: string;
   temperature: number;
+  deadline?: number;
 }): Promise<unknown> {
   const genai = getClient();
+  const timeout = attemptTimeoutMs(options.deadline ?? geminiDeadline());
   acquireCall();
   const result = await genai.models.generateContent({
     model: MODEL,
@@ -108,7 +143,7 @@ export async function generateJson(options: {
       systemInstruction: options.systemInstruction,
       responseMimeType: "application/json",
       temperature: options.temperature,
-      httpOptions: { timeout: GEMINI_TIMEOUT_MS },
+      httpOptions: { timeout },
     },
   });
   return parseModelJson(result.text ?? "");

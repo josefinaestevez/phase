@@ -47,7 +47,7 @@ The project runs on the **Gemini free tier** (about 10 requests per minute and a
 - **Per instance**: at most 8 Gemini calls per minute and 200 per day (`GEMINI_CALLS_PER_MINUTE` and `GEMINI_CALLS_PER_DAY` in `lib/gemini.ts`).
 - **Cache**: summaries are kept for the rest of the UTC day, keyed by birth date, time and coordinates (at most 500 entries), and concurrent identical requests share one call, so repeat visits cost nothing.
 
-Each call times out after 15 s. When Gemini reports a quota error (429, `RESOURCE_EXHAUSTED` or 402) or the instance budget is spent, the route answers `503` with a `Retry-After` header and does not retry. The page checks on the server whether `GEMINI_API_KEY` is set and only requests a summary if it is; if the transits are sample data or the request fails or takes more than 20 s, the card is simply left out.
+Each model call is capped at 15 s (`GEMINI_TIMEOUT_MS`), and one summary gets 18 s in total (`GEMINI_DEADLINE_MS`), retries included: a retry after malformed output only gets the time the first attempt left, and the route answers `504` when the deadline runs out. When Gemini reports a quota error (429, `RESOURCE_EXHAUSTED` or 402) or the instance budget is spent, the route answers `503` with a `Retry-After` header and does not retry. The page checks on the server whether `GEMINI_API_KEY` is set and only requests a summary if it is; if the transits are sample data or the request fails or takes more than 22 s, the card is simply left out.
 
 **Privacy**: today's transit list (planets, aspects and orbs, never names, places or birth details) is sent to Google Gemini, and the card says so. Google may use free-tier prompts to improve its products, so use a paid tier if that matters for your deployment.
 
