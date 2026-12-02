@@ -41,7 +41,15 @@ Requests are validated at the API boundary (real calendar date, `HH:MM` time, co
 
 After the transits render, the results page makes a separate `POST /api/summary` request with the same birth details. The server validates them exactly like `/api/transits`, recomputes the transits itself and builds the prompt only from those computed values, so no free-form client text reaches the model. Gemini replies in JSON (`headline`, `summary`, `themes`, `gentle_suggestion`), which is validated with zod; malformed output is retried once. The prompt asks for reflection rather than prediction, warm and grounded language and no astrology jargon, and the card carries a one-line disclaimer saying so.
 
-The route is rate-limited per client (10 requests per minute, best-effort per server instance). If `GEMINI_API_KEY` is unset, the transits are sample data, or generation fails, the route returns an error and the page simply leaves the summary out.
+The project runs on the **Gemini free tier** (about 10 requests per minute and a few hundred per day for the whole app). To stay inside it, model calls are limited on several levels, all in memory and so best-effort per server instance:
+
+- **Per client**: 10 summary requests per minute (5 for requests without a client IP).
+- **Per instance**: at most 8 Gemini calls per minute and 200 per day (`GEMINI_CALLS_PER_MINUTE` and `GEMINI_CALLS_PER_DAY` in `lib/gemini.ts`).
+- **Cache**: summaries are kept for the rest of the UTC day, keyed by birth date, time and coordinates (at most 500 entries), and concurrent identical requests share one call, so repeat visits cost nothing.
+
+Each call times out after 15 s. When Gemini reports a quota error (429, `RESOURCE_EXHAUSTED` or 402) or the instance budget is spent, the route answers `503` with a `Retry-After` header and does not retry. The page checks on the server whether `GEMINI_API_KEY` is set and only requests a summary if it is; if the transits are sample data or the request fails or takes more than 20 s, the card is simply left out.
+
+**Privacy**: today's transit list (planets, aspects and orbs, never names, places or birth details) is sent to Google Gemini, and the card says so. Google may use free-tier prompts to improve its products, so use a paid tier if that matters for your deployment.
 
 ---
 
@@ -87,16 +95,17 @@ phase/
 │   ├── page.tsx                # Home page — hero + CTA
 │   ├── globals.css             # Tailwind base + minimal custom CSS
 │   ├── transits/
-│   │   └── page.tsx            # Transit form + results (client component, single page flow)
+│   │   └── page.tsx            # Server page: checks whether the summary is enabled, renders TransitsView
 │   └── api/
 │       ├── geocode/
 │       │   └── route.ts        # GET /api/geocode — cached, rate-limited Nominatim proxy
 │       ├── summary/
-│       │   └── route.ts        # POST /api/summary — rate-limited Gemini summary of today's transits
+│       │   └── route.ts        # POST /api/summary — cached, rate-limited Gemini summary of today's transits
 │       └── transits/
 │           └── route.ts        # POST /api/transits — validates input, calls transit service
 │
 ├── components/
+│   ├── TransitsView.tsx        # Transit form + results (client component, single page flow)
 │   ├── BirthForm.tsx           # Birth date, optional time and place
 │   ├── PlaceSearch.tsx         # Place search with an accessible result listbox
 │   ├── TransitCard.tsx         # Individual transit display card with term explanations
@@ -106,7 +115,7 @@ phase/
 │
 ├── lib/
 │   ├── validation.ts           # Pure request validation for /api/transits and /api/summary
-│   ├── gemini.ts               # Lazily created Gemini client and model JSON parsing
+│   ├── gemini.ts               # Gemini client, instance-wide call caps, timeout and quota errors
 │   ├── schemas.ts              # Zod schema for the model's summary output
 │   ├── summary.ts              # Summary prompt built from server-computed transits
 │   ├── glossary.ts             # Plain-language definitions of planets, aspects and terms
@@ -128,7 +137,7 @@ phase/
 
 - **Transit service is isolated**: the `lib/transits/` layer has a clean interface (`fetchTransits(birthData)`) that the API route calls. Swapping in a different provider (e.g. an external API) requires changing only `lib/transits/index.ts`.
 - **Server-side calculation**: the ephemeris runs in the API route, not in the browser bundle. This keeps client JS small and makes the calculation layer easy to replace.
-- **No database, no auth**: birth data is passed per-request and never persisted.
+- **No database, no auth**: birth data is passed per-request and never persisted; the summary cache holds only birth date, time and coordinates in memory until the end of the UTC day.
 - **Fallback provider**: if the real calculation fails, a mock result is returned with `provider: "mock"` and clearly labeled as sample data.
 - **Consistent ephemeris frame**: every body's longitude is apparent geocentric, relative to the true ecliptic and equinox of date.
 - **Nominatim etiquette**: place lookup is an explicit search (no search-as-you-type), results are cached for 24 h, upstream calls are spaced at least 1 s apart and each client is limited to 10 searches per minute. Limits are in-memory, so they are best-effort per server instance.
@@ -159,7 +168,7 @@ No changes needed in the API route, components, or types.
 
 ## Tests
 
-Unit tests use [Vitest](https://vitest.dev/) and cover the pure logic in `lib/`: aspect math, UTC offsets, local time → UTC conversion across DST transitions, request validation, a known-date ephemeris check (the Sun at 0° at the March 2024 equinox), summary request validation and prompt building with a stubbed Gemini client, tolerance of the summary output schema and glossary completeness.
+Unit tests use [Vitest](https://vitest.dev/) and cover the pure logic in `lib/`: aspect math, UTC offsets, local time → UTC conversion across DST transitions, request validation, a known-date ephemeris check (the Sun at 0° at the March 2024 equinox), summary request validation, prompt building, caching, call caps, timeouts and quota handling with a stubbed Gemini client, tolerance of the summary output schema and glossary completeness.
 
 ```bash
 npm test

@@ -7,6 +7,7 @@ export interface Translations {
     themes: string;
     suggestion: string;
     disclaimer: string;
+    privacy: string;
   };
   howToRead: {
     title: string;
@@ -31,6 +32,7 @@ export const translations: Record<Language, Translations> = {
       suggestion: "A gentle suggestion",
       disclaimer:
         "Written by AI from today's transits, as a prompt for reflection, not a prediction.",
+      privacy: "The summary is generated with Google Gemini.",
     },
     howToRead: {
       title: "How to read this",
