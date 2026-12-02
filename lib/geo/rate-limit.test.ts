@@ -25,6 +25,14 @@ describe("TtlCache", () => {
     expect(cache.get("b", 0)).toBeUndefined();
     expect(cache.get("c", 0)).toBe(3);
   });
+
+  it("never grows beyond its capacity", () => {
+    const cache = new TtlCache<number>(3, 1_000);
+    for (let i = 0; i < 10; i++) cache.set(`key-${i}`, i, 0);
+    expect(cache.size).toBe(3);
+    expect(cache.get("key-6", 0)).toBeUndefined();
+    expect(cache.get("key-9", 0)).toBe(9);
+  });
 });
 
 describe("WindowRateLimiter", () => {
@@ -35,6 +43,25 @@ describe("WindowRateLimiter", () => {
     expect(limiter.tryAcquire("ip-1", 0)).toBe(false);
     expect(limiter.tryAcquire("ip-2", 0)).toBe(true);
     expect(limiter.tryAcquire("ip-1", 60_000)).toBe(true);
+  });
+
+  it("sweeps expired keys before evicting live ones at capacity", () => {
+    const limiter = new WindowRateLimiter(1, 60_000, 2);
+    limiter.tryAcquire("expired", 0);
+    limiter.tryAcquire("live", 30_000);
+    expect(limiter.tryAcquire("new", 60_000)).toBe(true);
+    expect(limiter.size).toBe(2);
+    expect(limiter.tryAcquire("live", 60_000)).toBe(false);
+  });
+
+  it("evicts the oldest key when still at capacity after sweeping", () => {
+    const limiter = new WindowRateLimiter(1, 60_000, 2);
+    limiter.tryAcquire("a", 0);
+    limiter.tryAcquire("b", 0);
+    limiter.tryAcquire("c", 0);
+    expect(limiter.size).toBe(2);
+    expect(limiter.tryAcquire("b", 0)).toBe(false);
+    expect(limiter.tryAcquire("a", 0)).toBe(true);
   });
 });
 

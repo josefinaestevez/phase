@@ -26,10 +26,22 @@ const ONE_DAY_SECONDS = 86_400;
 
 const cache = new TtlCache<GeocodeResult[]>(500, ONE_DAY_SECONDS * 1000);
 const clientLimiter = new WindowRateLimiter(10, 60_000);
+const unidentifiedClientLimiter = new WindowRateLimiter(5, 60_000);
 const upstream = new IntervalScheduler(1_000, 1_000);
 
-function clientIp(req: NextRequest): string {
-  return req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+// Assumes deployment on Vercel, which overwrites both headers with the real
+// client IP. Behind other proxies these headers may be client-controlled.
+function clientIp(req: NextRequest): string | null {
+  return (
+    req.headers.get("x-real-ip")?.trim() ||
+    req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+    null
+  );
+}
+
+function allowClient(req: NextRequest): boolean {
+  const ip = clientIp(req);
+  return ip ? clientLimiter.tryAcquire(ip) : unidentifiedClientLimiter.tryAcquire("unknown");
 }
 
 function tooManyRequests() {
@@ -51,7 +63,7 @@ export async function GET(req: NextRequest) {
   const cached = cache.get(query);
   if (cached) return NextResponse.json(cached, { headers: cacheHeaders });
 
-  if (!clientLimiter.tryAcquire(clientIp(req))) return tooManyRequests();
+  if (!allowClient(req)) return tooManyRequests();
 
   const wait = upstream.reserve();
   if (wait === null) return tooManyRequests();

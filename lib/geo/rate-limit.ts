@@ -7,7 +7,7 @@ export function normalizeQuery(query: string): string {
   return query.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
-/** Bounded cache with per-entry expiry; evicts the least recently used entry. */
+/** Cache with per-entry expiry and a hard size cap; evicts the least recently used entry. */
 export class TtlCache<V> {
   private entries = new Map<string, { value: V; expiresAt: number }>();
 
@@ -24,36 +24,54 @@ export class TtlCache<V> {
 
   set(key: string, value: V, now = Date.now()): void {
     this.entries.delete(key);
+    if (this.entries.size >= this.maxEntries) evictOldest(this.entries);
     this.entries.set(key, { value, expiresAt: now + this.ttlMs });
-    if (this.entries.size > this.maxEntries) {
-      this.entries.delete(this.entries.keys().next().value!);
-    }
+  }
+
+  get size(): number {
+    return this.entries.size;
   }
 }
 
-/** Fixed-window counter: allows `limit` hits per key per `windowMs`. */
+/** Fixed-window counter allowing `limit` hits per key per `windowMs`, tracking at most `maxKeys` keys. */
 export class WindowRateLimiter {
   private windows = new Map<string, { count: number; resetAt: number }>();
+  private lastSweepAt = 0;
 
-  constructor(private limit: number, private windowMs: number) {}
+  constructor(private limit: number, private windowMs: number, private maxKeys = 10_000) {}
 
   tryAcquire(key: string, now = Date.now()): boolean {
     const window = this.windows.get(key);
-    if (!window || window.resetAt <= now) {
-      if (this.windows.size >= 10_000) this.sweep(now);
-      this.windows.set(key, { count: 1, resetAt: now + this.windowMs });
+    if (window && window.resetAt > now) {
+      if (window.count >= this.limit) return false;
+      window.count++;
       return true;
     }
-    if (window.count >= this.limit) return false;
-    window.count++;
+
+    this.windows.delete(key);
+    if (this.windows.size >= this.maxKeys) this.makeRoom(now);
+    this.windows.set(key, { count: 1, resetAt: now + this.windowMs });
     return true;
   }
 
-  private sweep(now: number): void {
-    for (const [key, window] of this.windows) {
-      if (window.resetAt <= now) this.windows.delete(key);
-    }
+  get size(): number {
+    return this.windows.size;
   }
+
+  private makeRoom(now: number): void {
+    if (now - this.lastSweepAt >= this.windowMs) {
+      this.lastSweepAt = now;
+      for (const [key, window] of this.windows) {
+        if (window.resetAt <= now) this.windows.delete(key);
+      }
+    }
+    if (this.windows.size >= this.maxKeys) evictOldest(this.windows);
+  }
+}
+
+function evictOldest(map: Map<string, unknown>): void {
+  const oldest = map.keys().next();
+  if (!oldest.done) map.delete(oldest.value);
 }
 
 /**
