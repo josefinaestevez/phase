@@ -135,7 +135,7 @@ npm test
 
 ## CI
 
-GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, type check, tests and a production build on every push and pull request.
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, type check, tests and a production build on pushes to `main` and on pull requests.
 
 ```bash
 npm run lint
