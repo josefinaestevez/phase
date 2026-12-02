@@ -1,15 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import BirthForm from "@/components/BirthForm";
 import TransitCard from "@/components/TransitCard";
 import HowToRead from "@/components/HowToRead";
 import SummaryCard from "@/components/SummaryCard";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import NatalChartView from "@/components/NatalChartView";
+import { translations } from "@/lib/translations";
 import type { BirthData, TransitResult } from "@/types";
 
 type PageState = "form" | "loading" | "results" | "error";
+type ResultTab = "transits" | "chart";
+
+const RESULT_TABS: ResultTab[] = ["transits", "chart"];
+const tc = translations.en.chart;
 
 /** `summaryEnabled` is decided on the server, so no summary is requested when Gemini is off. */
 export default function TransitsView({ summaryEnabled }: { summaryEnabled: boolean }) {
@@ -17,9 +23,29 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
   const [result, setResult] = useState<TransitResult | null>(null);
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [submittedData, setSubmittedData] = useState<BirthData | null>(null);
+  // The chart is fetched the first time its tab opens, then kept mounted.
+  const [tab, setTab] = useState<ResultTab>("transits");
+  const [chartOpened, setChartOpened] = useState(false);
+  const tabRefs = useRef<Record<ResultTab, HTMLButtonElement | null>>({ transits: null, chart: null });
+
+  function openTab(next: ResultTab, focus = false) {
+    setTab(next);
+    if (next === "chart") setChartOpened(true);
+    if (focus) tabRefs.current[next]?.focus();
+  }
+
+  function handleTabKey(event: KeyboardEvent<HTMLButtonElement>) {
+    const index = RESULT_TABS.indexOf(tab);
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (step == null) return;
+    event.preventDefault();
+    openTab(RESULT_TABS[(index + step + RESULT_TABS.length) % RESULT_TABS.length], true);
+  }
 
   async function handleFormSubmit(data: BirthData) {
     setSubmittedData(data);
+    setTab("transits");
+    setChartOpened(false);
     setPageState("loading");
     setResult(null);
     setErrorMessage("");
@@ -47,6 +73,8 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
     setResult(null);
     setErrorMessage("");
     setSubmittedData(null);
+    setTab("transits");
+    setChartOpened(false);
   }
 
   return (
@@ -124,7 +152,9 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
             {/* Results header */}
             <div className="mb-8 text-center">
               <h1 className="mb-1 font-serif font-light text-2xl text-arcana-parchment">
-                Your transits for {formatDate(new Date(result.calculatedFor))}
+                {tab === "chart"
+                  ? tc.title
+                  : `Your transits for ${formatDate(new Date(result.calculatedFor))}`}
               </h1>
               {submittedData && (
                 <p className="font-sans text-sm text-arcana-mist/50">
@@ -133,7 +163,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                   {" "}· {submittedData.birthPlace}
                 </p>
               )}
-              {result.provider === "mock" && (
+              {result.provider === "mock" && tab === "transits" && (
                 <p
                   role="status"
                   className="mt-3 inline-block rounded-lg border border-arcana-gold/30 bg-arcana-gold/5 px-3 py-1.5 font-sans text-xs text-arcana-gold/80"
@@ -144,64 +174,117 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
               )}
             </div>
 
-            {summaryEnabled &&
-              submittedData &&
-              result.provider === "ephemeris" &&
-              result.transits.length > 0 && <SummaryCard birthData={submittedData} />}
+            <div
+              role="tablist"
+              aria-label={tc.tabsLabel}
+              className="mb-8 flex justify-center gap-1 rounded-full border border-arcana-gold/15 p-1 font-sans text-sm"
+            >
+              {RESULT_TABS.map((id) => (
+                <button
+                  key={id}
+                  ref={(el) => {
+                    tabRefs.current[id] = el;
+                  }}
+                  id={`tab-${id}`}
+                  role="tab"
+                  type="button"
+                  aria-selected={tab === id}
+                  aria-controls={`panel-${id}`}
+                  tabIndex={tab === id ? 0 : -1}
+                  onClick={() => openTab(id)}
+                  onKeyDown={handleTabKey}
+                  className={`flex-1 rounded-full px-4 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-arcana-gold ${
+                    tab === id
+                      ? "bg-arcana-gold/15 text-arcana-parchment"
+                      : "text-arcana-mist/60 hover:text-arcana-mist"
+                  }`}
+                >
+                  {id === "chart" ? tc.chartTab : tc.transitsTab}
+                </button>
+              ))}
+            </div>
 
-            {/* No transits edge case */}
-            {result.transits.length === 0 ? (
-              <div className="rounded-xl border border-arcana-gold/15 p-8 text-center">
-                <p className="font-sans text-arcana-mist">
-                  No significant transits found for today. Check back soon.
-                </p>
-              </div>
-            ) : (
-              <>
-                <HowToRead />
-                <div className="mb-4 flex items-center justify-between">
-                  <p className="font-sans text-xs text-arcana-mist/30">
-                    {result.transits.length} active transit{result.transits.length !== 1 ? "s" : ""}
+            <div
+              id="panel-transits"
+              role="tabpanel"
+              aria-labelledby="tab-transits"
+              hidden={tab !== "transits"}
+            >
+              {summaryEnabled &&
+                submittedData &&
+                result.provider === "ephemeris" &&
+                result.transits.length > 0 && <SummaryCard birthData={submittedData} />}
+
+              {/* No transits edge case */}
+              {result.transits.length === 0 ? (
+                <div className="rounded-xl border border-arcana-gold/15 p-8 text-center">
+                  <p className="font-sans text-arcana-mist">
+                    No significant transits found for today. Check back soon.
                   </p>
-                  <p className="font-sans text-xs text-arcana-mist/30">Sorted by intensity</p>
                 </div>
-                <div className="space-y-3">
-                  {result.transits.map((transit) => (
-                    <TransitCard key={transit.id} transit={transit} />
-                  ))}
-                </div>
-              </>
-            )}
+              ) : (
+                <>
+                  <HowToRead />
+                  <div className="mb-4 flex items-center justify-between">
+                    <p className="font-sans text-xs text-arcana-mist/30">
+                      {result.transits.length} active transit{result.transits.length !== 1 ? "s" : ""}
+                    </p>
+                    <p className="font-sans text-xs text-arcana-mist/30">Sorted by intensity</p>
+                  </div>
+                  <div className="space-y-3">
+                    {result.transits.map((transit) => (
+                      <TransitCard key={transit.id} transit={transit} />
+                    ))}
+                  </div>
+                </>
+              )}
 
-            {/* Natal positions */}
-            <section className="mt-10">
-              <h2 className="mb-3 font-sans text-xs font-medium uppercase tracking-widest text-arcana-mist/30">
-                Your natal positions
-              </h2>
-              <div className="rounded-xl border border-arcana-gold/10 bg-arcana-ink/40 px-5 py-4">
-                <div className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
-                  {result.natalPositions.map((pos) => (
-                    <div key={pos.planet} className="flex items-baseline gap-1.5">
-                      <span className="w-16 shrink-0 font-sans text-xs text-arcana-mist/40">
-                        {pos.planet}
-                      </span>
-                      <span className="font-sans text-xs font-medium text-arcana-parchment/70">
-                        {pos.sign} {Math.floor(pos.degreeInSign)}°
-                      </span>
-                    </div>
-                  ))}
+              {/* Natal positions */}
+              <section className="mt-10">
+                <h2 className="mb-3 font-sans text-xs font-medium uppercase tracking-widest text-arcana-mist/30">
+                  Your natal positions
+                </h2>
+                <div className="rounded-xl border border-arcana-gold/10 bg-arcana-ink/40 px-5 py-4">
+                  <div className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
+                    {result.natalPositions.map((pos) => (
+                      <div key={pos.planet} className="flex items-baseline gap-1.5">
+                        <span className="w-16 shrink-0 font-sans text-xs text-arcana-mist/40">
+                          {pos.planet}
+                        </span>
+                        <span className="font-sans text-xs font-medium text-arcana-parchment/70">
+                          {pos.sign} {Math.floor(pos.degreeInSign)}°
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            </section>
+                <button
+                  type="button"
+                  onClick={() => {
+                    openTab("chart", true);
+                    window.scrollTo({ top: 0 });
+                  }}
+                  className="mt-3 font-sans text-sm text-arcana-gold/80 hover:text-arcana-gold focus:outline-none focus-visible:underline"
+                >
+                  {tc.openChart} →
+                </button>
+              </section>
 
-            {result.provider === "ephemeris" && (
-              <p className="mt-8 text-center font-sans text-xs text-arcana-mist/20">
-                Calculated using real ephemeris data.
-                {submittedData?.birthTime
-                  ? " All positions are precise."
-                  : " Without a birth time we assume local noon, so your Moon may be off by up to ~7°."}
-              </p>
-            )}
+              {result.provider === "ephemeris" && (
+                <p className="mt-8 text-center font-sans text-xs text-arcana-mist/20">
+                  Calculated using real ephemeris data.
+                  {submittedData?.birthTime
+                    ? " All positions are precise."
+                    : " Without a birth time we assume local noon, so your Moon may be off by up to ~7°."}
+                </p>
+              )}
+            </div>
+
+            <div id="panel-chart" role="tabpanel" aria-labelledby="tab-chart" hidden={tab !== "chart"}>
+              {chartOpened && submittedData && (
+                <NatalChartView birthData={submittedData} summaryEnabled={summaryEnabled} />
+              )}
+            </div>
           </div>
         )}
       </main>

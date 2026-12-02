@@ -1,29 +1,13 @@
-import type { Transit, AspectType, TransitIntensity } from "@/types";
+import type { Transit, TransitIntensity } from "@/types";
 import { define, type GlossaryTerm } from "@/lib/glossary";
 import { translations } from "@/lib/translations";
+import { ASPECT_COLORS, ASPECT_SYMBOLS, PLANET_SYMBOLS } from "@/lib/symbols";
 
 const t = translations.en;
 
 interface TransitCardProps {
   transit: Transit;
 }
-
-const PLANET_SYMBOLS: Record<string, string> = {
-  Sun: "☉", Moon: "☽", Mercury: "☿", Venus: "♀", Mars: "♂",
-  Jupiter: "♃", Saturn: "♄", Uranus: "♅", Neptune: "♆", Pluto: "♇",
-};
-
-const ASPECT_SYMBOLS: Record<AspectType, string> = {
-  conjunction: "☌", sextile: "✶", square: "□", trine: "△", opposition: "☍",
-};
-
-const ASPECT_COLORS: Record<AspectType, string> = {
-  conjunction: "text-arcana-gold",
-  sextile:     "text-emerald-400",
-  square:      "text-rose-400",
-  trine:       "text-sky-400",
-  opposition:  "text-violet-400",
-};
 
 const INTENSITY_BADGES: Record<TransitIntensity, { label: string; class: string }> = {
   strong:   { label: "Strong",   class: "bg-arcana-gold/10 text-arcana-gold border border-arcana-gold/30" },

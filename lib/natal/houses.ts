@@ -7,21 +7,14 @@
  */
 import * as Astronomy from "astronomy-engine";
 import type { HouseSystem, NatalHouses } from "@/types";
+import { forwardArc, normalizeDegrees } from "./angles";
+
+export { forwardArc, normalizeDegrees };
 
 const RAD = Math.PI / 180;
 const sin = (deg: number) => Math.sin(deg * RAD);
 const cos = (deg: number) => Math.cos(deg * RAD);
 const tan = (deg: number) => Math.tan(deg * RAD);
-
-export function normalizeDegrees(deg: number): number {
-  const value = deg % 360;
-  return value < 0 ? value + 360 : value;
-}
-
-/** Forward arc from `from` to `to` along the zodiac, in [0, 360). */
-export function forwardArc(from: number, to: number): number {
-  return normalizeDegrees(to - from);
-}
 
 /** True obliquity of the ecliptic (mean obliquity plus nutation) at `date`. */
 export function trueObliquity(date: Date): number {

@@ -1,5 +1,5 @@
 import type { ZodiacSign } from "@/types";
-import { ZODIAC_SIGNS } from "@/lib/transits/ephemeris-provider";
+import { ZODIAC_SIGNS } from "@/lib/zodiac";
 
 export interface ZodiacDegree {
   sign: ZodiacSign;

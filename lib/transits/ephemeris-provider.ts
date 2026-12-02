@@ -11,7 +11,6 @@
 import * as Astronomy from "astronomy-engine";
 import type {
   Planet,
-  ZodiacSign,
   PlanetPosition,
   AspectType,
   Transit,
@@ -24,12 +23,7 @@ import {
   getIntensity,
 } from "./interpretations";
 import { zonedTimeToUtc } from "@/lib/geo/timezone";
-
-export const ZODIAC_SIGNS: ZodiacSign[] = [
-  "Aries", "Taurus", "Gemini", "Cancer",
-  "Leo", "Virgo", "Libra", "Scorpio",
-  "Sagittarius", "Capricorn", "Aquarius", "Pisces",
-];
+import { ZODIAC_SIGNS } from "@/lib/zodiac";
 
 // Map from our Planet type to astronomy-engine Body enum
 export const PLANET_TO_BODY: Record<Planet, Astronomy.Body> = {

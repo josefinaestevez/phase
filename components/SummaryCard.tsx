@@ -1,11 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { SummaryResponse } from "@/lib/schemas";
 import { translations } from "@/lib/translations";
 import type { BirthData } from "@/types";
 
 const t = translations.en.summary;
+
+/** Copy that differs between the daily (transits) and the birth chart summary. */
+export interface SummaryCopy {
+  title: string;
+  loading: string;
+  disclaimer: string;
+}
 
 /**
  * The server gives up on Gemini after 18 s in total (GEMINI_DEADLINE_MS, all
@@ -17,7 +24,15 @@ const REQUEST_TIMEOUT_MS = 22_000;
  * Optional plain-language summary. Any failure (unconfigured, quota, timeout)
  * hides the card silently; the transit cards below carry the same content.
  */
-export default function SummaryCard({ birthData }: { birthData: BirthData }) {
+export default function SummaryCard({
+  birthData,
+  endpoint = "/api/summary",
+  copy = t,
+}: {
+  birthData: BirthData;
+  endpoint?: string;
+  copy?: SummaryCopy;
+}) {
   const [summary, setSummary] = useState<SummaryResponse | "loading" | "hidden">("loading");
 
   useEffect(() => {
@@ -28,7 +43,7 @@ export default function SummaryCard({ birthData }: { birthData: BirthData }) {
       controller.abort();
     }, REQUEST_TIMEOUT_MS);
 
-    fetch("/api/summary", {
+    fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(birthData),
@@ -45,14 +60,14 @@ export default function SummaryCard({ birthData }: { birthData: BirthData }) {
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [birthData]);
+  }, [birthData, endpoint]);
 
   // The live region stays mounted so screen readers announce the summary when it arrives.
   return (
     <div aria-live="polite" aria-busy={summary === "loading"}>
       {summary === "loading" && (
         <div className="mb-6 rounded-xl border border-arcana-gold/15 bg-arcana-ink/80 p-5 sm:p-6">
-          <p className="mb-4 font-sans text-xs text-arcana-mist/40">{t.loading}</p>
+          <p className="mb-4 font-sans text-xs text-arcana-mist/40">{copy.loading}</p>
           <div className="animate-pulse space-y-2" aria-hidden>
             <div className="h-3 w-2/3 rounded bg-arcana-mist/10" />
             <div className="h-3 w-full rounded bg-arcana-mist/10" />
@@ -60,22 +75,23 @@ export default function SummaryCard({ birthData }: { birthData: BirthData }) {
           </div>
         </div>
       )}
-      {summary !== "loading" && summary !== "hidden" && <Summary summary={summary} />}
+      {summary !== "loading" && summary !== "hidden" && <Summary summary={summary} copy={copy} />}
     </div>
   );
 }
 
-function Summary({ summary }: { summary: SummaryResponse }) {
+function Summary({ summary, copy }: { summary: SummaryResponse; copy: SummaryCopy }) {
+  const titleId = useId();
   return (
     <section
-      aria-labelledby="summary-title"
+      aria-labelledby={titleId}
       className="mb-6 rounded-xl border border-arcana-gold/25 bg-arcana-gold/5 p-5 sm:p-6"
     >
       <h2
-        id="summary-title"
+        id={titleId}
         className="mb-3 font-sans text-xs font-medium uppercase tracking-widest text-arcana-gold/70"
       >
-        {t.title}
+        {copy.title}
       </h2>
       {summary.headline && (
         <p className="mb-2 font-serif text-xl font-light text-arcana-parchment">{summary.headline}</p>
@@ -104,7 +120,7 @@ function Summary({ summary }: { summary: SummaryResponse }) {
       )}
 
       <p className="mt-4 font-sans text-xs text-arcana-mist/40">
-        {t.disclaimer} {t.privacy}
+        {copy.disclaimer} {t.privacy}
       </p>
     </section>
   );
