@@ -54,6 +54,16 @@ export class WindowRateLimiter {
     return true;
   }
 
+  release(key: string, now = Date.now()): void {
+    const window = this.windows.get(key);
+    if (window && window.resetAt > now && window.count > 0) window.count--;
+  }
+
+  retryAfterMs(key: string, now = Date.now()): number {
+    const window = this.windows.get(key);
+    return window ? Math.max(0, window.resetAt - now) : 0;
+  }
+
   get size(): number {
     return this.windows.size;
   }

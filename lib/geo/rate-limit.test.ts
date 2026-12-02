@@ -45,6 +45,21 @@ describe("WindowRateLimiter", () => {
     expect(limiter.tryAcquire("ip-1", 60_000)).toBe(true);
   });
 
+  it("returns a released hit to the window", () => {
+    const limiter = new WindowRateLimiter(1, 60_000);
+    expect(limiter.tryAcquire("ip-1", 0)).toBe(true);
+    limiter.release("ip-1", 0);
+    expect(limiter.tryAcquire("ip-1", 0)).toBe(true);
+    expect(limiter.tryAcquire("ip-1", 0)).toBe(false);
+  });
+
+  it("reports the time left in the current window", () => {
+    const limiter = new WindowRateLimiter(1, 60_000);
+    limiter.tryAcquire("ip-1", 0);
+    expect(limiter.retryAfterMs("ip-1", 45_000)).toBe(15_000);
+    expect(limiter.retryAfterMs("ip-2", 45_000)).toBe(0);
+  });
+
   it("sweeps expired keys before evicting live ones at capacity", () => {
     const limiter = new WindowRateLimiter(1, 60_000, 2);
     limiter.tryAcquire("expired", 0);
