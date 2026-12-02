@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { IntervalScheduler, TtlCache, WindowRateLimiter, normalizeQuery } from "./rate-limit";
+import {
+  IntervalScheduler,
+  SlidingWindowLimiter,
+  TtlCache,
+  WindowRateLimiter,
+  normalizeQuery,
+} from "./rate-limit";
 
 describe("normalizeQuery", () => {
   it("trims, lowercases and collapses whitespace", () => {
@@ -24,6 +30,13 @@ describe("TtlCache", () => {
     expect(cache.get("a", 0)).toBe(1);
     expect(cache.get("b", 0)).toBeUndefined();
     expect(cache.get("c", 0)).toBe(3);
+  });
+
+  it("accepts a per-entry lifetime", () => {
+    const cache = new TtlCache<number>(10, 1_000);
+    cache.set("a", 1, 0, 50);
+    expect(cache.get("a", 49)).toBe(1);
+    expect(cache.get("a", 50)).toBeUndefined();
   });
 
   it("never grows beyond its capacity", () => {
@@ -77,6 +90,34 @@ describe("WindowRateLimiter", () => {
     expect(limiter.size).toBe(2);
     expect(limiter.tryAcquire("b", 0)).toBe(false);
     expect(limiter.tryAcquire("a", 0)).toBe(true);
+  });
+});
+
+describe("SlidingWindowLimiter", () => {
+  it("rejects a burst that straddles a fixed-window boundary", () => {
+    const limiter = new SlidingWindowLimiter(8, 60_000);
+    for (let i = 0; i < 8; i++) expect(limiter.tryAcquire(59_900)).toBe(true);
+    for (let i = 0; i < 8; i++) expect(limiter.tryAcquire(60_100)).toBe(false);
+    expect(limiter.tryAcquire(119_899)).toBe(false);
+    expect(limiter.tryAcquire(119_900)).toBe(true);
+  });
+
+  it("frees slots one by one as hits age out", () => {
+    const limiter = new SlidingWindowLimiter(2, 1_000);
+    expect(limiter.tryAcquire(0)).toBe(true);
+    expect(limiter.tryAcquire(500)).toBe(true);
+    expect(limiter.retryAfterMs(600)).toBe(400);
+    expect(limiter.tryAcquire(1_000)).toBe(true);
+    expect(limiter.tryAcquire(1_000)).toBe(false);
+    expect(limiter.retryAfterMs(1_000)).toBe(500);
+  });
+
+  it("reports no wait while a slot is free and returns a released hit", () => {
+    const limiter = new SlidingWindowLimiter(1, 1_000);
+    expect(limiter.retryAfterMs(0)).toBe(0);
+    expect(limiter.tryAcquire(0)).toBe(true);
+    limiter.release();
+    expect(limiter.tryAcquire(1)).toBe(true);
   });
 });
 

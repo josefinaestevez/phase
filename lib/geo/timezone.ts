@@ -3,11 +3,24 @@
  * Uses geo-tz (offline IANA database) + Intl to handle historical DST correctly.
  */
 import { find } from "geo-tz";
+import type { BirthData, TransitRequest } from "@/types";
 
 /** Returns an IANA timezone string (e.g. "America/New_York") from lat/lon. */
 export function resolveTimezone(lat: number, lon: number): string {
   const zones = find(lat, lon);
   return zones[0] ?? "UTC";
+}
+
+/** Adds the birthplace timezone to validated input; leaves it unset if the lookup fails. */
+export function toBirthData(input: TransitRequest): BirthData {
+  const { lat, lon } = input;
+  if (lat == null || lon == null) return { ...input };
+  try {
+    return { ...input, timezone: resolveTimezone(lat, lon) };
+  } catch (err) {
+    console.error("[timezone] Lookup failed:", err);
+    return { ...input };
+  }
 }
 
 /**

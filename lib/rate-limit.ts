@@ -1,7 +1,8 @@
 /**
- * In-memory helpers that keep geocoding within Nominatim's usage policy.
+ * In-memory caching and rate limiting for API routes.
  * State lives per server instance, so limits are best-effort on serverless.
  */
+import { NextResponse } from "next/server";
 
 export function normalizeQuery(query: string): string {
   return query.trim().toLowerCase().replace(/\s+/g, " ");
@@ -22,10 +23,11 @@ export class TtlCache<V> {
     return entry.value;
   }
 
-  set(key: string, value: V, now = Date.now()): void {
+  /** `ttlMs` overrides the cache's default lifetime for this entry. */
+  set(key: string, value: V, now = Date.now(), ttlMs = this.ttlMs): void {
     this.entries.delete(key);
     if (this.entries.size >= this.maxEntries) evictOldest(this.entries);
-    this.entries.set(key, { value, expiresAt: now + this.ttlMs });
+    this.entries.set(key, { value, expiresAt: now + ttlMs });
   }
 
   get size(): number {
@@ -79,6 +81,41 @@ export class WindowRateLimiter {
   }
 }
 
+/**
+ * Sliding-window budget for one caller: at most `limit` hits in any span of
+ * `windowMs`, so a burst straddling a window boundary cannot exceed it. Keeps
+ * a log of hit timestamps, never more than `limit` entries.
+ */
+export class SlidingWindowLimiter {
+  private hits: number[] = [];
+
+  constructor(private limit: number, private windowMs: number) {}
+
+  tryAcquire(now = Date.now()): boolean {
+    this.prune(now);
+    if (this.hits.length >= this.limit) return false;
+    this.hits.push(now);
+    return true;
+  }
+
+  /** Returns the most recent hit, e.g. when a paired budget refused the call. */
+  release(): void {
+    this.hits.pop();
+  }
+
+  /** Time until the oldest logged hit leaves the window and frees a slot (0 if one is free). */
+  retryAfterMs(now = Date.now()): number {
+    this.prune(now);
+    return this.hits.length < this.limit ? 0 : this.hits[0] + this.windowMs - now;
+  }
+
+  private prune(now: number): void {
+    let expired = 0;
+    while (expired < this.hits.length && this.hits[expired] + this.windowMs <= now) expired++;
+    if (expired > 0) this.hits.splice(0, expired);
+  }
+}
+
 function evictOldest(map: Map<string, unknown>): void {
   const oldest = map.keys().next();
   if (!oldest.done) map.delete(oldest.value);
@@ -104,4 +141,39 @@ export class IntervalScheduler {
   pendingMs(now = Date.now()): number {
     return Math.max(0, this.nextSlotAt - now);
   }
+}
+
+/**
+ * Assumes Vercel, which sets x-real-ip to the client address and overwrites
+ * any client-supplied value. x-forwarded-for is a fallback for other hosts,
+ * but it is only trustworthy behind a proxy that overwrites it.
+ */
+export function clientIp(request: Request): string | null {
+  return (
+    request.headers.get("x-real-ip")?.trim() ||
+    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+    null
+  );
+}
+
+export function tooManyRequests(error: string, retryAfterMs: number): NextResponse {
+  return NextResponse.json(
+    { error },
+    { status: 429, headers: { "Retry-After": String(Math.max(1, Math.ceil(retryAfterMs / 1000))) } }
+  );
+}
+
+/**
+ * Returns a 429 response when the caller is over its quota, otherwise null.
+ * Requests without an IP share one bucket, so pass a tighter limiter for them.
+ */
+export function rateLimit(
+  request: Request,
+  limiter: WindowRateLimiter,
+  unidentifiedLimiter: WindowRateLimiter
+): NextResponse | null {
+  const ip = clientIp(request);
+  const [quota, key] = ip ? [limiter, ip] : [unidentifiedLimiter, "unknown"];
+  if (quota.tryAcquire(key)) return null;
+  return tooManyRequests("Too many requests. Please try again in a moment.", quota.retryAfterMs(key));
 }

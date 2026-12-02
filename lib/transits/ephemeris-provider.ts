@@ -46,18 +46,18 @@ const PLANET_TO_BODY: Record<Planet, Astronomy.Body> = {
 };
 
 // Planets to calculate natal positions for (traditional + modern personal planets)
-const NATAL_PLANETS: Planet[] = [
+export const NATAL_PLANETS: Planet[] = [
   "Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn",
 ];
 
 // All planets to use as transiting (includes outer/generational planets)
-const TRANSIT_PLANETS: Planet[] = [
+export const TRANSIT_PLANETS: Planet[] = [
   "Sun", "Moon", "Mercury", "Venus", "Mars",
   "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto",
 ];
 
 // Aspect definitions: angle in degrees and maximum orb
-const ASPECTS: { type: AspectType; angle: number; orb: number }[] = [
+export const ASPECTS: { type: AspectType; angle: number; orb: number }[] = [
   { type: "conjunction", angle: 0, orb: 8 },
   { type: "sextile", angle: 60, orb: 6 },
   { type: "square", angle: 90, orb: 8 },
