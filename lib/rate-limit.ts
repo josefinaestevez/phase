@@ -1,7 +1,8 @@
 /**
- * In-memory helpers that keep geocoding within Nominatim's usage policy.
+ * In-memory caching and rate limiting for API routes.
  * State lives per server instance, so limits are best-effort on serverless.
  */
+import { NextResponse } from "next/server";
 
 export function normalizeQuery(query: string): string {
   return query.trim().toLowerCase().replace(/\s+/g, " ");
@@ -104,4 +105,39 @@ export class IntervalScheduler {
   pendingMs(now = Date.now()): number {
     return Math.max(0, this.nextSlotAt - now);
   }
+}
+
+/**
+ * Assumes Vercel, which sets x-real-ip to the client address and overwrites
+ * any client-supplied value. x-forwarded-for is a fallback for other hosts,
+ * but it is only trustworthy behind a proxy that overwrites it.
+ */
+export function clientIp(request: Request): string | null {
+  return (
+    request.headers.get("x-real-ip")?.trim() ||
+    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+    null
+  );
+}
+
+export function tooManyRequests(error: string, retryAfterMs: number): NextResponse {
+  return NextResponse.json(
+    { error },
+    { status: 429, headers: { "Retry-After": String(Math.max(1, Math.ceil(retryAfterMs / 1000))) } }
+  );
+}
+
+/**
+ * Returns a 429 response when the caller is over its quota, otherwise null.
+ * Requests without an IP share one bucket, so pass a tighter limiter for them.
+ */
+export function rateLimit(
+  request: Request,
+  limiter: WindowRateLimiter,
+  unidentifiedLimiter: WindowRateLimiter
+): NextResponse | null {
+  const ip = clientIp(request);
+  const [quota, key] = ip ? [limiter, ip] : [unidentifiedLimiter, "unknown"];
+  if (quota.tryAcquire(key)) return null;
+  return tooManyRequests("Too many requests. Please try again in a moment.", quota.retryAfterMs(key));
 }
