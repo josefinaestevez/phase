@@ -1,6 +1,10 @@
 # Phase
 
+[![CI](https://github.com/josefinaestevez/phase/actions/workflows/ci.yml/badge.svg)](https://github.com/josefinaestevez/phase/actions/workflows/ci.yml)
+
 A simple astrology-based reflection app that shows your planetary transits for today.
+
+**Live demo:** https://phase-sandy.vercel.app/ — an MVP, built to explore the idea end to end.
 
 Enter your birth date and place, and Phase calculates which planets are currently making aspects to the planets in your natal chart — explained in plain language, without mystical jargon.
 
@@ -19,15 +23,15 @@ Phase shows the active transits in your chart today and offers grounded descript
 | Feature | Status |
 |---|---|
 | Planetary position calculations | **Real** — uses [astronomy-engine](https://github.com/cosinekitty/astronomy-engine), a pure TypeScript ephemeris library |
-| Natal chart from birth date | **Real** — accurate ecliptic longitudes for Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn |
+| Natal chart from birth date | **Real** — accurate ecliptic longitudes for Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn; without a birth time, local noon at the birth place is assumed (Moon within ~±7.5°) |
 | Today's transit positions | **Real** — same library, computed for current date |
-| Aspect calculations | **Real** — conjunction, sextile, square, trine, opposition with configurable orbs |
+| Aspect calculations | **Real** — conjunction, sextile, square, trine, opposition; fixed orbs of 8° (6° for sextiles) |
 | Transit interpretations / descriptions | **Hand-written** — ~15 specific high-impact transits + a generic generator for all other combos |
-| Geocoding (birth place → coordinates) | **Implemented** — place autocomplete via Nominatim (OSM); returns lat/lon used for timezone resolution |
-| Birth time input | **Implemented** — optional HH:MM field; timezone resolved automatically from birth place coordinates via `geo-tz`, Moon accurate to <1° when provided |
+| Geocoding (birth place → coordinates) | **Implemented** — explicit place search via Nominatim (OSM), cached and rate-limited server-side; returns lat/lon used for timezone resolution |
+| Birth time input | **Implemented** — optional HH:MM field; timezone resolved automatically from birth place coordinates via `geo-tz` and converted to UTC with the DST rules in effect at birth; Moon accurate to <1° when provided |
 | House system | **Not implemented** — out of scope for MVP (birth time + coordinates are available when needed) |
 
-If the ephemeris provider throws at runtime, the app automatically falls back to a mock provider so the UI never hard-crashes. The result will include `"provider": "mock"` and the UI shows a notice.
+Requests are validated at the API boundary (real calendar date, `HH:MM` time, coordinate ranges) and rejected with a `400`. If the ephemeris provider still throws, the app falls back to a mock provider; the result includes `"provider": "mock"` and the UI states that the transits shown are sample data, not the user's chart.
 
 ---
 
@@ -35,8 +39,8 @@ If the ephemeris provider throws at runtime, the app automatically falls back to
 
 ### Prerequisites
 
-- Node.js 18+
-- npm or yarn
+- Node.js 20.19+ or 22.12+
+- npm
 
 ### Install and run
 
@@ -54,31 +58,36 @@ Open [http://localhost:3000](http://localhost:3000).
 ```
 phase/
 ├── app/
-│   ├── layout.tsx          # Root layout, metadata, global styles
-│   ├── page.tsx            # Home page — hero + CTA
-│   ├── globals.css         # Tailwind base + minimal custom CSS
+│   ├── layout.tsx              # Root layout, metadata, global styles
+│   ├── page.tsx                # Home page — hero + CTA
+│   ├── globals.css             # Tailwind base + minimal custom CSS
 │   ├── transits/
-│   │   └── page.tsx        # Transit form + results (client component, single page flow)
+│   │   └── page.tsx            # Transit form + results (client component, single page flow)
 │   └── api/
+│       ├── geocode/
+│       │   └── route.ts        # GET /api/geocode — cached, rate-limited Nominatim proxy
 │       └── transits/
-│           └── route.ts    # POST /api/transits — validates input, calls transit service
+│           └── route.ts        # POST /api/transits — validates input, calls transit service
 │
 ├── components/
-│   ├── BirthForm.tsx       # Controlled form for birth date + place
-│   ├── TransitCard.tsx     # Individual transit display card
-│   └── LoadingSpinner.tsx  # Animated loading indicator
+│   ├── BirthForm.tsx           # Birth date, optional time and place
+│   ├── PlaceSearch.tsx         # Place search with an accessible result listbox
+│   ├── TransitCard.tsx         # Individual transit display card
+│   └── LoadingSpinner.tsx      # Animated loading indicator
 │
 ├── lib/
+│   ├── validation.ts           # Pure request validation for /api/transits
+│   ├── geo/
+│   │   ├── timezone.ts         # IANA timezone from coordinates; DST-aware local time → UTC
+│   │   └── rate-limit.ts       # In-memory cache and rate limiters for geocoding
 │   └── transits/
-│       ├── index.ts              # Service entry point — try ephemeris, fallback to mock
+│       ├── index.ts              # Service entry point — ephemeris, mock fallback on failure
 │       ├── ephemeris-provider.ts # Real calculations via astronomy-engine
 │       ├── mock-provider.ts      # Static fallback data
-│       └── interpretations.ts   # Text generator for transit descriptions
+│       └── interpretations.ts    # Text generator for transit descriptions
 │
-├── types/
-│   └── index.ts            # All shared TypeScript types (BirthData, Transit, etc.)
-│
-└── README.md
+└── types/
+    └── index.ts                # Shared TypeScript types (BirthData, Transit, etc.)
 ```
 
 ### Key design decisions
@@ -86,7 +95,9 @@ phase/
 - **Transit service is isolated**: the `lib/transits/` layer has a clean interface (`fetchTransits(birthData)`) that the API route calls. Swapping in a different provider (e.g. an external API) requires changing only `lib/transits/index.ts`.
 - **Server-side calculation**: the ephemeris runs in the API route, not in the browser bundle. This keeps client JS small and makes the calculation layer easy to replace.
 - **No database, no auth**: birth data is passed per-request and never persisted.
-- **Fallback provider**: if the real calculation fails, a mock result is returned with `provider: "mock"` so the UI degrades gracefully.
+- **Fallback provider**: if the real calculation fails, a mock result is returned with `provider: "mock"` and clearly labeled as sample data.
+- **Consistent ephemeris frame**: every body's longitude is apparent geocentric, relative to the true ecliptic and equinox of date.
+- **Nominatim etiquette**: place lookup is an explicit search (no search-as-you-type), results are cached for 24 h, upstream calls are spaced at least 1 s apart and each client is limited to 10 searches per minute. Limits are in-memory, so they are best-effort per server instance.
 
 ---
 
@@ -106,34 +117,35 @@ No changes needed in the API route, components, or types.
 
 ## What's next (beyond MVP)
 
-- Birth time input for accurate Moon and rising sign
-- Geocoding birth place for precise calculations
 - Upcoming transits (next 30 days)
 - Save and revisit your chart
+- House system and rising sign
 
 ---
 
-## Git setup
+## Tests
 
-If you haven't initialized git yet:
-
-```bash
-git init
-git add .
-git commit -m "Initial commit — Phase MVP"
-```
-
-To push to GitHub:
+Unit tests use [Vitest](https://vitest.dev/) and cover the pure logic in `lib/`: aspect math, UTC offsets, local time → UTC conversion across DST transitions, request validation and a known-date ephemeris check (the Sun at 0° at the March 2024 equinox).
 
 ```bash
-# Create a repo on GitHub first, then:
-git remote add origin https://github.com/YOUR_USERNAME/phase.git
-git branch -M main
-git push -u origin main
+npm test
 ```
 
-Or with the GitHub CLI:
+---
+
+## CI
+
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, type check, tests and a production build on pushes to `main` and on pull requests.
 
 ```bash
-gh repo create phase --private --source=. --remote=origin --push
+npm run lint
+npx tsc --noEmit
+npm test
+npm run build
 ```
+
+---
+
+## License
+
+[MIT](LICENSE) © 2026 Josefina Estevez

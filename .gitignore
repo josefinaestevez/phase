@@ -16,3 +16,7 @@ node_modules/
 # Build output
 build/
 dist/
+
+# Local tooling
+.claude/
+*.tsbuildinfo

@@ -1,9 +1,18 @@
 "use client";
 
-import { useState, FormEvent } from "react";
-import PlaceAutocomplete from "./PlaceAutocomplete";
+import { useState, useSyncExternalStore, FormEvent } from "react";
+import PlaceSearch from "./PlaceSearch";
 import type { BirthData } from "@/types";
 import type { GeocodeResult } from "@/app/api/geocode/route";
+
+function localIsoDate(): string {
+  const now = new Date();
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+    .map((part) => String(part).padStart(2, "0"))
+    .join("-");
+}
+
+const subscribeNever = () => () => {};
 
 interface BirthFormProps {
   onSubmit: (data: BirthData) => void;
@@ -15,7 +24,8 @@ export default function BirthForm({ onSubmit, isLoading }: BirthFormProps) {
   const [birthTime, setBirthTime] = useState("");
   const [place, setPlace] = useState<GeocodeResult | null>(null);
 
-  const today = new Date().toISOString().split("T")[0];
+  // The page is prerendered, so read the date on the client, in the user's timezone.
+  const today = useSyncExternalStore(subscribeNever, localIsoDate, () => undefined);
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -74,18 +84,18 @@ export default function BirthForm({ onSubmit, isLoading }: BirthFormProps) {
         )}
       </div>
 
-      {/* Birth place — autocomplete */}
+      {/* Birth place */}
       <div>
         <label htmlFor="birthPlace" className={labelClass}>
           Birth place
         </label>
-        <PlaceAutocomplete
+        <PlaceSearch
           id="birthPlace"
           onSelect={(result) => setPlace(result)}
           onClear={() => setPlace(null)}
         />
         <p className="mt-1.5 font-sans text-xs text-arcana-mist/40">
-          Select from the suggestions to enable accurate timezone detection.
+          Search, then pick a result so we can detect the timezone.
         </p>
       </div>
 

@@ -42,8 +42,8 @@ export interface BirthData {
   birthTime?: string;   // optional, HH:MM format, e.g. "14:30"
   lat?: number;         // from place autocomplete; used to resolve timezone server-side
   lon?: number;
-  // Internal — resolved from lat/lon by the API route, never sent by the client
-  utcOffset?: number;
+  // Internal — IANA zone resolved from lat/lon by the API route, never sent by the client
+  timezone?: string;
 }
 
 // Position of a planet in the zodiac
@@ -78,7 +78,7 @@ export interface TransitResult {
   transits: Transit[];
   natalPositions: PlanetPosition[];
   currentPositions: PlanetPosition[];
-  calculatedFor: string; // ISO date string
+  calculatedFor: string; // ISO timestamp; the client formats it in its own timezone
   provider: "ephemeris" | "mock";
 }
 

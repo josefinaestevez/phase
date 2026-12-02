@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+import { IntervalScheduler, TtlCache, WindowRateLimiter, normalizeQuery } from "./rate-limit";
+
+describe("normalizeQuery", () => {
+  it("trims, lowercases and collapses whitespace", () => {
+    expect(normalizeQuery("  Buenos   Aires\t")).toBe("buenos aires");
+  });
+});
+
+describe("TtlCache", () => {
+  it("returns values until they expire", () => {
+    const cache = new TtlCache<number>(10, 1_000);
+    cache.set("a", 1, 0);
+    expect(cache.get("a", 999)).toBe(1);
+    expect(cache.get("a", 1_000)).toBeUndefined();
+  });
+
+  it("evicts the least recently used entry when full", () => {
+    const cache = new TtlCache<number>(2, 1_000);
+    cache.set("a", 1, 0);
+    cache.set("b", 2, 0);
+    cache.get("a", 0);
+    cache.set("c", 3, 0);
+    expect(cache.get("a", 0)).toBe(1);
+    expect(cache.get("b", 0)).toBeUndefined();
+    expect(cache.get("c", 0)).toBe(3);
+  });
+
+  it("never grows beyond its capacity", () => {
+    const cache = new TtlCache<number>(3, 1_000);
+    for (let i = 0; i < 10; i++) cache.set(`key-${i}`, i, 0);
+    expect(cache.size).toBe(3);
+    expect(cache.get("key-6", 0)).toBeUndefined();
+    expect(cache.get("key-9", 0)).toBe(9);
+  });
+});
+
+describe("WindowRateLimiter", () => {
+  it("limits each key independently and resets after the window", () => {
+    const limiter = new WindowRateLimiter(2, 60_000);
+    expect(limiter.tryAcquire("ip-1", 0)).toBe(true);
+    expect(limiter.tryAcquire("ip-1", 0)).toBe(true);
+    expect(limiter.tryAcquire("ip-1", 0)).toBe(false);
+    expect(limiter.tryAcquire("ip-2", 0)).toBe(true);
+    expect(limiter.tryAcquire("ip-1", 60_000)).toBe(true);
+  });
+
+  it("returns a released hit to the window", () => {
+    const limiter = new WindowRateLimiter(1, 60_000);
+    expect(limiter.tryAcquire("ip-1", 0)).toBe(true);
+    limiter.release("ip-1", 0);
+    expect(limiter.tryAcquire("ip-1", 0)).toBe(true);
+    expect(limiter.tryAcquire("ip-1", 0)).toBe(false);
+  });
+
+  it("reports the time left in the current window", () => {
+    const limiter = new WindowRateLimiter(1, 60_000);
+    limiter.tryAcquire("ip-1", 0);
+    expect(limiter.retryAfterMs("ip-1", 45_000)).toBe(15_000);
+    expect(limiter.retryAfterMs("ip-2", 45_000)).toBe(0);
+  });
+
+  it("sweeps expired keys before evicting live ones at capacity", () => {
+    const limiter = new WindowRateLimiter(1, 60_000, 2);
+    limiter.tryAcquire("expired", 0);
+    limiter.tryAcquire("live", 30_000);
+    expect(limiter.tryAcquire("new", 60_000)).toBe(true);
+    expect(limiter.size).toBe(2);
+    expect(limiter.tryAcquire("live", 60_000)).toBe(false);
+  });
+
+  it("evicts the oldest key when still at capacity after sweeping", () => {
+    const limiter = new WindowRateLimiter(1, 60_000, 2);
+    limiter.tryAcquire("a", 0);
+    limiter.tryAcquire("b", 0);
+    limiter.tryAcquire("c", 0);
+    expect(limiter.size).toBe(2);
+    expect(limiter.tryAcquire("b", 0)).toBe(false);
+    expect(limiter.tryAcquire("a", 0)).toBe(true);
+  });
+});
+
+describe("IntervalScheduler", () => {
+  it("spaces slots by the interval and rejects waits beyond the maximum", () => {
+    const scheduler = new IntervalScheduler(1_000, 1_000);
+    expect(scheduler.reserve(0)).toBe(0);
+    expect(scheduler.reserve(200)).toBe(800);
+    expect(scheduler.reserve(300)).toBeNull();
+    expect(scheduler.reserve(2_000)).toBe(0);
+  });
+
+  it("reports how long until the queue drains", () => {
+    const scheduler = new IntervalScheduler(1_000, 1_000);
+    expect(scheduler.pendingMs(0)).toBe(0);
+    scheduler.reserve(0);
+    scheduler.reserve(200);
+    expect(scheduler.pendingMs(300)).toBe(1_700);
+    expect(scheduler.pendingMs(5_000)).toBe(0);
+  });
+});

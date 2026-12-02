@@ -23,12 +23,34 @@ export function getUtcOffsetHours(timezone: string, date: Date): number {
   const offsetStr = parts.find((p) => p.type === "timeZoneName")?.value ?? "GMT";
   if (offsetStr === "GMT") return 0;
 
-  // Format is "GMT+5:30", "GMT-5", etc.
-  const match = offsetStr.match(/GMT([+-])(\d+)(?::(\d+))?/);
+  // Format is "GMT+5:30", "GMT-5", "GMT-0:44:30", etc.
+  const match = offsetStr.match(/GMT([+-])(\d+)(?::(\d+))?(?::(\d+))?/);
   if (!match) return 0;
 
   const sign = match[1] === "+" ? 1 : -1;
   const hours = parseInt(match[2], 10);
   const minutes = parseInt(match[3] ?? "0", 10);
-  return sign * (hours + minutes / 60);
+  const seconds = parseInt(match[4] ?? "0", 10);
+  return sign * (hours + minutes / 60 + seconds / 3600);
+}
+
+const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
+
+/**
+ * Converts a wall-clock date ("YYYY-MM-DD") and time ("HH:MM") in an IANA
+ * timezone to the UTC instant it denotes, using the offsets in effect a day
+ * either side so that a DST transition on that date is detected.
+ * - Ambiguous times (clocks fall back) resolve to the earlier instant.
+ * - Skipped times (clocks spring forward) shift forward by the gap,
+ *   e.g. 02:30 on a US spring-forward day becomes 03:30 daylight time.
+ */
+export function zonedTimeToUtc(date: string, time: string, timezone: string): Date {
+  const wallClock = Date.parse(`${date}T${time}:00Z`);
+  const offsetAt = (ms: number) => Math.round(getUtcOffsetHours(timezone, new Date(ms)) * HOUR_MS);
+  const isValid = (instant: number) => instant + offsetAt(instant) === wallClock;
+
+  const before = wallClock - offsetAt(wallClock - DAY_MS);
+  const after = wallClock - offsetAt(wallClock + DAY_MS);
+  return new Date(!isValid(before) && isValid(after) ? after : before);
 }
