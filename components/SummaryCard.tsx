@@ -78,7 +78,7 @@ export default function SummaryCard({
     <div aria-live="polite" aria-busy={summary === "loading"}>
       {summary === "loading" && (
         <div className="mb-6 rounded-xl border border-arcana-gold/15 bg-arcana-ink/80 p-5 sm:p-6">
-          <p className="mb-4 font-sans text-xs text-arcana-mist/40">{copy.loading}</p>
+          <p className="mb-4 font-sans text-xs text-arcana-mist/80">{copy.loading}</p>
           <div className="animate-pulse space-y-2" aria-hidden>
             <div className="h-3 w-2/3 rounded bg-arcana-mist/10" />
             <div className="h-3 w-full rounded bg-arcana-mist/10" />
@@ -100,7 +100,7 @@ function Summary({ summary, copy }: { summary: SummaryResponse; copy: SummaryCop
     >
       <h2
         id={titleId}
-        className="mb-3 font-sans text-xs font-medium uppercase tracking-widest text-arcana-gold/70"
+        className="mb-3 font-sans text-xs font-medium uppercase tracking-widest text-arcana-gold"
       >
         {copy.title}
       </h2>
@@ -130,7 +130,7 @@ function Summary({ summary, copy }: { summary: SummaryResponse; copy: SummaryCop
         </p>
       )}
 
-      <p className="mt-4 font-sans text-xs text-arcana-mist/40">
+      <p className="mt-4 font-sans text-xs text-arcana-mist/80">
         {copy.disclaimer} {t.privacy}
       </p>
     </section>

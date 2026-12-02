@@ -123,7 +123,7 @@ export default function ChartWheel({ chart, label }: { chart: ChartView; label: 
               textAnchor="middle"
               dominantBaseline="central"
               fontSize={10}
-              className="fill-arcana-mist/70"
+              className="fill-arcana-mist/80"
             >
               {i + 1}
             </text>

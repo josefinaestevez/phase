@@ -97,7 +97,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
           {pageState !== "form" && (
             <button
               onClick={handleReset}
-              className="font-sans text-sm text-arcana-mist/50 hover:text-arcana-mist"
+              className="font-sans text-sm text-arcana-mist/80 hover:text-arcana-mist"
             >
               ← New calculation
             </button>
@@ -127,7 +127,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
         {pageState === "loading" && (
           <div className="text-center">
             <LoadingSpinner label="Calculating your planetary transits..." />
-            <p className="font-sans text-sm text-arcana-mist/40">
+            <p className="font-sans text-sm text-arcana-mist/80">
               Computing positions for today and your birth date.
             </p>
           </div>
@@ -163,7 +163,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                   : `Your transits for ${formatDate(new Date(result.calculatedFor))}`}
               </h1>
               {submittedData && (
-                <p className="font-sans text-sm text-arcana-mist/50">
+                <p className="font-sans text-sm text-arcana-mist/80">
                   Born {formatDate(parseIsoDate(submittedData.birthDate))}
                   {submittedData.birthTime && <> at {submittedData.birthTime}</>}
                   {" "}· {submittedData.birthPlace}
@@ -232,10 +232,10 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                 <>
                   <HowToRead />
                   <div className="mb-4 flex items-center justify-between">
-                    <p className="font-sans text-xs text-arcana-mist/30">
+                    <p className="font-sans text-xs text-arcana-mist/80">
                       {result.transits.length} active transit{result.transits.length !== 1 ? "s" : ""}
                     </p>
-                    <p className="font-sans text-xs text-arcana-mist/30">Sorted by intensity</p>
+                    <p className="font-sans text-xs text-arcana-mist/80">Sorted by intensity</p>
                   </div>
                   <div className="space-y-3">
                     {result.transits.map((transit) => (
@@ -277,7 +277,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
               </section>
 
               {result.provider === "ephemeris" && (
-                <p className="mt-8 text-center font-sans text-xs text-arcana-mist/20">
+                <p className="mt-8 text-center font-sans text-xs text-arcana-mist/80">
                   Calculated using real ephemeris data.
                   {submittedData?.birthTime
                     ? " All positions are precise."
