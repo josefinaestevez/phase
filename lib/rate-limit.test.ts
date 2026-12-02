@@ -112,6 +112,17 @@ describe("SlidingWindowLimiter", () => {
     expect(limiter.retryAfterMs(1_000)).toBe(500);
   });
 
+  it("prunes expired hits even when they are out of order", () => {
+    const limiter = new SlidingWindowLimiter(2, 60_000);
+    expect(limiter.tryAcquire(100_000)).toBe(true);
+    // Wall clock jumps back: the log is now [100_000, 30_000].
+    expect(limiter.tryAcquire(30_000)).toBe(true);
+    // At 95_000 only 30_000 has expired; it sits behind a live hit.
+    expect(limiter.tryAcquire(95_000)).toBe(true);
+    expect(limiter.tryAcquire(96_000)).toBe(false);
+    expect(limiter.retryAfterMs(96_000)).toBe(95_000 + 60_000 - 96_000);
+  });
+
   it("reports no wait while a slot is free and returns a released hit", () => {
     const limiter = new SlidingWindowLimiter(1, 1_000);
     expect(limiter.retryAfterMs(0)).toBe(0);

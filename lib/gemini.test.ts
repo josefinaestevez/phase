@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 
 const sdk = vi.hoisted(() => ({ generateContent: vi.fn() }));
 vi.mock("@google/genai", () => ({
@@ -13,6 +14,8 @@ import {
   GEMINI_CALLS_PER_MINUTE,
   GEMINI_TIMEOUT_MS,
   GeminiBudgetExceededError,
+  MAX_RETRIES,
+  MIN_ATTEMPT_MS,
   TRANSIENT_RETRY_DELAY_MS,
   attemptTimeoutMs,
   generateJson,
@@ -23,7 +26,7 @@ import {
   quotaRetryAfterMs,
 } from "./gemini";
 
-const OPTIONS = { prompt: "p", systemInstruction: "s", temperature: 0.5 };
+const OPTIONS = { prompt: "p", systemInstruction: "s", temperature: 0.5, schema: z.object({ ok: z.boolean() }) };
 
 describe("parseModelJson", () => {
   it("parses plain JSON", () => {
@@ -118,8 +121,9 @@ describe("attemptTimeoutMs", () => {
     expect(attemptTimeoutMs(10_000, 5_000)).toBe(5_000);
   });
 
-  it("refuses to start an attempt once the deadline is (nearly) spent", () => {
-    for (const now of [9_500, 10_000, 12_000]) {
+  it("refuses to start an attempt with less than MIN_ATTEMPT_MS left", () => {
+    expect(MIN_ATTEMPT_MS).toBe(5_000);
+    for (const now of [5_001, 9_500, 10_000, 12_000]) {
       const err = (() => {
         try {
           attemptTimeoutMs(10_000, now);
@@ -160,9 +164,9 @@ describe("generateJson", () => {
 
   it("gives a late attempt only the time left before the deadline", async () => {
     startFreshDay();
-    await generateJson({ ...OPTIONS, deadline: Date.now() + 4_000 });
+    await generateJson({ ...OPTIONS, deadline: Date.now() + 6_000 });
     const [{ config }] = sdk.generateContent.mock.calls[0];
-    expect(config.httpOptions).toEqual({ timeout: 4_000 });
+    expect(config.httpOptions).toEqual({ timeout: 6_000 });
   });
 
   it("times out without calling the model or spending budget once the deadline has passed", async () => {
@@ -196,6 +200,47 @@ describe("generateJson", () => {
     expect(sdk.generateContent).toHaveBeenCalledTimes(2);
   });
 
+  it("retries once on malformed or off-schema output", async () => {
+    startFreshDay();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    sdk.generateContent.mockResolvedValueOnce({ text: "not json" }).mockResolvedValueOnce({ text: '{"ok":"yes"}' });
+    await expect(generateJson(OPTIONS)).rejects.toBeInstanceOf(z.ZodError);
+    expect(sdk.generateContent).toHaveBeenCalledTimes(2);
+  });
+
+  it("shares one retry between a transient error and bad output (at most 2 calls)", async () => {
+    startFreshDay();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(MAX_RETRIES).toBe(1);
+    sdk.generateContent.mockRejectedValueOnce(HIGH_DEMAND).mockResolvedValueOnce({ text: "not json" });
+    const call = generateJson(OPTIONS).catch((e) => e);
+    await vi.runAllTimersAsync();
+    expect(await call).toBeInstanceOf(SyntaxError);
+    expect(sdk.generateContent).toHaveBeenCalledTimes(2);
+  });
+
+  it("shares one retry between bad output and a transient error (at most 2 calls)", async () => {
+    startFreshDay();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    sdk.generateContent.mockResolvedValueOnce({ text: "not json" }).mockRejectedValueOnce(HIGH_DEMAND);
+    const call = generateJson(OPTIONS).catch((e) => e);
+    await vi.runAllTimersAsync();
+    expect(await call).toBe(HIGH_DEMAND);
+    expect(sdk.generateContent).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not retry bad output when less than MIN_ATTEMPT_MS is left", async () => {
+    startFreshDay();
+    const deadline = Date.now() + 10_000;
+    sdk.generateContent.mockImplementation(async () => {
+      vi.setSystemTime(deadline - MIN_ATTEMPT_MS + 1);
+      return { text: "not json" };
+    });
+    const err = await generateJson({ ...OPTIONS, deadline }).catch((e) => e);
+    expect(err).toBeInstanceOf(SyntaxError);
+    expect(sdk.generateContent).toHaveBeenCalledTimes(1);
+  });
+
   it("never retries a quota error", async () => {
     startFreshDay();
     sdk.generateContent.mockRejectedValue(QUOTA);
@@ -203,10 +248,11 @@ describe("generateJson", () => {
     expect(sdk.generateContent).toHaveBeenCalledTimes(1);
   });
 
-  it("does not retry a transient error when the deadline leaves no room", async () => {
+  it("does not retry a transient error when less than MIN_ATTEMPT_MS is left after the pause", async () => {
     startFreshDay();
     sdk.generateContent.mockRejectedValue(HIGH_DEMAND);
-    const err = await generateJson({ ...OPTIONS, deadline: Date.now() + 1_500 }).catch((e) => e);
+    const deadline = Date.now() + MIN_ATTEMPT_MS + TRANSIENT_RETRY_DELAY_MS - 1;
+    const err = await generateJson({ ...OPTIONS, deadline }).catch((e) => e);
     expect(err).toBe(HIGH_DEMAND);
     expect(sdk.generateContent).toHaveBeenCalledTimes(1);
   });
