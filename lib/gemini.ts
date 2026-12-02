@@ -1,5 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
-import { WindowRateLimiter } from "@/lib/rate-limit";
+import { SlidingWindowLimiter } from "@/lib/rate-limit";
 
 const MODEL = "gemini-3.5-flash-lite";
 
@@ -20,8 +20,9 @@ const MIN_ATTEMPT_MS = 1_000;
 
 /**
  * Instance-wide caps on model calls, kept below the Gemini free tier
- * (~10 requests/min) on top of the per-client limits in each route. State is
- * in memory, so each server instance enforces its own budget.
+ * (~10 requests/min) on top of the per-client limits in each route. They are
+ * sliding windows, so no 60 s (or 24 h) span ever holds more calls than the
+ * cap. State is in memory, so each server instance enforces its own budget.
  */
 export const GEMINI_CALLS_PER_MINUTE = 8;
 export const GEMINI_CALLS_PER_DAY = 200;
@@ -29,9 +30,8 @@ export const GEMINI_CALLS_PER_DAY = 200;
 /** Fallback Retry-After when the upstream quota error carries no hint. */
 const QUOTA_RETRY_AFTER_MS = 60_000;
 
-const INSTANCE_KEY = "instance";
-const minuteBudget = new WindowRateLimiter(GEMINI_CALLS_PER_MINUTE, 60_000, 1);
-const dayBudget = new WindowRateLimiter(GEMINI_CALLS_PER_DAY, 86_400_000, 1);
+const minuteBudget = new SlidingWindowLimiter(GEMINI_CALLS_PER_MINUTE, 60_000);
+const dayBudget = new SlidingWindowLimiter(GEMINI_CALLS_PER_DAY, 86_400_000);
 
 let client: GoogleGenAI | null = null;
 
@@ -96,12 +96,12 @@ export function isTimeoutError(err: unknown): boolean {
 
 /** Reserves one call from both instance-wide budgets, or throws if either is spent. */
 function acquireCall(now = Date.now()): void {
-  if (!minuteBudget.tryAcquire(INSTANCE_KEY, now)) {
-    throw new GeminiBudgetExceededError(minuteBudget.retryAfterMs(INSTANCE_KEY, now));
+  if (!minuteBudget.tryAcquire(now)) {
+    throw new GeminiBudgetExceededError(minuteBudget.retryAfterMs(now));
   }
-  if (!dayBudget.tryAcquire(INSTANCE_KEY, now)) {
-    minuteBudget.release(INSTANCE_KEY, now);
-    throw new GeminiBudgetExceededError(dayBudget.retryAfterMs(INSTANCE_KEY, now));
+  if (!dayBudget.tryAcquire(now)) {
+    minuteBudget.release();
+    throw new GeminiBudgetExceededError(dayBudget.retryAfterMs(now));
   }
 }
 

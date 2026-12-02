@@ -234,6 +234,17 @@ describe("generateJson", () => {
     await expect(generateJson(OPTIONS)).resolves.toEqual({ ok: true });
   });
 
+  it("rejects a burst straddling a minute boundary", async () => {
+    startFreshDay();
+    vi.advanceTimersByTime(59_900);
+    for (let i = 0; i < GEMINI_CALLS_PER_MINUTE; i++) await generateJson(OPTIONS);
+    vi.advanceTimersByTime(200);
+    for (let i = 0; i < GEMINI_CALLS_PER_MINUTE; i++) {
+      await expect(generateJson(OPTIONS)).rejects.toBeInstanceOf(GeminiBudgetExceededError);
+    }
+    expect(sdk.generateContent).toHaveBeenCalledTimes(GEMINI_CALLS_PER_MINUTE);
+  });
+
   it("caps calls per day across minutes", async () => {
     startFreshDay();
     for (let i = 0; i < GEMINI_CALLS_PER_DAY; i++) {
