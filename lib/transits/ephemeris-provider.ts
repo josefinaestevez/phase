@@ -137,8 +137,6 @@ export async function getTransits(
 
   for (const current of currentPositions) {
     for (const natal of natalPositions) {
-      // Skip trivial same-planet transits for fast-moving personal planets
-      // (e.g. transit Sun conjunct natal Sun = solar return, which is worth showing)
       const aspect = findAspect(current.longitude, natal.longitude);
       if (!aspect) continue;
 
