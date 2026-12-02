@@ -1,4 +1,4 @@
-import type { AspectType, Planet, ZodiacSign } from "@/types";
+import type { AspectType, LunarNode, Planet, ZodiacSign } from "@/types";
 
 // U+FE0E asks for the text (not emoji) form, so the glyphs take the text colour.
 const TEXT = "︎";
@@ -33,4 +33,9 @@ export const ASPECT_STROKES: Record<AspectType, string> = {
   square:      "stroke-rose-400",
   trine:       "stroke-sky-400",
   opposition:  "stroke-violet-400",
+};
+
+export const NODE_SYMBOLS: Record<LunarNode, string> = {
+  "North Node": `☊${TEXT}`,
+  "South Node": `☋${TEXT}`,
 };

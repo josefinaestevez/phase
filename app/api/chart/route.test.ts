@@ -31,7 +31,7 @@ describe("POST /api/chart", () => {
     expect(res.status).toBe(200);
     const { data } = (await res.json()) as ChartResponse;
     expect(data?.calculatedFor).toBe("1990-03-25T01:30:00.000Z");
-    expect(data?.houses?.system).toBe("placidus");
+    expect(data?.houses?.placidus.system).toBe("placidus");
     expect(data?.planets).toHaveLength(10);
   });
 

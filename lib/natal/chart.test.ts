@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { BirthData } from "@/types";
-import { computeNatalChart, findNatalAspects, isRetrograde } from "./chart";
+import {
+  computeNatalChart,
+  findNatalAspect,
+  findNatalAspects,
+  findNodeContacts,
+  isRetrograde,
+} from "./chart";
 
 const base: BirthData = {
   birthDate: "1990-06-15",
@@ -11,18 +17,19 @@ const base: BirthData = {
 };
 
 describe("computeNatalChart", () => {
-  it("returns Sun to Pluto with houses and angles when the birth time is known", () => {
+  it("returns Sun to Pluto with every house system when the birth time is known", () => {
     const chart = computeNatalChart({ ...base, birthTime: "08:15" });
     expect(chart.planets.map((p) => p.planet)).toEqual([
       "Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto",
     ]);
     expect(chart.birthTimeKnown).toBe(true);
     expect(chart.angles).toBeDefined();
-    expect(chart.houses?.system).toBe("placidus");
-    expect(chart.houses?.cusps).toHaveLength(12);
-    for (const planet of chart.planets) {
-      expect(planet.house).toBeGreaterThanOrEqual(1);
-      expect(planet.house).toBeLessThanOrEqual(12);
+    expect(Object.keys(chart.houses ?? {}).sort()).toEqual(
+      ["equal", "koch", "placidus", "porphyry", "regiomontanus", "whole-sign"]
+    );
+    for (const houses of Object.values(chart.houses!)) {
+      expect(houses.fallback).toBe(false);
+      expect(houses.cusps).toHaveLength(12);
     }
   });
 
@@ -31,7 +38,6 @@ describe("computeNatalChart", () => {
     expect(chart.birthTimeKnown).toBe(false);
     expect(chart.angles).toBeUndefined();
     expect(chart.houses).toBeUndefined();
-    expect(chart.planets.every((p) => p.house === undefined)).toBe(true);
     expect(chart.calculatedFor).toBe("1990-06-15T15:00:00.000Z");
   });
 
@@ -71,10 +77,50 @@ describe("findNatalAspects", () => {
     ]);
   });
 
+  it("uses wider orbs with the Sun or Moon", () => {
+    expect(findNatalAspect({ planet: "Sun", longitude: 0 }, { planet: "Mars", longitude: 99.5 }))
+      .toEqual({ type: "square", orb: 9.5 });
+    expect(findNatalAspect({ planet: "Venus", longitude: 0 }, { planet: "Mars", longitude: 99.5 })).toBeNull();
+    expect(findNatalAspect({ planet: "Moon", longitude: 0 }, { planet: "Mars", longitude: 66.5 }))
+      .toEqual({ type: "sextile", orb: 6.5 });
+    expect(findNatalAspect({ planet: "Venus", longitude: 0 }, { planet: "Mars", longitude: 66.5 })).toBeNull();
+  });
+
   it("ignores pairs that are out of orb", () => {
     expect(findNatalAspects([
       { planet: "Sun", longitude: 0 },
       { planet: "Moon", longitude: 40 },
     ])).toEqual([]);
+  });
+});
+
+describe("lunar nodes", () => {
+  it("returns true and mean nodes with the South Node opposite the North Node", () => {
+    const chart = computeNatalChart({ ...base, birthTime: "08:15" });
+    for (const type of ["true", "mean"] as const) {
+      const { north, south } = chart.nodes[type];
+      expect(Math.abs(((south - north + 360) % 360) - 180)).toBeLessThan(1e-9);
+    }
+    // The true node oscillates around the mean node by at most ~1.7°.
+    const gap = Math.abs(chart.nodes.true.north - chart.nodes.mean.north) % 360;
+    expect(Math.min(gap, 360 - gap)).toBeLessThan(2);
+  });
+});
+
+describe("findNodeContacts", () => {
+  it("finds conjunctions to either node within the node orb", () => {
+    const contacts = findNodeContacts(
+      [
+        { planet: "Sun", longitude: 12 },
+        { planet: "Moon", longitude: 188 },
+        { planet: "Mars", longitude: 100 },
+        { planet: "Venus", longitude: 16 },
+      ],
+      10
+    );
+    expect(contacts.map((c) => [c.id, c.orb])).toEqual([
+      ["Sun-conjunction-North Node", 2],
+      ["Moon-conjunction-South Node", 2],
+    ]);
   });
 });

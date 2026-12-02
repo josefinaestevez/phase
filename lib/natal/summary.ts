@@ -7,7 +7,7 @@
  */
 import { generateJson, geminiDeadline } from "@/lib/gemini";
 import { summaryResponseSchema, type SummaryResponse } from "@/lib/schemas";
-import type { NatalChart, TransitRequest } from "@/types";
+import type { ChartSettings, ChartView, TransitRequest } from "@/types";
 import { toZodiacDegree } from "./format";
 
 const MAX_ASPECTS = 8;
@@ -47,16 +47,25 @@ Field guidance:
 Return JSON only — no markdown, no code fences, no explanation.`;
 
 /**
- * Cache key: the inputs the chart is computed from. The place name is only a
- * label; the timezone is derived from the coordinates.
+ * Cache key: the inputs the chart is computed from (the place name is only a
+ * label; the timezone is derived from the coordinates) plus the reader's
+ * house system and node type, which change the houses in the prompt.
  */
-export function natalSummaryCacheKey(input: TransitRequest): string {
+export function natalSummaryCacheKey(input: TransitRequest, settings: ChartSettings): string {
   const coordinate = (value: number | undefined) => (value == null ? "" : value.toFixed(4));
-  return ["natal", input.birthDate, input.birthTime ?? "", coordinate(input.lat), coordinate(input.lon)].join("|");
+  return [
+    "natal",
+    input.birthDate,
+    input.birthTime ?? "",
+    coordinate(input.lat),
+    coordinate(input.lon),
+    settings.houseSystem,
+    settings.nodeType,
+  ].join("|");
 }
 
-/** Builds the prompt from the computed chart only. */
-export function buildNatalSummaryPrompt(chart: NatalChart): string {
+/** Builds the prompt from the computed chart only, as shown with the reader's settings. */
+export function buildNatalSummaryPrompt(chart: ChartView): string {
   const planets = chart.planets
     .map((p) => {
       const { sign } = toZodiacDegree(p.longitude);
@@ -72,20 +81,27 @@ export function buildNatalSummaryPrompt(chart: NatalChart): string {
       ? "\n\nBirthplace timezone unknown: no ascendant or houses."
       : "\n\nBirth time unknown: no ascendant or houses; the Moon's sign may be uncertain.";
 
+  const nodes = [chart.nodes.north, chart.nodes.south]
+    .map(({ node, longitude, house }) =>
+      `- ${chart.nodeType === "mean" ? "Mean" : "True"} ${node} in ${toZodiacDegree(longitude).sign}${house ? `, house ${house}` : ""}`
+    )
+    .join("\n");
+  const houseSystem = chart.houses ? `\nHouse system: ${chart.houses.system}.` : "";
+
   const aspects = chart.aspects
     .slice(0, MAX_ASPECTS)
     .map(({ planetA, planetB, aspect }) => `- ${planetA} ${aspect.type} ${planetB} (orb ${aspect.orb}°)`)
     .join("\n");
 
   return (
-    `The reader's birth chart.\n\nPlacements:\n${planets}${angles}` +
+    `The reader's birth chart.\n\nPlacements:\n${planets}\n${nodes}${angles}${houseSystem}` +
     `\n\nTightest aspects between planets:\n${aspects || "- none"}` +
     `\n\nPlease write the summary of their chart.`
   );
 }
 
 export async function generateNatalSummary(
-  chart: NatalChart,
+  chart: ChartView,
   deadline = geminiDeadline()
 ): Promise<SummaryResponse> {
   return generateJson({

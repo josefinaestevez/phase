@@ -1,6 +1,6 @@
-import type { NatalChart, ZodiacSign } from "@/types";
+import type { ChartView, HouseSystem, ZodiacSign } from "@/types";
 import { ZODIAC_SIGNS } from "@/lib/zodiac";
-import { ASPECT_STROKES, PLANET_SYMBOLS, SIGN_SYMBOLS } from "@/lib/symbols";
+import { ASPECT_STROKES, NODE_SYMBOLS, PLANET_SYMBOLS, SIGN_SYMBOLS } from "@/lib/symbols";
 import { spreadLongitudes } from "@/lib/natal/wheel";
 import { forwardArc } from "@/lib/natal/angles";
 
@@ -25,7 +25,10 @@ const ELEMENT_CLASSES = ["fill-rose-300/70", "fill-emerald-300/70", "fill-sky-30
  * zodiac running counter-clockwise. Without a birth time there is no
  * Ascendant, so 0° Aries is placed on the left instead.
  */
-export default function ChartWheel({ chart, label }: { chart: NatalChart; label: string }) {
+/** Systems whose cusps 1/4/7/10 are the Ascendant, IC, Descendant and Midheaven. */
+const QUADRANT_SYSTEMS: HouseSystem[] = ["placidus", "koch", "porphyry", "regiomontanus"];
+
+export default function ChartWheel({ chart, label }: { chart: ChartView; label: string }) {
   const left = chart.angles?.ascendant ?? 0;
 
   // Screen angle for an ecliptic longitude: counter-clockwise from 9 o'clock.
@@ -39,9 +42,29 @@ export default function ChartWheel({ chart, label }: { chart: NatalChart; label:
     return { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
   };
 
-  const longitudes = chart.planets.map((p) => p.longitude);
-  const glyphLongitudes = spreadLongitudes(longitudes, GLYPH_SEPARATION);
+  // Planets and the two lunar nodes share the glyph ring, so they are spread together.
+  const bodies = [
+    ...chart.planets.map((p) => ({
+      key: p.planet,
+      longitude: p.longitude,
+      symbol: `${PLANET_SYMBOLS[p.planet]}\uFE0E`,
+      retrograde: p.retrograde,
+      node: false,
+    })),
+    ...[chart.nodes.north, chart.nodes.south].map((n) => ({
+      key: n.node,
+      longitude: n.longitude,
+      symbol: NODE_SYMBOLS[n.node],
+      retrograde: false,
+      node: true,
+    })),
+  ];
+  const glyphLongitudes = spreadLongitudes(
+    bodies.map((b) => b.longitude),
+    GLYPH_SEPARATION
+  );
   const cusps = chart.houses?.cusps ?? [];
+  const quadrant = chart.houses != null && QUADRANT_SYSTEMS.includes(chart.houses.system);
   const byPlanet = new Map(chart.planets.map((p) => [p.planet, p.longitude]));
 
   return (
@@ -86,8 +109,8 @@ export default function ChartWheel({ chart, label }: { chart: NatalChart; label:
         const next = cusps[(i + 1) % 12];
         const middle = cusp + forwardArc(cusp, next) / 2;
         const number = point(middle, R_HOUSE_NUMBERS);
-        // In Whole Sign houses cusps 1/4/7/10 are plain sign boundaries, not the angles.
-        const angular = i % 3 === 0 && chart.houses?.system === "placidus";
+        // In Whole Sign and Equal houses cusps 1/4/7/10 are not (all) the angles.
+        const angular = i % 3 === 0 && quadrant;
         return (
           <g key={i}>
             <line
@@ -135,13 +158,13 @@ export default function ChartWheel({ chart, label }: { chart: NatalChart; label:
         );
       })}
 
-      {/* Planets: a tick at the exact degree, the glyph spread out if crowded */}
-      {chart.planets.map((planet, i) => {
+      {/* Planets and nodes: a tick at the exact degree, the glyph spread out if crowded */}
+      {bodies.map((body, i) => {
         const glyph = point(glyphLongitudes[i], R_PLANETS);
-        const leader = { ...point(planet.longitude, R_SIGNS - 6), to: point(glyphLongitudes[i], R_PLANETS + 11) };
+        const leader = { ...point(body.longitude, R_SIGNS - 6), to: point(glyphLongitudes[i], R_PLANETS + 11) };
         return (
-          <g key={planet.planet}>
-            <line {...line(planet.longitude, R_SIGNS - 6, R_SIGNS)} className="stroke-arcana-parchment/80" />
+          <g key={body.key}>
+            <line {...line(body.longitude, R_SIGNS - 6, R_SIGNS)} className="stroke-arcana-parchment/80" />
             <line
               x1={leader.x}
               y1={leader.y}
@@ -156,13 +179,12 @@ export default function ChartWheel({ chart, label }: { chart: NatalChart; label:
               y={glyph.y}
               textAnchor="middle"
               dominantBaseline="central"
-              fontSize={17}
-              className="fill-arcana-parchment"
+              fontSize={body.node ? 15 : 17}
+              className={body.node ? "fill-arcana-mist" : "fill-arcana-parchment"}
             >
-              {PLANET_SYMBOLS[planet.planet]}
-              {"︎"}
+              {body.symbol}
             </text>
-            {planet.retrograde && (
+            {body.retrograde && (
               <text
                 x={glyph.x + 9}
                 y={glyph.y + 8}

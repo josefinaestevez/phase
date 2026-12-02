@@ -10,7 +10,10 @@ export type GlossaryTerm =
   | "ascendant"
   | "midheaven"
   | "house"
-  | "retrograde";
+  | "retrograde"
+  | "lunar nodes"
+  | "true node"
+  | "mean node";
 
 export const GLOSSARY: Record<Language, Record<GlossaryTerm, string>> = {
   en: {
@@ -28,6 +31,12 @@ export const GLOSSARY: Record<Language, Record<GlossaryTerm, string>> = {
       "One of twelve slices of the sky at your birth, each tied to an area of everyday life.",
     retrograde:
       "Seen from Earth, the planet seemed to move backwards, often read as its themes turning inward.",
+    "lunar nodes":
+      "Where the Moon's path crosses the Sun's, often read as the North Node's growth and the South Node's habits.",
+    "true node":
+      "The node's exact position at your birth, which wobbles a little; Phase uses it by default.",
+    "mean node":
+      "An averaged, steadily moving node that smooths out the wobble; some astrologers prefer it.",
     conjunction:
       "The two planets line up in the same spot, so their themes blend and feel amplified.",
     sextile:

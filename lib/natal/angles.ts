@@ -10,3 +10,14 @@ export function normalizeDegrees(deg: number): number {
 export function forwardArc(from: number, to: number): number {
   return normalizeDegrees(to - from);
 }
+
+/** The house (1–12) containing `longitude`, given twelve cusps in zodiacal order. */
+export function houseOf(longitude: number, cusps: number[]): number {
+  for (let i = 0; i < 12; i++) {
+    const start = cusps[i];
+    const end = cusps[(i + 1) % 12];
+    if (forwardArc(start, longitude) < forwardArc(start, end)) return i + 1;
+  }
+  // Only reachable through floating-point edge cases on a cusp.
+  return 1;
+}

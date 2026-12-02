@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isGeminiConfigured } from "@/lib/gemini";
 import { toBirthData } from "@/lib/geo/timezone";
 import { computeNatalChart } from "@/lib/natal/chart";
+import { chartView, parseChartSettings } from "@/lib/natal/view";
 import {
   NATAL_SUMMARY_CACHE_TTL_MS,
   generateNatalSummary,
@@ -28,12 +29,15 @@ const inFlight = new Map<string, Promise<SummaryResponse>>();
 export async function POST(request: Request): Promise<NextResponse> {
   if (!isGeminiConfigured()) return summaryUnavailable();
 
-  const validation = validateTransitRequest(await request.json().catch(() => undefined));
+  const body: unknown = await request.json().catch(() => undefined);
+  const validation = validateTransitRequest(body);
   if (!validation.ok) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  const key = natalSummaryCacheKey(validation.data);
+  // The reader's chart settings; unknown values fall back to the defaults.
+  const settings = parseChartSettings(body);
+  const key = natalSummaryCacheKey(validation.data, settings);
   const cached = cache.get(key);
   if (cached) return NextResponse.json(cached);
 
@@ -44,7 +48,7 @@ export async function POST(request: Request): Promise<NextResponse> {
 
     const birthData = toBirthData(validation.data);
     pending = Promise.resolve()
-      .then(() => generateNatalSummary(computeNatalChart(birthData)))
+      .then(() => generateNatalSummary(chartView(computeNatalChart(birthData), settings)))
       .then((summary) => {
         cache.set(key, summary);
         return summary;

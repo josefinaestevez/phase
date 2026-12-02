@@ -78,6 +78,18 @@ describe("POST /api/chart/summary", () => {
     expect(gemini.generateJson).toHaveBeenCalledTimes(2);
   });
 
+  it("keys the cache on the chart settings and passes them to the prompt", async () => {
+    const body = valid();
+    await post(body);
+    await post({ ...body, houseSystem: "placidus", nodeType: "true" });
+    expect(gemini.generateJson).toHaveBeenCalledTimes(1);
+    await post({ ...body, houseSystem: "koch", nodeType: "mean" });
+    expect(gemini.generateJson).toHaveBeenCalledTimes(2);
+    const { prompt } = gemini.generateJson.mock.calls[1][0];
+    expect(prompt).toContain("House system: koch.");
+    expect(prompt).toContain("Mean North Node");
+  });
+
   it("answers quota errors with a resting 503 and timeouts with 504", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     gemini.generateJson.mockRejectedValueOnce(new GeminiBudgetExceededError(12_300));

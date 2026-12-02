@@ -1,15 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ChartWheel from "@/components/ChartWheel";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import SummaryCard from "@/components/SummaryCard";
 import { define, type GlossaryTerm } from "@/lib/glossary";
 import { formatDegree, toZodiacDegree } from "@/lib/natal/format";
 import { houseTheme, ordinal } from "@/lib/natal/interpretations";
-import { ASPECT_COLORS, ASPECT_SYMBOLS, PLANET_SYMBOLS, SIGN_SYMBOLS } from "@/lib/symbols";
+import { ASPECT_COLORS, ASPECT_SYMBOLS, NODE_SYMBOLS, PLANET_SYMBOLS, SIGN_SYMBOLS } from "@/lib/symbols";
+import { chartView, DEFAULT_SETTINGS, HOUSE_SYSTEM_IDS, NODE_TYPES } from "@/lib/natal/view";
 import { translations } from "@/lib/translations";
-import type { BirthData, ChartResponse, NatalChart } from "@/types";
+import type { BirthData, ChartResponse, ChartSettings, ChartView, NatalChart } from "@/types";
 
 const t = translations.en.chart;
 
@@ -30,7 +31,12 @@ export default function NatalChartView({
 }) {
   const [state, setState] = useState<NatalChart | "loading" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
-  const [summaryRequested, setSummaryRequested] = useState(false);
+  // Kept in memory only, like the birth data; every option is already in the response.
+  const [settings, setSettings] = useState<ChartSettings>(DEFAULT_SETTINGS);
+  const view = useMemo(
+    () => (typeof state === "object" ? chartView(state, settings) : null),
+    [state, settings]
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -72,28 +78,20 @@ export default function NatalChartView({
     );
   }
 
-  const chart = state;
+  if (!view) return null;
+  const chart = view;
   return (
     <div className="space-y-10">
       <p className="font-sans text-sm leading-relaxed text-arcana-mist">{t.intro}</p>
 
-      {summaryEnabled &&
-        (summaryRequested ? (
-          <SummaryCard
-            birthData={birthData}
-            endpoint="/api/chart/summary"
-            copy={translations.en.chartSummary}
-          />
-        ) : (
-          <div className="text-center">
-            <button
-              onClick={() => setSummaryRequested(true)}
-              className="rounded-full border border-arcana-gold/30 px-5 py-2 font-sans text-sm text-arcana-parchment hover:bg-arcana-gold/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-arcana-gold"
-            >
-              {translations.en.chartSummary.button}
-            </button>
-          </div>
-        ))}
+      {summaryEnabled && (
+        // A new house system or node type starts over, so the summary always matches the chart shown.
+        <ChartSummary
+          key={`${settings.houseSystem}-${settings.nodeType}`}
+          birthData={birthData}
+          settings={settings}
+        />
+      )}
 
       <figure>
         <ChartWheel chart={chart} label={chart.houses ? t.wheelLabel : t.wheelLabelNoHouses} />
@@ -102,6 +100,7 @@ export default function NatalChartView({
         </figcaption>
       </figure>
 
+      <ChartSettingsPanel settings={settings} onChange={setSettings} hasHouses={Boolean(chart.houses)} />
       <ChartNotes chart={chart} />
       <Planets chart={chart} />
       {chart.angles && chart.houses && <AnglesAndHouses chart={chart} />}
@@ -111,11 +110,147 @@ export default function NatalChartView({
   );
 }
 
-function houseSystemNote(chart: NatalChart): string {
-  return chart.houses?.system === "placidus" ? t.placidus : t.wholeSign;
+type SummaryState = "idle" | "requested" | "failed";
+
+/**
+ * On-demand Gemini summary. Pressing the button replaces it with the card, so
+ * focus moves to the container; a failure is announced with a retry button.
+ */
+function ChartSummary({ birthData, settings }: { birthData: BirthData; settings: ChartSettings }) {
+  const [state, setState] = useState<SummaryState>("idle");
+  const [attempt, setAttempt] = useState(0);
+  const container = useRef<HTMLDivElement>(null);
+  const copy = translations.en.chartSummary;
+  const body = useMemo(() => ({ ...birthData, ...settings }), [birthData, settings]);
+
+  useEffect(() => {
+    if (state !== "idle") container.current?.focus();
+  }, [state]);
+
+  return (
+    <div ref={container} tabIndex={-1} className="focus:outline-none">
+      {state === "idle" && (
+        <div className="text-center">
+          <button
+            onClick={() => setState("requested")}
+            className="rounded-full border border-arcana-gold/30 px-5 py-2 font-sans text-sm text-arcana-parchment hover:bg-arcana-gold/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-arcana-gold"
+          >
+            {copy.button}
+          </button>
+        </div>
+      )}
+      {state === "requested" && (
+        <SummaryCard
+          key={attempt}
+          birthData={birthData}
+          body={body}
+          endpoint="/api/chart/summary"
+          copy={copy}
+          onUnavailable={() => setState("failed")}
+        />
+      )}
+      <div role="status" aria-live="polite">
+        {state === "failed" && (
+          <div className="rounded-xl border border-arcana-gold/15 bg-arcana-ink/80 p-5 text-center">
+            <p className="mb-4 font-sans text-sm text-arcana-mist">{copy.unavailable}</p>
+            <button
+              onClick={() => {
+                setAttempt((n) => n + 1);
+                setState("requested");
+              }}
+              className="rounded-full border border-arcana-gold/30 px-5 py-2 font-sans text-sm text-arcana-parchment hover:bg-arcana-gold/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-arcana-gold"
+            >
+              {t.retry}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
 
-function ChartNotes({ chart }: { chart: NatalChart }) {
+function houseSystemNote(chart: ChartView): string {
+  const houses = chart.houses;
+  if (!houses) return "";
+  const { label } = t.houseSystems[houses.requested];
+  if (houses.fallback) return t.fallbackNote.replace("{system}", label);
+  return t.houseNote
+    .replace("{system}", label)
+    .replace("{description}", t.houseSystems[houses.system].description);
+}
+
+/**
+ * Expert options, collapsed by default so they don't get in a beginner's way.
+ * Every option is already in the /api/chart response, so switching is instant.
+ */
+function ChartSettingsPanel({
+  settings,
+  onChange,
+  hasHouses,
+}: {
+  settings: ChartSettings;
+  onChange: (settings: ChartSettings) => void;
+  hasHouses: boolean;
+}) {
+  const option =
+    "flex cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 hover:bg-arcana-gold/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-arcana-gold";
+  return (
+    <details className="rounded-xl border border-arcana-gold/10 bg-arcana-ink/40 px-5 py-4 font-sans text-sm">
+      <summary className="cursor-pointer font-medium text-arcana-parchment/80 hover:text-arcana-parchment focus-visible:outline focus-visible:outline-arcana-gold/50">
+        {t.settings.title}
+      </summary>
+      <p className="mt-3 text-xs leading-relaxed text-arcana-mist/80">{t.settings.hint}</p>
+      <div className="mt-4 grid gap-5 sm:grid-cols-2">
+        <fieldset disabled={!hasHouses} className="disabled:opacity-60">
+          <legend className="mb-2 text-xs font-medium uppercase tracking-widest text-arcana-mist/80">
+            {t.settings.houseSystem}
+          </legend>
+          {HOUSE_SYSTEM_IDS.map((id) => (
+            <label key={id} className={option}>
+              <input
+                type="radio"
+                name="house-system"
+                value={id}
+                checked={settings.houseSystem === id}
+                onChange={() => onChange({ ...settings, houseSystem: id })}
+                className="mt-1 accent-arcana-gold"
+              />
+              <span className="text-arcana-parchment/90">
+                {t.houseSystems[id].label}
+                {id === DEFAULT_SETTINGS.houseSystem && (
+                  <span className="text-xs text-arcana-mist/80"> (default)</span>
+                )}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        <fieldset>
+          <legend className="mb-2 text-xs font-medium uppercase tracking-widest text-arcana-mist/80">
+            {t.settings.node}
+          </legend>
+          {NODE_TYPES.map((id) => (
+            <label key={id} className={option}>
+              <input
+                type="radio"
+                name="node-type"
+                value={id}
+                checked={settings.nodeType === id}
+                onChange={() => onChange({ ...settings, nodeType: id })}
+                className="mt-1 accent-arcana-gold"
+              />
+              <span className="text-arcana-parchment/90">
+                {t.nodeTypes[id].label}
+                <span className="block text-xs text-arcana-mist/80">{t.nodeTypes[id].description}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      </div>
+    </details>
+  );
+}
+
+function ChartNotes({ chart }: { chart: ChartView }) {
   if (chart.houses) return null;
   return (
     <p
@@ -128,7 +263,7 @@ function ChartNotes({ chart }: { chart: NatalChart }) {
   );
 }
 
-function Planets({ chart }: { chart: NatalChart }) {
+function Planets({ chart }: { chart: ChartView }) {
   return (
     <section aria-labelledby="chart-planets">
       <h2 id="chart-planets" className={sectionTitle}>
@@ -171,12 +306,46 @@ function Planets({ chart }: { chart: NatalChart }) {
             </li>
           );
         })}
+        {[chart.nodes.north, chart.nodes.south].map(({ node, longitude, house }) => {
+          const position = toZodiacDegree(longitude);
+          return (
+            <li key={node} className="py-3">
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 font-sans text-sm">
+                <span className="w-24 shrink-0 font-medium text-arcana-parchment">
+                  <span className="mr-1.5 text-arcana-gold/70" aria-hidden>
+                    {NODE_SYMBOLS[node]}
+                  </span>
+                  {node}
+                </span>
+                <span className="text-arcana-parchment/80">
+                  <span className="mr-1 text-arcana-mist/60" aria-hidden>
+                    {SIGN_SYMBOLS[position.sign]}
+                  </span>
+                  {position.sign} {formatDegree(position)}
+                </span>
+                {house && (
+                  <span className="text-arcana-mist">
+                    · {ordinal(house)} {t.house}
+                  </span>
+                )}
+                <span className="text-xs text-arcana-mist/80">
+                  ({t.nodeTypes[chart.nodeType].label.toLowerCase()})
+                </span>
+              </div>
+              {node === "North Node" && (
+                <p className="mt-1 font-sans text-xs leading-relaxed text-arcana-mist/80">
+                  {define("lunar nodes")}
+                </p>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
 }
 
-function AnglesAndHouses({ chart }: { chart: NatalChart }) {
+function AnglesAndHouses({ chart }: { chart: ChartView }) {
   const { angles, houses } = chart;
   if (!angles || !houses) return null;
   const asc = toZodiacDegree(angles.ascendant);
@@ -246,14 +415,14 @@ function AnglesAndHouses({ chart }: { chart: NatalChart }) {
   );
 }
 
-function Aspects({ chart }: { chart: NatalChart }) {
+function Aspects({ chart }: { chart: ChartView }) {
   return (
     <section aria-labelledby="chart-aspects">
       <h2 id="chart-aspects" className={sectionTitle}>
         {t.aspects}
       </h2>
       <div className={panel}>
-        {chart.aspects.length === 0 ? (
+        {chart.aspects.length === 0 && chart.nodes.contacts.length === 0 ? (
           <p className="font-sans text-sm text-arcana-mist">{t.noAspects}</p>
         ) : (
           <ul className="divide-y divide-arcana-gold/10">
@@ -270,9 +439,24 @@ function Aspects({ chart }: { chart: NatalChart }) {
                 <span className="text-xs text-arcana-mist/80">{aspect.orb}° orb</span>
               </li>
             ))}
+            {chart.nodes.contacts.map(({ id, planet, node, orb }) => (
+              <li key={id} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2 font-sans text-sm">
+                <span className="text-arcana-parchment/90">
+                  {planet}{" "}
+                  <span className={ASPECT_COLORS.conjunction}>
+                    <span aria-hidden>{ASPECT_SYMBOLS.conjunction} </span>
+                    conjunction
+                  </span>{" "}
+                  {node}
+                </span>
+                <span className="text-xs text-arcana-mist/80">{orb}° orb</span>
+              </li>
+            ))}
           </ul>
         )}
-        <p className="mt-3 font-sans text-xs text-arcana-mist/80">{t.orbsNote}</p>
+        <p className="mt-3 font-sans text-xs text-arcana-mist/80">
+          {t.orbsNote} {t.nodesNote.replace("{node}", t.nodeTypes[chart.nodeType].label.toLowerCase())}
+        </p>
       </div>
     </section>
   );
@@ -280,6 +464,7 @@ function Aspects({ chart }: { chart: NatalChart }) {
 
 const TERMS: GlossaryTerm[] = [
   "natal", "ascendant", "midheaven", "house", "retrograde", "orb",
+  "lunar nodes", "true node", "mean node",
   "conjunction", "sextile", "square", "trine", "opposition",
 ];
 

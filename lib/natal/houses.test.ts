@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   ascendant,
+  computeAnglesAndHouses,
+  equalCusps,
   forwardArc,
   houseOf,
   midheaven,
@@ -98,5 +100,39 @@ describe("normalizeDegrees edge cases", () => {
     expect(normalizeDegrees(-1e-14)).toBeGreaterThanOrEqual(0);
     expect(normalizeDegrees(-360)).toBe(0);
     expect(normalizeDegrees(360)).toBe(0);
+  });
+});
+
+describe("every house system", () => {
+  const systems = ["placidus", "koch", "whole-sign", "equal", "porphyry", "regiomontanus"] as const;
+
+  it("returns finite cusps in zodiacal order everywhere, including at the poles", () => {
+    const date = new Date("2000-01-01T11:00:00Z");
+    for (const latitude of [-90, -80, -66.4, 0, 45, 66.4, 75, 90]) {
+      for (const longitude of [-120, 0, 77]) {
+        const { houses, ascendant: asc, midheaven: mc } = computeAnglesAndHouses(date, latitude, longitude);
+        expect(Number.isFinite(asc) && Number.isFinite(mc)).toBe(true);
+        for (const system of systems) {
+          const { cusps } = houses[system];
+          expect(cusps.every(Number.isFinite), `${system} at ${latitude}`).toBe(true);
+          const total = cusps.reduce((sum, cusp, i) => sum + forwardArc(cusp, cusps[(i + 1) % 12]), 0);
+          expect(total, `${system} at ${latitude}`).toBeCloseTo(360, 6);
+        }
+      }
+    }
+  });
+
+  it("falls back only for Placidus and Koch beyond the polar circles", () => {
+    const { houses } = computeAnglesAndHouses(new Date("2000-01-01T11:00:00Z"), 80, 10);
+    expect(houses.placidus.fallback).toBe(true);
+    expect(houses.koch.fallback).toBe(true);
+    expect(houses.regiomontanus.fallback).toBe(false);
+    expect(houses.porphyry.fallback).toBe(false);
+    expect(houses.equal.fallback).toBe(false);
+  });
+
+  it("puts the exact Ascendant on the 1st equal-house cusp, not the MC on the 10th", () => {
+    expect(equalCusps(101.5)[0]).toBe(101.5);
+    expect(equalCusps(101.5)[9]).toBe(11.5);
   });
 });
