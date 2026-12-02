@@ -13,6 +13,7 @@ import {
   GEMINI_CALLS_PER_MINUTE,
   GEMINI_TIMEOUT_MS,
   GeminiBudgetExceededError,
+  MIN_ATTEMPT_MS,
   TRANSIENT_RETRY_DELAY_MS,
   attemptTimeoutMs,
   generateJson,
@@ -118,8 +119,9 @@ describe("attemptTimeoutMs", () => {
     expect(attemptTimeoutMs(10_000, 5_000)).toBe(5_000);
   });
 
-  it("refuses to start an attempt once the deadline is (nearly) spent", () => {
-    for (const now of [9_500, 10_000, 12_000]) {
+  it("refuses to start an attempt with less than MIN_ATTEMPT_MS left", () => {
+    expect(MIN_ATTEMPT_MS).toBe(5_000);
+    for (const now of [5_001, 9_500, 10_000, 12_000]) {
       const err = (() => {
         try {
           attemptTimeoutMs(10_000, now);
@@ -160,9 +162,9 @@ describe("generateJson", () => {
 
   it("gives a late attempt only the time left before the deadline", async () => {
     startFreshDay();
-    await generateJson({ ...OPTIONS, deadline: Date.now() + 4_000 });
+    await generateJson({ ...OPTIONS, deadline: Date.now() + 6_000 });
     const [{ config }] = sdk.generateContent.mock.calls[0];
-    expect(config.httpOptions).toEqual({ timeout: 4_000 });
+    expect(config.httpOptions).toEqual({ timeout: 6_000 });
   });
 
   it("times out without calling the model or spending budget once the deadline has passed", async () => {
@@ -203,10 +205,11 @@ describe("generateJson", () => {
     expect(sdk.generateContent).toHaveBeenCalledTimes(1);
   });
 
-  it("does not retry a transient error when the deadline leaves no room", async () => {
+  it("does not retry a transient error when less than MIN_ATTEMPT_MS is left after the pause", async () => {
     startFreshDay();
     sdk.generateContent.mockRejectedValue(HIGH_DEMAND);
-    const err = await generateJson({ ...OPTIONS, deadline: Date.now() + 1_500 }).catch((e) => e);
+    const deadline = Date.now() + MIN_ATTEMPT_MS + TRANSIENT_RETRY_DELAY_MS - 1;
+    const err = await generateJson({ ...OPTIONS, deadline }).catch((e) => e);
     expect(err).toBe(HIGH_DEMAND);
     expect(sdk.generateContent).toHaveBeenCalledTimes(1);
   });

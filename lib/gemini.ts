@@ -15,8 +15,12 @@ export const GEMINI_DEADLINE_MS = 18_000;
 /** Pause before the single retry after a transient upstream error. */
 export const TRANSIENT_RETRY_DELAY_MS = 800;
 
-/** An attempt with less time than this left before the deadline is not started. */
-const MIN_ATTEMPT_MS = 1_000;
+/**
+ * An attempt (including a retry) is only started if at least this much of the
+ * deadline is left (after the transient pause), so it is not sent when it
+ * cannot realistically finish but would still spend call budget.
+ */
+export const MIN_ATTEMPT_MS = 5_000;
 
 /**
  * Instance-wide caps on model calls, kept below the Gemini free tier
