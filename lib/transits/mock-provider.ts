@@ -13,7 +13,7 @@ export async function getMockTransits(
 ): Promise<TransitResult> {
   return {
     provider: "mock",
-    calculatedFor: today.toISOString().split("T")[0],
+    calculatedFor: today.toISOString(),
     natalPositions: [
       { planet: "Sun", longitude: 84.5, sign: "Gemini", degreeInSign: 24.5 },
       { planet: "Moon", longitude: 210.3, sign: "Scorpio", degreeInSign: 0.3 },
