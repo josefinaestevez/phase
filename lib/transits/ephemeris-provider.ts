@@ -63,24 +63,10 @@ const ASPECTS: { type: AspectType; angle: number; orb: number }[] = [
   { type: "opposition", angle: 180, orb: 8 },
 ];
 
-function getEclipticLongitude(body: Astronomy.Body, date: Date): number {
-  const time = Astronomy.MakeTime(date);
-
-  if (body === Astronomy.Body.Sun) {
-    // SunPosition returns ecliptic coordinates directly
-    return Astronomy.SunPosition(time).elon;
-  }
-
-  // For all other bodies, get geocentric equatorial vector then rotate to ecliptic
-  const geoVec = Astronomy.GeoVector(body, time, false);
-
-  // Rotate from J2000 equatorial (EQJ) to ecliptic (ECL)
-  const rot = Astronomy.Rotation_EQJ_ECL();
-  const eclVec = Astronomy.RotateVector(rot, geoVec);
-
-  // Compute ecliptic longitude from Cartesian ecliptic coordinates
-  const lon = Math.atan2(eclVec.y, eclVec.x) * (180 / Math.PI);
-  return (lon + 360) % 360;
+/** Apparent geocentric ecliptic longitude, relative to the true equinox of date. */
+export function getEclipticLongitude(body: Astronomy.Body, date: Date): number {
+  const vector = Astronomy.GeoVector(body, date, true);
+  return Astronomy.Ecliptic(vector).elon;
 }
 
 function longitudeToPosition(planet: Planet, longitude: number): PlanetPosition {
