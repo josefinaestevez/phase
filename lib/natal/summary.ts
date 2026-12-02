@@ -68,7 +68,9 @@ export function buildNatalSummaryPrompt(chart: NatalChart): string {
 
   const angles = chart.angles
     ? `\n\nAscendant in ${toZodiacDegree(chart.angles.ascendant).sign}, Midheaven in ${toZodiacDegree(chart.angles.midheaven).sign}.`
-    : "\n\nBirth time unknown: no ascendant or houses; the Moon's sign may be uncertain.";
+    : chart.birthTimeKnown
+      ? "\n\nBirthplace timezone unknown: no ascendant or houses."
+      : "\n\nBirth time unknown: no ascendant or houses; the Moon's sign may be uncertain.";
 
   const aspects = chart.aspects
     .slice(0, MAX_ASPECTS)

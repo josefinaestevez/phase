@@ -8,8 +8,9 @@
  * and equinox of date: the same frame as lib/transits. Values are copied as
  * printed (degrees, arcminutes, arcseconds) and not rounded.
  *
- * Tolerances: planets 0.1°, Ascendant/Midheaven/cusps 0.5° (the agreed
- * targets). Actual deltas are far smaller; see the PR description.
+ * Tolerances: planets 0.01° (36″), Ascendant/Midheaven/cusps 0.002° (7.2″),
+ * tighter than the original 0.1° / 0.5° targets. Observed differences were
+ * at most ~11″ for planets and ~0.25″ for angles and cusps.
  */
 import { describe, expect, it } from "vitest";
 import type { BirthData, Planet } from "@/types";
@@ -18,8 +19,8 @@ import { computeAnglesAndHouses } from "./houses";
 import { getEclipticLongitude, PLANET_TO_BODY } from "@/lib/transits/ephemeris-provider";
 import { toBirthData } from "@/lib/geo/timezone";
 
-const PLANET_TOLERANCE = 0.1;
-const ANGLE_TOLERANCE = 0.5;
+const PLANET_TOLERANCE = 0.01; // 36″
+const ANGLE_TOLERANCE = 0.002; // 7.2″
 
 const dms = (d: number, m: number, s: number) => d + m / 60 + s / 3600;
 

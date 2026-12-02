@@ -14,7 +14,7 @@ import type { BirthData, ChartResponse, NatalChart } from "@/types";
 const t = translations.en.chart;
 
 const sectionTitle =
-  "mb-3 font-sans text-xs font-medium uppercase tracking-widest text-arcana-mist/40";
+  "mb-3 font-sans text-xs font-medium uppercase tracking-widest text-arcana-mist/80";
 const panel = "rounded-xl border border-arcana-gold/10 bg-arcana-ink/40 px-5 py-4";
 
 /**
@@ -97,7 +97,7 @@ export default function NatalChartView({
 
       <figure>
         <ChartWheel chart={chart} label={chart.houses ? t.wheelLabel : t.wheelLabelNoHouses} />
-        <figcaption className="mt-3 text-center font-sans text-xs text-arcana-mist/40">
+        <figcaption className="mt-3 text-center font-sans text-xs text-arcana-mist/80">
           {chart.angles ? t.wheelLegend : t.wheelLegendNoHouses}
         </figcaption>
       </figure>
@@ -164,7 +164,7 @@ function Planets({ chart }: { chart: NatalChart }) {
                   </span>
                 )}
               </div>
-              <p className="mt-1 font-sans text-xs leading-relaxed text-arcana-mist/70">
+              <p className="mt-1 font-sans text-xs leading-relaxed text-arcana-mist/80">
                 {define(planet.planet)}
                 {planet.house && <> In the {ordinal(planet.house)} house: {houseTheme(planet.house)}.</>}
               </p>
@@ -200,7 +200,7 @@ function AnglesAndHouses({ chart }: { chart: NatalChart }) {
                   {SIGN_SYMBOLS[value.sign]}
                 </span>
                 {value.sign} {formatDegree(value)}
-                <span className="mt-0.5 block text-xs text-arcana-mist/70">{define(term)}</span>
+                <span className="mt-0.5 block text-xs text-arcana-mist/80">{define(term)}</span>
               </dd>
             </div>
           ))}
@@ -213,7 +213,7 @@ function AnglesAndHouses({ chart }: { chart: NatalChart }) {
         </h2>
         <div className={panel}>
           <table className="w-full font-sans text-sm">
-            <caption className="mb-3 text-left text-xs leading-relaxed text-arcana-mist/70">
+            <caption className="mb-3 text-left text-xs leading-relaxed text-arcana-mist/80">
               {houseSystemNote(chart)}
             </caption>
             <thead className="sr-only">
@@ -234,7 +234,7 @@ function AnglesAndHouses({ chart }: { chart: NatalChart }) {
                     <td className="whitespace-nowrap py-2 pr-3 text-arcana-parchment/80">
                       {start.sign} {formatDegree(start)}
                     </td>
-                    <td className="py-2 text-xs text-arcana-mist/70">{houseTheme(i + 1)}</td>
+                    <td className="py-2 text-xs text-arcana-mist/80">{houseTheme(i + 1)}</td>
                   </tr>
                 );
               })}
@@ -267,12 +267,12 @@ function Aspects({ chart }: { chart: NatalChart }) {
                   </span>{" "}
                   {planetB}
                 </span>
-                <span className="text-xs text-arcana-mist/60">{aspect.orb}° orb</span>
+                <span className="text-xs text-arcana-mist/80">{aspect.orb}° orb</span>
               </li>
             ))}
           </ul>
         )}
-        <p className="mt-3 font-sans text-xs text-arcana-mist/40">{t.orbsNote}</p>
+        <p className="mt-3 font-sans text-xs text-arcana-mist/80">{t.orbsNote}</p>
       </div>
     </section>
   );

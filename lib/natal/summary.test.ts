@@ -34,3 +34,12 @@ describe("buildNatalSummaryPrompt", () => {
     expect(buildNatalSummaryPrompt(chart)).toContain("Birth time unknown");
   });
 });
+
+describe("buildNatalSummaryPrompt without a timezone", () => {
+  it("does not claim the birth time is unknown", () => {
+    const chart = computeNatalChart({ ...input, timezone: undefined });
+    const prompt = buildNatalSummaryPrompt(chart);
+    expect(prompt).toContain("Birthplace timezone unknown");
+    expect(prompt).not.toContain("Birth time unknown");
+  });
+});

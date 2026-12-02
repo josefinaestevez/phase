@@ -86,7 +86,8 @@ export default function ChartWheel({ chart, label }: { chart: NatalChart; label:
         const next = cusps[(i + 1) % 12];
         const middle = cusp + forwardArc(cusp, next) / 2;
         const number = point(middle, R_HOUSE_NUMBERS);
-        const angular = i % 3 === 0;
+        // In Whole Sign houses cusps 1/4/7/10 are plain sign boundaries, not the angles.
+        const angular = i % 3 === 0 && chart.houses?.system === "placidus";
         return (
           <g key={i}>
             <line
@@ -99,7 +100,7 @@ export default function ChartWheel({ chart, label }: { chart: NatalChart; label:
               textAnchor="middle"
               dominantBaseline="central"
               fontSize={10}
-              className="fill-arcana-mist/50"
+              className="fill-arcana-mist/70"
             >
               {i + 1}
             </text>

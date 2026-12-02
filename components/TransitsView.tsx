@@ -36,10 +36,16 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
 
   function handleTabKey(event: KeyboardEvent<HTMLButtonElement>) {
     const index = RESULT_TABS.indexOf(tab);
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-    if (step == null) return;
+    const last = RESULT_TABS.length - 1;
+    const target = {
+      ArrowRight: (index + 1) % RESULT_TABS.length,
+      ArrowLeft: (index + last) % RESULT_TABS.length,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (target == null) return;
     event.preventDefault();
-    openTab(RESULT_TABS[(index + step + RESULT_TABS.length) % RESULT_TABS.length], true);
+    openTab(RESULT_TABS[target], true);
   }
 
   async function handleFormSubmit(data: BirthData) {
@@ -196,7 +202,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                   className={`flex-1 rounded-full px-4 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-arcana-gold ${
                     tab === id
                       ? "bg-arcana-gold/15 text-arcana-parchment"
-                      : "text-arcana-mist/60 hover:text-arcana-mist"
+                      : "text-arcana-mist/80 hover:text-arcana-mist"
                   }`}
                 >
                   {id === "chart" ? tc.chartTab : tc.transitsTab}
@@ -241,14 +247,14 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
 
               {/* Natal positions */}
               <section className="mt-10">
-                <h2 className="mb-3 font-sans text-xs font-medium uppercase tracking-widest text-arcana-mist/30">
+                <h2 className="mb-3 font-sans text-xs font-medium uppercase tracking-widest text-arcana-mist/80">
                   Your natal positions
                 </h2>
                 <div className="rounded-xl border border-arcana-gold/10 bg-arcana-ink/40 px-5 py-4">
                   <div className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
                     {result.natalPositions.map((pos) => (
                       <div key={pos.planet} className="flex items-baseline gap-1.5">
-                        <span className="w-16 shrink-0 font-sans text-xs text-arcana-mist/40">
+                        <span className="w-16 shrink-0 font-sans text-xs text-arcana-mist/80">
                           {pos.planet}
                         </span>
                         <span className="font-sans text-xs font-medium text-arcana-parchment/70">

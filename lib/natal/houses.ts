@@ -121,13 +121,17 @@ export function placidusCusps(
   if (c11 == null || c12 == null || c2 == null || c3 == null) return null;
 
   const ic = normalizeDegrees(mc + 180);
-  // MC → 11 → 12 → ASC → 2 → 3 → IC must run forward, each step under 180°.
+  // MC → 11 → 12 → ASC → 2 → 3 → IC must run forward without overshooting:
+  // each step is positive and together they cover exactly the half circle
+  // from MC to IC. A cusp out of order makes the steps add up to 360° more.
   const easternHalf = [mc, c11, c12, asc, c2, c3, ic];
+  let covered = 0;
   for (let i = 1; i < easternHalf.length; i++) {
     const step = forwardArc(easternHalf[i - 1], easternHalf[i]);
-    if (step <= 0 || step >= 180) return null;
+    if (step <= 0) return null;
+    covered += step;
   }
-  if (Math.abs(forwardArc(mc, ic) - 180) > 1e-6) return null;
+  if (Math.abs(covered - 180) > 1e-6) return null;
 
   const opposite = (deg: number) => normalizeDegrees(deg + 180);
   return [

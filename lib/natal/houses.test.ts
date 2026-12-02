@@ -91,3 +91,12 @@ describe("houseOf", () => {
     expect(houseOf(120, cusps)).toBe(7);
   });
 });
+
+describe("normalizeDegrees edge cases", () => {
+  it("never returns 360 for tiny negative inputs", () => {
+    expect(normalizeDegrees(-1e-14)).toBeLessThan(360);
+    expect(normalizeDegrees(-1e-14)).toBeGreaterThanOrEqual(0);
+    expect(normalizeDegrees(-360)).toBe(0);
+    expect(normalizeDegrees(360)).toBe(0);
+  });
+});
