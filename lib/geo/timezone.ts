@@ -23,14 +23,15 @@ export function getUtcOffsetHours(timezone: string, date: Date): number {
   const offsetStr = parts.find((p) => p.type === "timeZoneName")?.value ?? "GMT";
   if (offsetStr === "GMT") return 0;
 
-  // Format is "GMT+5:30", "GMT-5", etc.
-  const match = offsetStr.match(/GMT([+-])(\d+)(?::(\d+))?/);
+  // Format is "GMT+5:30", "GMT-5", "GMT-0:44:30", etc.
+  const match = offsetStr.match(/GMT([+-])(\d+)(?::(\d+))?(?::(\d+))?/);
   if (!match) return 0;
 
   const sign = match[1] === "+" ? 1 : -1;
   const hours = parseInt(match[2], 10);
   const minutes = parseInt(match[3] ?? "0", 10);
-  return sign * (hours + minutes / 60);
+  const seconds = parseInt(match[4] ?? "0", 10);
+  return sign * (hours + minutes / 60 + seconds / 3600);
 }
 
 const HOUR_MS = 3_600_000;
@@ -46,7 +47,7 @@ const DAY_MS = 24 * HOUR_MS;
  */
 export function zonedTimeToUtc(date: string, time: string, timezone: string): Date {
   const wallClock = Date.parse(`${date}T${time}:00Z`);
-  const offsetAt = (ms: number) => getUtcOffsetHours(timezone, new Date(ms)) * HOUR_MS;
+  const offsetAt = (ms: number) => Math.round(getUtcOffsetHours(timezone, new Date(ms)) * HOUR_MS);
   const isValid = (instant: number) => instant + offsetAt(instant) === wallClock;
 
   const before = wallClock - offsetAt(wallClock - DAY_MS);
