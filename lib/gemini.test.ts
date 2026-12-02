@@ -1,5 +1,25 @@
-import { describe, expect, it } from "vitest";
-import { parseModelJson } from "./gemini";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const sdk = vi.hoisted(() => ({ generateContent: vi.fn() }));
+vi.mock("@google/genai", () => ({
+  GoogleGenAI: class {
+    models = { generateContent: sdk.generateContent };
+  },
+}));
+
+import {
+  GEMINI_CALLS_PER_DAY,
+  GEMINI_CALLS_PER_MINUTE,
+  GEMINI_TIMEOUT_MS,
+  GeminiBudgetExceededError,
+  generateJson,
+  isQuotaError,
+  isTimeoutError,
+  parseModelJson,
+  quotaRetryAfterMs,
+} from "./gemini";
+
+const OPTIONS = { prompt: "p", systemInstruction: "s", temperature: 0.5 };
 
 describe("parseModelJson", () => {
   it("parses plain JSON", () => {
@@ -21,5 +41,100 @@ describe("parseModelJson", () => {
 
   it("throws on non-JSON output", () => {
     expect(() => parseModelJson("Sorry, I can't help with that.")).toThrow(SyntaxError);
+  });
+});
+
+describe("isQuotaError", () => {
+  it.each([
+    ["HTTP 429", Object.assign(new Error("Too Many Requests"), { status: 429 })],
+    ["HTTP 402", Object.assign(new Error("Payment Required"), { status: 402 })],
+    ["RESOURCE_EXHAUSTED", new Error('{"error":{"status":"RESOURCE_EXHAUSTED"}}')],
+    ["the instance budget", new GeminiBudgetExceededError(1_000)],
+  ])("recognises %s", (_case, err) => {
+    expect(isQuotaError(err)).toBe(true);
+  });
+
+  it.each([
+    ["HTTP 500", Object.assign(new Error("Internal"), { status: 500 })],
+    ["a timeout", Object.assign(new Error("aborted"), { name: "AbortError" })],
+    ["a non-error", "429"],
+  ])("ignores %s", (_case, err) => {
+    expect(isQuotaError(err)).toBe(false);
+  });
+
+  it("uses the budget's own retry hint, else a minute", () => {
+    expect(quotaRetryAfterMs(new GeminiBudgetExceededError(5_000))).toBe(5_000);
+    expect(quotaRetryAfterMs(Object.assign(new Error(), { status: 429 }))).toBe(60_000);
+  });
+});
+
+describe("isTimeoutError", () => {
+  it("recognises aborted requests", () => {
+    expect(isTimeoutError(new DOMException("aborted", "AbortError"))).toBe(true);
+    expect(isTimeoutError(new DOMException("timed out", "TimeoutError"))).toBe(true);
+    expect(isTimeoutError(new Error("other"))).toBe(false);
+  });
+});
+
+describe("generateJson", () => {
+  beforeEach(() => {
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    vi.useFakeTimers();
+    sdk.generateContent.mockResolvedValue({ text: '{"ok":true}' });
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.useRealTimers();
+    vi.clearAllMocks();
+  });
+
+  // The budgets are module state shared by these tests, so each one starts a
+  // day after the previous to begin with fresh windows.
+  let day = 0;
+  const startFreshDay = () => vi.setSystemTime(Date.UTC(2030, 0, 1) + ++day * 2 * 86_400_000);
+
+  it("passes the request timeout to the SDK", async () => {
+    startFreshDay();
+    await expect(generateJson(OPTIONS)).resolves.toEqual({ ok: true });
+    const [{ config }] = sdk.generateContent.mock.calls[0];
+    expect(config.httpOptions).toEqual({ timeout: GEMINI_TIMEOUT_MS });
+  });
+
+  it("propagates a timeout abort from the SDK", async () => {
+    startFreshDay();
+    sdk.generateContent.mockRejectedValue(new DOMException("aborted", "AbortError"));
+    const err = await generateJson(OPTIONS).catch((e) => e);
+    expect(isTimeoutError(err)).toBe(true);
+    expect(isQuotaError(err)).toBe(false);
+  });
+
+  it("caps calls per minute without reaching the model", async () => {
+    startFreshDay();
+    for (let i = 0; i < GEMINI_CALLS_PER_MINUTE; i++) await generateJson(OPTIONS);
+
+    const err = await generateJson(OPTIONS).catch((e) => e);
+    expect(err).toBeInstanceOf(GeminiBudgetExceededError);
+    expect(isQuotaError(err)).toBe(true);
+    expect(quotaRetryAfterMs(err)).toBeGreaterThan(0);
+    expect(quotaRetryAfterMs(err)).toBeLessThanOrEqual(60_000);
+    expect(sdk.generateContent).toHaveBeenCalledTimes(GEMINI_CALLS_PER_MINUTE);
+
+    vi.advanceTimersByTime(60_000);
+    await expect(generateJson(OPTIONS)).resolves.toEqual({ ok: true });
+  });
+
+  it("caps calls per day across minutes", async () => {
+    startFreshDay();
+    for (let i = 0; i < GEMINI_CALLS_PER_DAY; i++) {
+      if (i > 0 && i % GEMINI_CALLS_PER_MINUTE === 0) vi.advanceTimersByTime(60_000);
+      await generateJson(OPTIONS);
+    }
+    vi.advanceTimersByTime(60_000);
+
+    const err = await generateJson(OPTIONS).catch((e) => e);
+    expect(err).toBeInstanceOf(GeminiBudgetExceededError);
+    expect(quotaRetryAfterMs(err)).toBeGreaterThan(60_000);
+    expect(sdk.generateContent).toHaveBeenCalledTimes(GEMINI_CALLS_PER_DAY);
   });
 });

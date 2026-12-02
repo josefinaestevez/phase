@@ -1,6 +1,25 @@
 import { GoogleGenAI } from "@google/genai";
+import { WindowRateLimiter } from "@/lib/rate-limit";
 
 const MODEL = "gemini-2.5-flash";
+
+/** Per-request timeout; the SDK aborts the call after this. */
+export const GEMINI_TIMEOUT_MS = 15_000;
+
+/**
+ * Instance-wide caps on model calls, kept below the Gemini free tier
+ * (~10 requests/min) on top of the per-client limits in each route. State is
+ * in memory, so each server instance enforces its own budget.
+ */
+export const GEMINI_CALLS_PER_MINUTE = 8;
+export const GEMINI_CALLS_PER_DAY = 200;
+
+/** Fallback Retry-After when the upstream quota error carries no hint. */
+const QUOTA_RETRY_AFTER_MS = 60_000;
+
+const INSTANCE_KEY = "instance";
+const minuteBudget = new WindowRateLimiter(GEMINI_CALLS_PER_MINUTE, 60_000, 1);
+const dayBudget = new WindowRateLimiter(GEMINI_CALLS_PER_DAY, 86_400_000, 1);
 
 let client: GoogleGenAI | null = null;
 
@@ -13,6 +32,49 @@ function getClient(): GoogleGenAI {
   if (!apiKey) throw new Error("GEMINI_API_KEY is not set");
   client ??= new GoogleGenAI({ apiKey });
   return client;
+}
+
+/** Thrown without calling the model when this instance's call budget is spent. */
+export class GeminiBudgetExceededError extends Error {
+  constructor(readonly retryAfterMs: number) {
+    super("Gemini call budget exhausted for this instance");
+    this.name = "GeminiBudgetExceededError";
+  }
+}
+
+/**
+ * True when Gemini (or our own instance budget) refused the call for quota
+ * reasons: HTTP 429 / RESOURCE_EXHAUSTED, or 402 when billing is required.
+ * These are not worth retrying until the Retry-After has passed.
+ */
+export function isQuotaError(err: unknown): boolean {
+  if (err instanceof GeminiBudgetExceededError) return true;
+  if (typeof err !== "object" || err === null) return false;
+  const status = (err as { status?: unknown }).status;
+  if (status === 429 || status === 402) return true;
+  const message = (err as { message?: unknown }).message;
+  return typeof message === "string" && message.includes("RESOURCE_EXHAUSTED");
+}
+
+/** How long to wait before asking again after a quota error. */
+export function quotaRetryAfterMs(err: unknown): number {
+  return err instanceof GeminiBudgetExceededError ? err.retryAfterMs : QUOTA_RETRY_AFTER_MS;
+}
+
+/** True when the call was aborted by the request timeout. */
+export function isTimeoutError(err: unknown): boolean {
+  return err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError");
+}
+
+/** Reserves one call from both instance-wide budgets, or throws if either is spent. */
+function acquireCall(now = Date.now()): void {
+  if (!minuteBudget.tryAcquire(INSTANCE_KEY, now)) {
+    throw new GeminiBudgetExceededError(minuteBudget.retryAfterMs(INSTANCE_KEY, now));
+  }
+  if (!dayBudget.tryAcquire(INSTANCE_KEY, now)) {
+    minuteBudget.release(INSTANCE_KEY, now);
+    throw new GeminiBudgetExceededError(dayBudget.retryAfterMs(INSTANCE_KEY, now));
+  }
 }
 
 /**
@@ -37,13 +99,16 @@ export async function generateJson(options: {
   systemInstruction: string;
   temperature: number;
 }): Promise<unknown> {
-  const result = await getClient().models.generateContent({
+  const genai = getClient();
+  acquireCall();
+  const result = await genai.models.generateContent({
     model: MODEL,
     contents: options.prompt,
     config: {
       systemInstruction: options.systemInstruction,
       responseMimeType: "application/json",
       temperature: options.temperature,
+      httpOptions: { timeout: GEMINI_TIMEOUT_MS },
     },
   });
   return parseModelJson(result.text ?? "");
