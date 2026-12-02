@@ -84,7 +84,9 @@ export class WindowRateLimiter {
 /**
  * Sliding-window budget for one caller: at most `limit` hits in any span of
  * `windowMs`, so a burst straddling a window boundary cannot exceed it. Keeps
- * a log of hit timestamps, never more than `limit` entries.
+ * a log of hit timestamps, never more than `limit` entries. Pruning filters the
+ * whole log, so it stays correct when wall-clock jumps leave timestamps out of
+ * order.
  */
 export class SlidingWindowLimiter {
   private hits: number[] = [];
@@ -106,13 +108,15 @@ export class SlidingWindowLimiter {
   /** Time until the oldest logged hit leaves the window and frees a slot (0 if one is free). */
   retryAfterMs(now = Date.now()): number {
     this.prune(now);
-    return this.hits.length < this.limit ? 0 : this.hits[0] + this.windowMs - now;
+    return this.hits.length < this.limit ? 0 : Math.min(...this.hits) + this.windowMs - now;
   }
 
+  /**
+   * Full filter rather than trimming the front: if the wall clock jumps back,
+   * hits are no longer in order and expired ones can sit anywhere in the log.
+   */
   private prune(now: number): void {
-    let expired = 0;
-    while (expired < this.hits.length && this.hits[expired] + this.windowMs <= now) expired++;
-    if (expired > 0) this.hits.splice(0, expired);
+    this.hits = this.hits.filter((time) => time + this.windowMs > now);
   }
 }
 
