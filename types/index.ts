@@ -95,3 +95,50 @@ export interface TransitResponse {
   data?: TransitResult;
   error?: string;
 }
+
+// ── Natal chart ──────────────────────────────────────────────────────────────
+
+/** Placidus by default; Whole Sign where Placidus is undefined (polar latitudes). */
+export type HouseSystem = "placidus" | "whole-sign";
+
+export interface NatalPlanet extends PlanetPosition {
+  retrograde: boolean;
+  /** 1–12; only present when the birth time (and so the houses) is known. */
+  house?: number;
+}
+
+export interface NatalAspect {
+  id: string;
+  planetA: Planet;
+  planetB: Planet;
+  aspect: Aspect;
+}
+
+export interface NatalAngles {
+  ascendant: number; // ecliptic longitude 0–360
+  midheaven: number;
+}
+
+export interface NatalHouses {
+  system: HouseSystem;
+  /** True when Placidus was asked for but undefined here, so Whole Sign was used. */
+  placidusUnavailable: boolean;
+  /** Twelve cusp longitudes; cusps[0] is the 1st house. */
+  cusps: number[];
+}
+
+export interface NatalChart {
+  planets: NatalPlanet[];
+  aspects: NatalAspect[];
+  /** Angles and houses need the birth time and place; absent otherwise. */
+  angles?: NatalAngles;
+  houses?: NatalHouses;
+  birthTimeKnown: boolean;
+  /** The birth moment the chart was cast for, as a UTC ISO timestamp. */
+  calculatedFor: string;
+}
+
+export interface ChartResponse {
+  data?: NatalChart;
+  error?: string;
+}
