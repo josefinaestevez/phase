@@ -30,8 +30,18 @@ Phase shows the active transits in your chart today and offers grounded descript
 | Geocoding (birth place → coordinates) | **Implemented** — explicit place search via Nominatim (OSM), cached and rate-limited server-side; returns lat/lon used for timezone resolution |
 | Birth time input | **Implemented** — optional HH:MM field; timezone resolved automatically from birth place coordinates via `geo-tz` and converted to UTC with the DST rules in effect at birth; Moon accurate to <1° when provided |
 | House system | **Not implemented** — out of scope for MVP (birth time + coordinates are available when needed) |
+| "Your day in plain words" summary | **AI-generated, optional** — Gemini (`gemini-2.5-flash`) turns today's transits into a short jargon-free summary; hidden when `GEMINI_API_KEY` is unset |
+| Glossary of terms | **Hand-written** — one-sentence explanations of each planet, aspect, "transit", "natal" and "orb", shown in each card and in a "How to read this" section |
 
 Requests are validated at the API boundary (real calendar date, `HH:MM` time, coordinate ranges) and rejected with a `400`. If the ephemeris provider still throws, the app falls back to a mock provider; the result includes `"provider": "mock"` and the UI states that the transits shown are sample data, not the user's chart.
+
+---
+
+## Plain-language summary
+
+After the transits render, the results page makes a separate `POST /api/summary` request with the same birth details. The server validates them exactly like `/api/transits`, recomputes the transits itself and builds the prompt only from those computed values, so no free-form client text reaches the model. Gemini replies in JSON (`headline`, `summary`, `themes`, `gentle_suggestion`), which is validated with zod; malformed output is retried once. The prompt asks for reflection rather than prediction, warm and grounded language and no astrology jargon, and the card carries a one-line disclaimer saying so.
+
+The route is rate-limited per client (10 requests per minute, best-effort per server instance). If `GEMINI_API_KEY` is unset, the transits are sample data, or generation fails, the route returns an error and the page simply leaves the summary out.
 
 ---
 
@@ -44,12 +54,27 @@ Requests are validated at the API boundary (real calendar date, `HH:MM` time, co
 
 ### Install and run
 
-```bash
-npm install
-npm run dev
-```
+1. Install dependencies:
 
-Open [http://localhost:3000](http://localhost:3000).
+   ```bash
+   npm install
+   ```
+
+2. Optionally copy `.env.example` to `.env.local` and fill it in:
+
+   | Variable | Required | Purpose |
+   | --- | --- | --- |
+   | `GEMINI_API_KEY` | no | "Your day in plain words" summary; the card is hidden without it |
+
+   `npm run build` and the rest of the app work with none of these set.
+
+3. Start the dev server:
+
+   ```bash
+   npm run dev
+   ```
+
+   Open [http://localhost:3000](http://localhost:3000).
 
 ---
 
@@ -66,17 +91,26 @@ phase/
 │   └── api/
 │       ├── geocode/
 │       │   └── route.ts        # GET /api/geocode — cached, rate-limited Nominatim proxy
+│       ├── summary/
+│       │   └── route.ts        # POST /api/summary — rate-limited Gemini summary of today's transits
 │       └── transits/
 │           └── route.ts        # POST /api/transits — validates input, calls transit service
 │
 ├── components/
 │   ├── BirthForm.tsx           # Birth date, optional time and place
 │   ├── PlaceSearch.tsx         # Place search with an accessible result listbox
-│   ├── TransitCard.tsx         # Individual transit display card
+│   ├── TransitCard.tsx         # Individual transit display card with term explanations
+│   ├── SummaryCard.tsx         # "Your day in plain words" card, loaded after the results
+│   ├── HowToRead.tsx           # Collapsible guide to reading the results
 │   └── LoadingSpinner.tsx      # Animated loading indicator
 │
 ├── lib/
-│   ├── validation.ts           # Pure request validation for /api/transits
+│   ├── validation.ts           # Pure request validation for /api/transits and /api/summary
+│   ├── gemini.ts               # Lazily created Gemini client and model JSON parsing
+│   ├── schemas.ts              # Zod schema for the model's summary output
+│   ├── summary.ts              # Summary prompt built from server-computed transits
+│   ├── glossary.ts             # Plain-language definitions of planets, aspects and terms
+│   ├── translations.ts         # User-facing strings for the summary, glossary and guide
 │   ├── rate-limit.ts           # In-memory cache, rate limiters and client IP helper for API routes
 │   ├── geo/
 │   │   └── timezone.ts         # IANA timezone from coordinates; DST-aware local time → UTC
@@ -125,7 +159,7 @@ No changes needed in the API route, components, or types.
 
 ## Tests
 
-Unit tests use [Vitest](https://vitest.dev/) and cover the pure logic in `lib/`: aspect math, UTC offsets, local time → UTC conversion across DST transitions, request validation and a known-date ephemeris check (the Sun at 0° at the March 2024 equinox).
+Unit tests use [Vitest](https://vitest.dev/) and cover the pure logic in `lib/`: aspect math, UTC offsets, local time → UTC conversion across DST transitions, request validation, a known-date ephemeris check (the Sun at 0° at the March 2024 equinox), summary request validation and prompt building with a stubbed Gemini client, tolerance of the summary output schema and glossary completeness.
 
 ```bash
 npm test
