@@ -2,8 +2,10 @@
  * Proxy for Nominatim (OpenStreetMap) place search.
  * Runs server-side to set an identifying User-Agent, cache results and
  * keep upstream traffic within the Nominatim usage policy (max 1 req/s).
+ * A per-client limit stops one caller from consuming the shared budget.
  */
 import { NextRequest, NextResponse } from "next/server";
+import { IntervalScheduler, TtlCache, WindowRateLimiter, normalizeQuery } from "@/lib/geo/rate-limit";
 
 interface NominatimResult {
   place_id: number;
@@ -20,31 +22,43 @@ export interface GeocodeResult {
 }
 
 const MIN_QUERY_LENGTH = 3;
-
 const ONE_DAY_SECONDS = 86_400;
-const MIN_UPSTREAM_INTERVAL_MS = 1_000;
 
-// Best-effort: per server instance, not shared across serverless instances.
-let lastUpstreamRequestAt = 0;
+const cache = new TtlCache<GeocodeResult[]>(500, ONE_DAY_SECONDS * 1000);
+const clientLimiter = new WindowRateLimiter(10, 60_000);
+const upstream = new IntervalScheduler(1_000, 1_000);
+
+function clientIp(req: NextRequest): string {
+  return req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+}
+
+function tooManyRequests() {
+  return NextResponse.json(
+    { error: "Too many searches. Please try again in a moment." },
+    { status: 429, headers: { "Retry-After": "1" } }
+  );
+}
 
 export async function GET(req: NextRequest) {
-  const q = req.nextUrl.searchParams.get("q")?.trim();
+  const q = req.nextUrl.searchParams.get("q");
+  const query = q ? normalizeQuery(q) : "";
 
-  if (!q || q.length < MIN_QUERY_LENGTH) {
+  if (query.length < MIN_QUERY_LENGTH) {
     return NextResponse.json<GeocodeResult[]>([]);
   }
 
-  const now = Date.now();
-  if (now - lastUpstreamRequestAt < MIN_UPSTREAM_INTERVAL_MS) {
-    return NextResponse.json(
-      { error: "Too many searches. Please try again in a moment." },
-      { status: 429, headers: { "Retry-After": "1" } }
-    );
-  }
-  lastUpstreamRequestAt = now;
+  const cacheHeaders = { "Cache-Control": `public, s-maxage=${ONE_DAY_SECONDS}` };
+  const cached = cache.get(query);
+  if (cached) return NextResponse.json(cached, { headers: cacheHeaders });
+
+  if (!clientLimiter.tryAcquire(clientIp(req))) return tooManyRequests();
+
+  const wait = upstream.reserve();
+  if (wait === null) return tooManyRequests();
+  if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
 
   const url = new URL("https://nominatim.openstreetmap.org/search");
-  url.searchParams.set("q", q);
+  url.searchParams.set("q", query);
   url.searchParams.set("format", "json");
   url.searchParams.set("limit", "5");
 
@@ -69,9 +83,8 @@ export async function GET(req: NextRequest) {
       lon: parseFloat(item.lon),
     }));
 
-    return NextResponse.json(results, {
-      headers: { "Cache-Control": `public, s-maxage=${ONE_DAY_SECONDS}` },
-    });
+    cache.set(query, results);
+    return NextResponse.json(results, { headers: cacheHeaders });
   } catch {
     return NextResponse.json({ error: "Place search is unavailable." }, { status: 502 });
   }
