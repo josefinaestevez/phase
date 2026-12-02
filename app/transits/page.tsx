@@ -5,6 +5,7 @@ import Link from "next/link";
 import BirthForm from "@/components/BirthForm";
 import TransitCard from "@/components/TransitCard";
 import HowToRead from "@/components/HowToRead";
+import SummaryCard from "@/components/SummaryCard";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import type { BirthData, TransitResult } from "@/types";
 
@@ -141,6 +142,10 @@ export default function TransitsPage() {
                 </p>
               )}
             </div>
+
+            {submittedData && result.provider === "ephemeris" && result.transits.length > 0 && (
+              <SummaryCard birthData={submittedData} />
+            )}
 
             {/* No transits edge case */}
             {result.transits.length === 0 ? (
