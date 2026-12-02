@@ -51,6 +51,10 @@ describe("zonedTimeToUtc", () => {
     expect(utc("2024-04-07", "03:30", "Australia/Adelaide")).toBe("2024-04-06T18:00:00.000Z");
   });
 
+  it("handles historical offsets with seconds", () => {
+    expect(utc("1960-06-15", "12:00", "Africa/Monrovia")).toBe("1960-06-15T12:44:30.000Z");
+  });
+
   it("handles local times on the previous UTC day", () => {
     expect(utc("2024-01-01", "00:15", "Pacific/Kiritimati")).toBe("2023-12-31T10:15:00.000Z");
   });
