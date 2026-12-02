@@ -27,8 +27,10 @@ export default function TransitsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      const json = await res.json();
-      if (!res.ok || json.error) throw new Error(json.error ?? "Something went wrong.");
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json || json.error) {
+        throw new Error(json?.error ?? "Something went wrong. Please try again.");
+      }
       setResult(json.data);
       setPageState("results");
     } catch (err) {
@@ -119,19 +121,23 @@ export default function TransitsPage() {
             {/* Results header */}
             <div className="mb-8 text-center">
               <h1 className="mb-1 font-serif font-light text-2xl text-arcana-parchment">
-                Your transits for {formatDate(result.calculatedFor)}
+                Your transits for {formatDate(new Date(result.calculatedFor))}
               </h1>
               {submittedData && (
                 <p className="font-sans text-sm text-arcana-mist/50">
-                  Born {formatDate(submittedData.birthDate)}
+                  Born {formatDate(parseIsoDate(submittedData.birthDate))}
                   {submittedData.birthTime && <> at {submittedData.birthTime}</>}
                   {" "}· {submittedData.birthPlace}
                 </p>
               )}
               {result.provider === "mock" && (
-                <div className="mt-3 inline-block rounded-full border border-arcana-gold/30 bg-arcana-gold/5 px-3 py-1 font-sans text-xs text-arcana-gold/60">
-                  Demo data — ephemeris calculation unavailable
-                </div>
+                <p
+                  role="status"
+                  className="mt-3 inline-block rounded-lg border border-arcana-gold/30 bg-arcana-gold/5 px-3 py-1.5 font-sans text-xs text-arcana-gold/80"
+                >
+                  We couldn&apos;t calculate your chart right now. The transits below are
+                  sample data, not based on your birth details.
+                </p>
               )}
             </div>
 
@@ -179,12 +185,14 @@ export default function TransitsPage() {
               </div>
             </section>
 
-            <p className="mt-8 text-center font-sans text-xs text-arcana-mist/20">
-              Calculated using real ephemeris data.
-              {submittedData?.birthTime
-                ? " All positions are precise."
-                : " Moon position is approximate without a birth time."}
-            </p>
+            {result.provider === "ephemeris" && (
+              <p className="mt-8 text-center font-sans text-xs text-arcana-mist/20">
+                Calculated using real ephemeris data.
+                {submittedData?.birthTime
+                  ? " All positions are precise."
+                  : " Without a birth time we assume local noon, so your Moon may be off by up to ~7°."}
+              </p>
+            )}
           </div>
         )}
       </main>
@@ -192,9 +200,13 @@ export default function TransitsPage() {
   );
 }
 
-function formatDate(isoDate: string): string {
+function parseIsoDate(isoDate: string): Date {
   const [year, month, day] = isoDate.split("-").map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString("en-US", {
+  return new Date(year, month - 1, day);
+}
+
+function formatDate(date: Date): string {
+  return date.toLocaleDateString("en-US", {
     month: "long",
     day: "numeric",
     year: "numeric",

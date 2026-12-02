@@ -1,0 +1,217 @@
+"use client";
+
+import { useState, useEffect, useRef, useId } from "react";
+import type { GeocodeResult } from "@/app/api/geocode/route";
+
+interface PlaceSearchProps {
+  id?: string;
+  placeholder?: string;
+  onSelect: (result: GeocodeResult) => void;
+  onClear: () => void;
+}
+
+// Nominatim's usage policy forbids search-as-you-type, so searches are explicit.
+const MIN_QUERY_LENGTH = 3;
+const SEARCH_FAILED = "Place search failed. Please try again.";
+
+class PlaceSearchError extends Error {}
+
+async function errorMessage(res: Response): Promise<string> {
+  try {
+    const data = await res.json();
+    if (typeof data?.error === "string") return data.error;
+  } catch {}
+  return SEARCH_FAILED;
+}
+
+function splitDisplayName(displayName: string): { primary: string; secondary: string } {
+  const idx = displayName.indexOf(",");
+  if (idx === -1) return { primary: displayName, secondary: "" };
+  return {
+    primary: displayName.slice(0, idx).trim(),
+    secondary: displayName.slice(idx + 1).trim(),
+  };
+}
+
+export default function PlaceSearch({
+  id,
+  placeholder = "e.g. New York, NY",
+  onSelect,
+  onClear,
+}: PlaceSearchProps) {
+  const [inputValue, setInputValue] = useState("");
+  const [suggestions, setSuggestions] = useState<GeocodeResult[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const [isConfirmed, setIsConfirmed] = useState(false);
+  const [message, setMessage] = useState("");
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<AbortController | null>(null);
+  const listboxId = useId();
+  const optionId = (index: number) => `${listboxId}-option-${index}`;
+
+  const query = inputValue.trim();
+  const canSearch = query.length >= MIN_QUERY_LENGTH && !isLoading && !isConfirmed;
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  async function search() {
+    if (!canSearch) return;
+    searchRef.current?.abort();
+    const controller = new AbortController();
+    searchRef.current = controller;
+    setIsLoading(true);
+    setMessage("");
+    try {
+      const res = await fetch(`/api/geocode?q=${encodeURIComponent(query)}`, {
+        signal: controller.signal,
+      });
+      if (!res.ok) throw new PlaceSearchError(await errorMessage(res));
+
+      const results: GeocodeResult[] = await res.json();
+      setSuggestions(results);
+      setIsOpen(results.length > 0);
+      setActiveIndex(results.length > 0 ? 0 : -1);
+      if (results.length === 0) setMessage("No places found. Try a different spelling.");
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      setSuggestions([]);
+      setIsOpen(false);
+      setMessage(err instanceof PlaceSearchError ? err.message : SEARCH_FAILED);
+    } finally {
+      if (!controller.signal.aborted) setIsLoading(false);
+    }
+  }
+
+  function handleInputChange(value: string) {
+    searchRef.current?.abort();
+    setIsLoading(false);
+    setInputValue(value);
+    setSuggestions([]);
+    setIsOpen(false);
+    setMessage("");
+    if (isConfirmed) {
+      setIsConfirmed(false);
+      onClear();
+    }
+  }
+
+  function handleSelect(result: GeocodeResult) {
+    setInputValue(result.displayName);
+    setIsConfirmed(true);
+    setIsOpen(false);
+    setSuggestions([]);
+    onSelect(result);
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "Enter") {
+      if (isConfirmed && !isOpen) return;
+      e.preventDefault();
+      if (isOpen && activeIndex >= 0) handleSelect(suggestions[activeIndex]);
+      else search();
+      return;
+    }
+    if (!isOpen) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActiveIndex((i) => Math.min(i + 1, suggestions.length - 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActiveIndex((i) => Math.max(i - 1, 0));
+    } else if (e.key === "Escape") {
+      setIsOpen(false);
+    }
+  }
+
+  const borderClass = isConfirmed
+    ? "border-arcana-gold/60 focus:border-arcana-gold focus:ring-arcana-gold/30"
+    : "border-arcana-gold/20 focus:border-arcana-gold/60 focus:ring-arcana-gold/20";
+
+  return (
+    <div ref={containerRef} className="relative">
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <input
+            id={id}
+            type="text"
+            autoComplete="off"
+            value={inputValue}
+            onChange={(e) => handleInputChange(e.target.value)}
+            onKeyDown={handleKeyDown}
+            onFocus={() => suggestions.length > 0 && setIsOpen(true)}
+            placeholder={placeholder}
+            className={`w-full rounded-lg border bg-arcana-ink px-4 py-3 pr-10 font-sans text-arcana-parchment placeholder-arcana-mist/30 focus:outline-none focus:ring-1 ${borderClass}`}
+            role="combobox"
+            aria-expanded={isOpen}
+            aria-controls={listboxId}
+            aria-autocomplete="list"
+            aria-activedescendant={isOpen && activeIndex >= 0 ? optionId(activeIndex) : undefined}
+          />
+
+          <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm">
+            {isLoading && (
+              <span className="block h-4 w-4 rounded-full border border-arcana-gold/20 border-t-arcana-gold animate-spin" />
+            )}
+            {!isLoading && isConfirmed && (
+              <span className="text-arcana-gold/70">✓</span>
+            )}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={search}
+          disabled={!canSearch}
+          className="rounded-lg border border-arcana-gold/30 px-4 font-sans text-sm text-arcana-parchment hover:bg-arcana-gold/10 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Search
+        </button>
+      </div>
+
+      <p role="status" className="empty:hidden mt-1.5 font-sans text-xs text-arcana-mist/60">
+        {message}
+      </p>
+
+      <ul
+        id={listboxId}
+        role="listbox"
+        aria-label="Matching places"
+        hidden={!isOpen}
+        className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-arcana-gold/20 bg-arcana-ink shadow-xl"
+      >
+        {suggestions.map((result, index) => {
+          const { primary, secondary } = splitDisplayName(result.displayName);
+          return (
+            <li
+              key={result.placeId}
+              id={optionId(index)}
+              role="option"
+              aria-selected={index === activeIndex}
+              onMouseDown={() => handleSelect(result)}
+              onMouseEnter={() => setActiveIndex(index)}
+              className={`cursor-pointer px-4 py-3 ${
+                index === activeIndex ? "bg-arcana-gold/10" : "hover:bg-arcana-gold/5"
+              } ${index > 0 ? "border-t border-arcana-gold/10" : ""}`}
+            >
+              <span className="block font-sans text-sm text-arcana-parchment">{primary}</span>
+              {secondary && (
+                <span className="block font-sans text-xs text-arcana-mist/50 truncate">{secondary}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}

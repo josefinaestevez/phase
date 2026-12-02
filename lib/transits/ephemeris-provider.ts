@@ -4,8 +4,9 @@
  * aspects between transiting (current) planets and natal (birth) planets.
  *
  * Accuracy: ecliptic longitudes accurate to < 1° for all major planets.
- * Without birth time: Moon may be off by up to ±12° (moves ~0.5°/hr).
- * With birth time + UTC offset: Moon is accurate to < 1°.
+ * Without birth time: local noon at the birthplace is assumed, so the true time is
+ * within ±12h and the Moon (~12–15°/day) may be off by up to ~±6.5–7.5°.
+ * With birth time + birthplace timezone: Moon is accurate to < 1°.
  */
 import * as Astronomy from "astronomy-engine";
 import type {
@@ -22,6 +23,7 @@ import {
   generateTransitLabel,
   getIntensity,
 } from "./interpretations";
+import { zonedTimeToUtc } from "@/lib/geo/timezone";
 
 const ZODIAC_SIGNS: ZodiacSign[] = [
   "Aries", "Taurus", "Gemini", "Cancer",
@@ -63,24 +65,10 @@ const ASPECTS: { type: AspectType; angle: number; orb: number }[] = [
   { type: "opposition", angle: 180, orb: 8 },
 ];
 
-function getEclipticLongitude(body: Astronomy.Body, date: Date): number {
-  const time = Astronomy.MakeTime(date);
-
-  if (body === Astronomy.Body.Sun) {
-    // SunPosition returns ecliptic coordinates directly
-    return Astronomy.SunPosition(time).elon;
-  }
-
-  // For all other bodies, get geocentric equatorial vector then rotate to ecliptic
-  const geoVec = Astronomy.GeoVector(body, time, false);
-
-  // Rotate from J2000 equatorial (EQJ) to ecliptic (ECL)
-  const rot = Astronomy.Rotation_EQJ_ECL();
-  const eclVec = Astronomy.RotateVector(rot, geoVec);
-
-  // Compute ecliptic longitude from Cartesian ecliptic coordinates
-  const lon = Math.atan2(eclVec.y, eclVec.x) * (180 / Math.PI);
-  return (lon + 360) % 360;
+/** Apparent geocentric ecliptic longitude, relative to the true equinox of date. */
+export function getEclipticLongitude(body: Astronomy.Body, date: Date): number {
+  const vector = Astronomy.GeoVector(body, date, true);
+  return Astronomy.Ecliptic(vector).elon;
 }
 
 function longitudeToPosition(planet: Planet, longitude: number): PlanetPosition {
@@ -94,13 +82,13 @@ function longitudeToPosition(planet: Planet, longitude: number): PlanetPosition 
   };
 }
 
-function getAngularDifference(lon1: number, lon2: number): number {
+export function getAngularDifference(lon1: number, lon2: number): number {
   let diff = Math.abs(lon1 - lon2);
   if (diff > 180) diff = 360 - diff;
   return diff;
 }
 
-function findAspect(lon1: number, lon2: number) {
+export function findAspect(lon1: number, lon2: number) {
   const diff = getAngularDifference(lon1, lon2);
   for (const aspect of ASPECTS) {
     const orb = Math.abs(diff - aspect.angle);
@@ -113,19 +101,11 @@ function findAspect(lon1: number, lon2: number) {
 
 /**
  * Construct the birth moment as a UTC Date.
- * - With time + offset: converts local birth time to UTC precisely.
- * - Without time: defaults to noon UTC on the birth date (±12° Moon error).
+ * - With time: converts local birth time to UTC using the birthplace timezone.
+ * - Without time: defaults to local noon at the birthplace (Moon up to ~±6.5–7.5° off).
  */
-function buildBirthDate(birthData: BirthData): Date {
-  if (birthData.birthTime) {
-    const offset = birthData.utcOffset ?? 0;
-    const sign = offset >= 0 ? "+" : "-";
-    const absOffset = Math.abs(offset);
-    const hh = String(Math.floor(absOffset)).padStart(2, "0");
-    const mm = String(Math.round((absOffset % 1) * 60)).padStart(2, "0");
-    return new Date(`${birthData.birthDate}T${birthData.birthTime}:00${sign}${hh}:${mm}`);
-  }
-  return new Date(birthData.birthDate + "T12:00:00Z");
+export function buildBirthDate({ birthDate, birthTime = "12:00", timezone = "UTC" }: BirthData): Date {
+  return zonedTimeToUtc(birthDate, birthTime, timezone);
 }
 
 export async function getTransits(
@@ -151,8 +131,6 @@ export async function getTransits(
 
   for (const current of currentPositions) {
     for (const natal of natalPositions) {
-      // Skip trivial same-planet transits for fast-moving personal planets
-      // (e.g. transit Sun conjunct natal Sun = solar return, which is worth showing)
       const aspect = findAspect(current.longitude, natal.longitude);
       if (!aspect) continue;
 
@@ -193,7 +171,7 @@ export async function getTransits(
     transits,
     natalPositions,
     currentPositions,
-    calculatedFor: today.toISOString().split("T")[0],
+    calculatedFor: today.toISOString(),
     provider: "ephemeris",
   };
 }

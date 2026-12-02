@@ -1,10 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fetchTransits } from "@/lib/transits";
-import { resolveTimezone, getUtcOffsetHours } from "@/lib/geo/timezone";
-import type { TransitRequest, TransitResponse, BirthData } from "@/types";
+import { resolveTimezone } from "@/lib/geo/timezone";
+import { validateTransitRequest } from "@/lib/validation";
+import type { TransitResponse, BirthData } from "@/types";
+
+function timezoneAt(lat: number, lon: number): string | undefined {
+  try {
+    return resolveTimezone(lat, lon);
+  } catch (err) {
+    console.error("[/api/transits] Timezone lookup failed:", err);
+    return undefined;
+  }
+}
 
 export async function POST(req: NextRequest) {
-  let body: TransitRequest;
+  let body: unknown;
 
   try {
     body = await req.json();
@@ -15,32 +25,15 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { birthDate, birthPlace, birthTime, lat, lon } = body;
-
-  if (!birthDate || !birthPlace) {
+  const validation = validateTransitRequest(body);
+  if (!validation.ok) {
     return NextResponse.json<TransitResponse>(
-      { error: "birthDate and birthPlace are required." },
+      { error: validation.error },
       { status: 400 }
     );
   }
 
-  const parsed = new Date(birthDate);
-  if (isNaN(parsed.getTime())) {
-    return NextResponse.json<TransitResponse>(
-      { error: "Invalid birthDate format. Use YYYY-MM-DD." },
-      { status: 400 }
-    );
-  }
-
-  // Resolve UTC offset from coordinates if a birth time was provided.
-  // Without a time, the offset doesn't matter (we default to noon UTC).
-  let utcOffset: number | undefined;
-  if (birthTime && lat != null && lon != null) {
-    const timezone = resolveTimezone(lat, lon);
-    // Use a rough birth moment (ignoring offset for now) to look up DST-aware offset
-    const roughBirthMoment = new Date(`${birthDate}T${birthTime}:00`);
-    utcOffset = getUtcOffsetHours(timezone, roughBirthMoment);
-  }
+  const { birthDate, birthPlace, birthTime, lat, lon } = validation.data;
 
   const birthData: BirthData = {
     birthDate,
@@ -48,7 +41,7 @@ export async function POST(req: NextRequest) {
     birthTime,
     lat,
     lon,
-    utcOffset,
+    timezone: lat != null && lon != null ? timezoneAt(lat, lon) : undefined,
   };
 
   try {
