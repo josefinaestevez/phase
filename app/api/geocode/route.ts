@@ -55,7 +55,7 @@ async function lookup(query: string, wait: number): Promise<GeocodeResult[]> {
 
   const res = await fetch(url, {
     headers: {
-      "User-Agent": "Phase/0.1 (+https://github.com/josefinaestevez/phase)",
+      "User-Agent": "Phase/0.1 (+https://phase-sandy.vercel.app)",
       "Accept-Language": "en",
     },
     next: { revalidate: ONE_DAY_SECONDS },
