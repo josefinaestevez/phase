@@ -13,10 +13,12 @@ import {
   GEMINI_CALLS_PER_MINUTE,
   GEMINI_TIMEOUT_MS,
   GeminiBudgetExceededError,
+  TRANSIENT_RETRY_DELAY_MS,
   attemptTimeoutMs,
   generateJson,
   isQuotaError,
   isTimeoutError,
+  isTransientError,
   parseModelJson,
   quotaRetryAfterMs,
 } from "./gemini";
@@ -70,6 +72,37 @@ describe("isQuotaError", () => {
   });
 });
 
+const HIGH_DEMAND = Object.assign(
+  new Error(
+    'got status: 503 Service Unavailable. {"error":{"code":503,"message":"The model is currently experiencing high demand. Please try again later.","status":"UNAVAILABLE"}}'
+  ),
+  { status: 503 }
+);
+const QUOTA = Object.assign(new Error('{"error":{"status":"RESOURCE_EXHAUSTED"}}'), { status: 429 });
+
+describe("isTransientError", () => {
+  it.each([
+    ["503 high demand", HIGH_DEMAND],
+    ["HTTP 500", Object.assign(new Error("Internal"), { status: 500 })],
+    ["UNAVAILABLE without a status", new Error('{"error":{"status":"UNAVAILABLE"}}')],
+    ["INTERNAL without a status", new Error('{"error":{"status": "INTERNAL"}}')],
+    ["high demand without a status", new Error("model is currently experiencing high demand")],
+  ])("recognises %s", (_case, err) => {
+    expect(isTransientError(err)).toBe(true);
+  });
+
+  it.each([
+    ["HTTP 429", QUOTA],
+    ["HTTP 402", Object.assign(new Error("Payment Required"), { status: 402 })],
+    ["the instance budget", new GeminiBudgetExceededError(1_000)],
+    ["HTTP 400", Object.assign(new Error("Bad Request"), { status: 400 })],
+    ["a timeout", new DOMException("aborted", "AbortError")],
+    ["a non-error", "503"],
+  ])("ignores %s", (_case, err) => {
+    expect(isTransientError(err)).toBe(false);
+  });
+});
+
 describe("isTimeoutError", () => {
   it("recognises aborted requests", () => {
     expect(isTimeoutError(new DOMException("aborted", "AbortError"))).toBe(true);
@@ -110,6 +143,7 @@ describe("generateJson", () => {
     vi.unstubAllEnvs();
     vi.useRealTimers();
     vi.clearAllMocks();
+    vi.restoreAllMocks();
   });
 
   // The budgets are module state shared by these tests, so each one starts a
@@ -138,6 +172,43 @@ describe("generateJson", () => {
     expect(sdk.generateContent).not.toHaveBeenCalled();
     for (let i = 0; i < GEMINI_CALLS_PER_MINUTE; i++) await generateJson(OPTIONS);
     expect(sdk.generateContent).toHaveBeenCalledTimes(GEMINI_CALLS_PER_MINUTE);
+  });
+
+  it("retries once after a pause on a transient error", async () => {
+    startFreshDay();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    sdk.generateContent.mockRejectedValueOnce(HIGH_DEMAND);
+    const call = generateJson(OPTIONS);
+    await vi.advanceTimersByTimeAsync(TRANSIENT_RETRY_DELAY_MS - 1);
+    expect(sdk.generateContent).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(call).resolves.toEqual({ ok: true });
+    expect(sdk.generateContent).toHaveBeenCalledTimes(2);
+  });
+
+  it("gives up after a second transient error", async () => {
+    startFreshDay();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    sdk.generateContent.mockRejectedValue(HIGH_DEMAND);
+    const call = generateJson(OPTIONS).catch((e) => e);
+    await vi.advanceTimersByTimeAsync(TRANSIENT_RETRY_DELAY_MS);
+    expect(await call).toBe(HIGH_DEMAND);
+    expect(sdk.generateContent).toHaveBeenCalledTimes(2);
+  });
+
+  it("never retries a quota error", async () => {
+    startFreshDay();
+    sdk.generateContent.mockRejectedValue(QUOTA);
+    expect(await generateJson(OPTIONS).catch((e) => e)).toBe(QUOTA);
+    expect(sdk.generateContent).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not retry a transient error when the deadline leaves no room", async () => {
+    startFreshDay();
+    sdk.generateContent.mockRejectedValue(HIGH_DEMAND);
+    const err = await generateJson({ ...OPTIONS, deadline: Date.now() + 1_500 }).catch((e) => e);
+    expect(err).toBe(HIGH_DEMAND);
+    expect(sdk.generateContent).toHaveBeenCalledTimes(1);
   });
 
   it("propagates a timeout abort from the SDK", async () => {
