@@ -183,12 +183,14 @@ export default function TransitsPage() {
               </div>
             </section>
 
-            <p className="mt-8 text-center font-sans text-xs text-arcana-mist/20">
-              Calculated using real ephemeris data.
-              {submittedData?.birthTime
-                ? " All positions are precise."
-                : " Without a birth time we assume local noon, so your Moon may be off by up to ~7°."}
-            </p>
+            {result.provider === "ephemeris" && (
+              <p className="mt-8 text-center font-sans text-xs text-arcana-mist/20">
+                Calculated using real ephemeris data.
+                {submittedData?.birthTime
+                  ? " All positions are precise."
+                  : " Without a birth time we assume local noon, so your Moon may be off by up to ~7°."}
+              </p>
+            )}
           </div>
         )}
       </main>
