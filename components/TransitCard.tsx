@@ -1,4 +1,8 @@
 import type { Transit, AspectType, TransitIntensity } from "@/types";
+import { define, type GlossaryTerm } from "@/lib/glossary";
+import { translations } from "@/lib/translations";
+
+const t = translations.en;
 
 interface TransitCardProps {
   transit: Transit;
@@ -31,6 +35,13 @@ export default function TransitCard({ transit }: TransitCardProps) {
   const { transitPlanet, natalPlanet, aspect, intensity, label, description } = transit;
   const aspectColor = ASPECT_COLORS[aspect.type];
   const badge = INTENSITY_BADGES[intensity];
+  const terms = new Map<GlossaryTerm, string>([
+    [transitPlanet, transitPlanet],
+    [aspect.type, aspect.type],
+    [natalPlanet, natalPlanet],
+    ["natal", t.terms.natal],
+    ["orb", t.terms.orb],
+  ]);
 
   return (
     <article className="rounded-xl border border-arcana-gold/15 bg-arcana-ink/80 p-5 sm:p-6">
@@ -61,6 +72,20 @@ export default function TransitCard({ transit }: TransitCardProps) {
 
       {/* Description */}
       <p className="font-sans text-sm leading-relaxed text-arcana-mist">{description}</p>
+
+      <details className="mt-4 font-sans text-xs">
+        <summary className="cursor-pointer text-arcana-mist/50 hover:text-arcana-mist focus-visible:outline focus-visible:outline-arcana-gold/50">
+          {t.terms.toggle}
+        </summary>
+        <dl className="mt-3 space-y-2 border-l border-arcana-gold/15 pl-3">
+          {[...terms].map(([term, name]) => (
+            <div key={term}>
+              <dt className="font-medium capitalize text-arcana-parchment/80">{name}</dt>
+              <dd className="leading-relaxed text-arcana-mist">{define(term)}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
 
       {/* Footer metadata */}
       <div className="mt-4 flex items-center gap-3 font-sans text-xs text-arcana-mist/30">

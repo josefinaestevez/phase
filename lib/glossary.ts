@@ -1,0 +1,39 @@
+import type { AspectType, Planet } from "@/types";
+import type { Language } from "@/lib/translations";
+
+export type GlossaryTerm = AspectType | Planet | "transit" | "natal" | "orb";
+
+export const GLOSSARY: Record<Language, Record<GlossaryTerm, string>> = {
+  en: {
+    transit:
+      "A planet in today's sky forming an angle to a planet in your birth chart.",
+    natal:
+      "Refers to your birth chart: where the planets were at the moment you were born.",
+    orb:
+      "How far, in degrees, the angle is from exact; the smaller it is, the stronger the influence.",
+    conjunction:
+      "The two planets line up in the same spot, so their themes blend and feel amplified.",
+    sextile:
+      "The planets are 60° apart, an easy angle that offers small openings if you act on them.",
+    square:
+      "The planets are 90° apart, a tense angle that can feel like friction and prompts change.",
+    trine:
+      "The planets are 120° apart, a harmonious angle where things tend to flow with little effort.",
+    opposition:
+      "The planets sit on opposite sides of the sky, asking you to balance two pulls.",
+    Sun: "Associated with your sense of self, purpose and vitality.",
+    Moon: "Associated with emotions, moods and what makes you feel safe.",
+    Mercury: "Associated with thinking, communication and everyday decisions.",
+    Venus: "Associated with relationships, pleasure, beauty and what you value.",
+    Mars: "Associated with energy, drive, assertiveness and taking action.",
+    Jupiter: "Associated with growth, optimism, learning and opportunity.",
+    Saturn: "Associated with responsibility, limits, effort and long-term structure.",
+    Uranus: "Associated with change, surprises and the urge for freedom.",
+    Neptune: "Associated with imagination, intuition, ideals and blurred lines.",
+    Pluto: "Associated with deep, slow transformation and personal power.",
+  },
+};
+
+export function define(term: GlossaryTerm, language: Language = "en"): string {
+  return GLOSSARY[language][term];
+}
