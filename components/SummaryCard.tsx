@@ -7,11 +7,24 @@ import type { BirthData } from "@/types";
 
 const t = translations.en.summary;
 
+/** The server gives up on Gemini after 15s; this leaves room for the transit calculation. */
+const REQUEST_TIMEOUT_MS = 20_000;
+
+/**
+ * Optional plain-language summary. Any failure (unconfigured, quota, timeout)
+ * hides the card silently; the transit cards below carry the same content.
+ */
 export default function SummaryCard({ birthData }: { birthData: BirthData }) {
   const [summary, setSummary] = useState<SummaryResponse | "loading" | "hidden">("loading");
 
   useEffect(() => {
     const controller = new AbortController();
+    let timedOut = false;
+    const timeout = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, REQUEST_TIMEOUT_MS);
+
     fetch("/api/summary", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -21,29 +34,35 @@ export default function SummaryCard({ birthData }: { birthData: BirthData }) {
       .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
       .then(setSummary)
       .catch(() => {
-        if (!controller.signal.aborted) setSummary("hidden");
-      });
-    return () => controller.abort();
+        if (timedOut || !controller.signal.aborted) setSummary("hidden");
+      })
+      .finally(() => clearTimeout(timeout));
+
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
   }, [birthData]);
 
-  if (summary === "hidden") return null;
-
-  if (summary === "loading") {
-    return (
-      <div
-        role="status"
-        className="mb-6 rounded-xl border border-arcana-gold/15 bg-arcana-ink/80 p-5 sm:p-6"
-      >
-        <p className="mb-4 font-sans text-xs text-arcana-mist/40">{t.loading}</p>
-        <div className="animate-pulse space-y-2" aria-hidden>
-          <div className="h-3 w-2/3 rounded bg-arcana-mist/10" />
-          <div className="h-3 w-full rounded bg-arcana-mist/10" />
-          <div className="h-3 w-5/6 rounded bg-arcana-mist/10" />
+  // The live region stays mounted so screen readers announce the summary when it arrives.
+  return (
+    <div aria-live="polite" aria-busy={summary === "loading"}>
+      {summary === "loading" && (
+        <div className="mb-6 rounded-xl border border-arcana-gold/15 bg-arcana-ink/80 p-5 sm:p-6">
+          <p className="mb-4 font-sans text-xs text-arcana-mist/40">{t.loading}</p>
+          <div className="animate-pulse space-y-2" aria-hidden>
+            <div className="h-3 w-2/3 rounded bg-arcana-mist/10" />
+            <div className="h-3 w-full rounded bg-arcana-mist/10" />
+            <div className="h-3 w-5/6 rounded bg-arcana-mist/10" />
+          </div>
         </div>
-      </div>
-    );
-  }
+      )}
+      {summary !== "loading" && summary !== "hidden" && <Summary summary={summary} />}
+    </div>
+  );
+}
 
+function Summary({ summary }: { summary: SummaryResponse }) {
   return (
     <section
       aria-labelledby="summary-title"
@@ -62,6 +81,7 @@ export default function SummaryCard({ birthData }: { birthData: BirthData }) {
 
       {summary.themes.length > 0 && (
         <ul aria-label={t.themes} className="mt-4 flex flex-wrap gap-2">
+          {/* Themes are deduplicated by summaryResponseSchema, so the text is a stable key. */}
           {summary.themes.map((theme) => (
             <li
               key={theme}
