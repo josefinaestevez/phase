@@ -39,9 +39,11 @@ function clientIp(req: NextRequest): string | null {
   );
 }
 
-function allowClient(req: NextRequest): boolean {
+function clientQuota(req: NextRequest): { limiter: WindowRateLimiter; key: string } {
   const ip = clientIp(req);
-  return ip ? clientLimiter.tryAcquire(ip) : unidentifiedClientLimiter.tryAcquire("unknown");
+  return ip
+    ? { limiter: clientLimiter, key: ip }
+    : { limiter: unidentifiedClientLimiter, key: "unknown" };
 }
 
 function tooManyRequests(error: string, retryAfterSeconds: number) {
@@ -63,12 +65,17 @@ export async function GET(req: NextRequest) {
   const cached = cache.get(query);
   if (cached) return NextResponse.json(cached, { headers: cacheHeaders });
 
-  if (!allowClient(req)) {
-    return tooManyRequests("Too many searches. Please try again in a moment.", 1);
+  const { limiter, key } = clientQuota(req);
+  if (!limiter.tryAcquire(key)) {
+    return tooManyRequests(
+      "Too many searches. Please try again in a moment.",
+      Math.max(1, Math.ceil(limiter.retryAfterMs(key) / 1000))
+    );
   }
 
   const wait = upstream.reserve();
   if (wait === null) {
+    limiter.release(key);
     return tooManyRequests(
       "Place search is busy — please try again in a moment.",
       Math.ceil(upstream.pendingMs() / 1000)
