@@ -6,6 +6,13 @@ vi.mock("@/lib/gemini", async (importOriginal) => ({
   ...gemini,
 }));
 
+const transitService = vi.hoisted(() => ({ fetchTransits: vi.fn() }));
+vi.mock("@/lib/transits", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/transits")>();
+  transitService.fetchTransits.mockImplementation(actual.fetchTransits);
+  return { fetchTransits: transitService.fetchTransits };
+});
+
 import { GeminiBudgetExceededError } from "@/lib/gemini";
 import { POST } from "./route";
 
@@ -120,6 +127,23 @@ describe("POST /api/summary", () => {
     expect(gemini.generateJson).toHaveBeenCalledTimes(1);
 
     await post({ ...body, birthTime: "09:00" });
+    expect(gemini.generateJson).toHaveBeenCalledTimes(2);
+  });
+
+  it("caches a new entry when the transit set changes for the same input", async () => {
+    const body = valid();
+    await post(body);
+    expect(gemini.generateJson).toHaveBeenCalledTimes(1);
+
+    const { fetchTransits } = await vi.importActual<typeof import("@/lib/transits")>("@/lib/transits");
+    transitService.fetchTransits.mockImplementationOnce(async (...args: Parameters<typeof fetchTransits>) => {
+      const result = await fetchTransits(...args);
+      return { ...result, transits: result.transits.slice(1) };
+    });
+    expect((await post(body)).status).toBe(200);
+    expect(gemini.generateJson).toHaveBeenCalledTimes(2);
+
+    await post(body);
     expect(gemini.generateJson).toHaveBeenCalledTimes(2);
   });
 
