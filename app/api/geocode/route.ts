@@ -1,6 +1,7 @@
 /**
  * Proxy for Nominatim (OpenStreetMap) place search.
- * Runs server-side to add the required User-Agent header and avoid CORS.
+ * Runs server-side to set an identifying User-Agent, cache results and
+ * keep upstream traffic within the Nominatim usage policy (max 1 req/s).
  */
 import { NextRequest, NextResponse } from "next/server";
 
@@ -9,21 +10,38 @@ interface NominatimResult {
   display_name: string;
   lat: string;
   lon: string;
-  importance: number;
 }
 
 export interface GeocodeResult {
+  placeId: number;
   displayName: string;
   lat: number;
   lon: number;
 }
 
+const MIN_QUERY_LENGTH = 3;
+
+const ONE_DAY_SECONDS = 86_400;
+const MIN_UPSTREAM_INTERVAL_MS = 1_000;
+
+// Best-effort: per server instance, not shared across serverless instances.
+let lastUpstreamRequestAt = 0;
+
 export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams.get("q")?.trim();
 
-  if (!q || q.length < 2) {
+  if (!q || q.length < MIN_QUERY_LENGTH) {
     return NextResponse.json<GeocodeResult[]>([]);
   }
+
+  const now = Date.now();
+  if (now - lastUpstreamRequestAt < MIN_UPSTREAM_INTERVAL_MS) {
+    return NextResponse.json(
+      { error: "Too many searches. Please try again in a moment." },
+      { status: 429, headers: { "Retry-After": "1" } }
+    );
+  }
+  lastUpstreamRequestAt = now;
 
   const url = new URL("https://nominatim.openstreetmap.org/search");
   url.searchParams.set("q", q);
@@ -31,30 +49,30 @@ export async function GET(req: NextRequest) {
   url.searchParams.set("limit", "5");
 
   try {
-    const res = await fetch(url.toString(), {
+    const res = await fetch(url, {
       headers: {
-        // Nominatim ToS requires a descriptive User-Agent
-        "User-Agent": "Phase Astrology App (https://github.com/josefinaestevez/phase)",
+        "User-Agent": "Phase/0.1 (+https://github.com/josefinaestevez/phase)",
         "Accept-Language": "en",
       },
-      // Cache for 60 seconds — same query typed by different users reuses the result
-      next: { revalidate: 60 },
+      next: { revalidate: ONE_DAY_SECONDS },
     });
 
     if (!res.ok) {
-      return NextResponse.json<GeocodeResult[]>([], { status: 502 });
+      return NextResponse.json({ error: "Place search is unavailable." }, { status: 502 });
     }
 
     const data: NominatimResult[] = await res.json();
-
     const results: GeocodeResult[] = data.map((item) => ({
+      placeId: item.place_id,
       displayName: item.display_name,
       lat: parseFloat(item.lat),
       lon: parseFloat(item.lon),
     }));
 
-    return NextResponse.json<GeocodeResult[]>(results);
+    return NextResponse.json(results, {
+      headers: { "Cache-Control": `public, s-maxage=${ONE_DAY_SECONDS}` },
+    });
   } catch {
-    return NextResponse.json<GeocodeResult[]>([], { status: 502 });
+    return NextResponse.json({ error: "Place search is unavailable." }, { status: 502 });
   }
 }

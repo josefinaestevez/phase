@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, FormEvent } from "react";
-import PlaceAutocomplete from "./PlaceAutocomplete";
+import PlaceSearch from "./PlaceSearch";
 import type { BirthData } from "@/types";
 import type { GeocodeResult } from "@/app/api/geocode/route";
 
@@ -74,18 +74,18 @@ export default function BirthForm({ onSubmit, isLoading }: BirthFormProps) {
         )}
       </div>
 
-      {/* Birth place — autocomplete */}
+      {/* Birth place */}
       <div>
         <label htmlFor="birthPlace" className={labelClass}>
           Birth place
         </label>
-        <PlaceAutocomplete
+        <PlaceSearch
           id="birthPlace"
           onSelect={(result) => setPlace(result)}
           onClear={() => setPlace(null)}
         />
         <p className="mt-1.5 font-sans text-xs text-arcana-mist/40">
-          Select from the suggestions to enable accurate timezone detection.
+          Search, then pick a result so we can detect the timezone.
         </p>
       </div>
 
