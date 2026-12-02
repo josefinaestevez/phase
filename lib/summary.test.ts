@@ -11,8 +11,10 @@ import {
   SYSTEM_PROMPT,
   buildSummaryPrompt,
   generateSummary,
+  SUMMARY_CACHE_MAX_TTL_MS,
   msUntilEndOfDay,
   summaryCacheKey,
+  summaryCacheTtlMs,
 } from "./summary";
 
 const position = { planet: "Sun", longitude: 10, sign: "Aries", degreeInSign: 10 } as const;
@@ -94,11 +96,14 @@ describe("generateSummary", () => {
 describe("summaryCacheKey", () => {
   const input = { birthDate: "1990-06-15", birthPlace: "Paris", birthTime: "14:30", lat: 48.85661, lon: 2.35222 };
   const noon = new Date("2030-03-10T12:00:00Z");
+  const transits = [transit(), transit({ id: "Sun-trine-Moon", intensity: "mild" })];
+  const key = (over: Partial<typeof input> = {}, set = transits, now = noon) =>
+    summaryCacheKey({ ...input, ...over }, set, now);
 
   it("ignores the place label and keys by input and UTC day", () => {
-    expect(summaryCacheKey({ ...input, birthPlace: "paris, france" }, noon)).toBe(summaryCacheKey(input, noon));
-    expect(summaryCacheKey(input, new Date("2030-03-10T23:59:59Z"))).toBe(summaryCacheKey(input, noon));
-    expect(summaryCacheKey(input, new Date("2030-03-11T00:00:00Z"))).not.toBe(summaryCacheKey(input, noon));
+    expect(key({ birthPlace: "paris, france" })).toBe(key());
+    expect(key({}, transits, new Date("2030-03-10T23:59:59Z"))).toBe(key());
+    expect(key({}, transits, new Date("2030-03-11T00:00:00Z"))).not.toBe(key());
   });
 
   it.each([
@@ -106,7 +111,28 @@ describe("summaryCacheKey", () => {
     ["birth time", { birthTime: undefined }],
     ["coordinates", { lat: 48.9 }],
   ])("changes with the %s", (_case, change) => {
-    expect(summaryCacheKey({ ...input, ...change }, noon)).not.toBe(summaryCacheKey(input, noon));
+    expect(key(change)).not.toBe(key());
+  });
+
+  it("ignores the order of the transits", () => {
+    expect(key({}, [...transits].reverse())).toBe(key());
+  });
+
+  it.each([
+    ["a transit is added", [...transits, transit({ id: "Mars-square-Venus" })]],
+    ["a transit drops out", transits.slice(0, 1)],
+    ["the aspect changes", [transit({ id: "Mercury-trine-Saturn" }), transits[1]]],
+    ["the intensity changes", [transit({ intensity: "moderate" }), transits[1]]],
+  ])("changes when %s", (_case, set) => {
+    expect(key({}, set)).not.toBe(key());
+  });
+});
+
+describe("summaryCacheTtlMs", () => {
+  it("caps the lifetime at 3 hours and never crosses UTC midnight", () => {
+    expect(SUMMARY_CACHE_MAX_TTL_MS).toBe(3 * 3_600_000);
+    expect(summaryCacheTtlMs(new Date("2030-03-10T08:00:00Z"))).toBe(SUMMARY_CACHE_MAX_TTL_MS);
+    expect(summaryCacheTtlMs(new Date("2030-03-10T23:00:00Z"))).toBe(3_600_000);
   });
 });
 

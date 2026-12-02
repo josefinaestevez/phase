@@ -45,7 +45,7 @@ The project runs on the **Gemini free tier** (about 10 requests per minute and a
 
 - **Per client**: 10 summary requests per minute (5 for requests without a client IP).
 - **Per instance**: at most 8 Gemini calls per minute and 200 per day (`GEMINI_CALLS_PER_MINUTE` and `GEMINI_CALLS_PER_DAY` in `lib/gemini.ts`).
-- **Cache**: summaries are kept for the rest of the UTC day, keyed by birth date, time and coordinates (at most 500 entries), and concurrent identical requests share one call, so repeat visits cost nothing.
+- **Cache**: summaries are kept for up to 3 hours (never past the end of the UTC day), keyed by birth date, time, coordinates and the exact transit set they describe (each transit's aspect and intensity), at most 500 entries. When a transit starts, ends or changes strength, the next request gets a fresh summary. Concurrent identical requests share one call, so repeat visits cost nothing.
 
 Each model call is capped at 15 s (`GEMINI_TIMEOUT_MS`), and one summary gets 18 s in total (`GEMINI_DEADLINE_MS`), retries included: a retry after malformed output only gets the time the first attempt left, and the route answers `504` when the deadline runs out. When Gemini reports a quota error (429, `RESOURCE_EXHAUSTED` or 402) or the instance budget is spent, the route answers `503` with a `Retry-After` header and does not retry. The page checks on the server whether `GEMINI_API_KEY` is set and only requests a summary if it is; if the transits are sample data or the request fails or takes more than 22 s, the card is simply left out.
 
@@ -137,7 +137,7 @@ phase/
 
 - **Transit service is isolated**: the `lib/transits/` layer has a clean interface (`fetchTransits(birthData)`) that the API route calls. Swapping in a different provider (e.g. an external API) requires changing only `lib/transits/index.ts`.
 - **Server-side calculation**: the ephemeris runs in the API route, not in the browser bundle. This keeps client JS small and makes the calculation layer easy to replace.
-- **No database, no auth**: birth data is passed per-request and never persisted; the summary cache holds only birth date, time and coordinates in memory until the end of the UTC day.
+- **No database, no auth**: birth data is passed per-request and never persisted; the summary cache holds only birth date, time, coordinates and the transit set in memory for up to 3 hours.
 - **Fallback provider**: if the real calculation fails, a mock result is returned with `provider: "mock"` and clearly labeled as sample data.
 - **Consistent ephemeris frame**: every body's longitude is apparent geocentric, relative to the true ecliptic and equinox of date.
 - **Nominatim etiquette**: place lookup is an explicit search (no search-as-you-type), results are cached for 24 h, upstream calls are spaced at least 1 s apart and each client is limited to 10 searches per minute. Limits are in-memory, so they are best-effort per server instance.

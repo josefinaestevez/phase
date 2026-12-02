@@ -38,23 +38,43 @@ Field guidance:
 
 Return JSON only — no markdown, no code fences, no explanation.`;
 
+/** Longest a summary is cached, so it cannot outlive the transits it describes by much. */
+export const SUMMARY_CACHE_MAX_TTL_MS = 3 * 3_600_000;
+
+/** The transits that reach the prompt, strongest first. */
+function promptTransits(transits: Transit[]): Transit[] {
+  return transits.slice(0, MAX_TRANSITS);
+}
+
 /**
  * Cache key for a summary: the inputs that shape the transits (the place name
- * is only a label and never reaches the calculation) plus the UTC calendar
- * day, so a repeat request on the same day reuses the stored summary.
+ * is only a label and never reaches the calculation), the UTC calendar day,
+ * and the transit set the summary describes (sorted ids, which name the
+ * aspect, plus intensity bucket). A transit entering, leaving or changing
+ * strength during the day therefore yields a fresh summary.
  */
-export function summaryCacheKey(input: TransitRequest, now: Date): string {
+export function summaryCacheKey(input: TransitRequest, transits: Transit[], now: Date): string {
   const coordinate = (value: number | undefined) => (value == null ? "" : value.toFixed(4));
+  const transitSet = promptTransits(transits)
+    .map(({ id, intensity }) => `${id}:${intensity}`)
+    .sort()
+    .join(",");
   return [
     now.toISOString().slice(0, 10),
     input.birthDate,
     input.birthTime ?? "",
     coordinate(input.lat),
     coordinate(input.lon),
+    transitSet,
   ].join("|");
 }
 
-/** Milliseconds until the next UTC midnight, when cached summaries go stale. */
+/** How long to cache a summary: until the next UTC midnight, at most SUMMARY_CACHE_MAX_TTL_MS. */
+export function summaryCacheTtlMs(now: Date): number {
+  return Math.min(SUMMARY_CACHE_MAX_TTL_MS, msUntilEndOfDay(now));
+}
+
+/** Milliseconds until the next UTC midnight. */
 export function msUntilEndOfDay(now: Date): number {
   const midnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
   return midnight - now.getTime();
@@ -62,8 +82,7 @@ export function msUntilEndOfDay(now: Date): number {
 
 /** Builds the prompt from server-computed transits only; no client text reaches the model. */
 export function buildSummaryPrompt(transits: Transit[]): string {
-  const lines = transits
-    .slice(0, MAX_TRANSITS)
+  const lines = promptTransits(transits)
     .map(
       ({ transitPlanet, aspect, natalPlanet, intensity }) =>
         `- ${transitPlanet} ${aspect.type} natal ${natalPlanet} (orb ${aspect.orb}°, ${intensity})`
