@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { generateJson } from "@/lib/gemini";
 import { summaryResponseSchema, type SummaryResponse } from "@/lib/schemas";
-import type { Transit } from "@/types";
+import type { Transit, TransitRequest } from "@/types";
 
 const MAX_TRANSITS = 8;
 
@@ -37,6 +37,28 @@ Field guidance:
 - "gentle_suggestion": one practical, low-pressure sentence the reader could try today
 
 Return JSON only — no markdown, no code fences, no explanation.`;
+
+/**
+ * Cache key for a summary: the inputs that shape the transits (the place name
+ * is only a label and never reaches the calculation) plus the UTC calendar
+ * day, so a repeat request on the same day reuses the stored summary.
+ */
+export function summaryCacheKey(input: TransitRequest, now: Date): string {
+  const coordinate = (value: number | undefined) => (value == null ? "" : value.toFixed(4));
+  return [
+    now.toISOString().slice(0, 10),
+    input.birthDate,
+    input.birthTime ?? "",
+    coordinate(input.lat),
+    coordinate(input.lon),
+  ].join("|");
+}
+
+/** Milliseconds until the next UTC midnight, when cached summaries go stale. */
+export function msUntilEndOfDay(now: Date): number {
+  const midnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+  return midnight - now.getTime();
+}
 
 /** Builds the prompt from server-computed transits only; no client text reaches the model. */
 export function buildSummaryPrompt(transits: Transit[]): string {

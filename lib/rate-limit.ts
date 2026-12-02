@@ -23,10 +23,11 @@ export class TtlCache<V> {
     return entry.value;
   }
 
-  set(key: string, value: V, now = Date.now()): void {
+  /** `ttlMs` overrides the cache's default lifetime for this entry. */
+  set(key: string, value: V, now = Date.now(), ttlMs = this.ttlMs): void {
     this.entries.delete(key);
     if (this.entries.size >= this.maxEntries) evictOldest(this.entries);
-    this.entries.set(key, { value, expiresAt: now + this.ttlMs });
+    this.entries.set(key, { value, expiresAt: now + ttlMs });
   }
 
   get size(): number {

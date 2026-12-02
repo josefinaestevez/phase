@@ -4,7 +4,13 @@ import type { Transit } from "@/types";
 const { generateJson } = vi.hoisted(() => ({ generateJson: vi.fn() }));
 vi.mock("@/lib/gemini", () => ({ generateJson }));
 
-import { SYSTEM_PROMPT, buildSummaryPrompt, generateSummary } from "./summary";
+import {
+  SYSTEM_PROMPT,
+  buildSummaryPrompt,
+  generateSummary,
+  msUntilEndOfDay,
+  summaryCacheKey,
+} from "./summary";
 
 const position = { planet: "Sun", longitude: 10, sign: "Aries", degreeInSign: 10 } as const;
 
@@ -69,5 +75,31 @@ describe("generateSummary", () => {
     generateJson.mockRejectedValue(new Error("network"));
     await expect(generateSummary([transit()])).rejects.toThrow("network");
     expect(generateJson).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("summaryCacheKey", () => {
+  const input = { birthDate: "1990-06-15", birthPlace: "Paris", birthTime: "14:30", lat: 48.85661, lon: 2.35222 };
+  const noon = new Date("2030-03-10T12:00:00Z");
+
+  it("ignores the place label and keys by input and UTC day", () => {
+    expect(summaryCacheKey({ ...input, birthPlace: "paris, france" }, noon)).toBe(summaryCacheKey(input, noon));
+    expect(summaryCacheKey(input, new Date("2030-03-10T23:59:59Z"))).toBe(summaryCacheKey(input, noon));
+    expect(summaryCacheKey(input, new Date("2030-03-11T00:00:00Z"))).not.toBe(summaryCacheKey(input, noon));
+  });
+
+  it.each([
+    ["birth date", { birthDate: "1990-06-16" }],
+    ["birth time", { birthTime: undefined }],
+    ["coordinates", { lat: 48.9 }],
+  ])("changes with the %s", (_case, change) => {
+    expect(summaryCacheKey({ ...input, ...change }, noon)).not.toBe(summaryCacheKey(input, noon));
+  });
+});
+
+describe("msUntilEndOfDay", () => {
+  it("counts down to the next UTC midnight", () => {
+    expect(msUntilEndOfDay(new Date("2030-03-10T23:00:00Z"))).toBe(3_600_000);
+    expect(msUntilEndOfDay(new Date("2030-03-10T00:00:00Z"))).toBe(86_400_000);
   });
 });

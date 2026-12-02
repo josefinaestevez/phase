@@ -26,6 +26,13 @@ describe("TtlCache", () => {
     expect(cache.get("c", 0)).toBe(3);
   });
 
+  it("accepts a per-entry lifetime", () => {
+    const cache = new TtlCache<number>(10, 1_000);
+    cache.set("a", 1, 0, 50);
+    expect(cache.get("a", 49)).toBe(1);
+    expect(cache.get("a", 50)).toBeUndefined();
+  });
+
   it("never grows beyond its capacity", () => {
     const cache = new TtlCache<number>(3, 1_000);
     for (let i = 0; i < 10; i++) cache.set(`key-${i}`, i, 0);
