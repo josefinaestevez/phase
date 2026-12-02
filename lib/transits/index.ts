@@ -1,8 +1,9 @@
 /**
  * Transit service — the single entry point for all transit calculations.
  *
- * Tries the real ephemeris provider first. If it fails for any reason,
- * falls back to the mock provider so the UI never hard-crashes.
+ * Expects input already validated at the API boundary. If the ephemeris
+ * provider still throws, falls back to the mock provider; the result is
+ * marked with provider: "mock" and the UI labels it as sample data.
  *
  * To swap in a different provider (e.g. an external API), replace the
  * call to getTransits() in this file without touching the UI layer.

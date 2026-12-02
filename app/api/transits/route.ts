@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fetchTransits } from "@/lib/transits";
 import { resolveTimezone, getUtcOffsetHours } from "@/lib/geo/timezone";
-import type { TransitRequest, TransitResponse, BirthData } from "@/types";
+import { validateTransitRequest } from "@/lib/validation";
+import type { TransitResponse, BirthData } from "@/types";
 
 export async function POST(req: NextRequest) {
-  let body: TransitRequest;
+  let body: unknown;
 
   try {
     body = await req.json();
@@ -15,22 +16,15 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { birthDate, birthPlace, birthTime, lat, lon } = body;
-
-  if (!birthDate || !birthPlace) {
+  const validation = validateTransitRequest(body);
+  if (!validation.ok) {
     return NextResponse.json<TransitResponse>(
-      { error: "birthDate and birthPlace are required." },
+      { error: validation.error },
       { status: 400 }
     );
   }
 
-  const parsed = new Date(birthDate);
-  if (isNaN(parsed.getTime())) {
-    return NextResponse.json<TransitResponse>(
-      { error: "Invalid birthDate format. Use YYYY-MM-DD." },
-      { status: 400 }
-    );
-  }
+  const { birthDate, birthPlace, birthTime, lat, lon } = validation.data;
 
   // Resolve UTC offset from coordinates if a birth time was provided.
   // Without a time, the offset doesn't matter (we default to noon UTC).
