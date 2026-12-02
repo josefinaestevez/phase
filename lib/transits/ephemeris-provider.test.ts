@@ -47,19 +47,14 @@ describe("buildBirthDate", () => {
     expect(buildBirthDate(base).toISOString()).toBe("1990-06-15T12:00:00.000Z");
   });
 
-  it("applies positive half-hour offsets", () => {
-    const date = buildBirthDate({ ...base, birthTime: "14:30", utcOffset: 5.5 });
+  it("converts the birth time using the birthplace timezone", () => {
+    const date = buildBirthDate({ ...base, birthTime: "14:30", timezone: "Asia/Kolkata" });
     expect(date.toISOString()).toBe("1990-06-15T09:00:00.000Z");
   });
 
-  it("applies negative half-hour offsets", () => {
-    const date = buildBirthDate({ ...base, birthTime: "08:00", utcOffset: -3.5 });
-    expect(date.toISOString()).toBe("1990-06-15T11:30:00.000Z");
-  });
-
-  it("applies quarter-hour offsets", () => {
-    const date = buildBirthDate({ ...base, birthTime: "06:00", utcOffset: 5.75 });
-    expect(date.toISOString()).toBe("1990-06-15T00:15:00.000Z");
+  it("applies the daylight saving offset in effect at birth", () => {
+    const date = buildBirthDate({ ...base, birthTime: "08:00", timezone: "America/St_Johns" });
+    expect(date.toISOString()).toBe("1990-06-15T10:30:00.000Z");
   });
 });
 

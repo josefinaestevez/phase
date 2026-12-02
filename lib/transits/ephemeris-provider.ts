@@ -5,7 +5,7 @@
  *
  * Accuracy: ecliptic longitudes accurate to < 1° for all major planets.
  * Without birth time: Moon may be off by up to ~±6.5° (moves ~0.55°/hr over ±12h).
- * With birth time + UTC offset: Moon is accurate to < 1°.
+ * With birth time + birthplace timezone: Moon is accurate to < 1°.
  */
 import * as Astronomy from "astronomy-engine";
 import type {
@@ -22,6 +22,7 @@ import {
   generateTransitLabel,
   getIntensity,
 } from "./interpretations";
+import { zonedTimeToUtc } from "@/lib/geo/timezone";
 
 const ZODIAC_SIGNS: ZodiacSign[] = [
   "Aries", "Taurus", "Gemini", "Cancer",
@@ -99,19 +100,12 @@ export function findAspect(lon1: number, lon2: number) {
 
 /**
  * Construct the birth moment as a UTC Date.
- * - With time + offset: converts local birth time to UTC precisely.
+ * - With time: converts local birth time to UTC using the birthplace timezone.
  * - Without time: defaults to noon UTC on the birth date (Moon up to ~±6.5° off).
  */
-export function buildBirthDate(birthData: BirthData): Date {
-  if (birthData.birthTime) {
-    const offset = birthData.utcOffset ?? 0;
-    const sign = offset >= 0 ? "+" : "-";
-    const absOffset = Math.abs(offset);
-    const hh = String(Math.floor(absOffset)).padStart(2, "0");
-    const mm = String(Math.round((absOffset % 1) * 60)).padStart(2, "0");
-    return new Date(`${birthData.birthDate}T${birthData.birthTime}:00${sign}${hh}:${mm}`);
-  }
-  return new Date(birthData.birthDate + "T12:00:00Z");
+export function buildBirthDate({ birthDate, birthTime, timezone = "UTC" }: BirthData): Date {
+  if (birthTime) return zonedTimeToUtc(birthDate, birthTime, timezone);
+  return new Date(birthDate + "T12:00:00Z");
 }
 
 export async function getTransits(

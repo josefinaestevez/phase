@@ -28,7 +28,7 @@ Phase shows the active transits in your chart today and offers grounded descript
 | Aspect calculations | **Real** — conjunction, sextile, square, trine, opposition; fixed orbs of 8° (6° for sextiles) |
 | Transit interpretations / descriptions | **Hand-written** — ~15 specific high-impact transits + a generic generator for all other combos |
 | Geocoding (birth place → coordinates) | **Implemented** — explicit place search via Nominatim (OSM), cached and rate-limited server-side; returns lat/lon used for timezone resolution |
-| Birth time input | **Implemented** — optional HH:MM field; timezone resolved automatically from birth place coordinates via `geo-tz`, Moon accurate to <1° when provided |
+| Birth time input | **Implemented** — optional HH:MM field; timezone resolved automatically from birth place coordinates via `geo-tz` and converted to UTC with the DST rules in effect at birth; Moon accurate to <1° when provided |
 | House system | **Not implemented** — out of scope for MVP (birth time + coordinates are available when needed) |
 
 Requests are validated at the API boundary (real calendar date, `HH:MM` time, coordinate ranges) and rejected with a `400`. If the ephemeris provider still throws, the app falls back to a mock provider; the result includes `"provider": "mock"` and the UI states that the transits shown are sample data, not the user's chart.
@@ -78,7 +78,7 @@ phase/
 ├── lib/
 │   ├── validation.ts           # Pure request validation for /api/transits
 │   ├── geo/
-│   │   ├── timezone.ts         # IANA timezone + DST-aware UTC offset from coordinates
+│   │   ├── timezone.ts         # IANA timezone from coordinates; DST-aware local time → UTC
 │   │   └── rate-limit.ts       # In-memory cache and rate limiters for geocoding
 │   └── transits/
 │       ├── index.ts              # Service entry point — ephemeris, mock fallback on failure
@@ -125,7 +125,7 @@ No changes needed in the API route, components, or types.
 
 ## Tests
 
-Unit tests use [Vitest](https://vitest.dev/) and cover the pure logic in `lib/`: aspect math, UTC offsets, request validation and a known-date ephemeris check (the Sun at 0° at the March 2024 equinox).
+Unit tests use [Vitest](https://vitest.dev/) and cover the pure logic in `lib/`: aspect math, UTC offsets, local time → UTC conversion across DST transitions, request validation and a known-date ephemeris check (the Sun at 0° at the March 2024 equinox).
 
 ```bash
 npm test
