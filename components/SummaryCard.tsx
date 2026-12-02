@@ -7,8 +7,11 @@ import type { BirthData } from "@/types";
 
 const t = translations.en.summary;
 
-/** The server gives up on Gemini after 15s; this leaves room for the transit calculation. */
-const REQUEST_TIMEOUT_MS = 20_000;
+/**
+ * The server gives up on Gemini after 18 s in total (GEMINI_DEADLINE_MS, all
+ * retries included); this leaves room for the transit calculation and network.
+ */
+const REQUEST_TIMEOUT_MS = 22_000;
 
 /**
  * Optional plain-language summary. Any failure (unconfigured, quota, timeout)

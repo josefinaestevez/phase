@@ -9,9 +9,11 @@ vi.mock("@google/genai", () => ({
 
 import {
   GEMINI_CALLS_PER_DAY,
+  GEMINI_DEADLINE_MS,
   GEMINI_CALLS_PER_MINUTE,
   GEMINI_TIMEOUT_MS,
   GeminiBudgetExceededError,
+  attemptTimeoutMs,
   generateJson,
   isQuotaError,
   isTimeoutError,
@@ -76,6 +78,27 @@ describe("isTimeoutError", () => {
   });
 });
 
+describe("attemptTimeoutMs", () => {
+  it("caps each attempt and shortens it to the time left before the deadline", () => {
+    expect(GEMINI_DEADLINE_MS).toBeGreaterThan(GEMINI_TIMEOUT_MS);
+    expect(attemptTimeoutMs(1_000 + GEMINI_DEADLINE_MS, 1_000)).toBe(GEMINI_TIMEOUT_MS);
+    expect(attemptTimeoutMs(10_000, 5_000)).toBe(5_000);
+  });
+
+  it("refuses to start an attempt once the deadline is (nearly) spent", () => {
+    for (const now of [9_500, 10_000, 12_000]) {
+      const err = (() => {
+        try {
+          attemptTimeoutMs(10_000, now);
+        } catch (e) {
+          return e;
+        }
+      })();
+      expect(isTimeoutError(err)).toBe(true);
+    }
+  });
+});
+
 describe("generateJson", () => {
   beforeEach(() => {
     vi.stubEnv("GEMINI_API_KEY", "test-key");
@@ -99,6 +122,22 @@ describe("generateJson", () => {
     await expect(generateJson(OPTIONS)).resolves.toEqual({ ok: true });
     const [{ config }] = sdk.generateContent.mock.calls[0];
     expect(config.httpOptions).toEqual({ timeout: GEMINI_TIMEOUT_MS });
+  });
+
+  it("gives a late attempt only the time left before the deadline", async () => {
+    startFreshDay();
+    await generateJson({ ...OPTIONS, deadline: Date.now() + 4_000 });
+    const [{ config }] = sdk.generateContent.mock.calls[0];
+    expect(config.httpOptions).toEqual({ timeout: 4_000 });
+  });
+
+  it("times out without calling the model or spending budget once the deadline has passed", async () => {
+    startFreshDay();
+    const err = await generateJson({ ...OPTIONS, deadline: Date.now() - 1 }).catch((e) => e);
+    expect(isTimeoutError(err)).toBe(true);
+    expect(sdk.generateContent).not.toHaveBeenCalled();
+    for (let i = 0; i < GEMINI_CALLS_PER_MINUTE; i++) await generateJson(OPTIONS);
+    expect(sdk.generateContent).toHaveBeenCalledTimes(GEMINI_CALLS_PER_MINUTE);
   });
 
   it("propagates a timeout abort from the SDK", async () => {
