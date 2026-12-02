@@ -12,6 +12,17 @@ interface PlaceSearchProps {
 
 // Nominatim's usage policy forbids search-as-you-type, so searches are explicit.
 const MIN_QUERY_LENGTH = 3;
+const SEARCH_FAILED = "Place search failed. Please try again.";
+
+class PlaceSearchError extends Error {}
+
+async function errorMessage(res: Response): Promise<string> {
+  try {
+    const data = await res.json();
+    if (typeof data?.error === "string") return data.error;
+  } catch {}
+  return SEARCH_FAILED;
+}
 
 function splitDisplayName(displayName: string): { primary: string; secondary: string } {
   const idx = displayName.indexOf(",");
@@ -65,10 +76,9 @@ export default function PlaceSearch({
       const res = await fetch(`/api/geocode?q=${encodeURIComponent(query)}`, {
         signal: controller.signal,
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Place search failed.");
+      if (!res.ok) throw new PlaceSearchError(await errorMessage(res));
 
-      const results = data as GeocodeResult[];
+      const results: GeocodeResult[] = await res.json();
       setSuggestions(results);
       setIsOpen(results.length > 0);
       setActiveIndex(results.length > 0 ? 0 : -1);
@@ -77,7 +87,7 @@ export default function PlaceSearch({
       if (controller.signal.aborted) return;
       setSuggestions([]);
       setIsOpen(false);
-      setMessage(err instanceof Error ? err.message : "Place search failed.");
+      setMessage(err instanceof PlaceSearchError ? err.message : SEARCH_FAILED);
     } finally {
       if (!controller.signal.aborted) setIsLoading(false);
     }
