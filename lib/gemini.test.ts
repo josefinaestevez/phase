@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 
 const sdk = vi.hoisted(() => ({ generateContent: vi.fn() }));
 vi.mock("@google/genai", () => ({
@@ -13,6 +14,7 @@ import {
   GEMINI_CALLS_PER_MINUTE,
   GEMINI_TIMEOUT_MS,
   GeminiBudgetExceededError,
+  MAX_RETRIES,
   MIN_ATTEMPT_MS,
   TRANSIENT_RETRY_DELAY_MS,
   attemptTimeoutMs,
@@ -24,7 +26,7 @@ import {
   quotaRetryAfterMs,
 } from "./gemini";
 
-const OPTIONS = { prompt: "p", systemInstruction: "s", temperature: 0.5 };
+const OPTIONS = { prompt: "p", systemInstruction: "s", temperature: 0.5, schema: z.object({ ok: z.boolean() }) };
 
 describe("parseModelJson", () => {
   it("parses plain JSON", () => {
@@ -196,6 +198,47 @@ describe("generateJson", () => {
     await vi.advanceTimersByTimeAsync(TRANSIENT_RETRY_DELAY_MS);
     expect(await call).toBe(HIGH_DEMAND);
     expect(sdk.generateContent).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries once on malformed or off-schema output", async () => {
+    startFreshDay();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    sdk.generateContent.mockResolvedValueOnce({ text: "not json" }).mockResolvedValueOnce({ text: '{"ok":"yes"}' });
+    await expect(generateJson(OPTIONS)).rejects.toBeInstanceOf(z.ZodError);
+    expect(sdk.generateContent).toHaveBeenCalledTimes(2);
+  });
+
+  it("shares one retry between a transient error and bad output (at most 2 calls)", async () => {
+    startFreshDay();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(MAX_RETRIES).toBe(1);
+    sdk.generateContent.mockRejectedValueOnce(HIGH_DEMAND).mockResolvedValueOnce({ text: "not json" });
+    const call = generateJson(OPTIONS).catch((e) => e);
+    await vi.runAllTimersAsync();
+    expect(await call).toBeInstanceOf(SyntaxError);
+    expect(sdk.generateContent).toHaveBeenCalledTimes(2);
+  });
+
+  it("shares one retry between bad output and a transient error (at most 2 calls)", async () => {
+    startFreshDay();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    sdk.generateContent.mockResolvedValueOnce({ text: "not json" }).mockRejectedValueOnce(HIGH_DEMAND);
+    const call = generateJson(OPTIONS).catch((e) => e);
+    await vi.runAllTimersAsync();
+    expect(await call).toBe(HIGH_DEMAND);
+    expect(sdk.generateContent).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not retry bad output when less than MIN_ATTEMPT_MS is left", async () => {
+    startFreshDay();
+    const deadline = Date.now() + 10_000;
+    sdk.generateContent.mockImplementation(async () => {
+      vi.setSystemTime(deadline - MIN_ATTEMPT_MS + 1);
+      return { text: "not json" };
+    });
+    const err = await generateJson({ ...OPTIONS, deadline }).catch((e) => e);
+    expect(err).toBeInstanceOf(SyntaxError);
+    expect(sdk.generateContent).toHaveBeenCalledTimes(1);
   });
 
   it("never retries a quota error", async () => {
