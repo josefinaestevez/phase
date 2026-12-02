@@ -129,9 +129,13 @@ export default function TransitsPage() {
                 </p>
               )}
               {result.provider === "mock" && (
-                <div className="mt-3 inline-block rounded-full border border-arcana-gold/30 bg-arcana-gold/5 px-3 py-1 font-sans text-xs text-arcana-gold/60">
-                  Demo data — ephemeris calculation unavailable
-                </div>
+                <p
+                  role="status"
+                  className="mt-3 inline-block rounded-lg border border-arcana-gold/30 bg-arcana-gold/5 px-3 py-1.5 font-sans text-xs text-arcana-gold/80"
+                >
+                  We couldn&apos;t calculate your chart right now. The transits below are
+                  sample data, not based on your birth details.
+                </p>
               )}
             </div>
 
