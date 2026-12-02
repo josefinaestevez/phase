@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { z } from "zod";
 import { SlidingWindowLimiter } from "@/lib/rate-limit";
 
 const MODEL = "gemini-3.5-flash-lite";
@@ -12,7 +13,14 @@ export const GEMINI_TIMEOUT_MS = 15_000;
  */
 export const GEMINI_DEADLINE_MS = 18_000;
 
-/** Pause before the single retry after a transient upstream error. */
+/**
+ * Retries allowed per generation, shared by every retry reason (bad output or
+ * a transient error), so one generation makes at most MAX_RETRIES + 1 model
+ * calls.
+ */
+export const MAX_RETRIES = 1;
+
+/** Pause before retrying after a transient upstream error. */
 export const TRANSIENT_RETRY_DELAY_MS = 800;
 
 /**
@@ -146,27 +154,41 @@ export function attemptTimeoutMs(deadline: number, now = Date.now()): number {
 }
 
 /**
- * Calls the model and returns parsed JSON. `deadline` (epoch ms, default
- * GEMINI_DEADLINE_MS from now) bounds the whole call; pass the same value to
- * every attempt of one generation so retries share a single overall budget.
- * A transient upstream error is retried once after TRANSIENT_RETRY_DELAY_MS,
- * if the deadline leaves room; quota errors are never retried.
+ * Calls the model and validates its JSON output against `schema`. `deadline`
+ * (epoch ms, default GEMINI_DEADLINE_MS from now) bounds the whole call,
+ * retries included. Each generation gets at most one retry (MAX_RETRIES), for
+ * whichever comes first: malformed or off-schema output, or a transient
+ * upstream error (after TRANSIENT_RETRY_DELAY_MS). So the worst case is two
+ * model calls. Quota errors are never retried, and a retry that would not
+ * have at least MIN_ATTEMPT_MS left is skipped and the last error is thrown.
  */
-export async function generateJson(options: {
+export async function generateJson<T>(options: {
   prompt: string;
   systemInstruction: string;
   temperature: number;
+  schema: z.ZodType<T>;
   deadline?: number;
-}): Promise<unknown> {
+}): Promise<T> {
   const deadline = options.deadline ?? geminiDeadline();
-  try {
-    return await callModel(options, deadline);
-  } catch (err) {
-    const roomForRetry = deadline - Date.now() >= TRANSIENT_RETRY_DELAY_MS + MIN_ATTEMPT_MS;
-    if (!isTransientError(err) || !roomForRetry) throw err;
-    console.warn("Gemini temporarily unavailable, retrying once:", err);
-    await new Promise((resolve) => setTimeout(resolve, TRANSIENT_RETRY_DELAY_MS));
-    return callModel(options, deadline);
+  let retriesLeft = MAX_RETRIES;
+
+  for (;;) {
+    try {
+      return options.schema.parse(await callModel(options, deadline));
+    } catch (err) {
+      const badOutput = err instanceof SyntaxError || err instanceof z.ZodError;
+      const transient = !badOutput && isTransientError(err);
+      if (!badOutput && !transient) throw err;
+      const pauseMs = transient ? TRANSIENT_RETRY_DELAY_MS : 0;
+      if (retriesLeft <= 0 || deadline - Date.now() - pauseMs < MIN_ATTEMPT_MS) throw err;
+      retriesLeft--;
+      if (transient) {
+        console.warn("Gemini temporarily unavailable, retrying:", err);
+        await new Promise((resolve) => setTimeout(resolve, pauseMs));
+      } else {
+        console.warn("Gemini output failed to parse, retrying:", err);
+      }
+    }
   }
 }
 

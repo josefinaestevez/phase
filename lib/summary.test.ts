@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { summaryResponseSchema } from "@/lib/schemas";
 import type { Transit } from "@/types";
 
 const { generateJson } = vi.hoisted(() => ({ generateJson: vi.fn() }));
@@ -64,31 +65,18 @@ describe("generateSummary", () => {
     );
   });
 
-  it("retries once on off-schema output", async () => {
-    generateJson.mockResolvedValueOnce({ nope: true }).mockResolvedValueOnce(summary);
-    await expect(generateSummary([transit()])).resolves.toEqual(summary);
-    expect(generateJson).toHaveBeenCalledTimes(2);
+  it("passes the summary schema and deadline to generateJson", async () => {
+    generateJson.mockResolvedValueOnce(summary);
+    const deadline = Date.now() + 18_000;
+    await generateSummary([transit()], deadline);
+    expect(generateJson).toHaveBeenCalledWith(
+      expect.objectContaining({ schema: summaryResponseSchema, deadline })
+    );
   });
 
-  it("shares one overall deadline across the retry", async () => {
-    generateJson.mockResolvedValueOnce({ nope: true }).mockResolvedValueOnce(summary);
-    const before = Date.now();
-    await generateSummary([transit()]);
-    const [[first], [second]] = generateJson.mock.calls;
-    expect(first.deadline).toBe(second.deadline);
-    expect(first.deadline).toBeGreaterThanOrEqual(before + 18_000);
-    expect(first.deadline).toBeLessThanOrEqual(Date.now() + 18_000);
-  });
-
-  it("gives up after a second bad response", async () => {
+  it("adds no retry of its own on top of generateJson", async () => {
     generateJson.mockRejectedValue(new SyntaxError("bad json"));
     await expect(generateSummary([transit()])).rejects.toThrow(SyntaxError);
-    expect(generateJson).toHaveBeenCalledTimes(2);
-  });
-
-  it("does not retry on other errors", async () => {
-    generateJson.mockRejectedValue(new Error("network"));
-    await expect(generateSummary([transit()])).rejects.toThrow("network");
     expect(generateJson).toHaveBeenCalledTimes(1);
   });
 });

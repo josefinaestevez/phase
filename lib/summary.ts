@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { generateJson, geminiDeadline } from "@/lib/gemini";
 import { summaryResponseSchema, type SummaryResponse } from "@/lib/schemas";
 import type { Transit, TransitRequest } from "@/types";
@@ -93,24 +92,19 @@ export function buildSummaryPrompt(transits: Transit[]): string {
 }
 
 /**
- * Retries once when the model returns malformed or off-schema JSON. All
- * attempts share one deadline (GEMINI_DEADLINE_MS), so a retry only gets the
- * time the first attempt left over.
+ * Generates and validates the summary. generateJson owns the retry (at most
+ * one, for bad output or a transient error), so a summary costs at most two
+ * model calls; no extra retry is added here.
  */
 export async function generateSummary(
   transits: Transit[],
   deadline = geminiDeadline()
 ): Promise<SummaryResponse> {
-  const prompt = buildSummaryPrompt(transits);
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return summaryResponseSchema.parse(
-        await generateJson({ prompt, systemInstruction: SYSTEM_PROMPT, temperature: 0.8, deadline })
-      );
-    } catch (err) {
-      const isParseError = err instanceof SyntaxError || err instanceof z.ZodError;
-      if (!isParseError || attempt >= 2) throw err;
-      console.warn("Summary output failed to parse, retrying:", err);
-    }
-  }
+  return generateJson({
+    prompt: buildSummaryPrompt(transits),
+    systemInstruction: SYSTEM_PROMPT,
+    temperature: 0.8,
+    schema: summaryResponseSchema,
+    deadline,
+  });
 }
