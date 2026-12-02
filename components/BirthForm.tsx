@@ -1,9 +1,18 @@
 "use client";
 
-import { useState, FormEvent } from "react";
+import { useState, useSyncExternalStore, FormEvent } from "react";
 import PlaceSearch from "./PlaceSearch";
 import type { BirthData } from "@/types";
 import type { GeocodeResult } from "@/app/api/geocode/route";
+
+function localIsoDate(): string {
+  const now = new Date();
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+    .map((part) => String(part).padStart(2, "0"))
+    .join("-");
+}
+
+const subscribeNever = () => () => {};
 
 interface BirthFormProps {
   onSubmit: (data: BirthData) => void;
@@ -15,7 +24,8 @@ export default function BirthForm({ onSubmit, isLoading }: BirthFormProps) {
   const [birthTime, setBirthTime] = useState("");
   const [place, setPlace] = useState<GeocodeResult | null>(null);
 
-  const today = new Date().toISOString().split("T")[0];
+  // The page is prerendered, so read the date on the client, in the user's timezone.
+  const today = useSyncExternalStore(subscribeNever, localIsoDate, () => undefined);
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();

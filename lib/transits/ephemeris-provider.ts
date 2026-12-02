@@ -171,7 +171,7 @@ export async function getTransits(
     transits,
     natalPositions,
     currentPositions,
-    calculatedFor: today.toISOString().split("T")[0],
+    calculatedFor: today.toISOString(),
     provider: "ephemeris",
   };
 }

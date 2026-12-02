@@ -119,11 +119,11 @@ export default function TransitsPage() {
             {/* Results header */}
             <div className="mb-8 text-center">
               <h1 className="mb-1 font-serif font-light text-2xl text-arcana-parchment">
-                Your transits for {formatDate(result.calculatedFor)}
+                Your transits for {formatDate(new Date(result.calculatedFor))}
               </h1>
               {submittedData && (
                 <p className="font-sans text-sm text-arcana-mist/50">
-                  Born {formatDate(submittedData.birthDate)}
+                  Born {formatDate(parseIsoDate(submittedData.birthDate))}
                   {submittedData.birthTime && <> at {submittedData.birthTime}</>}
                   {" "}· {submittedData.birthPlace}
                 </p>
@@ -196,9 +196,13 @@ export default function TransitsPage() {
   );
 }
 
-function formatDate(isoDate: string): string {
+function parseIsoDate(isoDate: string): Date {
   const [year, month, day] = isoDate.split("-").map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString("en-US", {
+  return new Date(year, month - 1, day);
+}
+
+function formatDate(date: Date): string {
+  return date.toLocaleDateString("en-US", {
     month: "long",
     day: "numeric",
     year: "numeric",
