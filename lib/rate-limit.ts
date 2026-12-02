@@ -81,6 +81,41 @@ export class WindowRateLimiter {
   }
 }
 
+/**
+ * Sliding-window budget for one caller: at most `limit` hits in any span of
+ * `windowMs`, so a burst straddling a window boundary cannot exceed it. Keeps
+ * a log of hit timestamps, never more than `limit` entries.
+ */
+export class SlidingWindowLimiter {
+  private hits: number[] = [];
+
+  constructor(private limit: number, private windowMs: number) {}
+
+  tryAcquire(now = Date.now()): boolean {
+    this.prune(now);
+    if (this.hits.length >= this.limit) return false;
+    this.hits.push(now);
+    return true;
+  }
+
+  /** Returns the most recent hit, e.g. when a paired budget refused the call. */
+  release(): void {
+    this.hits.pop();
+  }
+
+  /** Time until the oldest logged hit leaves the window and frees a slot (0 if one is free). */
+  retryAfterMs(now = Date.now()): number {
+    this.prune(now);
+    return this.hits.length < this.limit ? 0 : this.hits[0] + this.windowMs - now;
+  }
+
+  private prune(now: number): void {
+    let expired = 0;
+    while (expired < this.hits.length && this.hits[expired] + this.windowMs <= now) expired++;
+    if (expired > 0) this.hits.splice(0, expired);
+  }
+}
+
 function evictOldest(map: Map<string, unknown>): void {
   const oldest = map.keys().next();
   if (!oldest.done) map.delete(oldest.value);
