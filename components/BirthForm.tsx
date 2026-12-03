@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore, FormEvent } from "react";
 import { Button } from "@josefinaestevez/ui";
 import PlaceSearch from "./PlaceSearch";
+import { useLanguage } from "./LanguageProvider";
 import type { BirthData } from "@/types";
 import type { GeocodeResult } from "@/app/api/geocode/route";
 
@@ -21,6 +22,7 @@ interface BirthFormProps {
 }
 
 export default function BirthForm({ onSubmit, isLoading }: BirthFormProps) {
+  const { copy } = useLanguage();
   const [birthDate, setBirthDate] = useState("");
   const [birthTime, setBirthTime] = useState("");
   const [place, setPlace] = useState<GeocodeResult | null>(null);
@@ -50,7 +52,7 @@ export default function BirthForm({ onSubmit, isLoading }: BirthFormProps) {
       {/* Birth date */}
       <div>
         <label htmlFor="birthDate" className={labelClass}>
-          Birth date
+          {copy.birthDate}
         </label>
         <input
           id="birthDate"
@@ -67,8 +69,8 @@ export default function BirthForm({ onSubmit, isLoading }: BirthFormProps) {
       {/* Birth time (optional) */}
       <div>
         <label htmlFor="birthTime" className={labelClass}>
-          Birth time{" "}
-          <span className="text-arcana-mist/80">(optional)</span>
+          {copy.birthTime}{" "}
+          <span className="text-arcana-mist/80">{copy.optional}</span>
         </label>
         <input
           id="birthTime"
@@ -80,7 +82,7 @@ export default function BirthForm({ onSubmit, isLoading }: BirthFormProps) {
         />
         {!birthTime && (
           <p className="mt-1.5 font-sans text-xs text-arcana-mist/80">
-            Improves Moon sign accuracy when provided.
+            {copy.birthTimeHint}
           </p>
         )}
       </div>
@@ -88,7 +90,7 @@ export default function BirthForm({ onSubmit, isLoading }: BirthFormProps) {
       {/* Birth place */}
       <div>
         <label htmlFor="birthPlace" className={labelClass}>
-          Birth place
+          {copy.birthPlace}
         </label>
         <PlaceSearch
           id="birthPlace"
@@ -96,7 +98,7 @@ export default function BirthForm({ onSubmit, isLoading }: BirthFormProps) {
           onClear={() => setPlace(null)}
         />
         <p className="mt-1.5 font-sans text-xs text-arcana-mist/80">
-          Search, then pick a result so we can detect the timezone.
+          {copy.placeHint}
         </p>
       </div>
 
@@ -106,7 +108,7 @@ export default function BirthForm({ onSubmit, isLoading }: BirthFormProps) {
         shape="pill"
         className="w-full"
       >
-        {isLoading ? "Calculating..." : "Show my transits"}
+        {isLoading ? copy.shortCalculating : copy.showTransits}
       </Button>
     </form>
   );

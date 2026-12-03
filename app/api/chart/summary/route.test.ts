@@ -78,6 +78,22 @@ describe("POST /api/chart/summary", () => {
     expect(gemini.generateJson).toHaveBeenCalledTimes(2);
   });
 
+  it("generates and caches English and Spanish independently", async () => {
+    const body = valid();
+    const spanish = { ...SUMMARY, headline: "Una calma profunda" };
+    gemini.generateJson.mockResolvedValueOnce(SUMMARY).mockResolvedValueOnce(spanish);
+
+    expect(await (await post(body)).json()).toEqual(SUMMARY);
+    expect(await (await post({ ...body, language: "es" })).json()).toEqual(spanish);
+    expect(await (await post({ ...body, language: "en" })).json()).toEqual(SUMMARY);
+    expect(await (await post({ ...body, language: "es" })).json()).toEqual(spanish);
+    expect((await post({ ...body, language: null })).status).toBe(400);
+
+    expect(gemini.generateJson).toHaveBeenCalledTimes(2);
+    expect(gemini.generateJson.mock.calls[0][0].systemInstruction).toContain("in English");
+    expect(gemini.generateJson.mock.calls[1][0].systemInstruction).toContain("in Spanish");
+  });
+
   it("keys the cache on the chart settings and passes them to the prompt", async () => {
     const body = valid();
     await post(body);

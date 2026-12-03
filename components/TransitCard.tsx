@@ -1,10 +1,10 @@
 import { Card, Disclosure } from "@josefinaestevez/ui";
 import type { Transit, TransitIntensity } from "@/types";
 import { define, type GlossaryTerm } from "@/lib/glossary";
-import { translations } from "@/lib/translations";
+import { useLanguage } from "./LanguageProvider";
+import { spanishTransitDescription } from "@/lib/transits/spanish";
 import { ASPECT_COLORS, ASPECT_SYMBOLS, PLANET_SYMBOLS } from "@/lib/symbols";
 
-const t = translations.en;
 
 interface TransitCardProps {
   transit: Transit;
@@ -17,13 +17,20 @@ const INTENSITY_BADGES: Record<TransitIntensity, { label: string; class: string 
 };
 
 export default function TransitCard({ transit }: TransitCardProps) {
-  const { transitPlanet, natalPlanet, aspect, intensity, label, description } = transit;
+  const { t, language, locale, names } = useLanguage();
+  const { transitPlanet, natalPlanet, aspect, intensity } = transit;
+  const label = language === "es"
+    ? `${names(transitPlanet)} en ${names(aspect.type)} con ${names(natalPlanet)} natal`
+    : transit.label;
+  const description = language === "es"
+    ? spanishTransitDescription(transitPlanet, aspect.type, natalPlanet)
+    : transit.description;
   const aspectColor = ASPECT_COLORS[aspect.type];
   const badge = INTENSITY_BADGES[intensity];
   const terms = new Map<GlossaryTerm, string>([
-    [transitPlanet, transitPlanet],
-    [aspect.type, aspect.type],
-    [natalPlanet, natalPlanet],
+    [transitPlanet, names(transitPlanet)],
+    [aspect.type, names(aspect.type)],
+    [natalPlanet, names(natalPlanet)],
     ["natal", t.terms.natal],
     ["orb", t.terms.orb],
   ]);
@@ -35,18 +42,18 @@ export default function TransitCard({ transit }: TransitCardProps) {
         <div className="flex items-center gap-2 flex-wrap">
           <span className="flex items-center gap-1.5 font-sans font-medium text-arcana-parchment">
             <span className="text-arcana-accent/70" aria-hidden>{PLANET_SYMBOLS[transitPlanet]}</span>
-            {transitPlanet}
+            {names(transitPlanet)}
           </span>
           <span className={`text-base ${aspectColor}`} aria-hidden>
             {ASPECT_SYMBOLS[aspect.type]}
           </span>
           <span className="flex items-center gap-1.5 font-sans text-arcana-mist">
             <span aria-hidden>{PLANET_SYMBOLS[natalPlanet]}</span>
-            natal {natalPlanet}
+            {language === "es" ? `${names(natalPlanet)} natal` : `natal ${natalPlanet}`}
           </span>
         </div>
         <span className={`shrink-0 rounded-full px-2.5 py-0.5 font-sans text-xs ${badge.class}`}>
-          {badge.label}
+          {language === "es" ? names(intensity) : badge.label}
         </span>
       </div>
 
@@ -66,7 +73,7 @@ export default function TransitCard({ transit }: TransitCardProps) {
           {[...terms].map(([term, name]) => (
             <div key={term}>
               <dt className="font-medium capitalize text-arcana-parchment/80">{name}</dt>
-              <dd className="leading-relaxed text-arcana-mist">{define(term)}</dd>
+              <dd className="leading-relaxed text-arcana-mist">{define(term, language)}</dd>
             </div>
           ))}
         </dl>
@@ -74,14 +81,14 @@ export default function TransitCard({ transit }: TransitCardProps) {
 
       {/* Footer metadata */}
       <div className="mt-4 flex items-center gap-3 font-sans text-xs text-arcana-mist/30">
-        <span className={`capitalize font-medium ${aspectColor}`}>{aspect.type}</span>
+        <span className={`capitalize font-medium ${aspectColor}`}>{names(aspect.type)}</span>
         <span>·</span>
-        <span>{aspect.orb}° orb</span>
+        <span>{aspect.orb.toLocaleString(locale)}° {t.terms.orb}</span>
         <span>·</span>
         <span>
-          {transit.transitPosition.sign} {Math.floor(transit.transitPosition.degreeInSign)}°
+          {names(transit.transitPosition.sign)} {Math.floor(transit.transitPosition.degreeInSign).toLocaleString(locale)}°
           {" → "}
-          {transit.natalPosition.sign} {Math.floor(transit.natalPosition.degreeInSign)}°
+          {names(transit.natalPosition.sign)} {Math.floor(transit.natalPosition.degreeInSign).toLocaleString(locale)}°
         </span>
       </div>
     </Card>

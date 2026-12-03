@@ -61,7 +61,7 @@ describe("generateSummary", () => {
     generateJson.mockResolvedValueOnce(summary);
     await expect(generateSummary([transit()])).resolves.toEqual(summary);
     expect(generateJson).toHaveBeenCalledWith(
-      expect.objectContaining({ systemInstruction: SYSTEM_PROMPT })
+      expect.objectContaining({ systemInstruction: expect.stringContaining(SYSTEM_PROMPT) })
     );
   });
 

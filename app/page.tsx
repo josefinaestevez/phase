@@ -1,9 +1,16 @@
+"use client";
+
 import { buttonVariants } from "@josefinaestevez/ui";
 import Link from "next/link";
+import { PhaseLanguageSwitcher, useLanguage } from "@/components/LanguageProvider";
 
 export default function HomePage() {
+  const { copy } = useLanguage();
   return (
     <main className="relative flex flex-1 flex-col items-center justify-center px-4 py-12 text-center">
+      <div className="absolute right-4 top-4">
+        <PhaseLanguageSwitcher />
+      </div>
       {/* Subtle radial glow behind content */}
       <div
         aria-hidden
@@ -22,15 +29,14 @@ export default function HomePage() {
 
         {/* Headline */}
         <h1 className="mb-5 font-serif font-light text-5xl sm:text-6xl leading-tight text-arcana-parchment">
-          What&apos;s moving
+          {copy.heroStart}
           <br />
-          <span className="text-arcana-accent">in your sky</span>
+          <span className="text-arcana-accent">{copy.heroEnd}</span>
         </h1>
 
         {/* Subtitle */}
         <p className="mb-10 font-sans text-lg text-arcana-mist leading-relaxed">
-          Enter your birth details and see the planetary transits active in your
-          life today — explained clearly, without the jargon.
+          {copy.heroIntro}
         </p>
 
         {/* CTA */}
@@ -38,11 +44,11 @@ export default function HomePage() {
           href="/transits"
           className={buttonVariants({ shape: "pill", size: null, className: "px-8 py-3.5 text-sm" })}
         >
-          See my transits
+          {copy.heroCta}
         </Link>
 
         <p className="mt-8 font-sans text-xs text-arcana-mist/30">
-          No sign-up required. Your data is never stored.
+          {copy.privacy}
         </p>
       </div>
     </main>

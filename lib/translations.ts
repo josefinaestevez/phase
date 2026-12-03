@@ -1,6 +1,7 @@
 import type { HouseSystem, NodeType } from "@/types";
 
-export type Language = "en";
+import type { Language } from "./language";
+export type { Language } from "./language";
 
 export interface Translations {
   summary: {
@@ -181,6 +182,81 @@ export const translations: Record<Language, Translations> = {
       loading: "Putting your chart into words…",
       disclaimer:
         "Written by AI from your birth chart, as a prompt for reflection, not a description of who you must be.",
+    },
+  },
+  es: {
+    summary: {
+      title: "Tu día en palabras sencillas",
+      loading: "Poniendo tu día en palabras…",
+      themes: "Temas",
+      suggestion: "Una sugerencia",
+      disclaimer: "Texto generado por IA a partir de los tránsitos de hoy para invitarte a reflexionar, no para predecir.",
+      privacy: "El resumen se genera con Google Gemini.",
+    },
+    howToRead: {
+      title: "Cómo leer esto",
+      intro: "Cada tarjeta muestra un tránsito: un planeta en el cielo de hoy forma un ángulo con uno de tu carta natal. Cada planeta representa un área de la vida y el ángulo indica cómo se relacionan.",
+      aspects: "Estos ángulos se llaman aspectos:",
+      orb: "El orbe indica cuánto le falta al ángulo para ser exacto. Los orbes más pequeños suelen sentirse con más fuerza.",
+      intensity: "Fuerte, moderado y leve describen el orbe. Tómalos como pistas para reflexionar, no como pronósticos.",
+    },
+    terms: { toggle: "¿Qué significan estos términos?", natal: "natal", orb: "orbe" },
+    chart: {
+      transitsTab: "Tránsitos de hoy",
+      chartTab: "Carta natal",
+      tabsLabel: "Resultados",
+      openChart: "Ver mi carta natal completa",
+      title: "Tu carta natal",
+      loading: "Calculando tu carta natal…",
+      error: "No pudimos calcular tu carta natal en este momento.",
+      retry: "Volver a intentar",
+      wheelLabel: "Rueda con tus planetas, signos, casas y aspectos. Debajo se detallan los mismos datos.",
+      wheelLabelNoHouses: "Rueda con tus planetas, signos y aspectos. Debajo se detallan los mismos datos.",
+      wheelLegend: "AC es el Ascendente, MC el Medio Cielo, ☊ ☋ los nodos norte y sur, y ℞ indica un planeta retrógrado. Los números interiores son las casas.",
+      wheelLegendNoHouses: "A la izquierda está 0° de Aries. ☊ ☋ son los nodos norte y sur, y ℞ indica un planeta retrógrado.",
+      planets: "Planetas y nodos",
+      angles: "Ascendente y Medio Cielo",
+      ascendant: "Ascendente",
+      midheaven: "Medio Cielo",
+      houses: "Casas",
+      house: "casa",
+      cusp: "Empieza en",
+      aspects: "Aspectos entre tus planetas",
+      noAspects: "Ninguno de tus planetas forma un aspecto mayor dentro de los orbes usados aquí.",
+      orbsNote: "Orbes: 10° si interviene el Sol o la Luna (7° para sextiles); en los demás casos, 8° (6° para sextiles).",
+      retrograde: "retrógrado",
+      noTime: "Sin una hora de nacimiento no podemos mostrar las casas, el Ascendente ni el Medio Cielo: dan una vuelta completa cada día, a razón de un signo cada dos horas aproximadamente. Mostramos los planetas al mediodía local de tu lugar de nacimiento. La Luna puede desviarse unos 6–7°; los demás planetas apenas se mueven en un día.",
+      noTimezone: "No pudimos determinar la zona horaria de tu lugar de nacimiento. Ocultamos las casas y los ángulos e interpretamos la hora como UTC.",
+      houseNote: "Las casas usan el sistema {system}: {description}",
+      fallbackNote: "No se pueden calcular casas con el sistema {system} tan cerca de los polos, donde algunos grados del zodíaco nunca salen ni se ponen. Usamos signos enteros: cada signo ocupa una casa, a partir de tu Ascendente.",
+      intro: "Tu carta natal es un mapa del cielo en el momento en que naciste. Cada planeta representa un área de la vida, su signo indica cómo se expresa y su casa, en qué parte de tu vida suele manifestarse.",
+      nodesNote: "También se muestran las conjunciones con el nodo lunar {node} (dentro de 5°). Un planeta junto al nodo sur está en oposición al nodo norte.",
+      settings: {
+        title: "Configuración de la carta",
+        hint: "Para quienes ya usan un sistema de casas o un nodo en particular. Las opciones predeterminadas sirven para la mayoría de las personas.",
+        houseSystem: "Sistema de casas",
+        node: "Nodo lunar",
+        needsBirthTime: "Requiere una hora de nacimiento.",
+      },
+      houseSystems: {
+        placidus: { label: "Placidus", description: "el más común en la astrología occidental moderna. Divide el tiempo que tarda cada grado en ascender." },
+        koch: { label: "Koch", description: "un sistema basado en el tiempo, como Placidus, que toma como referencia tu lugar de nacimiento y el Medio Cielo." },
+        "whole-sign": { label: "Signos enteros", description: "cada signo ocupa una casa, empezando por tu Ascendente. Es el sistema más antiguo." },
+        equal: { label: "Casas iguales", description: "doce casas de 30° a partir del Ascendente exacto, con el Medio Cielo independiente." },
+        porphyry: { label: "Porfirio", description: "divide en tres partes iguales cada cuadrante entre el Ascendente y el Medio Cielo." },
+        regiomontanus: { label: "Regiomontano", description: "divide el ecuador celeste en partes iguales y las proyecta sobre el zodíaco." },
+      },
+      nodeTypes: {
+        true: { label: "Verdadero", description: "la posición exacta del nodo al nacer (opción predeterminada)" },
+        mean: { label: "Medio", description: "la posición promedio del nodo" },
+      },
+    },
+    chartSummary: {
+      button: "Describir mi carta en palabras sencillas",
+      unavailable: "No pudimos poner tu carta en palabras. Vuelve a intentar en un minuto.",
+      title: "Tu carta en palabras sencillas",
+      loading: "Poniendo tu carta en palabras…",
+      disclaimer: "Texto generado por IA a partir de tu carta natal para invitarte a reflexionar, sin decirte quién tienes que ser.",
     },
   },
 };

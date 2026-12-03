@@ -84,6 +84,8 @@ Each model call is capped at 15 s (`GEMINI_TIMEOUT_MS`), and one summary gets 18
 
 ## Getting started
 
+Phase supports English and Spanish. The language switcher remembers the choice in the browser, and both Gemini summary routes cache English and Spanish results separately.
+
 ### Prerequisites
 
 - Node.js 20.19+ or 22.12+
