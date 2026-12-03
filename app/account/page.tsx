@@ -1,9 +1,9 @@
-import AccountView from "@/components/AccountView";
+import { redirect } from "next/navigation";
 
 export default async function AccountPage({
   searchParams,
 }: {
   searchParams: Promise<{ auth_error?: string | string[] }>;
 }) {
-  return <AccountView callbackFailed={(await searchParams).auth_error === "1"} />;
+  redirect((await searchParams).auth_error === "1" ? "/?auth_error=1" : "/");
 }

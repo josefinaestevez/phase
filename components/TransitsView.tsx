@@ -9,7 +9,7 @@ import HowToRead from "@/components/HowToRead";
 import SummaryCard from "@/components/SummaryCard";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import NatalChartView from "@/components/NatalChartView";
-import { PhaseLanguageSwitcher, useLanguage } from "./LanguageProvider";
+import { useLanguage } from "./LanguageProvider";
 import type { BirthData, TransitInputField, TransitResponse, TransitResult } from "@/types";
 
 type PageState = "form" | "loading" | "results" | "error";
@@ -97,7 +97,6 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
         linkComponent={Link}
         navLabel={copy.mainNav}
         items={[{ href: "/transits", label: copy.transits, active: true }]}
-        actions={<PhaseLanguageSwitcher />}
       />
 
       <main className="mx-auto max-w-2xl px-4 py-12">

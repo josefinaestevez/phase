@@ -44,7 +44,7 @@ describe("auth callback", () => {
 
     const response = await GET(request("?code=test-code&next=https%3A%2F%2Fother.example"));
     expect(response.status).toBe(303);
-    expect(response.headers.get("location")).toBe("/account");
+    expect(response.headers.get("location")).toBe("/");
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(response.headers.get("referrer-policy")).toBe("no-referrer");
     expect(response.cookies.get("sb-test-auth-token")?.value).toBe("session");
@@ -56,7 +56,7 @@ describe("auth callback", () => {
     const noConfig = await GET(request("?code=test-code"));
 
     for (const response of [noCode, noConfig]) {
-      expect(response.headers.get("location")).toBe("/account?auth_error=1");
+      expect(response.headers.get("location")).toBe("/?auth_error=1");
     }
     expect(mocks.createServerClient).not.toHaveBeenCalled();
   });
@@ -67,7 +67,7 @@ describe("auth callback", () => {
       .mockRejectedValueOnce(new Error("network"));
 
     for (const response of [await GET(request("?code=test-code")), await GET(request("?code=test-code"))]) {
-      expect(response.headers.get("location")).toBe("/account?auth_error=1");
+      expect(response.headers.get("location")).toBe("/?auth_error=1");
       expect(response.headers.get("cache-control")).toBe("private, no-store");
     }
   });
@@ -81,7 +81,7 @@ describe("auth callback", () => {
     });
 
     const response = await GET(request("?code=test-code"));
-    expect(response.headers.get("location")).toBe("/account");
+    expect(response.headers.get("location")).toBe("/");
     expect(capturedCookieOptions).toMatchObject({ secure: true });
     expect(response.headers.get("cache-control")).toBe("private, no-store");
   });
@@ -98,7 +98,7 @@ describe("auth callback", () => {
       headers: { Cookie: 'sb-phase-project-auth-token-code-verifier="verifier"' },
     });
     const response = await GET(localRequest);
-    expect(response.headers.get("location")).toBe("/account");
+    expect(response.headers.get("location")).toBe("/");
     expect(capturedCookieOptions).toMatchObject({ secure: false });
   });
 });

@@ -26,15 +26,14 @@ export async function GET(request: NextRequest) {
 
     try {
       const { error } = await supabase.auth.exchangeCodeForSession(code);
-      if (error) console.error("CALLBACK_DEBUG_EXCHANGE", error);
       success = !error;
     } catch {
-      // The account page shows a localized error for failed exchanges.
+      // The sign-in dialog shows a localized error for failed exchanges.
     }
   }
 
   // Keep the browser on the exact origin that set the PKCE cookie.
-  response.headers.set("Location", success ? "/account" : "/account?auth_error=1");
+  response.headers.set("Location", success ? "/" : "/?auth_error=1");
   response.headers.set("Cache-Control", "private, no-store");
   response.headers.set("Referrer-Policy", "no-referrer");
   return response;
