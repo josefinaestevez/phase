@@ -20,14 +20,16 @@ interface BirthFormProps {
   onSubmit: (data: BirthData) => void;
   isLoading: boolean;
   invalidField: TransitInputField | null;
-  onEdit: () => void;
+  onEdit: (field: TransitInputField) => void;
+  onInvalid: (field: TransitInputField) => void;
 }
 
-export default function BirthForm({ onSubmit, isLoading, invalidField, onEdit }: BirthFormProps) {
+export default function BirthForm({ onSubmit, isLoading, invalidField, onEdit, onInvalid }: BirthFormProps) {
   const { copy } = useLanguage();
   const [birthDate, setBirthDate] = useState("");
   const [birthTime, setBirthTime] = useState("");
   const [place, setPlace] = useState<GeocodeResult | null>(null);
+  const [futureDate, setFutureDate] = useState(false);
 
   // The page is prerendered, so read the date on the client, in the user's timezone.
   const today = useSyncExternalStore(subscribeNever, localIsoDate, () => undefined);
@@ -52,7 +54,8 @@ export default function BirthForm({ onSubmit, isLoading, invalidField, onEdit }:
 
   function fieldError(field: TransitInputField) {
     if (invalidField !== field) return null;
-    return <p id={descriptionId} role="alert" className="mt-1.5 text-sm text-rose-300">{copy.fieldError[field]}</p>;
+    const message = field === "birthDate" && futureDate ? copy.futureBirthDate : copy.fieldError[field];
+    return <p id={descriptionId} role="alert" className="mt-1.5 text-sm text-rose-300">{message}</p>;
   }
 
   return (
@@ -68,7 +71,17 @@ export default function BirthForm({ onSubmit, isLoading, invalidField, onEdit }:
           required
           max={today}
           value={birthDate}
-          onChange={(e) => { setBirthDate(e.target.value); onEdit(); }}
+          onChange={(event) => {
+            setBirthDate(event.target.value);
+            setFutureDate(false);
+            onEdit("birthDate");
+          }}
+          onInvalid={(event) => {
+            event.preventDefault();
+            setFutureDate(event.currentTarget.validity.rangeOverflow);
+            onInvalid("birthDate");
+            event.currentTarget.focus();
+          }}
           aria-invalid={invalidField === "birthDate" || undefined}
           aria-describedby={invalidField === "birthDate" ? descriptionId : undefined}
           className={inputClass}
@@ -87,7 +100,12 @@ export default function BirthForm({ onSubmit, isLoading, invalidField, onEdit }:
           id="birthTime"
           type="time"
           value={birthTime}
-          onChange={(e) => { setBirthTime(e.target.value); onEdit(); }}
+          onChange={(event) => { setBirthTime(event.target.value); onEdit("birthTime"); }}
+          onInvalid={(event) => {
+            event.preventDefault();
+            onInvalid("birthTime");
+            event.currentTarget.focus();
+          }}
           aria-invalid={invalidField === "birthTime" || undefined}
           aria-describedby={invalidField === "birthTime" ? descriptionId : undefined}
           className={inputClass}
@@ -108,8 +126,8 @@ export default function BirthForm({ onSubmit, isLoading, invalidField, onEdit }:
         </label>
         <PlaceSearch
           id="birthPlace"
-          onSelect={(result) => { setPlace(result); onEdit(); }}
-          onClear={() => { setPlace(null); onEdit(); }}
+          onSelect={(result) => { setPlace(result); onEdit("birthPlace"); }}
+          onClear={() => { setPlace(null); onEdit("birthPlace"); }}
           invalid={invalidField === "birthPlace"}
           describedBy={invalidField === "birthPlace" ? descriptionId : undefined}
         />

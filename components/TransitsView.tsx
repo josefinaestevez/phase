@@ -124,7 +124,8 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                 onSubmit={handleFormSubmit}
                 isLoading={pageState === "loading"}
                 invalidField={invalidField}
-                onEdit={() => setInvalidField(null)}
+                onEdit={(field) => setInvalidField((current) => current === field ? null : current)}
+                onInvalid={setInvalidField}
               />
             </Card>
           </div>
