@@ -1,4 +1,4 @@
-import { Footer, MORE_BY_JOSEFINA } from "@josefinaestevez/ui";
+import { LanguageProvider, PhaseFooter } from "@/components/LanguageProvider";
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Inter } from "next/font/google";
 import "./globals.css";
@@ -17,12 +17,10 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Phase — Your planetary transits, today",
+  title: "Phase",
   description:
     "Understand the planetary transits active in your life right now, explained in plain language.",
 };
-
-const moreBy = MORE_BY_JOSEFINA.filter(({ label }) => label !== "Phase");
 
 export default function RootLayout({
   children,
@@ -32,8 +30,10 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${cormorant.variable} ${inter.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
-        {children}
-        <Footer moreBy={moreBy} />
+        <LanguageProvider>
+          {children}
+          <PhaseFooter />
+        </LanguageProvider>
       </body>
     </html>
   );

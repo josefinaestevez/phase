@@ -1,4 +1,5 @@
 import { generateJson, geminiDeadline } from "@/lib/gemini";
+import { summaryLanguageInstruction, type Language } from "@/lib/language";
 import { summaryResponseSchema, type SummaryResponse } from "@/lib/schemas";
 import type { Transit, TransitRequest } from "@/types";
 
@@ -52,13 +53,16 @@ function promptTransits(transits: Transit[]): Transit[] {
  * aspect, plus intensity bucket). A transit entering, leaving or changing
  * strength during the day therefore yields a fresh summary.
  */
-export function summaryCacheKey(input: TransitRequest, transits: Transit[], now: Date): string {
+export function summaryCacheKey(
+  input: TransitRequest, transits: Transit[], now: Date, language: Language = "en",
+): string {
   const coordinate = (value: number | undefined) => (value == null ? "" : value.toFixed(4));
   const transitSet = promptTransits(transits)
     .map(({ id, intensity }) => `${id}:${intensity}`)
     .sort()
     .join(",");
   return [
+    language,
     now.toISOString().slice(0, 10),
     input.birthDate,
     input.birthTime ?? "",
@@ -98,11 +102,12 @@ export function buildSummaryPrompt(transits: Transit[]): string {
  */
 export async function generateSummary(
   transits: Transit[],
-  deadline = geminiDeadline()
+  deadline = geminiDeadline(),
+  language: Language = "en",
 ): Promise<SummaryResponse> {
   return generateJson({
     prompt: buildSummaryPrompt(transits),
-    systemInstruction: SYSTEM_PROMPT,
+    systemInstruction: `${SYSTEM_PROMPT}\n\n${summaryLanguageInstruction[language]}`,
     temperature: 0.8,
     schema: summaryResponseSchema,
     deadline,

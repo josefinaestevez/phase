@@ -1,8 +1,8 @@
-import type { TransitRequest } from "@/types";
+import type { TransitInputField, TransitRequest } from "@/types";
 
 export type ValidationResult =
   | { ok: true; data: TransitRequest }
-  | { ok: false; error: string };
+  | { ok: false; error: string; field?: TransitInputField };
 
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -31,23 +31,26 @@ export function validateTransitRequest(body: unknown): ValidationResult {
 
   const { birthDate, birthPlace, birthTime, lat, lon } = body as Record<string, unknown>;
 
-  if (typeof birthDate !== "string" || typeof birthPlace !== "string" || !birthPlace.trim()) {
-    return { ok: false, error: "birthDate and birthPlace are required." };
+  if (typeof birthDate !== "string") {
+    return { ok: false, error: "birthDate and birthPlace are required.", field: "birthDate" };
+  }
+  if (typeof birthPlace !== "string" || !birthPlace.trim()) {
+    return { ok: false, error: "birthDate and birthPlace are required.", field: "birthPlace" };
   }
   if (!isValidCalendarDate(birthDate)) {
-    return { ok: false, error: "birthDate must be a valid date in YYYY-MM-DD format." };
+    return { ok: false, error: "birthDate must be a valid date in YYYY-MM-DD format.", field: "birthDate" };
   }
   if (birthTime != null && (typeof birthTime !== "string" || !TIME_PATTERN.test(birthTime))) {
-    return { ok: false, error: "birthTime must be in HH:MM format (00:00–23:59)." };
+    return { ok: false, error: "birthTime must be in HH:MM format (00:00–23:59).", field: "birthTime" };
   }
   if ((lat == null) !== (lon == null)) {
-    return { ok: false, error: "lat and lon must be provided together." };
+    return { ok: false, error: "lat and lon must be provided together.", field: "birthPlace" };
   }
   if (lat != null && !isCoordinate(lat, 90)) {
-    return { ok: false, error: "lat must be a number between -90 and 90." };
+    return { ok: false, error: "lat must be a number between -90 and 90.", field: "birthPlace" };
   }
   if (lon != null && !isCoordinate(lon, 180)) {
-    return { ok: false, error: "lon must be a number between -180 and 180." };
+    return { ok: false, error: "lon must be a number between -180 and 180.", field: "birthPlace" };
   }
 
   return {

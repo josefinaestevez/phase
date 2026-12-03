@@ -6,6 +6,7 @@
  * instance-wide call caps.
  */
 import { generateJson, geminiDeadline } from "@/lib/gemini";
+import { summaryLanguageInstruction, type Language } from "@/lib/language";
 import { summaryResponseSchema, type SummaryResponse } from "@/lib/schemas";
 import type { ChartView, TransitRequest } from "@/types";
 import { toZodiacDegree } from "./format";
@@ -53,10 +54,13 @@ Return JSON only — no markdown, no code fences, no explanation.`;
  * system used (not the one requested) lets charts without houses, and
  * Placidus/Koch charts that fell back to Whole Sign, share entries.
  */
-export function natalSummaryCacheKey(input: TransitRequest, view: ChartView): string {
+export function natalSummaryCacheKey(
+  input: TransitRequest, view: ChartView, language: Language = "en",
+): string {
   const coordinate = (value: number | undefined) => (value == null ? "" : value.toFixed(4));
   return [
     "natal",
+    language,
     input.birthDate,
     input.birthTime ?? "",
     coordinate(input.lat),
@@ -104,11 +108,12 @@ export function buildNatalSummaryPrompt(chart: ChartView): string {
 
 export async function generateNatalSummary(
   chart: ChartView,
-  deadline = geminiDeadline()
+  deadline = geminiDeadline(),
+  language: Language = "en",
 ): Promise<SummaryResponse> {
   return generateJson({
     prompt: buildNatalSummaryPrompt(chart),
-    systemInstruction: NATAL_SYSTEM_PROMPT,
+    systemInstruction: `${NATAL_SYSTEM_PROMPT}\n\n${summaryLanguageInstruction[language]}`,
     temperature: 0.8,
     schema: summaryResponseSchema,
     deadline,

@@ -3,27 +3,20 @@
 import { useState, useEffect, useRef, useId } from "react";
 import { Button, Spinner } from "@josefinaestevez/ui";
 import type { GeocodeResult } from "@/app/api/geocode/route";
+import { useLanguage } from "./LanguageProvider";
 
 interface PlaceSearchProps {
   id?: string;
   placeholder?: string;
+  invalid?: boolean;
+  describedBy?: string;
   onSelect: (result: GeocodeResult) => void;
   onClear: () => void;
 }
 
 // Nominatim's usage policy forbids search-as-you-type, so searches are explicit.
 const MIN_QUERY_LENGTH = 3;
-const SEARCH_FAILED = "Place search failed. Please try again.";
-
-class PlaceSearchError extends Error {}
-
-async function errorMessage(res: Response): Promise<string> {
-  try {
-    const data = await res.json();
-    if (typeof data?.error === "string") return data.error;
-  } catch {}
-  return SEARCH_FAILED;
-}
+type SearchMessage = { kind: "noPlaces" | "placeFailed" } | { kind: "placeBusy"; seconds: number };
 
 function splitDisplayName(displayName: string): { primary: string; secondary: string } {
   const idx = displayName.indexOf(",");
@@ -36,17 +29,20 @@ function splitDisplayName(displayName: string): { primary: string; secondary: st
 
 export default function PlaceSearch({
   id,
-  placeholder = "e.g. New York, NY",
+  placeholder,
+  invalid,
+  describedBy,
   onSelect,
   onClear,
 }: PlaceSearchProps) {
+  const { copy, locale } = useLanguage();
   const [inputValue, setInputValue] = useState("");
   const [suggestions, setSuggestions] = useState<GeocodeResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [isConfirmed, setIsConfirmed] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<SearchMessage | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<AbortController | null>(null);
@@ -72,23 +68,30 @@ export default function PlaceSearch({
     const controller = new AbortController();
     searchRef.current = controller;
     setIsLoading(true);
-    setMessage("");
+    setMessage(null);
     try {
       const res = await fetch(`/api/geocode?q=${encodeURIComponent(query)}`, {
         signal: controller.signal,
       });
-      if (!res.ok) throw new PlaceSearchError(await errorMessage(res));
+      if (!res.ok) {
+        setSuggestions([]);
+        setIsOpen(false);
+        setMessage(res.status === 429
+          ? { kind: "placeBusy", seconds: Number(res.headers.get("Retry-After")) }
+          : { kind: "placeFailed" });
+        return;
+      }
 
       const results: GeocodeResult[] = await res.json();
       setSuggestions(results);
       setIsOpen(results.length > 0);
       setActiveIndex(results.length > 0 ? 0 : -1);
-      if (results.length === 0) setMessage("No places found. Try a different spelling.");
-    } catch (err) {
+      if (results.length === 0) setMessage({ kind: "noPlaces" });
+    } catch {
       if (controller.signal.aborted) return;
       setSuggestions([]);
       setIsOpen(false);
-      setMessage(err instanceof PlaceSearchError ? err.message : SEARCH_FAILED);
+      setMessage({ kind: "placeFailed" });
     } finally {
       if (!controller.signal.aborted) setIsLoading(false);
     }
@@ -100,7 +103,7 @@ export default function PlaceSearch({
     setInputValue(value);
     setSuggestions([]);
     setIsOpen(false);
-    setMessage("");
+    setMessage(null);
     if (isConfirmed) {
       setIsConfirmed(false);
       onClear();
@@ -139,6 +142,10 @@ export default function PlaceSearch({
     ? "border-arcana-accent/60 focus:border-arcana-accent focus:ring-arcana-accent/30"
     : "border-arcana-accent/20 focus:border-arcana-accent/60 focus:ring-arcana-accent/20";
 
+  const statusText = message?.kind === "placeBusy" && Number.isFinite(message.seconds) && message.seconds > 0
+    ? copy.placeRetryAfter(message.seconds.toLocaleString(locale, { style: "unit", unit: "second", unitDisplay: "long" }))
+    : message && copy[message.kind];
+
   return (
     <div ref={containerRef} className="relative">
       <div className="flex gap-2">
@@ -151,12 +158,14 @@ export default function PlaceSearch({
             onChange={(e) => handleInputChange(e.target.value)}
             onKeyDown={handleKeyDown}
             onFocus={() => suggestions.length > 0 && setIsOpen(true)}
-            placeholder={placeholder}
+            placeholder={placeholder ?? copy.placePlaceholder}
             className={`w-full rounded-lg border bg-arcana-ink px-4 py-3 pr-10 font-sans text-arcana-parchment placeholder-arcana-mist/30 focus:outline-none focus:ring-1 ${borderClass}`}
             role="combobox"
             aria-expanded={isOpen}
             aria-controls={listboxId}
             aria-autocomplete="list"
+            aria-invalid={invalid || undefined}
+            aria-describedby={describedBy}
             aria-activedescendant={isOpen && activeIndex >= 0 ? optionId(activeIndex) : undefined}
           />
 
@@ -177,18 +186,18 @@ export default function PlaceSearch({
           disabled={!canSearch}
           className="px-4 text-sm"
         >
-          Search
+          {copy.search}
         </Button>
       </div>
 
       <p role="status" className={isLoading ? "sr-only" : "empty:hidden mt-1.5 font-sans text-xs text-arcana-mist/60"}>
-        {isLoading ? "Searching for places…" : message}
+        {isLoading ? copy.searching : statusText}
       </p>
 
       <ul
         id={listboxId}
         role="listbox"
-        aria-label="Matching places"
+        aria-label={copy.matchingPlaces}
         hidden={!isOpen}
         className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-arcana-accent/20 bg-arcana-ink shadow-xl"
       >
