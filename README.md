@@ -41,7 +41,7 @@ Requests are validated at the API boundary (real calendar date, `HH:MM` time, co
 
 ## Birth chart
 
-After the transits load, the **Birth chart** tab (or "See your full birth chart" under the natal positions) calls `POST /api/chart` with the same birth details. It lives next to the transits rather than on its own URL because birth data is only kept in the page's memory: a separate route would have to put the date, time and coordinates in the URL or in browser storage. Once saved people land (#5), a per-person route can reuse the same component.
+After the transits load, the **Birth chart** tab (or "See your full birth chart" under the natal positions) calls `POST /api/chart` with the same birth details. Both tabs use the same in-page form state, so Phase doesn't need to put the birth details in the URL or browser storage. Server-side summary caching is described below. Once saved people land (#5), a per-person route can reuse the same component.
 
 - **Planets**: Sun to Pluto, from the same apparent geocentric longitudes as the transits (true ecliptic and equinox of date). A planet is flagged retrograde when its longitude decreases over ±6 h around birth.
 - **Lunar nodes**: the North Node and the South Node opposite it, with sign, degree and house, and ☊ ☋ on the wheel. The default is the **true (osculating) node**, the node of the Moon's instantaneous orbit, computed from astronomy-engine's geocentric Moon position and velocity (orbit normal r × v rotated into the true ecliptic of date). The **mean node** is the smoothed node from Meeus' polynomial (Astronomical Algorithms, eq. 47.7) plus nutation in longitude. Against Swiss Ephemeris the mean node agrees within 0.2″ and the true node within 8″ on the reference charts. Nodes take part in aspects only as conjunctions within 5° (conjunct the South Node = opposite the North Node).
@@ -58,7 +58,7 @@ After the transits load, the **Birth chart** tab (or "See your full birth chart"
 - **No birth time**: houses, Ascendant and Midheaven are hidden with a short explanation; planets are cast for local noon at the birthplace, as for transits, so the Moon may be off by up to about 6–7°. If the birthplace timezone can't be resolved, houses are hidden too.
 - **Aspects**: conjunction, sextile, square, trine and opposition between natal planets, tightest first. Orbs (`lib/natal/orbs.ts`) follow the common natal convention: 10° when the Sun or Moon is involved (7° for sextiles), otherwise 8° (6° for sextiles). Transits keep their own 8° / 6°.
 - **Wheel**: inline SVG with the Ascendant on the left and the zodiac counter-clockwise; crowded planet glyphs are spread apart with leader lines to their true degree. It is a picture with a short text alternative; every value is also in the lists below it, which are what screen readers and small screens rely on.
-- **"Your chart in plain words"**: optional Gemini summary, only requested when the reader presses the button, never on load. `POST /api/chart/summary` builds the prompt from the computed chart only, as shown with the reader's house system and node type, caches per birth date, time, coordinates, house system and node type for 24 h (500 entries), shares the per-client limits of `/api/summary` (separate counters) and the same instance-wide Gemini caps, so it adds no extra model budget.
+- **"Your chart in plain words"**: optional Gemini summary, only requested when the reader presses the button, never on load. `POST /api/chart/summary` builds the prompt from the computed chart only, as shown with the reader's house system and node type. Summary cache entries are reusable for 24 h (500 entries), keyed by birth date, time, coordinates, house system, node type and language. This route shares the per-client limits of `/api/summary` (separate counters) and the same instance-wide Gemini caps, so it adds no extra model budget.
 
 If the summary can't be generated, the tab says so with a "Try again" button (on the transits tab a failed summary is simply left out). Changing a chart setting resets the button, so a summary always matches the chart shown.
 
@@ -74,7 +74,7 @@ The project runs on the **Gemini free tier** (about 10 requests per minute and a
 
 - **Per client**: 10 summary requests per minute (5 for requests without a client IP).
 - **Per instance**: at most 8 Gemini calls in any rolling 60 s and 200 in any rolling 24 h (sliding windows, so a burst across a minute boundary cannot exceed the cap) (`GEMINI_CALLS_PER_MINUTE` and `GEMINI_CALLS_PER_DAY` in `lib/gemini.ts`).
-- **Cache**: summaries are kept for up to 3 hours (never past the end of the UTC day), keyed by birth date, time, coordinates and the exact transit set they describe (each transit's aspect and intensity), at most 500 entries. When a transit starts, ends or changes strength, the next request gets a fresh summary. Concurrent identical requests share one call, so repeat visits cost nothing.
+- **Cache**: transit summaries are reusable for up to 3 hours (never past the end of the UTC day), keyed by birth date, time, coordinates, language and the exact transit set they describe, at most 500 entries. When a transit starts, ends or changes strength, the next request gets a fresh summary. Concurrent identical requests share one call. Neither summary cache is account storage: both are in process memory, and expired entries may remain until looked up, evicted or the process exits.
 
 Each model call is capped at 15 s (`GEMINI_TIMEOUT_MS`), and one summary gets 18 s in total (`GEMINI_DEADLINE_MS`), retries included, and the route answers `504` when the deadline runs out. Each summary gets at most one retry, whichever comes first: after malformed output, or 800 ms after a transient Gemini error (503 `UNAVAILABLE`, e.g. "high demand", or 500 `INTERNAL`). So the worst case is two model calls per summary, and a retry is only started if at least 5 s of the deadline are left (`MIN_ATTEMPT_MS`). When Gemini reports a quota error (429, `RESOURCE_EXHAUSTED` or 402) or the instance budget is spent, the route answers `503` with a `Retry-After` header and never retries. The page checks on the server whether `GEMINI_API_KEY` is set and only requests a summary if it is; if the transits are sample data or the request fails or takes more than 22 s, the card is simply left out.
 
@@ -114,6 +114,14 @@ Phase supports English and Spanish. The language switcher remembers the choice i
    ```
 
    Open [http://localhost:3000](http://localhost:3000).
+
+### Enable accounts (optional)
+
+Use a Supabase project dedicated to Phase. Add its project URL and **publishable key** (`sb_publishable_…`) to `.env.local` as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Use the same variable names in the deployment and rebuild after changing them. Other key formats, including secret and service-role keys, are rejected at build time. Without both variables, the calculator still works and the account link is hidden. Use HTTPS on shared deployments; plain HTTP auth cookies are allowed only on local loopback addresses.
+
+In the Phase Supabase project, leave email confirmation enabled and enable the [Google provider](https://supabase.com/docs/guides/auth/social-login/auth-google). Add the Phase site URL and the exact callback URLs (for example `http://localhost:3000/auth/callback` and `https://phase-sandy.vercel.app/auth/callback`) in Supabase Auth URL Configuration. In Google, use the Supabase callback URL shown by the provider configuration. Use the default signup confirmation link, and open it in the browser that created the account so the PKCE verifier cookie is available. If you use Supabase’s built-in email service, check its delivery restrictions before testing with other addresses.
+
+In `/account`, verify email sign-up and confirmation, email sign-in, Google sign-in, and sign-out. The calculator stays accessible as a guest. Accounts currently don’t persist birth details or readings.
 
 ---
 
@@ -189,7 +197,7 @@ phase/
 - **Transit service is isolated**: the `lib/transits/` layer has a clean interface (`fetchTransits(birthData)`) that the API route calls. Swapping in a different provider (e.g. an external API) requires changing only `lib/transits/index.ts`.
 - **Shared UI with Veyra**: `@josefinaestevez/ui` provides the `arcana` tokens and reusable components. `next/font` still supplies Cormorant and Inter through the font variables in `app/layout.tsx`.
 - **Server-side calculation**: the ephemeris runs in the API route, not in the browser bundle. This keeps client JS small and makes the calculation layer easy to replace.
-- **No database, no auth**: birth data is passed per-request and never persisted; the summary cache holds only birth date, time, coordinates and the transit set in memory for up to 3 hours.
+- **Optional accounts**: Supabase can authenticate users, but Phase does not save birth details, profiles or readings to their accounts. The in-memory summary caches described above are independent of sign-in.
 - **Fallback provider**: if the real calculation fails, a mock result is returned with `provider: "mock"` and clearly labeled as sample data.
 - **Consistent ephemeris frame**: every body's longitude is apparent geocentric, relative to the true ecliptic and equinox of date.
 - **Nominatim etiquette**: place lookup is an explicit search (no search-as-you-type), results are cached for 24 h, upstream calls are spaced at least 1 s apart and each client is limited to 10 searches per minute. Limits are in-memory, so they are best-effort per server instance.

@@ -1,4 +1,10 @@
 import type { NextConfig } from "next";
+import { isSupabasePublishableKey } from "./lib/supabase/key";
+
+const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+if (publicKey && !isSupabasePublishableKey(publicKey)) {
+  throw new Error("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY must be a Supabase publishable key (sb_publishable_…).");
+}
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,

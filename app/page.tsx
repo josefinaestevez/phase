@@ -3,12 +3,19 @@
 import { buttonVariants } from "@josefinaestevez/ui";
 import Link from "next/link";
 import { PhaseLanguageSwitcher, useLanguage } from "@/components/LanguageProvider";
+import { authCopy } from "@/lib/auth-copy";
+import { supabaseConfig } from "@/lib/supabase/config";
 
 export default function HomePage() {
-  const { copy } = useLanguage();
+  const { copy, language } = useLanguage();
   return (
     <main className="relative flex flex-1 flex-col items-center justify-center px-4 py-12 text-center">
-      <div className="absolute right-4 top-4">
+      <div className="absolute right-4 top-4 flex items-center gap-3">
+        {supabaseConfig && (
+          <Link href="/account" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+            {authCopy[language].account}
+          </Link>
+        )}
         <PhaseLanguageSwitcher />
       </div>
       {/* Subtle radial glow behind content */}
