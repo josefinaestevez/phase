@@ -10,7 +10,7 @@ import SummaryCard from "@/components/SummaryCard";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import NatalChartView from "@/components/NatalChartView";
 import { PhaseLanguageSwitcher, useLanguage } from "./LanguageProvider";
-import type { BirthData, TransitResult } from "@/types";
+import type { BirthData, TransitInputField, TransitResponse, TransitResult } from "@/types";
 
 type PageState = "form" | "loading" | "results" | "error";
 type ResultTab = "transits" | "chart";
@@ -23,6 +23,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
   const tc = t.chart;
   const [pageState, setPageState] = useState<PageState>("form");
   const [result, setResult] = useState<TransitResult | null>(null);
+  const [invalidField, setInvalidField] = useState<TransitInputField | null>(null);
   const [submittedData, setSubmittedData] = useState<BirthData | null>(null);
   // The chart is fetched the first time its tab opens, then kept mounted.
   const [tab, setTab] = useState<ResultTab>("transits");
@@ -55,6 +56,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
     setChartOpened(false);
     setPageState("loading");
     setResult(null);
+    setInvalidField(null);
 
     try {
       const res = await fetch("/api/transits", {
@@ -62,8 +64,13 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      const json = await res.json().catch(() => null);
-      if (!res.ok || !json || json.error) {
+      const json = (await res.json().catch(() => null)) as TransitResponse | null;
+      if (res.status === 400 && json?.field) {
+        setInvalidField(json.field);
+        setPageState("form");
+        return;
+      }
+      if (!res.ok || !json?.data) {
         throw new Error("Transit calculation failed");
       }
       setResult(json.data);
@@ -76,6 +83,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
   function handleReset() {
     setPageState("form");
     setResult(null);
+    setInvalidField(null);
     setSubmittedData(null);
     setTab("transits");
     setChartOpened(false);
@@ -93,7 +101,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
       />
 
       <main className="mx-auto max-w-2xl px-4 py-12">
-        {pageState !== "form" && (
+        {(pageState === "results" || pageState === "error") && (
           <div className="mb-6 flex justify-end">
             <Button variant="ghost" size="sm" shape="pill" onClick={handleReset}>
               ← {copy.newCalculation}
@@ -101,8 +109,8 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
           </div>
         )}
         {/* FORM */}
-        {pageState === "form" && (
-          <div>
+        {(pageState === "form" || pageState === "loading") && (
+          <div hidden={pageState === "loading"}>
             <div className="mb-8 text-center">
               <h1 className="mb-2 font-serif font-light text-3xl text-arcana-parchment">
                 {copy.title}
@@ -112,7 +120,12 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
               </p>
             </div>
             <Card className="p-6 sm:p-8">
-              <BirthForm onSubmit={handleFormSubmit} isLoading={false} />
+              <BirthForm
+                onSubmit={handleFormSubmit}
+                isLoading={pageState === "loading"}
+                invalidField={invalidField}
+                onEdit={() => setInvalidField(null)}
+              />
             </Card>
           </div>
         )}

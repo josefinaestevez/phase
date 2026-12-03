@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
   const validation = validateTransitRequest(body);
   if (!validation.ok) {
     return NextResponse.json<TransitResponse>(
-      { error: validation.error },
+      { error: validation.error, field: validation.field },
       { status: 400 }
     );
   }

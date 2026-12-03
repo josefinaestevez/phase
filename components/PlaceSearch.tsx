@@ -8,13 +8,15 @@ import { useLanguage } from "./LanguageProvider";
 interface PlaceSearchProps {
   id?: string;
   placeholder?: string;
+  invalid?: boolean;
+  describedBy?: string;
   onSelect: (result: GeocodeResult) => void;
   onClear: () => void;
 }
 
 // Nominatim's usage policy forbids search-as-you-type, so searches are explicit.
 const MIN_QUERY_LENGTH = 3;
-type SearchMessage = "noPlaces" | "placeFailed" | "placeRateLimited";
+type SearchMessage = { kind: "noPlaces" | "placeFailed" } | { kind: "placeBusy"; seconds: number };
 
 function splitDisplayName(displayName: string): { primary: string; secondary: string } {
   const idx = displayName.indexOf(",");
@@ -28,17 +30,19 @@ function splitDisplayName(displayName: string): { primary: string; secondary: st
 export default function PlaceSearch({
   id,
   placeholder,
+  invalid,
+  describedBy,
   onSelect,
   onClear,
 }: PlaceSearchProps) {
-  const { copy } = useLanguage();
+  const { copy, locale } = useLanguage();
   const [inputValue, setInputValue] = useState("");
   const [suggestions, setSuggestions] = useState<GeocodeResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [isConfirmed, setIsConfirmed] = useState(false);
-  const [message, setMessage] = useState<SearchMessage | "">("");
+  const [message, setMessage] = useState<SearchMessage | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<AbortController | null>(null);
@@ -64,7 +68,7 @@ export default function PlaceSearch({
     const controller = new AbortController();
     searchRef.current = controller;
     setIsLoading(true);
-    setMessage("");
+    setMessage(null);
     try {
       const res = await fetch(`/api/geocode?q=${encodeURIComponent(query)}`, {
         signal: controller.signal,
@@ -72,7 +76,9 @@ export default function PlaceSearch({
       if (!res.ok) {
         setSuggestions([]);
         setIsOpen(false);
-        setMessage(res.status === 429 ? "placeRateLimited" : "placeFailed");
+        setMessage(res.status === 429
+          ? { kind: "placeBusy", seconds: Number(res.headers.get("Retry-After")) }
+          : { kind: "placeFailed" });
         return;
       }
 
@@ -80,12 +86,12 @@ export default function PlaceSearch({
       setSuggestions(results);
       setIsOpen(results.length > 0);
       setActiveIndex(results.length > 0 ? 0 : -1);
-      if (results.length === 0) setMessage("noPlaces");
+      if (results.length === 0) setMessage({ kind: "noPlaces" });
     } catch {
       if (controller.signal.aborted) return;
       setSuggestions([]);
       setIsOpen(false);
-      setMessage("placeFailed");
+      setMessage({ kind: "placeFailed" });
     } finally {
       if (!controller.signal.aborted) setIsLoading(false);
     }
@@ -97,7 +103,7 @@ export default function PlaceSearch({
     setInputValue(value);
     setSuggestions([]);
     setIsOpen(false);
-    setMessage("");
+    setMessage(null);
     if (isConfirmed) {
       setIsConfirmed(false);
       onClear();
@@ -136,6 +142,10 @@ export default function PlaceSearch({
     ? "border-arcana-accent/60 focus:border-arcana-accent focus:ring-arcana-accent/30"
     : "border-arcana-accent/20 focus:border-arcana-accent/60 focus:ring-arcana-accent/20";
 
+  const statusText = message?.kind === "placeBusy" && Number.isFinite(message.seconds) && message.seconds > 0
+    ? copy.placeRetryAfter(message.seconds.toLocaleString(locale, { style: "unit", unit: "second", unitDisplay: "long" }))
+    : message && copy[message.kind];
+
   return (
     <div ref={containerRef} className="relative">
       <div className="flex gap-2">
@@ -154,6 +164,8 @@ export default function PlaceSearch({
             aria-expanded={isOpen}
             aria-controls={listboxId}
             aria-autocomplete="list"
+            aria-invalid={invalid || undefined}
+            aria-describedby={describedBy}
             aria-activedescendant={isOpen && activeIndex >= 0 ? optionId(activeIndex) : undefined}
           />
 
@@ -179,7 +191,7 @@ export default function PlaceSearch({
       </div>
 
       <p role="status" className={isLoading ? "sr-only" : "empty:hidden mt-1.5 font-sans text-xs text-arcana-mist/60"}>
-        {isLoading ? copy.searching : message && copy[message]}
+        {isLoading ? copy.searching : statusText}
       </p>
 
       <ul

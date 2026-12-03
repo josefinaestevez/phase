@@ -94,7 +94,10 @@ export interface TransitRequest {
 export interface TransitResponse {
   data?: TransitResult;
   error?: string;
+  field?: TransitInputField;
 }
+
+export type TransitInputField = "birthDate" | "birthTime" | "birthPlace";
 
 // ── Natal chart ──────────────────────────────────────────────────────────────
 
