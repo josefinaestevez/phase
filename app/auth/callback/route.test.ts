@@ -1,0 +1,104 @@
+import { NextRequest } from "next/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  config: { value: null as { url: string; publishableKey: string } | null },
+  createServerClient: vi.fn(),
+  exchangeCodeForSession: vi.fn(),
+}));
+
+vi.mock("@/lib/supabase/config", () => ({
+  get supabaseConfig() { return mocks.config.value; },
+}));
+vi.mock("@supabase/ssr", () => ({ createServerClient: mocks.createServerClient }));
+
+import { GET } from "./route";
+
+function request(query = "") {
+  return new NextRequest(`https://phase.example/auth/callback${query}`, {
+    headers: { Cookie: 'sb-phase-project-auth-token-code-verifier="verifier"' },
+  });
+}
+
+describe("auth callback", () => {
+  beforeEach(async () => {
+    vi.resetAllMocks();
+    mocks.config.value = { url: "https://phase-project.example", publishableKey: "test-key" };
+    const { createServerClient: realCreateServerClient } = await vi.importActual<typeof import("@supabase/ssr")>("@supabase/ssr");
+    mocks.createServerClient.mockImplementation(realCreateServerClient);
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("uses the request's verifier cookie and sends the session on a private same-origin redirect", async () => {
+    mocks.createServerClient.mockImplementation((_url, _key, { cookies }) => ({
+      auth: {
+        async exchangeCodeForSession(code: string) {
+          expect(code).toBe("test-code");
+          expect(cookies.getAll()).toContainEqual({ name: "sb-phase-project-auth-token-code-verifier", value: '"verifier"' });
+          cookies.setAll([{ name: "sb-test-auth-token", value: "session", options: { path: "/" } }], {});
+          return { error: null };
+        },
+      },
+    }));
+
+    const response = await GET(request("?code=test-code&next=https%3A%2F%2Fother.example"));
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe("/");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(response.cookies.get("sb-test-auth-token")?.value).toBe("session");
+  });
+
+  it("does not contact Supabase when there is no code or auth is unconfigured", async () => {
+    const noCode = await GET(request("?error_description=private"));
+    mocks.config.value = null;
+    const noConfig = await GET(request("?code=test-code"));
+
+    for (const response of [noCode, noConfig]) {
+      expect(response.headers.get("location")).toBe("/?auth_error=1");
+    }
+    expect(mocks.createServerClient).not.toHaveBeenCalled();
+  });
+
+  it("shows a generic failure for a rejected or unavailable exchange", async () => {
+    mocks.exchangeCodeForSession
+      .mockResolvedValueOnce({ error: new Error("expired verifier") })
+      .mockRejectedValueOnce(new Error("network"));
+
+    for (const response of [await GET(request("?code=test-code")), await GET(request("?code=test-code"))]) {
+      expect(response.headers.get("location")).toBe("/?auth_error=1");
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+    }
+  });
+
+  it("passes Secure, SameSite=Lax cookie options to Supabase on HTTPS", async () => {
+    let capturedCookieOptions: unknown;
+    mocks.config.value = { url: "https://test.supabase.co", publishableKey: "sb_publishable_fixture" };
+    mocks.createServerClient.mockImplementation((_url, _key, options) => {
+      capturedCookieOptions = options.cookieOptions;
+      return { auth: { async exchangeCodeForSession() { return { error: null }; } } };
+    });
+
+    const response = await GET(request("?code=test-code"));
+    expect(response.headers.get("location")).toBe("/");
+    expect(capturedCookieOptions).toMatchObject({ secure: true });
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it("does not set Secure on local loopback HTTP", async () => {
+    let capturedCookieOptions: unknown;
+    mocks.config.value = { url: "http://localhost:3000", publishableKey: "sb_publishable_fixture" };
+    mocks.createServerClient.mockImplementation((_url, _key, options) => {
+      capturedCookieOptions = options.cookieOptions;
+      return { auth: { async exchangeCodeForSession() { return { error: null }; } } };
+    });
+
+    const localRequest = new NextRequest("http://localhost:3000/auth/callback?code=test-code", {
+      headers: { Cookie: 'sb-phase-project-auth-token-code-verifier="verifier"' },
+    });
+    const response = await GET(localRequest);
+    expect(response.headers.get("location")).toBe("/");
+    expect(capturedCookieOptions).toMatchObject({ secure: false });
+  });
+});

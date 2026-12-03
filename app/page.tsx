@@ -2,15 +2,20 @@
 
 import { buttonVariants } from "@josefinaestevez/ui";
 import Link from "next/link";
-import { PhaseLanguageSwitcher, useLanguage } from "@/components/LanguageProvider";
+import { Suspense } from "react";
+import HomeAuth from "@/components/HomeAuth";
+import { useLanguage } from "@/components/LanguageProvider";
+import { supabaseConfig } from "@/lib/supabase/config";
 
 export default function HomePage() {
   const { copy } = useLanguage();
   return (
     <main className="relative flex flex-1 flex-col items-center justify-center px-4 py-12 text-center">
-      <div className="absolute right-4 top-4">
-        <PhaseLanguageSwitcher />
-      </div>
+      {supabaseConfig && (
+        <Suspense>
+          <HomeAuth />
+        </Suspense>
+      )}
       {/* Subtle radial glow behind content */}
       <div
         aria-hidden
@@ -47,7 +52,7 @@ export default function HomePage() {
           {copy.heroCta}
         </Link>
 
-        <p className="mt-8 font-sans text-xs text-arcana-mist/30">
+        <p className="mt-8 font-sans text-xs text-arcana-mist">
           {copy.privacy}
         </p>
       </div>

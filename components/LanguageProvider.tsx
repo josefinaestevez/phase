@@ -61,14 +61,13 @@ const languages = [
   { code: "es", label: "ES", name: "Español" },
 ] as const;
 
-export function PhaseLanguageSwitcher() {
-  const { language, copy } = useLanguage();
-  return <LanguageSwitcher languages={languages} value={language} onChange={setLanguage} label={copy.language} />;
-}
-
 const moreBy = MORE_BY_JOSEFINA.filter(({ label }) => label !== "Phase");
 
 export function PhaseFooter() {
-  const { copy } = useLanguage();
-  return <Footer moreBy={moreBy} moreByLabel={copy.moreBy} />;
+  const { language, copy } = useLanguage();
+  return (
+    <Footer moreBy={moreBy} moreByLabel={copy.moreBy}>
+      <LanguageSwitcher languages={languages} value={language} onChange={setLanguage} label={copy.language} />
+    </Footer>
+  );
 }

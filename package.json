@@ -15,10 +15,12 @@
   "dependencies": {
     "@google/genai": "^1.52.0",
     "@josefinaestevez/ui": "0.1.0",
+    "@supabase/ssr": "0.12.0",
+    "@supabase/supabase-js": "2.108.0",
     "@tailwindcss/postcss": "^4.2.2",
     "astronomy-engine": "^2.1.19",
     "geo-tz": "^8.1.6",
-    "next": "^16.2.0",
+    "next": "~16.4.5",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "zod": "^4.6.7"
@@ -28,7 +30,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "^16.2.0",
+    "eslint-config-next": "~16.4.5",
     "postcss": "^8",
     "tailwindcss": "^4.2.2",
     "typescript": "^5",
