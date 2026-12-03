@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useId, useState } from "react";
+import { Card } from "@josefinaestevez/ui";
 import type { SummaryResponse } from "@/lib/schemas";
 import { translations } from "@/lib/translations";
 import type { BirthData } from "@/types";
@@ -77,14 +78,14 @@ export default function SummaryCard({
   return (
     <div aria-live="polite" aria-busy={summary === "loading"}>
       {summary === "loading" && (
-        <div className="mb-6 rounded-xl border border-arcana-gold/15 bg-arcana-ink/80 p-5 sm:p-6">
+        <Card className="mb-6">
           <p className="mb-4 font-sans text-xs text-arcana-mist/80">{copy.loading}</p>
-          <div className="animate-pulse space-y-2" aria-hidden>
+          <div className="space-y-2 motion-safe:animate-pulse" aria-hidden>
             <div className="h-3 w-2/3 rounded bg-arcana-mist/10" />
             <div className="h-3 w-full rounded bg-arcana-mist/10" />
             <div className="h-3 w-5/6 rounded bg-arcana-mist/10" />
           </div>
-        </div>
+        </Card>
       )}
       {summary !== "loading" && summary !== "hidden" && <Summary summary={summary} copy={copy} />}
     </div>
@@ -94,13 +95,10 @@ export default function SummaryCard({
 function Summary({ summary, copy }: { summary: SummaryResponse; copy: SummaryCopy }) {
   const titleId = useId();
   return (
-    <section
-      aria-labelledby={titleId}
-      className="mb-6 rounded-xl border border-arcana-gold/25 bg-arcana-gold/5 p-5 sm:p-6"
-    >
+    <Card as="section" variant="accent" aria-labelledby={titleId} className="mb-6">
       <h2
         id={titleId}
-        className="mb-3 font-sans text-xs font-medium uppercase tracking-widest text-arcana-gold"
+        className="mb-3 font-sans text-xs font-medium uppercase tracking-widest text-arcana-accent"
       >
         {copy.title}
       </h2>
@@ -115,7 +113,7 @@ function Summary({ summary, copy }: { summary: SummaryResponse; copy: SummaryCop
           {summary.themes.map((theme) => (
             <li
               key={theme}
-              className="rounded-full border border-arcana-gold/20 px-2.5 py-0.5 font-sans text-xs text-arcana-parchment/80"
+              className="rounded-full border border-arcana-accent/20 px-2.5 py-0.5 font-sans text-xs text-arcana-parchment/80"
             >
               {theme}
             </li>
@@ -125,7 +123,7 @@ function Summary({ summary, copy }: { summary: SummaryResponse; copy: SummaryCop
 
       {summary.gentle_suggestion && (
         <p className="mt-4 font-sans text-sm text-arcana-parchment/80">
-          <span className="font-medium text-arcana-gold/80">{t.suggestion}: </span>
+          <span className="font-medium text-arcana-accent/80">{t.suggestion}: </span>
           {summary.gentle_suggestion}
         </p>
       )}
@@ -133,6 +131,6 @@ function Summary({ summary, copy }: { summary: SummaryResponse; copy: SummaryCop
       <p className="mt-4 font-sans text-xs text-arcana-mist/80">
         {copy.disclaimer} {t.privacy}
       </p>
-    </section>
+    </Card>
   );
 }

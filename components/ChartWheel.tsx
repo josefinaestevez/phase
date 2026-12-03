@@ -75,16 +75,16 @@ export default function ChartWheel({ chart, label }: { chart: ChartView; label: 
       className="mx-auto block h-auto w-full max-w-md select-none font-sans"
     >
       {/* Rings */}
-      <circle cx={C} cy={C} r={R_OUTER} className="fill-arcana-gold/[0.03] stroke-arcana-gold/30" />
-      <circle cx={C} cy={C} r={R_SIGNS} className="fill-arcana-ink stroke-arcana-gold/30" />
-      <circle cx={C} cy={C} r={R_INNER} className="fill-none stroke-arcana-gold/15" />
+      <circle cx={C} cy={C} r={R_OUTER} className="fill-arcana-accent/[0.03] stroke-arcana-accent/30" />
+      <circle cx={C} cy={C} r={R_SIGNS} className="fill-arcana-ink stroke-arcana-accent/30" />
+      <circle cx={C} cy={C} r={R_INNER} className="fill-none stroke-arcana-accent/15" />
 
       {/* Zodiac ring: sign boundaries and glyphs */}
       {ZODIAC_SIGNS.map((sign: ZodiacSign, i) => {
         const glyph = point(i * 30 + 15, (R_OUTER + R_SIGNS) / 2);
         return (
           <g key={sign}>
-            <line {...line(i * 30, R_SIGNS, R_OUTER)} className="stroke-arcana-gold/25" />
+            <line {...line(i * 30, R_SIGNS, R_OUTER)} className="stroke-arcana-accent/25" />
             <text
               x={glyph.x}
               y={glyph.y}
@@ -101,7 +101,7 @@ export default function ChartWheel({ chart, label }: { chart: ChartView; label: 
 
       {/* Degree ticks every 10° */}
       {Array.from({ length: 36 }, (_, i) => (
-        <line key={i} {...line(i * 10, R_SIGNS, R_SIGNS + 4)} className="stroke-arcana-gold/25" />
+        <line key={i} {...line(i * 10, R_SIGNS, R_SIGNS + 4)} className="stroke-arcana-accent/25" />
       ))}
 
       {/* House cusps and numbers */}
@@ -115,7 +115,7 @@ export default function ChartWheel({ chart, label }: { chart: ChartView; label: 
           <g key={i}>
             <line
               {...line(cusp, R_INNER, R_SIGNS)}
-              className={angular ? "stroke-arcana-parchment/40" : "stroke-arcana-gold/20"}
+              className={angular ? "stroke-arcana-parchment/40" : "stroke-arcana-accent/20"}
             />
             <text
               x={number.x}
@@ -170,7 +170,7 @@ export default function ChartWheel({ chart, label }: { chart: ChartView; label: 
               y1={leader.y}
               x2={leader.to.x}
               y2={leader.to.y}
-              className="stroke-arcana-gold/20"
+              className="stroke-arcana-accent/20"
             />
             {/* Backdrop so cusp and axis lines don't run through the glyph */}
             <circle cx={glyph.x} cy={glyph.y} r={10} className="fill-arcana-ink" />

@@ -122,7 +122,7 @@ phase/
 ├── app/
 │   ├── layout.tsx              # Root layout, metadata, global styles
 │   ├── page.tsx                # Home page — hero + CTA
-│   ├── globals.css             # Tailwind base + minimal custom CSS
+│   ├── globals.css             # Tailwind, shared UI theme and Phase-specific styles
 │   ├── transits/
 │   │   └── page.tsx            # Server page: checks whether the summary is enabled, renders TransitsView
 │   └── api/
@@ -185,6 +185,7 @@ phase/
 ### Key design decisions
 
 - **Transit service is isolated**: the `lib/transits/` layer has a clean interface (`fetchTransits(birthData)`) that the API route calls. Swapping in a different provider (e.g. an external API) requires changing only `lib/transits/index.ts`.
+- **Shared UI with Veyra**: `@josefinaestevez/ui` provides the `arcana` tokens and reusable components. `next/font` still supplies Cormorant and Inter through the font variables in `app/layout.tsx`.
 - **Server-side calculation**: the ephemeris runs in the API route, not in the browser bundle. This keeps client JS small and makes the calculation layer easy to replace.
 - **No database, no auth**: birth data is passed per-request and never persisted; the summary cache holds only birth date, time, coordinates and the transit set in memory for up to 3 hours.
 - **Fallback provider**: if the real calculation fails, a mock result is returned with `provider: "mock"` and clearly labeled as sample data.

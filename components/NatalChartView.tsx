@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Button, Card, Disclosure, cardVariants } from "@josefinaestevez/ui";
 import ChartWheel from "@/components/ChartWheel";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import SummaryCard from "@/components/SummaryCard";
@@ -16,7 +17,7 @@ const t = translations.en.chart;
 
 const sectionTitle =
   "mb-3 font-sans text-xs font-medium uppercase tracking-widest text-arcana-mist/80";
-const panel = "rounded-xl border border-arcana-gold/10 bg-arcana-ink/40 px-5 py-4";
+const panel = cardVariants({ variant: "muted", className: "px-5 py-4 sm:px-5 sm:py-4" });
 
 /**
  * The birth chart for the submitted birth data. Fetched once, when the tab is
@@ -68,12 +69,9 @@ export default function NatalChartView({
     return (
       <div className="text-center" role="alert">
         <p className="mb-6 font-sans text-sm text-arcana-mist">{t.error}</p>
-        <button
-          onClick={retry}
-          className="rounded-full border border-arcana-gold/30 px-6 py-2.5 font-sans text-sm text-arcana-parchment hover:bg-arcana-gold/10"
-        >
+        <Button variant="ghost" shape="pill" onClick={retry}>
           {t.retry}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -134,12 +132,9 @@ function ChartSummary({ birthData, settings }: { birthData: BirthData; settings:
     <div ref={container} tabIndex={-1} className="focus:outline-none">
       {state === "idle" && (
         <div className="text-center">
-          <button
-            onClick={() => setState("requested")}
-            className="rounded-full border border-arcana-gold/30 px-5 py-2 font-sans text-sm text-arcana-parchment hover:bg-arcana-gold/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-arcana-gold"
-          >
+          <Button variant="ghost" size="sm" shape="pill" onClick={() => setState("requested")}>
             {copy.button}
-          </button>
+          </Button>
         </div>
       )}
       {state === "requested" && (
@@ -154,19 +149,21 @@ function ChartSummary({ birthData, settings }: { birthData: BirthData; settings:
       )}
       <div role="status" aria-live="polite">
         {state === "failed" && (
-          <div className="rounded-xl border border-arcana-gold/15 bg-arcana-ink/80 p-5 text-center">
+          <Card className="text-center">
             <p className="mb-4 font-sans text-sm text-arcana-mist">{copy.unavailable}</p>
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
+              shape="pill"
               ref={retryButton}
               onClick={() => {
                 setAttempt((n) => n + 1);
                 setState("requested");
               }}
-              className="rounded-full border border-arcana-gold/30 px-5 py-2 font-sans text-sm text-arcana-parchment hover:bg-arcana-gold/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-arcana-gold"
             >
               {t.retry}
-            </button>
-          </div>
+            </Button>
+          </Card>
         )}
       </div>
     </div>
@@ -197,13 +194,10 @@ function ChartSettingsPanel({
   hasHouses: boolean;
 }) {
   const option =
-    "flex cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 hover:bg-arcana-gold/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-arcana-gold";
+    "flex cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 hover:bg-arcana-accent/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-arcana-accent";
   return (
-    <details className="rounded-xl border border-arcana-gold/10 bg-arcana-ink/40 px-5 py-4 font-sans text-sm">
-      <summary className="cursor-pointer font-medium text-arcana-parchment/80 hover:text-arcana-parchment focus-visible:outline focus-visible:outline-arcana-gold/50">
-        {t.settings.title}
-      </summary>
-      <p className="mt-3 text-xs leading-relaxed text-arcana-mist/80">{t.settings.hint}</p>
+    <Disclosure variant="card" summary={t.settings.title}>
+      <p className="text-xs leading-relaxed text-arcana-mist/80">{t.settings.hint}</p>
       <div className="mt-4 grid gap-5 sm:grid-cols-2">
         <fieldset
           disabled={!hasHouses}
@@ -226,7 +220,7 @@ function ChartSettingsPanel({
                 value={id}
                 checked={settings.houseSystem === id}
                 onChange={() => onChange({ ...settings, houseSystem: id })}
-                className="mt-1 accent-arcana-gold"
+                className="mt-1 accent-arcana-accent"
               />
               <span className="text-arcana-parchment/90">
                 {t.houseSystems[id].label}
@@ -249,7 +243,7 @@ function ChartSettingsPanel({
                 value={id}
                 checked={settings.nodeType === id}
                 onChange={() => onChange({ ...settings, nodeType: id })}
-                className="mt-1 accent-arcana-gold"
+                className="mt-1 accent-arcana-accent"
               />
               <span className="text-arcana-parchment/90">
                 {t.nodeTypes[id].label}
@@ -259,7 +253,7 @@ function ChartSettingsPanel({
           ))}
         </fieldset>
       </div>
-    </details>
+    </Disclosure>
   );
 }
 
@@ -268,7 +262,7 @@ function ChartNotes({ chart }: { chart: ChartView }) {
   return (
     <p
       role="note"
-      className="rounded-lg border border-arcana-gold/20 bg-arcana-gold/5 px-4 py-3 font-sans text-xs leading-relaxed text-arcana-parchment/80"
+      className="rounded-lg border border-arcana-accent/20 bg-arcana-accent/5 px-4 py-3 font-sans text-xs leading-relaxed text-arcana-parchment/80"
     >
       {/* A known time without houses means the birthplace timezone was not found. */}
       {chart.birthTimeKnown ? t.noTimezone : t.noTime}
@@ -282,14 +276,14 @@ function Planets({ chart }: { chart: ChartView }) {
       <h2 id="chart-planets" className={sectionTitle}>
         {t.planets}
       </h2>
-      <ul className={`${panel} divide-y divide-arcana-gold/10 py-1`}>
+      <ul className={cardVariants({ variant: "muted", className: "divide-y divide-arcana-accent/10 px-5 py-1 sm:px-5 sm:py-1" })}>
         {chart.planets.map((planet) => {
           const position = toZodiacDegree(planet.longitude);
           return (
             <li key={planet.planet} className="py-3">
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 font-sans text-sm">
                 <span className="w-24 shrink-0 font-medium text-arcana-parchment">
-                  <span className="mr-1.5 text-arcana-gold/70" aria-hidden>
+                  <span className="mr-1.5 text-arcana-accent/70" aria-hidden>
                     {PLANET_SYMBOLS[planet.planet]}
                   </span>
                   {planet.planet}
@@ -325,7 +319,7 @@ function Planets({ chart }: { chart: ChartView }) {
             <li key={node} className="py-3">
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 font-sans text-sm">
                 <span className="w-24 shrink-0 font-medium text-arcana-parchment">
-                  <span className="mr-1.5 text-arcana-gold/70" aria-hidden>
+                  <span className="mr-1.5 text-arcana-accent/70" aria-hidden>
                     {NODE_SYMBOLS[node]}
                   </span>
                   {node}
@@ -405,7 +399,7 @@ function AnglesAndHouses({ chart }: { chart: ChartView }) {
                 <th scope="col">Area of life</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-arcana-gold/10">
+            <tbody className="divide-y divide-arcana-accent/10">
               {houses.cusps.map((cusp, i) => {
                 const start = toZodiacDegree(cusp);
                 return (
@@ -438,7 +432,7 @@ function Aspects({ chart }: { chart: ChartView }) {
         {chart.aspects.length === 0 && chart.nodes.contacts.length === 0 ? (
           <p className="font-sans text-sm text-arcana-mist">{t.noAspects}</p>
         ) : (
-          <ul className="divide-y divide-arcana-gold/10">
+          <ul className="divide-y divide-arcana-accent/10">
             {chart.aspects.map(({ id, planetA, planetB, aspect }) => (
               <li key={id} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2 font-sans text-sm">
                 <span className="text-arcana-parchment/90">
@@ -483,11 +477,8 @@ const TERMS: GlossaryTerm[] = [
 
 function Terms() {
   return (
-    <details className="rounded-xl border border-arcana-gold/10 bg-arcana-ink/40 px-5 py-4 font-sans text-sm">
-      <summary className="cursor-pointer font-medium text-arcana-parchment/80 hover:text-arcana-parchment focus-visible:outline focus-visible:outline-arcana-gold/50">
-        {translations.en.terms.toggle}
-      </summary>
-      <dl className="mt-3 space-y-2 border-l border-arcana-gold/15 pl-3 text-xs">
+    <Disclosure variant="card" summary={translations.en.terms.toggle}>
+      <dl className="space-y-2 border-l border-arcana-accent/15 pl-3 text-xs">
         {TERMS.map((term) => (
           <div key={term}>
             <dt className="font-medium capitalize text-arcana-parchment/80">{term}</dt>
@@ -495,6 +486,6 @@ function Terms() {
           </div>
         ))}
       </dl>
-    </details>
+    </Disclosure>
   );
 }
