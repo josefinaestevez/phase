@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore, FormEvent } from "react";
+import { Button } from "@josefinaestevez/ui";
 import PlaceSearch from "./PlaceSearch";
 import type { BirthData } from "@/types";
 import type { GeocodeResult } from "@/app/api/geocode/route";
@@ -40,7 +41,7 @@ export default function BirthForm({ onSubmit, isLoading }: BirthFormProps) {
   }
 
   const inputClass =
-    "w-full rounded-lg border border-arcana-gold/20 bg-arcana-ink px-4 py-3 font-sans text-arcana-parchment placeholder-arcana-mist/30 focus:border-arcana-gold/60 focus:outline-none focus:ring-1 focus:ring-arcana-gold/30";
+    "w-full rounded-lg border border-arcana-accent/20 bg-arcana-ink px-4 py-3 font-sans text-arcana-parchment placeholder-arcana-mist/30 focus:border-arcana-accent/60 focus:outline-none focus:ring-1 focus:ring-arcana-accent/30";
 
   const labelClass = "mb-1.5 block font-sans text-sm text-arcana-mist";
 
@@ -99,13 +100,14 @@ export default function BirthForm({ onSubmit, isLoading }: BirthFormProps) {
         </p>
       </div>
 
-      <button
+      <Button
         type="submit"
         disabled={isLoading || !birthDate || !place}
-        className="w-full rounded-full bg-arcana-gold py-3 font-sans text-sm font-medium text-arcana-ink hover:bg-arcana-gold/90 disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-arcana-gold focus-visible:ring-offset-2 focus-visible:ring-offset-arcana-ink"
+        shape="pill"
+        className="w-full"
       >
         {isLoading ? "Calculating..." : "Show my transits"}
-      </button>
+      </Button>
     </form>
   );
 }

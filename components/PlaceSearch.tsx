@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useId } from "react";
+import { Button, Spinner } from "@josefinaestevez/ui";
 import type { GeocodeResult } from "@/app/api/geocode/route";
 
 interface PlaceSearchProps {
@@ -135,13 +136,13 @@ export default function PlaceSearch({
   }
 
   const borderClass = isConfirmed
-    ? "border-arcana-gold/60 focus:border-arcana-gold focus:ring-arcana-gold/30"
-    : "border-arcana-gold/20 focus:border-arcana-gold/60 focus:ring-arcana-gold/20";
+    ? "border-arcana-accent/60 focus:border-arcana-accent focus:ring-arcana-accent/30"
+    : "border-arcana-accent/20 focus:border-arcana-accent/60 focus:ring-arcana-accent/20";
 
   return (
     <div ref={containerRef} className="relative">
       <div className="flex gap-2">
-        <div className="relative flex-1">
+        <div className="relative min-w-0 flex-1">
           <input
             id={id}
             type="text"
@@ -161,26 +162,27 @@ export default function PlaceSearch({
 
           <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm">
             {isLoading && (
-              <span className="block h-4 w-4 rounded-full border border-arcana-gold/20 border-t-arcana-gold animate-spin" />
+              <Spinner size={16} aria-hidden="true" className="text-arcana-accent motion-reduce:animate-none" />
             )}
             {!isLoading && isConfirmed && (
-              <span className="text-arcana-gold/70">✓</span>
+              <span className="text-arcana-accent/70">✓</span>
             )}
           </div>
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size={null}
           onClick={search}
           disabled={!canSearch}
-          className="rounded-lg border border-arcana-gold/30 px-4 font-sans text-sm text-arcana-parchment hover:bg-arcana-gold/10 disabled:cursor-not-allowed disabled:opacity-40"
+          className="px-4 text-sm"
         >
           Search
-        </button>
+        </Button>
       </div>
 
-      <p role="status" className="empty:hidden mt-1.5 font-sans text-xs text-arcana-mist/60">
-        {message}
+      <p role="status" className={isLoading ? "sr-only" : "empty:hidden mt-1.5 font-sans text-xs text-arcana-mist/60"}>
+        {isLoading ? "Searching for places…" : message}
       </p>
 
       <ul
@@ -188,7 +190,7 @@ export default function PlaceSearch({
         role="listbox"
         aria-label="Matching places"
         hidden={!isOpen}
-        className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-arcana-gold/20 bg-arcana-ink shadow-xl"
+        className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-arcana-accent/20 bg-arcana-ink shadow-xl"
       >
         {suggestions.map((result, index) => {
           const { primary, secondary } = splitDisplayName(result.displayName);
@@ -201,8 +203,8 @@ export default function PlaceSearch({
               onMouseDown={() => handleSelect(result)}
               onMouseEnter={() => setActiveIndex(index)}
               className={`cursor-pointer px-4 py-3 ${
-                index === activeIndex ? "bg-arcana-gold/10" : "hover:bg-arcana-gold/5"
-              } ${index > 0 ? "border-t border-arcana-gold/10" : ""}`}
+                index === activeIndex ? "bg-arcana-accent/10" : "hover:bg-arcana-accent/5"
+              } ${index > 0 ? "border-t border-arcana-accent/10" : ""}`}
             >
               <span className="block font-sans text-sm text-arcana-parchment">{primary}</span>
               {secondary && (

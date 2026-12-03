@@ -19,7 +19,7 @@ export const ASPECT_SYMBOLS: Record<AspectType, string> = {
 };
 
 export const ASPECT_COLORS: Record<AspectType, string> = {
-  conjunction: "text-arcana-gold",
+  conjunction: "text-arcana-accent",
   sextile:     "text-emerald-400",
   square:      "text-rose-400",
   trine:       "text-sky-400",
@@ -28,7 +28,7 @@ export const ASPECT_COLORS: Record<AspectType, string> = {
 
 /** Same hues as ASPECT_COLORS, for SVG strokes. */
 export const ASPECT_STROKES: Record<AspectType, string> = {
-  conjunction: "stroke-arcana-gold",
+  conjunction: "stroke-arcana-accent",
   sextile:     "stroke-emerald-400",
   square:      "stroke-rose-400",
   trine:       "stroke-sky-400",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type KeyboardEvent } from "react";
+import { Button, Card, Header } from "@josefinaestevez/ui";
 import Link from "next/link";
 import BirthForm from "@/components/BirthForm";
 import TransitCard from "@/components/TransitCard";
@@ -84,26 +85,18 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
   }
 
   return (
-    <div className="min-h-screen bg-arcana-ink">
-      {/* Top nav */}
-      <header className="border-b border-arcana-gold/10 px-4 py-4">
-        <div className="mx-auto flex max-w-2xl items-center justify-between">
-          <Link
-            href="/"
-            className="font-serif text-arcana-gold/60 tracking-[0.25em] uppercase text-sm hover:text-arcana-gold"
-          >
-            Phase
-          </Link>
-          {pageState !== "form" && (
-            <button
-              onClick={handleReset}
-              className="font-sans text-sm text-arcana-mist/80 hover:text-arcana-mist"
-            >
-              ← New calculation
-            </button>
-          )}
-        </div>
-      </header>
+    <div className="flex-1">
+      <Header
+        brand="Phase"
+        brandLabel="Phase — home"
+        linkComponent={Link}
+        items={[{ href: "/transits", label: "Transits", active: true }]}
+        actions={pageState !== "form" && (
+          <Button variant="ghost" size="sm" shape="pill" onClick={handleReset}>
+            ← New calculation
+          </Button>
+        )}
+      />
 
       <main className="mx-auto max-w-2xl px-4 py-12">
         {/* FORM */}
@@ -117,9 +110,9 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                 Enter your birth details to see what&apos;s active in your sky right now.
               </p>
             </div>
-            <div className="rounded-2xl border border-arcana-gold/15 bg-arcana-ink/60 p-6 sm:p-8">
+            <Card className="p-6 sm:p-8">
               <BirthForm onSubmit={handleFormSubmit} isLoading={false} />
-            </div>
+            </Card>
           </div>
         )}
 
@@ -143,12 +136,9 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
               Something went wrong
             </h2>
             <p className="mb-6 font-sans text-sm text-arcana-mist">{errorMessage}</p>
-            <button
-              onClick={handleReset}
-              className="rounded-full border border-arcana-gold/30 px-6 py-2.5 font-sans text-sm text-arcana-parchment hover:bg-arcana-gold/10"
-            >
+            <Button variant="ghost" shape="pill" onClick={handleReset}>
               Try again
-            </button>
+            </Button>
           </div>
         )}
 
@@ -172,7 +162,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
               {result.provider === "mock" && tab === "transits" && (
                 <p
                   role="status"
-                  className="mt-3 inline-block rounded-lg border border-arcana-gold/30 bg-arcana-gold/5 px-3 py-1.5 font-sans text-xs text-arcana-gold/80"
+                  className="mt-3 inline-block rounded-lg border border-arcana-accent/30 bg-arcana-accent/5 px-3 py-1.5 font-sans text-xs text-arcana-accent/80"
                 >
                   We couldn&apos;t calculate your chart right now. The transits below are
                   sample data, not based on your birth details.
@@ -183,7 +173,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
             <div
               role="tablist"
               aria-label={tc.tabsLabel}
-              className="mb-8 flex justify-center gap-1 rounded-full border border-arcana-gold/15 p-1 font-sans text-sm"
+              className="mb-8 flex justify-center gap-1 rounded-full border border-arcana-accent/15 p-1 font-sans text-sm"
             >
               {RESULT_TABS.map((id) => (
                 <button
@@ -199,9 +189,9 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                   tabIndex={tab === id ? 0 : -1}
                   onClick={() => openTab(id)}
                   onKeyDown={handleTabKey}
-                  className={`flex-1 rounded-full px-4 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-arcana-gold ${
+                  className={`flex-1 rounded-full px-4 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-arcana-accent ${
                     tab === id
-                      ? "bg-arcana-gold/15 text-arcana-parchment"
+                      ? "bg-arcana-accent/15 text-arcana-parchment"
                       : "text-arcana-mist/80 hover:text-arcana-mist"
                   }`}
                 >
@@ -223,11 +213,11 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
 
               {/* No transits edge case */}
               {result.transits.length === 0 ? (
-                <div className="rounded-xl border border-arcana-gold/15 p-8 text-center">
+                <Card className="p-8 text-center sm:p-8">
                   <p className="font-sans text-arcana-mist">
                     No significant transits found for today. Check back soon.
                   </p>
-                </div>
+                </Card>
               ) : (
                 <>
                   <HowToRead />
@@ -250,7 +240,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                 <h2 className="mb-3 font-sans text-xs font-medium uppercase tracking-widest text-arcana-mist/80">
                   Your natal positions
                 </h2>
-                <div className="rounded-xl border border-arcana-gold/10 bg-arcana-ink/40 px-5 py-4">
+                <Card variant="muted" className="px-5 py-4 sm:px-5 sm:py-4">
                   <div className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
                     {result.natalPositions.map((pos) => (
                       <div key={pos.planet} className="flex items-baseline gap-1.5">
@@ -263,14 +253,14 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                       </div>
                     ))}
                   </div>
-                </div>
+                </Card>
                 <button
                   type="button"
                   onClick={() => {
                     openTab("chart", true);
                     window.scrollTo({ top: 0 });
                   }}
-                  className="mt-3 font-sans text-sm text-arcana-gold/80 hover:text-arcana-gold focus:outline-none focus-visible:underline"
+                  className="mt-3 font-sans text-sm text-arcana-accent/80 hover:text-arcana-accent focus:outline-none focus-visible:underline"
                 >
                   {tc.openChart} →
                 </button>
