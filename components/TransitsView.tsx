@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Button, Card } from "@josefinaestevez/ui";
 import { useRouter, useSearchParams } from "next/navigation";
 import BirthForm from "@/components/BirthForm";
@@ -51,12 +51,16 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
   const [submittedProfile, setSubmittedProfile] = useState<Profile | null>(null);
   const [resultProfile, setResultProfile] = useState<string>();
   // A reading this person already saved today: shown as it was saved, not recalculated.
-  const [savedToday, setSavedToday] = useState<{ id: string; summary?: ReadingSnapshot["summary"] }>();
-  const snapshot = user && result && !savedToday
-    // Only the summary on screen (in the current language) is saved; a saved reading keeps its
-    // summary when a language switch hides it (see SaveReading).
-    ? readingSnapshot(result, Boolean(submittedData?.birthTime), summary?.language === language ? summary : undefined)
-    : null;
+  const [savedToday, setSavedToday] = useState<{ id: string; reading: ReadingSnapshot }>();
+  const savedSummary = savedToday?.reading.summary;
+  // Only the summary on screen (in the current language) is saved; a saved reading keeps its
+  // summary when a language switch hides it (see SaveReading). Memoized: SaveReading compares it.
+  const shownSummary = summary?.language === language ? summary : undefined;
+  const birthTimeKnown = Boolean(submittedData?.birthTime);
+  const snapshot = useMemo(
+    () => (user && result && !savedToday ? readingSnapshot(result, birthTimeKnown, shownSummary) : null),
+    [user, result, savedToday, birthTimeKnown, shownSummary],
+  );
 
   // Signed-in readers with saved details skip the form: the page opens on their own results (or
   // those of the person in ?profile=). It waits for sign-in and saved people to decide, at most
@@ -136,6 +140,16 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
     }
   }
 
+  /** Adds a summary to today's saved reading that was saved without one. Best effort. */
+  async function attachSummary(saved: { id: string; reading: ReadingSnapshot }, added: NonNullable<ReadingSnapshot["summary"]>) {
+    const client = createAuthBrowserClient();
+    if (!client || !user) return;
+    const reading = { ...saved.reading, summary: added };
+    const { error } = await client.from("phase_saved_readings")
+      .update({ reading }).eq("id", saved.id).eq("user_id", user.id);
+    if (!error) setSavedToday((current) => current?.id === saved.id ? { ...current, reading } : current);
+  }
+
   /** The person's reading saved earlier today, if any. Failures just mean "recalculate". */
   async function findSavedToday(profile: Profile) {
     const client = createAuthBrowserClient();
@@ -191,7 +205,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
     const saved = matching ? await findSavedToday(matching) : null;
     if (submission.current !== token) return;
     if (saved) {
-      setSavedToday({ id: saved.id, summary: saved.reading.summary });
+      setSavedToday({ id: saved.id, reading: saved.reading });
       setResult({
         transits: saved.reading.transits,
         natalPositions: saved.reading.natalPositions,
@@ -382,7 +396,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                     )}
                     {" "}· {submittedData.birthPlace}
                   </p>
-                  {savedPeople.length === 0 && (
+                  {!resultProfile && (
                     <button type="button" onClick={handleReset} className="cursor-pointer text-arcana-accent/80 underline-offset-4 hover:text-arcana-accent hover:underline focus-visible:outline-2 focus-visible:outline-arcana-accent">
                       {profilesCopy[language].changeDetails}
                     </button>
@@ -414,12 +428,11 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
             )}
 
             <div hidden={view !== "transits"}>
-              {/* Today's saved reading keeps the summary it was saved with; otherwise ask Gemini, but only
-                  once the transits tab has been opened. */}
-              {savedToday?.summary ? (
-                <Summary summary={savedToday.summary.data} copy={t.summary} language={savedToday.summary.language} />
+              {/* Today's saved reading shows the summary it was saved with, in this language; otherwise
+                  ask Gemini (only once the transits view has been opened). */}
+              {savedSummary && savedSummary.language === language ? (
+                <Summary summary={savedSummary.data} copy={t.summary} language={savedSummary.language} />
               ) : (
-                !savedToday &&
                 opened.transits &&
                 summaryEnabled &&
                 submittedData &&
@@ -427,7 +440,11 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                 result.transits.length > 0 && (
                   <SummaryCard
                     birthData={submittedData}
-                    onResolved={(data, language) => setSummary({ data, language })}
+                    onResolved={(data, language) => {
+                      setSummary({ data, language });
+                      // A reading saved today without a summary gets this one.
+                      if (savedToday && !savedSummary) void attachSummary(savedToday, { data, language });
+                    }}
                     onUnavailable={() => setSummary(undefined)}
                   />
                 )

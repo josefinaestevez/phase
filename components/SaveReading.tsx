@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Button } from "@josefinaestevez/ui";
 import Link from "next/link";
 import { useLanguage } from "@/components/LanguageProvider";
@@ -26,7 +26,7 @@ export default function SaveReading({ owner, calculatedFor, reading, profileId, 
     | { status: "saved"; id: string; version: string; failedVersion?: string; summary?: ReadingSnapshot["summary"] }
   >({ status: "idle" });
   // What's on screen: a summary that arrives later, or the person being saved, changes it.
-  const version = JSON.stringify({ reading, profileId: profileId ?? null });
+  const version = useMemo(() => JSON.stringify({ reading, profileId: profileId ?? null }), [reading, profileId]);
 
   async function insert(id: string) {
     const client = createAuthBrowserClient();
