@@ -41,7 +41,8 @@ function AccountData({ owner }: { owner: string }) {
   const copy = profilesCopy[language];
   const { profiles, reload } = useProfiles(owner);
   const [busy, setBusy] = useState<string>();
-  const [message, setMessage] = useState<"failed" | "deletedAll">();
+  // "failed:<key>" says which action failed, so the message shows next to it.
+  const [message, setMessage] = useState<`failed:${string}` | "deletedAll">();
   const [renaming, setRenaming] = useState<string>();
 
   async function run(key: string, confirmText: string, action: () => PromiseLike<{ error: unknown }>, done?: "deletedAll") {
@@ -53,7 +54,7 @@ function AccountData({ owner }: { owner: string }) {
       if (error) throw error;
       setMessage(done);
     } catch {
-      setMessage("failed");
+      setMessage(`failed:${key}`);
     } finally {
       setBusy(undefined);
       reload();
@@ -112,6 +113,7 @@ function AccountData({ owner }: { owner: string }) {
                       ) : (
                         <p className="text-arcana-parchment">{name}</p>
                       )}
+                      {message === `failed:${profile.id}` && <p role="alert" className="text-xs text-red-300">{copy.deleteFailed}</p>}
                       <p className="text-xs text-arcana-mist">
                         {copy.born}: {born}{profile.birth_time && ` · ${profile.birth_time.slice(0, 5)}`} · {profile.birth_place}
                       </p>
@@ -151,7 +153,7 @@ function AccountData({ owner }: { owner: string }) {
         <Button variant="ghost" isLoading={busy === "all"} onClick={deleteAll}>{copy.deleteAll}</Button>
         <p className="text-xs text-arcana-mist">{copy.deleteAllHelp}</p>
         {message === "deletedAll" && <p role="status" className="text-sm text-arcana-mist">{copy.deletedAll}</p>}
-        {message === "failed" && <p role="alert" className="text-sm text-red-300">{copy.deleteFailed}</p>}
+        {message === "failed:all" && <p role="alert" className="text-sm text-red-300">{copy.deleteFailed}</p>}
       </section>
     </>
   );

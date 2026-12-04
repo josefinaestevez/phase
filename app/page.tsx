@@ -49,7 +49,7 @@ export default function HomePage() {
             {copy.heroCta}
           </Link>
           <Link
-            href="/transits?view=chart"
+            href="/chart"
             className={buttonVariants({ variant: "ghost", shape: "pill", size: null, className: "px-8 py-3.5 text-sm" })}
           >
             {copy.heroChartCta}

@@ -41,7 +41,7 @@ Requests are validated at the API boundary (real calendar date, `HH:MM` time, co
 
 ## Birth chart
 
-Transits and the birth chart are two views of the same page: **Transits** and **Birth chart** in the header (and **See my birth chart** on the home page) switch between `/transits` and `/transits?view=chart` in place, keeping the results on screen. The first time the chart view is shown (or "See your full birth chart" under the natal positions is clicked), it calls `POST /api/chart` with the same birth details. Both views share the in-page form state, so Phase doesn't need to put the birth details in the URL or browser storage. Signed-in readers switch whose results they see with the dropdown next to the birth details. Server-side summary caching is described below.
+Transits and the birth chart are two views of the same page: **Transits** and **Birth chart** in the header (and **See my birth chart** on the home page) go to `/transits` and `/chart`. Both pages share one results component through their layout (`app/(readings)/layout.tsx`), so moving between them keeps the results on screen. Signing out reloads the page and clears them. The first time the chart view is shown (or "See your full birth chart" under the natal positions is clicked), it calls `POST /api/chart` with the same birth details. Both views share the in-page form state, so Phase doesn't need to put the birth details in the URL or browser storage. Signed-in readers switch whose results they see with the dropdown next to the birth details. Server-side summary caching is described below.
 
 - **Planets**: Sun to Pluto, from the same apparent geocentric longitudes as the transits (true ecliptic and equinox of date). A planet is flagged retrograde when its longitude decreases over ±6 h around birth.
 - **Lunar nodes**: the North Node and the South Node opposite it, with sign, degree and house, and ☊ ☋ on the wheel. The default is the **true (osculating) node**, the node of the Moon's instantaneous orbit, computed from astronomy-engine's geocentric Moon position and velocity (orbit normal r × v rotated into the true ecliptic of date). The **mean node** is the smoothed node from Meeus' polynomial (Astronomical Algorithms, eq. 47.7) plus nutation in longitude. Against Swiss Ephemeris the mean node agrees within 0.2″ and the true node within 8″ on the reference charts. Nodes take part in aspects only as conjunctions within 5° (conjunct the South Node = opposite the North Node).
@@ -161,8 +161,10 @@ phase/
 │   ├── layout.tsx              # Root layout, metadata, global styles
 │   ├── page.tsx                # Home page — hero, "See my transits" / "See my birth chart"
 │   ├── globals.css             # Tailwind, shared UI theme and Phase-specific styles
-│   ├── transits/
-│   │   └── page.tsx            # Server page: checks whether the summary is enabled, renders TransitsView
+│   ├── (readings)/
+│   │   ├── layout.tsx          # Keeps TransitsView mounted across /transits and /chart; checks Gemini
+│   │   ├── transits/page.tsx   # Today's transits (view chosen from the path)
+│   │   └── chart/page.tsx      # Birth chart
 │   ├── journal/
 │   │   ├── page.tsx            # My journal: saved readings, newest first
 │   │   └── [id]/page.tsx       # One saved reading, as it was saved
@@ -182,7 +184,7 @@ phase/
 │           └── route.ts        # POST /api/transits — validates input, calls transit service
 │
 ├── components/
-│   ├── TransitsView.tsx        # Transit form + results; ?view=chart shows the birth chart
+│   ├── TransitsView.tsx        # Form + results for /transits and /chart; cleared on sign-out
 │   ├── TransitReading.tsx      # Transit list and natal positions, shared with saved readings
 │   ├── SiteHeader.tsx          # Inner pages' header: Transits, Birth chart, account menu
 │   ├── AccountMenu.tsx         # Sign in dialog, or Account menu (journal, My data, sign out)

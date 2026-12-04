@@ -18,7 +18,7 @@ export default function SiteHeader({ active }: { active: Section }) {
       navLabel={copy.mainNav}
       items={[
         { href: "/transits", label: copy.transits, active: active === "transits" },
-        { href: "/transits?view=chart", label: copy.birthChart, active: active === "chart" },
+        { href: "/chart", label: copy.birthChart, active: active === "chart" },
       ]}
       actions={<AccountMenu />}
     />

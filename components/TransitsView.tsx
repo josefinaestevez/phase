@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Button, Card } from "@josefinaestevez/ui";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import BirthForm from "@/components/BirthForm";
 import TransitReading from "@/components/TransitReading";
 import SummaryCard, { Summary } from "@/components/SummaryCard";
@@ -32,12 +32,25 @@ const SAVED_LOOKUP_MS = 2500;
 
 /**
  * `summaryEnabled` is decided on the server, so no summary is requested when Gemini is off.
- * The view (today's transits, or the birth chart) comes from `?view=chart`: the header's
- * Transits / Birth chart links switch it in place, keeping the results on screen.
+ * The view comes from the path: /transits or /chart. Both pages share this component through
+ * their layout, so moving between them keeps the results on screen.
  */
 export default function TransitsView({ summaryEnabled }: { summaryEnabled: boolean }) {
+  const user = useAuthUser();
+  const id = user === undefined ? undefined : (user?.id ?? null);
+  const [session, setSession] = useState<{ id: string | null | undefined; generation: number }>({ id, generation: 0 });
+  if (id !== undefined && id !== session.id) {
+    // A guest who signs in keeps their results (to save them). Signing out, here or in another
+    // tab, or switching account clears everything entered, so the next person sees none of it.
+    const wasSignedIn = typeof session.id === "string";
+    setSession({ id, generation: wasSignedIn ? session.generation + 1 : session.generation });
+  }
+  return <Readings key={session.generation} summaryEnabled={summaryEnabled} />;
+}
+
+function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
+  const view: ResultTab = usePathname() === "/chart" ? "chart" : "transits";
   const searchParams = useSearchParams();
-  const view: ResultTab = searchParams.get("view") === "chart" ? "chart" : "transits";
   const router = useRouter();
   const { copy, t, locale, language } = useLanguage();
   const user = useAuthUser();
@@ -140,16 +153,6 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
     }
   }
 
-  /** Adds a summary to today's saved reading that was saved without one. Best effort. */
-  async function attachSummary(saved: { id: string; reading: ReadingSnapshot }, added: NonNullable<ReadingSnapshot["summary"]>) {
-    const client = createAuthBrowserClient();
-    if (!client || !user) return;
-    const reading = { ...saved.reading, summary: added };
-    const { error } = await client.from("phase_saved_readings")
-      .update({ reading }).eq("id", saved.id).eq("user_id", user.id);
-    if (!error) setSavedToday((current) => current?.id === saved.id ? { ...current, reading } : current);
-  }
-
   /** The person's reading saved earlier today, if any. Failures just mean "recalculate". */
   async function findSavedToday(profile: Profile) {
     const client = createAuthBrowserClient();
@@ -183,7 +186,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
     const token = ++submission.current;
     // Back on the form (Change details, or the API rejecting a field), it shows these details.
     if (active) setChosenProfile(active.id);
-    setFormInitial(active ? undefined : data);
+    setFormInitial(active && sameBirthDetails(data, profileBirthData(active)) ? undefined : data);
     setSubmittedName(active ? undefined : personName.trim().slice(0, 80) || undefined);
     setProfileSave(undefined);
     setSubmittedProfile(active);
@@ -329,7 +332,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
               {arrival === "form" && <BirthForm
                 // Changes only when the reader picks someone, so typed input is never replaced.
                 key={profileId}
-                initial={activeProfile ? profileBirthData(activeProfile) : formInitial}
+                initial={formInitial ?? (activeProfile ? profileBirthData(activeProfile) : undefined)}
                 submitLabel={view === "chart" ? copy.showChart : copy.showTransits}
                 onSubmit={handleFormSubmit}
                 isLoading={pageState === "loading"}
@@ -396,7 +399,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                     )}
                     {" "}· {submittedData.birthPlace}
                   </p>
-                  {!resultProfile && (
+                  {(!resultProfile || savedPeople.length === 0) && (
                     <button type="button" onClick={handleReset} className="cursor-pointer text-arcana-accent/80 underline-offset-4 hover:text-arcana-accent hover:underline focus-visible:outline-2 focus-visible:outline-arcana-accent">
                       {profilesCopy[language].changeDetails}
                     </button>
@@ -428,10 +431,10 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
             )}
 
             <div hidden={view !== "transits"}>
-              {/* Today's saved reading shows the summary it was saved with, in this language; otherwise
-                  ask Gemini (only once the transits view has been opened). */}
-              {savedSummary && savedSummary.language === language ? (
-                <Summary summary={savedSummary.data} copy={t.summary} language={savedSummary.language} />
+              {/* Today's saved reading shows only the summary it was saved with: a new one would be
+                  written for transits recalculated now. Otherwise ask Gemini, once the view is opened. */}
+              {savedToday ? (
+                savedSummary && <Summary summary={savedSummary.data} copy={t.summary} language={savedSummary.language} />
               ) : (
                 opened.transits &&
                 summaryEnabled &&
@@ -440,11 +443,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                 result.transits.length > 0 && (
                   <SummaryCard
                     birthData={submittedData}
-                    onResolved={(data, language) => {
-                      setSummary({ data, language });
-                      // A reading saved today without a summary gets this one.
-                      if (savedToday && !savedSummary) void attachSummary(savedToday, { data, language });
-                    }}
+                    onResolved={(data, language) => setSummary({ data, language })}
                     onUnavailable={() => setSummary(undefined)}
                   />
                 )
@@ -473,7 +472,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                 natalPositions={result.natalPositions}
                 birthTimeKnown={result.provider === "ephemeris" ? Boolean(submittedData?.birthTime) : undefined}
                 onOpenChart={() => {
-                  router.push("/transits?view=chart", { scroll: false });
+                  router.push("/chart", { scroll: false });
                   window.scrollTo({ top: 0 });
                   // The button is about to be hidden: move focus to the results heading.
                   requestAnimationFrame(() => resultsHeading.current?.focus());

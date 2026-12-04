@@ -4,7 +4,7 @@ import { Suspense, useEffect, useId, useRef, useState, type FormEvent } from "re
 import { Button } from "@josefinaestevez/ui";
 import type { User } from "@supabase/supabase-js";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { authCopy } from "@/lib/auth-copy";
 import { journalCopy } from "@/lib/journal-copy";
 import { profilesCopy } from "@/lib/profiles-copy";
@@ -71,7 +71,6 @@ const ITEM_CLASS = "block w-full cursor-pointer rounded-lg px-3 py-2.5 text-left
 function AccountDropdown({ user }: { user: User }) {
   const { language } = useLanguage();
   const copy = authCopy[language];
-  const router = useRouter();
   const menuId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -108,7 +107,9 @@ function AccountDropdown({ user }: { user: User }) {
       if (error) throw error;
       setOpen(false);
       setSignOutState(undefined);
-      router.push("/");
+      // A full page load on purpose, so nothing calculated while signed in stays in memory.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign("/");
     } catch {
       setSignOutState("failed");
     }
