@@ -48,18 +48,20 @@ export function profileFields(data: BirthData, name: string) {
     name: trimmed.slice(0, 80),
     birth_date: data.birthDate,
     birth_time: data.birthTime ?? null,
-    // The database keeps up to 1000 characters; geocoder names rarely come close.
-    birth_place: data.birthPlace.slice(0, 1000),
+    birth_place: storedPlace(data.birthPlace),
     lat: data.lat,
     lon: data.lon,
   };
 }
 
-/** Whether two sets of birth details would give the same calculation. */
+/** The database keeps up to 1000 characters; geocoder names rarely come close. */
+const storedPlace = (place: string) => place.slice(0, 1000);
+
+/** Whether two sets of birth details would give the same calculation (places as stored). */
 export function sameBirthDetails(a: BirthData, b: BirthData) {
   return a.birthDate === b.birthDate
     && (a.birthTime || undefined) === (b.birthTime || undefined)
-    && a.birthPlace === b.birthPlace
+    && storedPlace(a.birthPlace) === storedPlace(b.birthPlace)
     && a.lat === b.lat
     && a.lon === b.lon;
 }

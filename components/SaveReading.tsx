@@ -22,12 +22,13 @@ export default function SaveReading({ owner, calculatedFor, reading, profileId, 
   const helpId = useId();
   const attemptId = useRef<string | null>(null);
   const [state, setState] = useState<
-    { status: "idle" | "saving" | "failed" } | { status: "saved"; id: string; version: string }
+    | { status: "idle" | "saving" | "failed" }
+    | { status: "saved"; id: string; version: string; failedVersion?: string }
   >({ status: "idle" });
   // What's on screen: a summary that arrives later, or the person being saved, changes it.
   const version = JSON.stringify({ reading, profileId: profileId ?? null });
 
-  async function write(id: string) {
+  async function insert(id: string) {
     const client = createAuthBrowserClient();
     if (!client) throw new Error("Supabase isn't configured");
     const row = { id, reading, user_id: owner, calculated_for: calculatedFor, profile_id: profileId ?? null };
@@ -39,34 +40,51 @@ export default function SaveReading({ owner, calculatedFor, reading, profileId, 
     if (error) throw error;
   }
 
+  /** Updates an already saved row; never recreates it. Returns false if it no longer exists. */
+  async function update(id: string) {
+    const client = createAuthBrowserClient();
+    if (!client) throw new Error("Supabase isn't configured");
+    const patch = { reading, profile_id: profileId ?? null };
+    const run = (values: typeof patch) => client.from("phase_saved_readings")
+      .update(values).eq("id", id).eq("user_id", owner).select("id");
+    let { data, error } = await run(patch);
+    if (error?.code === "23503" && patch.profile_id) ({ data, error } = await run({ ...patch, profile_id: null }));
+    if (error) throw error;
+    return (data?.length ?? 0) > 0;
+  }
+
   async function save() {
     if (disabled || state.status === "saving" || state.status === "saved") return;
     setState({ status: "saving" });
     // Reuse the ID so a retry after a lost response replaces that row instead of adding another.
     const id = (attemptId.current ??= randomUuid());
     try {
-      await write(id);
+      await insert(id);
       setState({ status: "saved", id, version });
     } catch {
       setState({ status: "failed" });
     }
   }
 
-  // Once saved, keep the journal copy in step with the page (same row), so a summary that
-  // loads afterwards, or linking the person just saved, isn't lost. One write at a time, so
-  // an older snapshot can never land after a newer one; a version that failed isn't retried.
+  // Once saved, keep the journal copy in step with the page, so a summary that loads afterwards, or
+  // linking the person just saved, isn't lost. Updates only (a reading deleted elsewhere stays
+  // deleted), one at a time, and every outcome re-renders so a newer version is never stranded.
   const syncing = useRef(false);
-  const failedVersion = useRef<string | null>(null);
   useEffect(() => {
-    if (state.status !== "saved" || state.version === version || disabled) return;
-    if (syncing.current || failedVersion.current === version) return;
+    if (state.status !== "saved" || disabled || syncing.current) return;
+    if (state.version === version || state.failedVersion === version) return;
     const { id } = state;
     syncing.current = true;
-    write(id)
-      .then(() => setState({ status: "saved", id, version }))
-      .catch(() => { failedVersion.current = version; })
+    update(id)
+      .then((exists) => {
+        if (exists) return setState({ status: "saved", id, version });
+        // Deleted from the journal meanwhile: offer to save it again as a new reading.
+        attemptId.current = null;
+        setState({ status: "idle" });
+      })
+      .catch(() => setState((current) => current.status === "saved" ? { ...current, failedVersion: version } : current))
       .finally(() => { syncing.current = false; });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `write` reads the same props `version` encodes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `update` reads the same props `version` encodes.
   }, [state, version, disabled]);
 
   return (
@@ -87,6 +105,9 @@ export default function SaveReading({ owner, calculatedFor, reading, profileId, 
         </>
       )}
       {state.status === "failed" && <p role="alert" className="text-sm text-red-300">{copy.saveFailed}</p>}
+      {state.status === "saved" && state.failedVersion === version && (
+        <p role="alert" className="text-sm text-red-300">{copy.syncFailed}</p>
+      )}
     </div>
   );
 }

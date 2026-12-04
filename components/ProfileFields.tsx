@@ -52,7 +52,51 @@ export function ProfilePicker({ profiles, value, onChange }: {
   );
 }
 
-export type DetailsSaveStatus = "saving" | "saved" | "failed" | "duplicate";
+const UNSAVED = "unsaved";
+
+/**
+ * Compact "whose results" dropdown for the results header. Picking a saved person shows their
+ * results; "Someone else…" goes back to the form. Results for details that aren't saved show
+ * as "Entered details".
+ */
+export function PersonSwitcher({ people, value, onChange }: {
+  people: Profile[];
+  /** The saved person the results belong to, if any. */
+  value?: string;
+  onChange: (id: string) => void;
+}) {
+  const { language } = useLanguage();
+  const copy = profilesCopy[language];
+  const current = value && people.some((p) => p.id === value) ? value : UNSAVED;
+
+  return (
+    <div className="relative inline-block">
+      <select
+        aria-label={copy.whoseResults}
+        value={current}
+        onChange={(event) => onChange(event.target.value)}
+        className="cursor-pointer appearance-none rounded-full border border-arcana-accent/25 bg-arcana-ink py-1.5 pl-3 pr-8 text-sm text-arcana-parchment hover:border-arcana-accent/60 focus:border-arcana-accent/60 focus:outline-none focus:ring-1 focus:ring-arcana-accent/30"
+        style={{ colorScheme: "dark" }}
+      >
+        {current === UNSAVED && <option value={UNSAVED} disabled>{copy.enteredDetails}</option>}
+        {people.map((person) => (
+          <option key={person.id} value={person.id}>{profileLabel(person, copy.me)}</option>
+        ))}
+        <option value={NEW_PROFILE}>{copy.someoneElse}</option>
+      </select>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 16 16"
+        fill="none"
+        className="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 stroke-current text-arcana-mist"
+      >
+        <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
+      </svg>
+    </div>
+  );
+}
+
+export type DetailsSaveStatus = "saving" | "saved" | "failed" | "duplicate" | "selfExists";
 
 /**
  * Shown with the results: offers to keep the birth details just used. Saving is
@@ -78,9 +122,10 @@ export function SaveDetails({ submitted, alreadySaved, canBeMe, defaultIsMe, sta
   // Nothing new to keep: these are already someone's saved details.
   if (alreadySaved) return null;
 
-  const error = status === "failed" || status === "duplicate" ? (
-    <p role="alert" className="text-sm text-red-300">{status === "duplicate" ? copy.duplicateName : copy.saveFailed}</p>
-  ) : null;
+  const errorText = { failed: copy.saveFailed, duplicate: copy.duplicateName, selfExists: copy.selfExists }[
+    status as "failed" | "duplicate" | "selfExists"
+  ];
+  const error = errorText ? <p role="alert" className="text-sm text-red-300">{errorText}</p> : null;
   const note = <p id={noteId} className="text-xs text-arcana-mist/80">{copy.storedNote}</p>;
   const cardClass = "mb-6 space-y-3 rounded-xl border border-arcana-accent/15 p-4 text-left";
 

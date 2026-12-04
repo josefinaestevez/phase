@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button, Card } from "@josefinaestevez/ui";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import BirthForm from "@/components/BirthForm";
 import TransitReading from "@/components/TransitReading";
 import SummaryCard, { Summary } from "@/components/SummaryCard";
@@ -13,7 +13,7 @@ import SaveReading from "@/components/SaveReading";
 import SiteHeader from "@/components/SiteHeader";
 import { useAuthUser } from "@/components/useAuthUser";
 import { useProfiles } from "@/components/useProfiles";
-import { NEW_PROFILE, ProfilePicker, SaveDetails, type DetailsSaveStatus } from "@/components/ProfileFields";
+import { NEW_PROFILE, PersonSwitcher, ProfilePicker, SaveDetails, type DetailsSaveStatus } from "@/components/ProfileFields";
 import { PROFILES_TABLE, profileBirthData, profileFields, sameBirthDetails, type Profile } from "@/lib/profiles";
 import { profilesCopy } from "@/lib/profiles-copy";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
@@ -25,15 +25,20 @@ import type { BirthData, TransitInputField, TransitResponse, TransitResult } fro
 type PageState = "form" | "loading" | "results" | "error";
 export type ResultTab = "transits" | "chart";
 
-const RESULT_TABS: ResultTab[] = ["transits", "chart"];
 /** How long the page waits for sign-in and saved people before showing the form without them. */
 const PROFILES_WAIT_MS = 5000;
+/** How long to look for today's saved reading before calculating instead. */
+const SAVED_LOOKUP_MS = 2500;
 
 /**
  * `summaryEnabled` is decided on the server, so no summary is requested when Gemini is off.
- * `view` is the result shown first: today's transits, or the birth chart on its own.
+ * The view (today's transits, or the birth chart) comes from `?view=chart`: the header's
+ * Transits / Birth chart links switch it in place, keeping the results on screen.
  */
-export default function TransitsView({ summaryEnabled, view = "transits" }: { summaryEnabled: boolean; view?: ResultTab }) {
+export default function TransitsView({ summaryEnabled }: { summaryEnabled: boolean }) {
+  const searchParams = useSearchParams();
+  const view: ResultTab = searchParams.get("view") === "chart" ? "chart" : "transits";
+  const router = useRouter();
   const { copy, t, locale, language } = useLanguage();
   const user = useAuthUser();
   const tc = t.chart;
@@ -55,7 +60,7 @@ export default function TransitsView({ summaryEnabled, view = "transits" }: { su
   // Signed-in readers with saved details skip the form: the page opens on their own results (or
   // those of the person in ?profile=). It waits for sign-in and saved people to decide, at most
   // PROFILES_WAIT_MS; after that the form shows and nothing replaces it automatically.
-  const requestedProfile = useSearchParams().get("profile");
+  const requestedProfile = searchParams.get("profile");
   const { profiles, reload: reloadProfiles } = useProfiles(user?.id);
   const savedPeople = Array.isArray(profiles) ? profiles : [];
   const known = user === null || (user !== undefined && profiles !== "loading");
@@ -81,34 +86,12 @@ export default function TransitsView({ summaryEnabled, view = "transits" }: { su
   const setChosenProfile = (id: string) => user && setChosen({ owner: user.id, id });
   const activeProfile = savedPeople.find((p) => p.id === chosenProfile) ?? null;
   const profileId = activeProfile?.id ?? NEW_PROFILE;
-  const resultPerson = savedPeople.find((p) => p.id === resultProfile);
   const [profileSave, setProfileSave] = useState<DetailsSaveStatus>();
   // Increments on every submit and reset, so late profile saves can tell they're stale.
   const submission = useRef(0);
-  // Each tab's content (and its Gemini summary) is loaded the first time the tab opens, then kept.
-  const [tab, setTab] = useState<ResultTab>(view);
+  // Each view's content (and its Gemini summary) loads the first time it's shown, then stays mounted.
   const [opened, setOpened] = useState<Record<ResultTab, boolean>>({ transits: view === "transits", chart: view === "chart" });
-  const tabRefs = useRef<Record<ResultTab, HTMLButtonElement | null>>({ transits: null, chart: null });
-
-  function openTab(next: ResultTab, focus = false) {
-    setTab(next);
-    setOpened((current) => ({ ...current, [next]: true }));
-    if (focus) tabRefs.current[next]?.focus();
-  }
-
-  function handleTabKey(event: KeyboardEvent<HTMLButtonElement>) {
-    const index = RESULT_TABS.indexOf(tab);
-    const last = RESULT_TABS.length - 1;
-    const target = {
-      ArrowRight: (index + 1) % RESULT_TABS.length,
-      ArrowLeft: (index + last) % RESULT_TABS.length,
-      Home: 0,
-      End: last,
-    }[event.key];
-    if (target == null) return;
-    event.preventDefault();
-    openTab(RESULT_TABS[target], true);
-  }
+  if (!opened[view]) setOpened({ ...opened, [view]: true });
 
   /** Saves or updates the details shown in the results, at the reader's request. */
   async function saveProfile(choice: { isSelf: boolean; name: string }) {
@@ -131,7 +114,7 @@ export default function TransitsView({ summaryEnabled, view = "transits" }: { su
           .select("id").single();
       if (error) {
         // 23505: unique violation, i.e. someone with this name (or a second "me") is already saved.
-        if (error.code === "23505" && !active && current()) return setProfileSave("duplicate");
+        if (error.code === "23505" && !active && current()) return setProfileSave(choice.isSelf ? "selfExists" : "duplicate");
         throw error;
       }
       reloadProfiles();
@@ -147,6 +130,9 @@ export default function TransitsView({ summaryEnabled, view = "transits" }: { su
   async function findSavedToday(profile: Profile) {
     const client = createAuthBrowserClient();
     if (!client || !user) return null;
+    // Never hold up the calculation: after SAVED_LOOKUP_MS, just calculate.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), SAVED_LOOKUP_MS);
     try {
       const { data } = await client.from("phase_saved_readings")
         .select("id, calculated_for, reading")
@@ -154,6 +140,7 @@ export default function TransitsView({ summaryEnabled, view = "transits" }: { su
         .eq("profile_id", profile.id)
         .order("calculated_for", { ascending: false })
         .limit(1)
+        .abortSignal(controller.signal)
         .maybeSingle();
       const date = readingDateSchema.safeParse(data?.calculated_for);
       const reading = readingSnapshotSchema.safeParse(data?.reading);
@@ -163,6 +150,8 @@ export default function TransitsView({ summaryEnabled, view = "transits" }: { su
       return { id: String(data.id), calculatedFor: date.data, reading: reading.data };
     } catch {
       return null;
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -178,7 +167,6 @@ export default function TransitsView({ summaryEnabled, view = "transits" }: { su
     setResultProfile(matching?.id);
     setSavedToday(undefined);
     setSubmittedData(data);
-    setTab(view);
     setOpened({ transits: view === "transits", chart: view === "chart" });
     setPageState("loading");
     setResult(null);
@@ -235,7 +223,6 @@ export default function TransitsView({ summaryEnabled, view = "transits" }: { su
     setProfileSave(undefined);
     setInvalidField(null);
     setSubmittedData(null);
-    setTab(view);
     setOpened({ transits: view === "transits", chart: view === "chart" });
   }
 
@@ -256,7 +243,10 @@ export default function TransitsView({ summaryEnabled, view = "transits" }: { su
     return () => clearTimeout(timer);
   }, [arrival]);
 
-  function calculateForSomeoneElse() {
+  /** From the results' person dropdown: someone saved shows their results, "Someone else" the form. */
+  function switchPerson(id: string) {
+    const person = savedPeople.find((p) => p.id === id);
+    if (person) return void handleFormSubmit(profileBirthData(person), person);
     handleReset();
     setChosenProfile(NEW_PROFILE);
   }
@@ -266,19 +256,6 @@ export default function TransitsView({ summaryEnabled, view = "transits" }: { su
       <SiteHeader active={view} />
 
       <main className="mx-auto max-w-2xl px-4 py-12">
-        {(pageState === "results" || pageState === "error") && (
-          <div className="mb-6 flex justify-end">
-            {resultProfile || submittedProfile ? (
-              <Button variant="ghost" size="sm" shape="pill" onClick={calculateForSomeoneElse}>
-                {profilesCopy[language].someoneElse}
-              </Button>
-            ) : (
-              <Button variant="ghost" size="sm" shape="pill" onClick={handleReset}>
-                ← {copy.newCalculation}
-              </Button>
-            )}
-          </div>
-        )}
         {/* FORM */}
         {(pageState === "form" || pageState === "loading") && (
           <div hidden={pageState === "loading"}>
@@ -350,23 +327,31 @@ export default function TransitsView({ summaryEnabled, view = "transits" }: { su
             {/* Results header */}
             <div className="mb-8 text-center">
               <h1 className="mb-1 font-serif font-light text-2xl text-arcana-parchment">
-                {tab === "chart"
+                {view === "chart"
                   ? tc.title
                   : copy.datedTitle(formatDate(new Date(result.calculatedFor), locale))}
               </h1>
-              {resultPerson && !resultPerson.is_self && (
-                <p className="mb-1 font-sans text-arcana-parchment">{resultPerson.name}</p>
-              )}
               {submittedData && (
-                <p className="font-sans text-sm text-arcana-mist/80">
-                  {copy.born(
-                    formatDate(parseIsoDate(submittedData.birthDate), locale),
-                    submittedData.birthTime && formatTime(submittedData.birthTime, locale),
+                <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 font-sans text-sm text-arcana-mist/80">
+                  {/* Whose results: saved people switch instantly; otherwise go back to the form. */}
+                  {savedPeople.length > 0 && (
+                    <PersonSwitcher people={savedPeople} value={resultProfile} onChange={switchPerson} />
                   )}
-                  {" "}· {submittedData.birthPlace}
-                </p>
+                  <p>
+                    {copy.born(
+                      formatDate(parseIsoDate(submittedData.birthDate), locale),
+                      submittedData.birthTime && formatTime(submittedData.birthTime, locale),
+                    )}
+                    {" "}· {submittedData.birthPlace}
+                  </p>
+                  {savedPeople.length === 0 && (
+                    <button type="button" onClick={handleReset} className="cursor-pointer text-arcana-accent/80 underline-offset-4 hover:text-arcana-accent hover:underline focus-visible:outline-2 focus-visible:outline-arcana-accent">
+                      {profilesCopy[language].changeDetails}
+                    </button>
+                  )}
+                </div>
               )}
-              {result.provider === "mock" && tab === "transits" && (
+              {result.provider === "mock" && view === "transits" && (
                 <p
                   role="status"
                   className="mt-3 inline-block rounded-lg border border-arcana-accent/30 bg-arcana-accent/5 px-3 py-1.5 font-sans text-xs text-arcana-accent/80"
@@ -389,42 +374,7 @@ export default function TransitsView({ summaryEnabled, view = "transits" }: { su
               />
             )}
 
-            <div
-              role="tablist"
-              aria-label={tc.tabsLabel}
-              className="mb-8 flex justify-center gap-1 rounded-full border border-arcana-accent/15 p-1 font-sans text-sm"
-            >
-              {RESULT_TABS.map((id) => (
-                <button
-                  key={id}
-                  ref={(el) => {
-                    tabRefs.current[id] = el;
-                  }}
-                  id={`tab-${id}`}
-                  role="tab"
-                  type="button"
-                  aria-selected={tab === id}
-                  aria-controls={`panel-${id}`}
-                  tabIndex={tab === id ? 0 : -1}
-                  onClick={() => openTab(id)}
-                  onKeyDown={handleTabKey}
-                  className={`flex-1 rounded-full px-4 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-arcana-accent ${
-                    tab === id
-                      ? "bg-arcana-accent/15 text-arcana-parchment"
-                      : "text-arcana-mist/80 hover:text-arcana-mist"
-                  }`}
-                >
-                  {id === "chart" ? tc.chartTab : tc.transitsTab}
-                </button>
-              ))}
-            </div>
-
-            <div
-              id="panel-transits"
-              role="tabpanel"
-              aria-labelledby="tab-transits"
-              hidden={tab !== "transits"}
-            >
+            <div hidden={view !== "transits"}>
               {/* Today's saved reading keeps the summary it was saved with; otherwise ask Gemini, but only
                   once the transits tab has been opened. */}
               {savedToday?.summary ? (
@@ -461,14 +411,11 @@ export default function TransitsView({ summaryEnabled, view = "transits" }: { su
                 transits={result.transits}
                 natalPositions={result.natalPositions}
                 birthTimeKnown={result.provider === "ephemeris" ? Boolean(submittedData?.birthTime) : undefined}
-                onOpenChart={() => {
-                  openTab("chart", true);
-                  window.scrollTo({ top: 0 });
-                }}
+                onOpenChart={() => router.push("/transits?view=chart")}
               />
             </div>
 
-            <div id="panel-chart" role="tabpanel" aria-labelledby="tab-chart" hidden={tab !== "chart"}>
+            <div hidden={view !== "chart"}>
               {opened.chart && submittedData && (
                 <NatalChartView birthData={submittedData} summaryEnabled={summaryEnabled} />
               )}
