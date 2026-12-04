@@ -21,7 +21,7 @@ export const profilesCopy = {
     stored: [
       "Your email address, to sign you in.",
       "The birth details you chose to save, for you and the people you added.",
-      "The readings you saved to your journal, with the date they were calculated.",
+      "The readings you saved to your journal, with the date they were calculated and the planet positions at birth. Deleting a person doesn’t delete their readings; delete those in My journal, or use Delete my data.",
     ],
     gemini: "Summaries are generated with the Google Gemini API free tier. We send it the calculated transits, not your name or email.",
     people: "Saved people",
@@ -58,7 +58,7 @@ export const profilesCopy = {
     stored: [
       "Tu correo electrónico, para iniciar sesión.",
       "Los datos de nacimiento que elegiste guardar, tuyos y de las personas que agregaste.",
-      "Las lecturas que guardaste en tu diario, con la fecha en que se calcularon.",
+      "Las lecturas que guardaste en tu diario, con la fecha en que se calcularon y las posiciones de los planetas al nacer. Eliminar a una persona no elimina sus lecturas: elimínalas en Mi diario o usa Eliminar mis datos.",
     ],
     gemini: "Los resúmenes se generan con el nivel gratuito de la API de Google Gemini. Le enviamos los tránsitos calculados, no tu nombre ni tu correo.",
     people: "Personas guardadas",

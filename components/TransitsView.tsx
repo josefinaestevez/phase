@@ -44,7 +44,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
 
   // Saved people: the form opens on ?profile=<id>, else on "me", once they load.
   const requestedProfile = useSearchParams().get("profile");
-  const { profiles, reload: reloadProfiles } = useProfiles(user?.id);
+  const { profiles, reload: reloadProfiles, refreshing } = useProfiles(user?.id);
   const savedPeople = Array.isArray(profiles) ? profiles : [];
   // Scoped to the account, so another sign-in in this tab starts fresh.
   const [chosen, setChosen] = useState<{ owner: string; id: string }>();
@@ -57,8 +57,13 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
     : defaultProfile?.id ?? NEW_PROFILE;
   const activeProfile = savedPeople.find((p) => p.id === profileId) ?? null;
   // Signed-in readers see the form once their saved people are known, so it isn't reset under them.
-  const formReady = user === null || (user !== undefined && profiles !== "loading");
-  const [profileSave, setProfileSave] = useState<"saving" | "saved" | "failed" | "duplicate">();
+  // Saves still running, including stale ones from an earlier calculation.
+  const [pendingSaves, setPendingSaves] = useState(0);
+  // Signed-in readers see the form once their saved people are known and settled, so a background
+  // save or reload can never remount it (and wipe their input) while they type.
+  const formReady = user === null
+    || (user !== undefined && profiles !== "loading" && !refreshing && pendingSaves === 0);
+  const [profileSave, setProfileSave] = useState<"saved" | "failed" | "duplicate">();
   // Increments on every submit and reset, so late profile saves can tell they're stale.
   const submission = useRef(0);
   // The chart is fetched the first time its tab opens, then kept mounted.
@@ -92,7 +97,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
     const isSelf = active ? active.is_self : form.get(SAVE_FIELDS.isMe) === "on";
     const fields = profileFields(data, active?.name ?? (isSelf ? profilesCopy.en.me : String(form.get(SAVE_FIELDS.name) ?? "")));
     if (!fields) return setProfileSave("failed");
-    setProfileSave("saving");
+    setPendingSaves((n) => n + 1);
     // A save that finishes after a newer calculation or a reset must not touch that page.
     const current = () => submission.current === token;
 
@@ -114,6 +119,8 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
       setChosenProfile(row.id);
     } catch {
       if (current()) setProfileSave("failed");
+    } finally {
+      setPendingSaves((n) => n - 1);
     }
   }
 
@@ -149,8 +156,8 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
       }
       setResult(json.data);
       setPageState("results");
-      // Only details the server accepted are saved.
-      if (user && submission.current === token) void saveProfile(data, fields, active, token);
+      // Only details the server accepted and really calculated (not sample data) are saved.
+      if (user && submission.current === token && json.data.provider === "ephemeris") void saveProfile(data, fields, active, token);
     } catch {
       setPageState("error");
     }
@@ -337,7 +344,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                 result.transits.length > 0 && (
                   <SummaryCard birthData={submittedData} onResolved={(data, language) => setSummary({ data, language })} />
                 )}
-              {profileSave && profileSave !== "saving" && (
+              {profileSave && (
                 <p
                   role={profileSave === "saved" ? "status" : "alert"}
                   className={`mb-4 text-center text-sm ${profileSave === "saved" ? "text-arcana-mist" : "text-red-300"}`}
@@ -353,7 +360,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                   reading={snapshot}
                   profileId={resultProfile}
                   // Wait for a pending person save, so the reading links to them.
-                  disabled={profileSave === "saving"}
+                  disabled={pendingSaves > 0}
                 />
               )}
               <TransitReading

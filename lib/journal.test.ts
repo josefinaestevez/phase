@@ -23,7 +23,7 @@ describe("saved transit readings", () => {
     expect(saved).not.toHaveProperty("birthDate");
     expect(saved).not.toHaveProperty("birthPlace");
     expect(saved).not.toHaveProperty("birthTime");
-    // Names live only in phase_profiles, so deleting a person removes them from readings too.
+    // Names live only in phase_profiles; readings never copy them.
     expect(readingSnapshotSchema.parse({ ...saved, subject: "Alex" })).not.toHaveProperty("subject");
     expect(readingDateSchema.parse("2026-12-04T21:15:00+00:00")).toBeTruthy();
   });

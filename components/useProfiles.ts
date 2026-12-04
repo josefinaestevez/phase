@@ -9,7 +9,7 @@ export type ProfilesState = Profile[] | "loading" | "error";
 /** The signed-in user's saved people. RLS limits the query to their own rows. */
 export function useProfiles(owner: string | null | undefined) {
   // Tagged with the owner so another account's rows are never shown after a switch.
-  const [state, setState] = useState<{ owner: string; profiles: ProfilesState }>();
+  const [state, setState] = useState<{ owner: string; profiles: ProfilesState; version: number }>();
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 
@@ -24,9 +24,9 @@ export function useProfiles(owner: string | null | undefined) {
           .select(PROFILE_COLUMNS)
           .eq("user_id", owner)
           .abortSignal(controller.signal);
-        if (!controller.signal.aborted) setState({ owner, profiles: error ? "error" : parseProfiles(data) });
+        if (!controller.signal.aborted) setState({ owner, profiles: error ? "error" : parseProfiles(data), version });
       } catch {
-        if (!controller.signal.aborted) setState({ owner, profiles: "error" });
+        if (!controller.signal.aborted) setState({ owner, profiles: "error", version });
       }
     };
 
@@ -35,5 +35,7 @@ export function useProfiles(owner: string | null | undefined) {
   }, [owner, version]);
 
   const profiles: ProfilesState = owner && state?.owner === owner ? state.profiles : "loading";
-  return { profiles, reload };
+  // True while a reload requested with `reload()` hasn't arrived yet.
+  const refreshing = profiles !== "loading" && state?.version !== version;
+  return { profiles, reload, refreshing };
 }
