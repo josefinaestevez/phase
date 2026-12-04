@@ -4,13 +4,11 @@ import { useId, useState } from "react";
 import { Button } from "@josefinaestevez/ui";
 import { useLanguage } from "@/components/LanguageProvider";
 import { profilesCopy } from "@/lib/profiles-copy";
-import type { Profile } from "@/lib/profiles";
+import { profileLabel, type Profile } from "@/lib/profiles";
 
 export const NEW_PROFILE = "new";
 
-export function profileLabel(profile: Pick<Profile, "name" | "is_self">, me: string) {
-  return profile.is_self ? me : profile.name;
-}
+export { profileLabel } from "@/lib/profiles";
 
 /** Switches the form between saved people. */
 export function ProfilePicker({ profiles, value, onChange }: {
@@ -35,9 +33,9 @@ export function ProfilePicker({ profiles, value, onChange }: {
           style={{ colorScheme: "dark" }}
         >
           {profiles.map((profile) => (
-            <option key={profile.id} value={profile.id}>{profileLabel(profile, copy.me)}</option>
+            <option key={profile.id} value={profile.id}>{profileLabel(profile, language)}</option>
           ))}
-          <option value={NEW_PROFILE}>{copy.someoneNew}</option>
+          <option value={NEW_PROFILE}>{copy.someoneElse}</option>
         </select>
         <svg
           aria-hidden="true"
@@ -80,7 +78,7 @@ export function PersonSwitcher({ people, value, onChange }: {
       >
         {current === UNSAVED && <option value={UNSAVED} disabled>{copy.enteredDetails}</option>}
         {people.map((person) => (
-          <option key={person.id} value={person.id}>{profileLabel(person, copy.me)}</option>
+          <option key={person.id} value={person.id}>{profileLabel(person, language)}</option>
         ))}
         <option value={NEW_PROFILE}>{copy.someoneElse}</option>
       </select>
@@ -130,7 +128,7 @@ export function SaveDetails({ submitted, alreadySaved, canBeMe, defaultIsMe, sta
   const cardClass = "mb-6 space-y-3 rounded-xl border border-arcana-accent/15 p-4 text-left";
 
   if (submitted) {
-    const name = profileLabel(submitted, copy.me);
+    const name = profileLabel(submitted, language);
     return (
       <section className={cardClass}>
         <p className="text-sm text-arcana-parchment">{submitted.is_self ? copy.changedMine : copy.changed(name)}</p>
@@ -151,8 +149,7 @@ export function SaveDetails({ submitted, alreadySaved, canBeMe, defaultIsMe, sta
         event.preventDefault();
         const name = String(new FormData(event.currentTarget).get("profileName") ?? "");
         // A "me" that's no longer offered (it was saved meanwhile) doesn't count.
-        const self = isMe && canBeMe;
-        onSave({ isSelf: self, name: self ? copy.me : name });
+        onSave({ isSelf: isMe && canBeMe, name });
       }}
     >
       <p className="text-sm text-arcana-parchment">{copy.offer}</p>
@@ -162,23 +159,21 @@ export function SaveDetails({ submitted, alreadySaved, canBeMe, defaultIsMe, sta
           {copy.isMe}
         </label>
       )}
-      {!(isMe && canBeMe) && (
-        <div>
-          <label htmlFor={nameId} className="mb-1.5 block text-sm text-arcana-mist">{copy.name}</label>
-          <input
-            id={nameId}
-            name="profileName"
-            required
-            maxLength={80}
-            // Must contain a non-space character; `title` is the browser's validation message.
-            pattern=".*\S.*"
-            title={copy.nameRequired}
-            autoComplete="off"
-            placeholder={copy.namePlaceholder}
-            className="w-full rounded-lg border border-arcana-accent/20 bg-arcana-ink px-4 py-3 text-arcana-parchment placeholder-arcana-mist/30 focus:border-arcana-accent/60 focus:outline-none focus:ring-1 focus:ring-arcana-accent/30"
-          />
-        </div>
-      )}
+      <div>
+        <label htmlFor={nameId} className="mb-1.5 block text-sm text-arcana-mist">{copy.name}</label>
+        <input
+          id={nameId}
+          name="profileName"
+          required
+          maxLength={80}
+          // Must contain a non-space character; `title` is the browser's validation message.
+          pattern=".*\S.*"
+          title={copy.nameRequired}
+          autoComplete="off"
+          placeholder={isMe && canBeMe ? copy.yourNamePlaceholder : copy.namePlaceholder}
+          className="w-full rounded-lg border border-arcana-accent/20 bg-arcana-ink px-4 py-3 text-arcana-parchment placeholder-arcana-mist/30 focus:border-arcana-accent/60 focus:outline-none focus:ring-1 focus:ring-arcana-accent/30"
+        />
+      </div>
       <Button type="submit" size="sm" shape="pill" aria-describedby={noteId} isLoading={status === "saving"}>
         {copy.saveDetails}
       </Button>

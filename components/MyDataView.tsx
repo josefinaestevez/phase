@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Button, Card, buttonVariants } from "@josefinaestevez/ui";
 import Link from "next/link";
 import { useLanguage } from "@/components/LanguageProvider";
@@ -42,6 +42,7 @@ function AccountData({ owner }: { owner: string }) {
   const { profiles, reload } = useProfiles(owner);
   const [busy, setBusy] = useState<string>();
   const [message, setMessage] = useState<"failed" | "deletedAll">();
+  const [renaming, setRenaming] = useState<string>();
 
   async function run(key: string, confirmText: string, action: () => PromiseLike<{ error: unknown }>, done?: "deletedAll") {
     if (busy || !window.confirm(confirmText)) return;
@@ -62,7 +63,7 @@ function AccountData({ owner }: { owner: string }) {
   function deletePerson(profile: Profile) {
     const client = createAuthBrowserClient();
     if (!client) return;
-    const name = profileLabel(profile, copy.me);
+    const name = profileLabel(profile, language);
     void run(profile.id, copy.confirmDeletePerson(name),
       () => client.from(PROFILES_TABLE).delete().eq("id", profile.id).eq("user_id", owner));
   }
@@ -91,18 +92,36 @@ function AccountData({ owner }: { owner: string }) {
         {Array.isArray(profiles) && profiles.length > 0 && (
           <ul className="space-y-3">
             {profiles.map((profile) => {
-              const name = profileLabel(profile, copy.me);
+              const name = profileLabel(profile, language);
               const born = new Date(`${profile.birth_date}T00:00:00`).toLocaleDateString(locale, { dateStyle: "long" });
               return (
                 <li key={profile.id}>
                   <Card className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-4">
-                    <div>
-                      <p className="text-arcana-parchment">{name}</p>
+                    <div className="min-w-0 flex-1">
+                      {renaming === profile.id ? (
+                        <RenameForm
+                          profile={profile}
+                          owner={owner}
+                          label={name}
+                          onDone={() => {
+                            setRenaming(undefined);
+                            reload();
+                          }}
+                          onCancel={() => setRenaming(undefined)}
+                        />
+                      ) : (
+                        <p className="text-arcana-parchment">{name}</p>
+                      )}
                       <p className="text-xs text-arcana-mist">
                         {copy.born}: {born}{profile.birth_time && ` · ${profile.birth_time.slice(0, 5)}`} · {profile.birth_place}
                       </p>
                     </div>
                     <div className="flex gap-2">
+                      {renaming !== profile.id && (
+                        <Button variant="ghost" size="sm" className="min-h-11" onClick={() => setRenaming(profile.id)}>
+                          {copy.rename}
+                        </Button>
+                      )}
                       <Link
                         href={`/transits?profile=${profile.id}`}
                         className={buttonVariants({ variant: "ghost", size: "sm", className: "min-h-11" })}
@@ -135,5 +154,62 @@ function AccountData({ owner }: { owner: string }) {
         {message === "failed" && <p role="alert" className="text-sm text-red-300">{copy.deleteFailed}</p>}
       </section>
     </>
+  );
+}
+
+/** Inline rename of a saved person. Names are free text; only the birth details drive results. */
+function RenameForm({ profile, owner, label, onDone, onCancel }: {
+  profile: Profile;
+  owner: string;
+  label: string;
+  onDone: () => void;
+  onCancel: () => void;
+}) {
+  const { language } = useLanguage();
+  const copy = profilesCopy[language];
+  const [state, setState] = useState<"saving" | "failed" | "taken">();
+  // Own details saved before names were editable are called "Me": start empty rather than "Me".
+  const isLegacyMe = profile.is_self && profileLabel(profile, language) === copy.me;
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const client = createAuthBrowserClient();
+    const name = String(new FormData(event.currentTarget).get("name") ?? "").trim().slice(0, 80);
+    if (!client || !name || state === "saving") return;
+    setState("saving");
+    try {
+      const { error } = await client.from(PROFILES_TABLE)
+        .update({ name, updated_at: new Date().toISOString() })
+        .eq("id", profile.id).eq("user_id", owner);
+      // 23505: another saved person already has this name.
+      if (error) return setState(error.code === "23505" ? "taken" : "failed");
+      onDone();
+    } catch {
+      setState("failed");
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          name="name"
+          aria-label={copy.renameLabel(label)}
+          defaultValue={isLegacyMe ? "" : profile.name}
+          placeholder={profile.is_self ? copy.yourNamePlaceholder : copy.namePlaceholder}
+          required
+          maxLength={80}
+          pattern=".*\S.*"
+          title={copy.nameRequired}
+          autoFocus
+          autoComplete="off"
+          className="min-h-11 min-w-0 flex-1 rounded-lg border border-arcana-accent/20 bg-arcana-ink px-3 text-arcana-parchment placeholder-arcana-mist/30 focus:border-arcana-accent/60 focus:outline-none focus:ring-1 focus:ring-arcana-accent/30"
+        />
+        <Button type="submit" size="sm" className="min-h-11" isLoading={state === "saving"}>{copy.saveName}</Button>
+        <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={onCancel}>{copy.cancel}</Button>
+      </div>
+      {state === "taken" && <p role="alert" className="text-xs text-red-300">{copy.nameTaken}</p>}
+      {state === "failed" && <p role="alert" className="text-xs text-red-300">{copy.renameFailed}</p>}
+    </form>
   );
 }

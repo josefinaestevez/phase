@@ -11,7 +11,7 @@ import TransitReading from "@/components/TransitReading";
 import { useAuthUser } from "@/components/useAuthUser";
 import { readingDateSchema, readingSnapshotSchema, type ReadingSnapshot } from "@/lib/journal";
 import { journalCopy } from "@/lib/journal-copy";
-import { profilesCopy } from "@/lib/profiles-copy";
+import type { Language } from "@/lib/language";
 import { profileLabel } from "@/components/ProfileFields";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
 import { supabaseConfig } from "@/lib/supabase/config";
@@ -67,8 +67,8 @@ function linkedProfile(value: unknown): LinkedProfile {
   return typeof name === "string" && typeof is_self === "boolean" ? { name, is_self } : null;
 }
 
-function personLabel(profile: LinkedProfile, me: string) {
-  return profile ? profileLabel(profile, me) : undefined;
+function personLabel(profile: LinkedProfile, language: Language) {
+  return profile ? profileLabel(profile, language) : undefined;
 }
 
 function ReadingPage({ owner, page, onPage }: { owner: string; page: number; onPage: (page: number) => void }) {
@@ -117,7 +117,7 @@ function ReadingPage({ owner, page, onPage }: { owner: string; page: number; onP
                 <time dateTime={row.calculated_for}>
                   {new Date(row.calculated_for).toLocaleString(locale, { dateStyle: "long", timeStyle: "short" })}
                 </time>
-                {row.profile && <span className="text-arcana-mist"> · {personLabel(row.profile, profilesCopy[language].me)}</span>}
+                {row.profile && <span className="text-arcana-mist"> · {personLabel(row.profile, language)}</span>}
               </Link>
             </Card>
           </li>
@@ -198,7 +198,7 @@ function SavedReading({ owner, id }: { owner: string; id: string }) {
             {copy.datedTitle(new Date(snapshot.calculatedFor).toLocaleDateString(locale, { dateStyle: "long" }))}
           </h2>
           {snapshot.person && (
-            <p className="-mt-4 mb-6 text-arcana-mist">{personLabel(snapshot.person, profilesCopy[language].me)}</p>
+            <p className="-mt-4 mb-6 text-arcana-mist">{personLabel(snapshot.person, language)}</p>
           )}
           {snapshot.reading.summary && (
             <Summary summary={snapshot.reading.summary.data} copy={t.summary} language={snapshot.reading.summary.language} />

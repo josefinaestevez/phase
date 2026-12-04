@@ -1,5 +1,7 @@
 import { z } from "zod";
 import type { BirthData } from "@/types";
+import type { Language } from "@/lib/language";
+import { profilesCopy } from "@/lib/profiles-copy";
 
 export const PROFILES_TABLE = "phase_profiles";
 export const PROFILE_COLUMNS = "id, name, is_self, birth_date, birth_time, birth_place, lat, lon, updated_at";
@@ -64,4 +66,15 @@ export function sameBirthDetails(a: BirthData, b: BirthData) {
     && storedPlace(a.birthPlace) === storedPlace(b.birthPlace)
     && a.lat === b.lat
     && a.lon === b.lon;
+}
+
+/**
+ * How a saved person is shown: the name they were saved with, plus "(you)" for the reader's own.
+ * Own details saved before names were editable are called "Me" and stay so until renamed.
+ */
+export function profileLabel(profile: Pick<Profile, "name" | "is_self">, language: Language) {
+  const copy = profilesCopy[language];
+  if (!profile.is_self) return profile.name;
+  if (profile.name === profilesCopy.en.me || profile.name === profilesCopy.es.me) return copy.me;
+  return `${profile.name} (${copy.you})`;
 }

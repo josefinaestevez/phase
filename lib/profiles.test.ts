@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseProfiles, profileBirthData, profileFields, sameBirthDetails } from "@/lib/profiles";
+import { parseProfiles, profileBirthData, profileFields, profileLabel, sameBirthDetails } from "@/lib/profiles";
 
 const row = {
   id: "8f8a3c1e-2b1d-4c5e-9f00-1a2b3c4d5e6f",
@@ -48,5 +48,13 @@ describe("saved profiles", () => {
 
   it("accepts the same earliest year as the transit form", () => {
     expect(parseProfiles([{ ...row, birth_date: "0100-01-01" }])).toHaveLength(1);
+  });
+
+  it("shows people by the name they were saved with, marking the reader's own", () => {
+    expect(profileLabel({ name: "Alex", is_self: false }, "en")).toBe("Alex");
+    expect(profileLabel({ name: "Josefina", is_self: true }, "en")).toBe("Josefina (you)");
+    expect(profileLabel({ name: "Josefina", is_self: true }, "es")).toBe("Josefina (tú)");
+    // Saved before names were editable: still "Me", in the current language.
+    expect(profileLabel({ name: "Me", is_self: true }, "es")).toBe("Yo");
   });
 });
