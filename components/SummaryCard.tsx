@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useId, useState } from "react";
 import { Card } from "@josefinaestevez/ui";
 import type { SummaryResponse } from "@/lib/schemas";
+import type { Language } from "@/lib/language";
 import { useLanguage } from "./LanguageProvider";
 import type { BirthData } from "@/types";
 
@@ -38,6 +39,7 @@ interface SummaryCardProps {
   endpoint?: string;
   copy?: SummaryCopy;
   onUnavailable?: () => void;
+  onResolved?: (data: SummaryResponse, language: Language) => void;
 }
 
 function LocalizedSummaryCard({
@@ -45,12 +47,14 @@ function LocalizedSummaryCard({
   endpoint = "/api/summary",
   copy,
   onUnavailable,
+  onResolved,
   body,
 }: SummaryCardProps) {
   const { language, t } = useLanguage();
   const displayCopy = copy ?? t.summary;
   const [summary, setSummary] = useState<SummaryResponse | "loading" | "hidden">("loading");
   const reportUnavailable = useEffectEvent(() => onUnavailable?.());
+  const reportResolved = useEffectEvent((data: SummaryResponse) => onResolved?.(data, language));
 
   useEffect(() => {
     const controller = new AbortController();
@@ -68,7 +72,10 @@ function LocalizedSummaryCard({
     })
       .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
       .then((value) => {
-        if (!controller.signal.aborted) setSummary(value);
+        if (!controller.signal.aborted) {
+          setSummary(value);
+          reportResolved(value);
+        }
       })
       .catch(() => {
         if (timedOut || !controller.signal.aborted) {
@@ -102,7 +109,11 @@ function LocalizedSummaryCard({
   );
 }
 
-function Summary({ summary, copy }: { summary: SummaryResponse; copy: SummaryCopy }) {
+export function Summary({ summary, copy, language }: {
+  summary: SummaryResponse;
+  copy: SummaryCopy;
+  language?: Language;
+}) {
   const { t: { summary: t } } = useLanguage();
   const titleId = useId();
   return (
@@ -114,9 +125,9 @@ function Summary({ summary, copy }: { summary: SummaryResponse; copy: SummaryCop
         {copy.title}
       </h2>
       {summary.headline && (
-        <p className="mb-2 font-serif text-xl font-light text-arcana-parchment">{summary.headline}</p>
+        <p lang={language} className="mb-2 font-serif text-xl font-light text-arcana-parchment">{summary.headline}</p>
       )}
-      <p className="font-sans text-sm leading-relaxed text-arcana-mist">{summary.summary}</p>
+      <p lang={language} className="font-sans text-sm leading-relaxed text-arcana-mist">{summary.summary}</p>
 
       {summary.themes.length > 0 && (
         <ul aria-label={t.themes} className="mt-4 flex flex-wrap gap-2">
@@ -124,6 +135,7 @@ function Summary({ summary, copy }: { summary: SummaryResponse; copy: SummaryCop
           {summary.themes.map((theme) => (
             <li
               key={theme}
+              lang={language}
               className="rounded-full border border-arcana-accent/20 px-2.5 py-0.5 font-sans text-xs text-arcana-parchment/80"
             >
               {theme}
@@ -135,7 +147,7 @@ function Summary({ summary, copy }: { summary: SummaryResponse; copy: SummaryCop
       {summary.gentle_suggestion && (
         <p className="mt-4 font-sans text-sm text-arcana-parchment/80">
           <span className="font-medium text-arcana-accent/80">{t.suggestion}: </span>
-          {summary.gentle_suggestion}
+          <span lang={language}>{summary.gentle_suggestion}</span>
         </p>
       )}
 
