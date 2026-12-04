@@ -45,10 +45,18 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
   const requestedProfile = useSearchParams().get("profile");
   const { profiles, reload: reloadProfiles } = useProfiles(user?.id);
   const savedPeople = Array.isArray(profiles) ? profiles : [];
-  const [chosenProfile, setChosenProfile] = useState<string>();
+  // Scoped to the account, so another sign-in in this tab starts fresh.
+  const [chosen, setChosen] = useState<{ owner: string; id: string }>();
+  const chosenProfile = chosen && chosen.owner === user?.id ? chosen.id : undefined;
+  const setChosenProfile = (id: string) => user && setChosen({ owner: user.id, id });
   const defaultProfile = savedPeople.find((p) => p.id === requestedProfile) ?? savedPeople.find((p) => p.is_self);
-  const profileId = chosenProfile ?? defaultProfile?.id ?? NEW_PROFILE;
+  // A just-saved person applies once the reloaded list has them, so the form never opens blank on their id.
+  const profileId = chosenProfile === NEW_PROFILE || savedPeople.some((p) => p.id === chosenProfile)
+    ? chosenProfile!
+    : defaultProfile?.id ?? NEW_PROFILE;
   const activeProfile = savedPeople.find((p) => p.id === profileId) ?? null;
+  // Signed-in readers see the form once their saved people are known, so it isn't reset under them.
+  const formReady = user === null || (user !== undefined && profiles !== "loading");
   const [profileSave, setProfileSave] = useState<"saved" | "failed">();
   // The chart is fetched the first time its tab opens, then kept mounted.
   const [tab, setTab] = useState<ResultTab>("transits");
@@ -106,7 +114,6 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
     setSubject(active
       ? (active.is_self ? undefined : active.name)
       : (fields.get(SAVE_FIELDS.remember) === "on" && typedName) || undefined);
-    if (user) void saveProfile(data, fields, active);
     setSubmittedData(data);
     setTab("transits");
     setChartOpened(false);
@@ -132,6 +139,8 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
       }
       setResult(json.data);
       setPageState("results");
+      // Only details the server accepted are saved.
+      if (user) void saveProfile(data, fields, active);
     } catch {
       setPageState("error");
     }
@@ -188,7 +197,8 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
               {user && savedPeople.length > 0 && (
                 <ProfilePicker profiles={savedPeople} value={profileId} onChange={setChosenProfile} />
               )}
-              <BirthForm
+              {!formReady && <p role="status" className="text-center text-sm text-arcana-mist">{profilesCopy[language].loading}</p>}
+              {formReady && <BirthForm
                 key={profileId}
                 initial={activeProfile ? profileBirthData(activeProfile) : undefined}
                 onSubmit={handleFormSubmit}
@@ -197,10 +207,18 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                 onEdit={(field) => setInvalidField((current) => current === field ? null : current)}
                 onInvalid={setInvalidField}
               >
-                {user && profiles !== "loading" && (
-                  <SaveDetailsFields active={activeProfile} canBeMe={!savedPeople.some((p) => p.is_self)} />
+                {profiles === "error" && (
+                  <p role="alert" className="text-sm text-red-300">{profilesCopy[language].loadFailed}</p>
                 )}
-              </BirthForm>
+                {user && Array.isArray(profiles) && (
+                  <SaveDetailsFields
+                    active={activeProfile}
+                    canBeMe={!savedPeople.some((p) => p.is_self)}
+                    // Default to "me" only for a first save; with others saved, ask explicitly.
+                    defaultIsMe={savedPeople.length === 0}
+                  />
+                )}
+              </BirthForm>}
             </Card>
           </div>
         )}

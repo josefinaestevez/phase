@@ -46,14 +46,18 @@ export function ProfilePicker({ profiles, value, onChange }: {
  * Opt-in to keep the entered birth details. Rendered inside BirthForm so the
  * browser validates the name together with the other fields.
  */
-export function SaveDetailsFields({ active, canBeMe }: { active: Profile | null; canBeMe: boolean }) {
+export function SaveDetailsFields({ active, canBeMe, defaultIsMe }: {
+  active: Profile | null;
+  canBeMe: boolean;
+  defaultIsMe: boolean;
+}) {
   const { language } = useLanguage();
   const copy = profilesCopy[language];
   const noteId = useId();
   const nameId = useId();
-  // Updating a saved person is the default; saving someone new is opt-in.
-  const [remember, setRemember] = useState(Boolean(active));
-  const [isMe, setIsMe] = useState(canBeMe);
+  // Saving is always opt-in, including updates to a saved person.
+  const [remember, setRemember] = useState(false);
+  const [isMe, setIsMe] = useState(canBeMe && defaultIsMe);
   const needsName = remember && !active && !isMe;
 
   const checkboxClass = "h-4 w-4 accent-arcana-accent";
@@ -69,7 +73,7 @@ export function SaveDetailsFields({ active, canBeMe }: { active: Profile | null;
           aria-describedby={noteId}
           className={checkboxClass}
         />
-        {copy.remember}
+        {active ? copy.update(profileLabel(active, copy.me)) : copy.remember}
       </label>
 
       {remember && !active && canBeMe && (

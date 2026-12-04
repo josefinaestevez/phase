@@ -16,7 +16,7 @@ export default function SaveReading({ owner, calculatedFor, reading }: {
   const { language } = useLanguage();
   const copy = journalCopy[language];
   const helpId = useId();
-  const attempt = useRef<{ id: string; reading: ReadingSnapshot } | null>(null);
+  const attemptId = useRef<string | null>(null);
   const [state, setState] = useState<
     { status: "idle" | "saving" | "failed" } | { status: "saved"; id: string }
   >({ status: "idle" });
@@ -27,14 +27,15 @@ export default function SaveReading({ owner, calculatedFor, reading }: {
     setState({ status: "saving" });
 
     try {
-      // Reuse the same ID and snapshot if the request succeeds but its response is lost.
-      attempt.current ??= { id: crypto.randomUUID(), reading };
+      // Reuse the ID so a retry after a lost response doesn't save twice; send what's on screen now.
+      const id = (attemptId.current ??= crypto.randomUUID());
       const { error } = await client.from("phase_saved_readings").upsert({
-        ...attempt.current,
+        id,
+        reading,
         user_id: owner,
         calculated_for: calculatedFor,
       }, { onConflict: "id", ignoreDuplicates: true });
-      setState(error ? { status: "failed" } : { status: "saved", id: attempt.current.id });
+      setState(error ? { status: "failed" } : { status: "saved", id });
     } catch {
       setState({ status: "failed" });
     }
