@@ -7,11 +7,14 @@ import { useLanguage } from "@/components/LanguageProvider";
 import { journalCopy } from "@/lib/journal-copy";
 import { type ReadingSnapshot } from "@/lib/journal";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
+import { randomUuid } from "@/lib/uuid";
 
-export default function SaveReading({ owner, calculatedFor, reading }: {
+export default function SaveReading({ owner, calculatedFor, reading, profileId }: {
   owner: string;
   calculatedFor: string;
   reading: ReadingSnapshot;
+  /** The saved person these exact details belong to, if any. */
+  profileId?: string;
 }) {
   const { language } = useLanguage();
   const copy = journalCopy[language];
@@ -27,14 +30,15 @@ export default function SaveReading({ owner, calculatedFor, reading }: {
     setState({ status: "saving" });
 
     try {
-      // Reuse the ID so a retry after a lost response doesn't save twice; send what's on screen now.
-      const id = (attemptId.current ??= crypto.randomUUID());
+      // Reuse the ID so a retry after a lost response replaces that row instead of adding another.
+      const id = (attemptId.current ??= randomUuid());
       const { error } = await client.from("phase_saved_readings").upsert({
         id,
         reading,
         user_id: owner,
         calculated_for: calculatedFor,
-      }, { onConflict: "id", ignoreDuplicates: true });
+        profile_id: profileId ?? null,
+      }, { onConflict: "id" });
       setState(error ? { status: "failed" } : { status: "saved", id });
     } catch {
       setState({ status: "failed" });

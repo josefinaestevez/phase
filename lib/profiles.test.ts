@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseProfiles, profileBirthData, profileFields } from "@/lib/profiles";
+import { parseProfiles, profileBirthData, profileFields, sameBirthDetails } from "@/lib/profiles";
 
 const row = {
   id: "8f8a3c1e-2b1d-4c5e-9f00-1a2b3c4d5e6f",
@@ -35,5 +35,17 @@ describe("saved profiles", () => {
     });
     expect(profileFields(data, "   ")).toBeNull();
     expect(profileFields({ ...data, lat: undefined }, "Sam")).toBeNull();
+  });
+
+  it("links a reading to a person only when the submitted details are theirs", () => {
+    const saved = profileBirthData(parseProfiles([row])[0]);
+    expect(sameBirthDetails(saved, { ...saved })).toBe(true);
+    expect(sameBirthDetails({ ...saved, birthTime: undefined }, { ...saved, birthTime: "" })).toBe(true);
+    expect(sameBirthDetails(saved, { ...saved, birthDate: "1991-06-15" })).toBe(false);
+    expect(sameBirthDetails(saved, { ...saved, birthTime: undefined })).toBe(false);
+  });
+
+  it("accepts the same earliest year as the transit form", () => {
+    expect(parseProfiles([{ ...row, birth_date: "0100-01-01" }])).toHaveLength(1);
   });
 });

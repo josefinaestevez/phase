@@ -14,11 +14,15 @@ alter table public.phase_saved_readings enable row level security;
 
 revoke all on public.phase_saved_readings from public, anon, authenticated;
 grant select, delete on public.phase_saved_readings to authenticated;
-grant insert on public.phase_saved_readings to authenticated;
+grant insert, update on public.phase_saved_readings to authenticated;
 
 create policy "Read own Phase readings" on public.phase_saved_readings
   for select to authenticated using ((select auth.uid()) = user_id);
 create policy "Save own Phase readings" on public.phase_saved_readings
   for insert to authenticated with check ((select auth.uid()) = user_id);
+-- A retried save replaces the snapshot it may already have stored.
+create policy "Replace own Phase readings" on public.phase_saved_readings
+  for update to authenticated
+  using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "Delete own Phase readings" on public.phase_saved_readings
   for delete to authenticated using ((select auth.uid()) = user_id);

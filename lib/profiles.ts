@@ -52,3 +52,12 @@ export function profileFields(data: BirthData, name: string) {
     lon: data.lon,
   };
 }
+
+/** Whether two sets of birth details would give the same calculation. */
+export function sameBirthDetails(a: BirthData, b: BirthData) {
+  return a.birthDate === b.birthDate
+    && (a.birthTime || undefined) === (b.birthTime || undefined)
+    && a.birthPlace === b.birthPlace
+    && a.lat === b.lat
+    && a.lon === b.lon;
+}

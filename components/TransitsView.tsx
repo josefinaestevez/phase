@@ -13,7 +13,7 @@ import SaveReading from "@/components/SaveReading";
 import { useAuthUser } from "@/components/useAuthUser";
 import { useProfiles } from "@/components/useProfiles";
 import { NEW_PROFILE, ProfilePicker, SAVE_FIELDS, SaveDetailsFields } from "@/components/ProfileFields";
-import { PROFILES_TABLE, profileBirthData, profileFields, type Profile } from "@/lib/profiles";
+import { PROFILES_TABLE, profileBirthData, profileFields, sameBirthDetails, type Profile } from "@/lib/profiles";
 import { profilesCopy } from "@/lib/profiles-copy";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
 import { readingSnapshot, type ReadingSnapshot } from "@/lib/journal";
@@ -36,9 +36,10 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
   const [invalidField, setInvalidField] = useState<TransitInputField | null>(null);
   const [submittedData, setSubmittedData] = useState<BirthData | null>(null);
   const [summary, setSummary] = useState<ReadingSnapshot["summary"]>();
-  const [subject, setSubject] = useState<string>();
+  // The saved person whose exact details produced this result, if any.
+  const [resultProfile, setResultProfile] = useState<string>();
   const snapshot = user && result
-    ? readingSnapshot(result, Boolean(submittedData?.birthTime), summary?.language === language ? summary : undefined, subject)
+    ? readingSnapshot(result, Boolean(submittedData?.birthTime), summary?.language === language ? summary : undefined)
     : null;
 
   // Saved people: the form opens on ?profile=<id>, else on "me", once they load.
@@ -98,6 +99,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
           .select("id").single();
       if (error) throw error;
       setProfileSave("saved");
+      setResultProfile(row.id);
       setChosenProfile(row.id);
       reloadProfiles();
     } catch {
@@ -108,12 +110,9 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
   async function handleFormSubmit(data: BirthData, form: HTMLFormElement) {
     const active = activeProfile;
     const fields = new FormData(form);
-    const typedName = String(fields.get(SAVE_FIELDS.name) ?? "").trim().slice(0, 80);
     setProfileSave(undefined);
-    // Readings for "me" or unsaved details carry no name.
-    setSubject(active
-      ? (active.is_self ? undefined : active.name)
-      : (fields.get(SAVE_FIELDS.remember) === "on" && typedName) || undefined);
+    // Link the reading to a person only if these are their saved details; a successful save links it too.
+    setResultProfile(active && sameBirthDetails(profileBirthData(active), data) ? active.id : undefined);
     setSubmittedData(data);
     setTab("transits");
     setChartOpened(false);
@@ -150,7 +149,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
     setPageState("form");
     setResult(null);
     setSummary(undefined);
-    setSubject(undefined);
+    setResultProfile(undefined);
     setProfileSave(undefined);
     setInvalidField(null);
     setSubmittedData(null);
@@ -326,7 +325,13 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                 </p>
               )}
               {user && snapshot && (
-                <SaveReading key={user.id} owner={user.id} calculatedFor={result.calculatedFor} reading={snapshot} />
+                <SaveReading
+                  key={user.id}
+                  owner={user.id}
+                  calculatedFor={result.calculatedFor}
+                  reading={snapshot}
+                  profileId={resultProfile}
+                />
               )}
               <TransitReading
                 transits={result.transits}

@@ -10,7 +10,7 @@ export const NEW_PROFILE = "new";
 /** Form field names read by TransitsView when the form is submitted. */
 export const SAVE_FIELDS = { remember: "rememberProfile", isMe: "profileIsMe", name: "profileName" } as const;
 
-export function profileLabel(profile: Profile, me: string) {
+export function profileLabel(profile: Pick<Profile, "name" | "is_self">, me: string) {
   return profile.is_self ? me : profile.name;
 }
 

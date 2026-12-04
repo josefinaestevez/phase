@@ -11,6 +11,7 @@ import { useAuthUser } from "@/components/useAuthUser";
 import { readingDateSchema, readingSnapshotSchema, type ReadingSnapshot } from "@/lib/journal";
 import { journalCopy } from "@/lib/journal-copy";
 import { profilesCopy } from "@/lib/profiles-copy";
+import { profileLabel } from "@/components/ProfileFields";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
 import { supabaseConfig } from "@/lib/supabase/config";
 
@@ -65,7 +66,22 @@ function ReadingList({ owner }: { owner: string }) {
   );
 }
 
-type ReadingEntry = { id: string; calculated_for: string; subject: string | null };
+// The person comes from phase_profiles; deleting them unlinks the reading, so no name lingers.
+const PROFILE_EMBED = "profile:phase_profiles!phase_saved_readings_profile_fkey(name, is_self)";
+type LinkedProfile = { name: string; is_self: boolean } | null;
+type ReadingEntry = { id: string; calculated_for: string; profile: LinkedProfile };
+
+/** PostgREST returns the linked person as an object; untyped clients may model it as a list. */
+function linkedProfile(value: unknown): LinkedProfile {
+  const row: unknown = Array.isArray(value) ? value[0] : value;
+  if (typeof row !== "object" || row === null) return null;
+  const { name, is_self } = row as Record<string, unknown>;
+  return typeof name === "string" && typeof is_self === "boolean" ? { name, is_self } : null;
+}
+
+function personLabel(profile: LinkedProfile, me: string) {
+  return profile ? profileLabel(profile, me) : undefined;
+}
 
 function ReadingPage({ owner, page, onPage }: { owner: string; page: number; onPage: (page: number) => void }) {
   const { language, locale } = useLanguage();
@@ -81,13 +97,15 @@ function ReadingPage({ owner, page, onPage }: { owner: string; page: number; onP
     const load = async () => {
       try {
         const { data, error } = await client.from(TABLE)
-          .select("id, calculated_for, subject:reading->>subject")
+          .select(`id, calculated_for, ${PROFILE_EMBED}`)
           .eq("user_id", owner)
           .order("calculated_for", { ascending: false })
           .order("id", { ascending: false })
           .range(first, first + PAGE_SIZE)
           .abortSignal(controller.signal);
-        if (!controller.signal.aborted) setRows(error ? "error" : data);
+        if (!controller.signal.aborted) {
+          setRows(error ? "error" : data.map((row) => ({ ...row, profile: linkedProfile(row.profile) })));
+        }
       } catch {
         if (!controller.signal.aborted) setRows("error");
       }
@@ -111,7 +129,7 @@ function ReadingPage({ owner, page, onPage }: { owner: string; page: number; onP
                 <time dateTime={row.calculated_for}>
                   {new Date(row.calculated_for).toLocaleString(locale, { dateStyle: "long", timeStyle: "short" })}
                 </time>
-                {row.subject && <span className="text-arcana-mist"> · {row.subject}</span>}
+                {row.profile && <span className="text-arcana-mist"> · {personLabel(row.profile, profilesCopy[language].me)}</span>}
               </Link>
             </Card>
           </li>
@@ -125,7 +143,7 @@ function ReadingPage({ owner, page, onPage }: { owner: string; page: number; onP
   );
 }
 
-type SavedSnapshot = { calculatedFor: string; reading: ReadingSnapshot };
+type SavedSnapshot = { calculatedFor: string; reading: ReadingSnapshot; person: LinkedProfile };
 
 function SavedReading({ owner, id }: { owner: string; id: string }) {
   const { copy, t, language, locale } = useLanguage();
@@ -142,7 +160,7 @@ function SavedReading({ owner, id }: { owner: string; id: string }) {
     const load = async () => {
       try {
         const { data, error } = await client.from(TABLE)
-          .select("calculated_for, reading")
+          .select(`calculated_for, reading, ${PROFILE_EMBED}`)
           .eq("id", id)
           .eq("user_id", owner)
           .abortSignal(controller.signal)
@@ -152,7 +170,11 @@ function SavedReading({ owner, id }: { owner: string; id: string }) {
         const date = readingDateSchema.safeParse(data?.calculated_for);
         const reading = readingSnapshotSchema.safeParse(data?.reading);
         setSnapshot(!error && date.success && reading.success
-          ? { calculatedFor: date.data, reading: reading.data }
+          ? {
+            calculatedFor: date.data,
+            reading: reading.data,
+            person: linkedProfile(data?.profile),
+          }
           : "error");
       } catch {
         if (!controller.signal.aborted) setSnapshot("error");
@@ -187,7 +209,9 @@ function SavedReading({ owner, id }: { owner: string; id: string }) {
           <h2 className="mb-6 font-serif text-2xl text-arcana-parchment">
             {copy.datedTitle(new Date(snapshot.calculatedFor).toLocaleDateString(locale, { dateStyle: "long" }))}
           </h2>
-          {snapshot.reading.subject && <p className="-mt-4 mb-6 text-arcana-mist">{snapshot.reading.subject}</p>}
+          {snapshot.person && (
+            <p className="-mt-4 mb-6 text-arcana-mist">{personLabel(snapshot.person, profilesCopy[language].me)}</p>
+          )}
           {snapshot.reading.summary && (
             <Summary summary={snapshot.reading.summary.data} copy={t.summary} language={snapshot.reading.summary.language} />
           )}

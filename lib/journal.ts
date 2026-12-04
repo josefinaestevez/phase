@@ -34,8 +34,6 @@ export const readingSnapshotSchema = z.object({
   transits: z.array(transit).max(100),
   natalPositions: z.array(position).max(10),
   birthTimeKnown: z.boolean(),
-  /** Name of the saved person the reading is for; absent for the account owner or unsaved details. */
-  subject: z.string().min(1).max(80).optional(),
   summary: z.object({
     language: z.enum(["en", "es"]),
     data: summaryResponseSchema,
@@ -49,7 +47,6 @@ export function readingSnapshot(
   result: TransitResult,
   birthTimeKnown: boolean,
   summary?: ReadingSnapshot["summary"],
-  subject?: string,
 ): ReadingSnapshot | null {
   if (result.provider !== "ephemeris") return null;
   return {
@@ -57,7 +54,6 @@ export function readingSnapshot(
     transits: result.transits,
     natalPositions: result.natalPositions,
     birthTimeKnown,
-    ...(subject && { subject }),
     ...(summary && { summary }),
   };
 }

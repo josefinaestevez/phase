@@ -4,13 +4,15 @@ create table public.phase_profiles (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   name text not null check (char_length(btrim(name)) between 1 and 80),
   is_self boolean not null default false,
-  birth_date date not null check (birth_date >= date '1800-01-01'),
+  birth_date date not null check (birth_date >= date '0100-01-01'),
   birth_time time,
   birth_place text not null check (char_length(birth_place) between 1 and 300),
   lat double precision not null check (lat between -90 and 90),
   lon double precision not null check (lon between -180 and 180),
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  -- Lets readings reference a person only within the same account.
+  unique (id, user_id)
 );
 
 create index phase_profiles_owner_idx on public.phase_profiles (user_id, is_self desc, name);
@@ -31,6 +33,15 @@ create policy "Edit own Phase profiles" on public.phase_profiles
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "Delete own Phase profiles" on public.phase_profiles
   for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- Readings link to the person they were calculated for, never copying the name.
+-- Deleting the person unlinks their readings, so the name is gone everywhere.
+alter table public.phase_saved_readings
+  add column profile_id uuid,
+  add constraint phase_saved_readings_profile_fkey foreign key (profile_id, user_id)
+    references public.phase_profiles (id, user_id) on delete set null (profile_id);
+
+create index phase_saved_readings_profile_idx on public.phase_saved_readings (profile_id);
 
 -- Removes every saved person and reading for the caller in one transaction.
 -- security invoker: row-level security still applies, so it can only touch the caller's rows.
