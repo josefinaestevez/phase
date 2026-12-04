@@ -97,6 +97,9 @@ export function SaveDetailsFields({ active, canBeMe, defaultIsMe }: {
             name={SAVE_FIELDS.name}
             required
             maxLength={80}
+            // Must contain a non-space character; `title` is the browser's validation message.
+            pattern=".*\S.*"
+            title={copy.nameRequired}
             autoComplete="off"
             placeholder={copy.namePlaceholder}
             className="w-full rounded-lg border border-arcana-accent/20 bg-arcana-ink px-4 py-3 font-sans text-arcana-parchment placeholder-arcana-mist/30 focus:border-arcana-accent/60 focus:outline-none focus:ring-1 focus:ring-arcana-accent/30"

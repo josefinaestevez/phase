@@ -16,6 +16,7 @@ export const profilesCopy = {
       "We store the birth date, time (if given), place and its coordinates, so Phase can fill them in next time. Only you can see them, and you can delete them anytime in My data.",
     saved: "Details saved.",
     saveFailed: "Couldn’t save these details. Your transits were still calculated.",
+    duplicateName: "You already saved someone with that name. Pick them from “Whose birth details?” to update them.",
     intro: "Everything Phase keeps for your account. Only you can see it.",
     stored: [
       "Your email address, to sign you in.",
@@ -52,6 +53,7 @@ export const profilesCopy = {
       "Guardamos la fecha, la hora (si la indicas), el lugar de nacimiento y sus coordenadas para completarlos la próxima vez. Solo tú puedes verlos y puedes eliminarlos cuando quieras en Mis datos.",
     saved: "Datos guardados.",
     saveFailed: "No pudimos guardar estos datos. Igual calculamos tus tránsitos.",
+    duplicateName: "Ya guardaste a alguien con ese nombre. Elígelo en “¿De quién son los datos de nacimiento?” para actualizarlo.",
     intro: "Todo lo que Phase guarda en tu cuenta. Solo tú puedes verlo.",
     stored: [
       "Tu correo electrónico, para iniciar sesión.",

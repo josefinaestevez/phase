@@ -10,6 +10,7 @@ const row = {
   birth_place: "Buenos Aires, Argentina",
   lat: -34.6,
   lon: -58.38,
+  updated_at: "2026-12-04T19:00:00+00:00",
 };
 
 describe("saved profiles", () => {

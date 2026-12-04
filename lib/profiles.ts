@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { BirthData } from "@/types";
 
 export const PROFILES_TABLE = "phase_profiles";
-export const PROFILE_COLUMNS = "id, name, is_self, birth_date, birth_time, birth_place, lat, lon";
+export const PROFILE_COLUMNS = "id, name, is_self, birth_date, birth_time, birth_place, lat, lon, updated_at";
 
 /** A row of phase_profiles as the client reads it. */
 export const profileRowSchema = z.object({
@@ -12,9 +12,10 @@ export const profileRowSchema = z.object({
   birth_date: z.iso.date(),
   // Postgres returns `time` as HH:MM:SS.
   birth_time: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/).nullable(),
-  birth_place: z.string().min(1).max(300),
+  birth_place: z.string().min(1).max(1000),
   lat: z.number().min(-90).max(90),
   lon: z.number().min(-180).max(180),
+  updated_at: z.string(),
 });
 
 export type Profile = z.infer<typeof profileRowSchema>;

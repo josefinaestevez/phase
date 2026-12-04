@@ -58,7 +58,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
   const activeProfile = savedPeople.find((p) => p.id === profileId) ?? null;
   // Signed-in readers see the form once their saved people are known, so it isn't reset under them.
   const formReady = user === null || (user !== undefined && profiles !== "loading");
-  const [profileSave, setProfileSave] = useState<"saving" | "saved" | "failed">();
+  const [profileSave, setProfileSave] = useState<"saving" | "saved" | "failed" | "duplicate">();
   // Increments on every submit and reset, so late profile saves can tell they're stale.
   const submission = useRef(0);
   // The chart is fetched the first time its tab opens, then kept mounted.
@@ -102,7 +102,11 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
           .eq("id", active.id).eq("user_id", user.id).select("id").single()
         : await client.from(PROFILES_TABLE).insert({ ...fields, is_self: isSelf, user_id: user.id })
           .select("id").single();
-      if (error) throw error;
+      if (error) {
+        // 23505: unique violation, i.e. someone with this name is already saved.
+        if (error.code === "23505" && !active && !isSelf && current()) return setProfileSave("duplicate");
+        throw error;
+      }
       reloadProfiles();
       if (!current()) return;
       setProfileSave("saved");
@@ -211,7 +215,8 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
               )}
               {!formReady && <p role="status" className="text-center text-sm text-arcana-mist">{profilesCopy[language].loading}</p>}
               {formReady && <BirthForm
-                key={profileId}
+                // Includes the save time, so updated details refill the form.
+                key={`${profileId}:${activeProfile?.updated_at ?? ""}`}
                 initial={activeProfile ? profileBirthData(activeProfile) : undefined}
                 onSubmit={handleFormSubmit}
                 isLoading={pageState === "loading"}
@@ -332,9 +337,12 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                 result.transits.length > 0 && (
                   <SummaryCard birthData={submittedData} onResolved={(data, language) => setSummary({ data, language })} />
                 )}
-              {(profileSave === "saved" || profileSave === "failed") && (
-                <p role={profileSave === "failed" ? "alert" : "status"} className={`mb-4 text-center text-sm ${profileSave === "failed" ? "text-red-300" : "text-arcana-mist"}`}>
-                  {profileSave === "failed" ? profilesCopy[language].saveFailed : profilesCopy[language].saved}
+              {profileSave && profileSave !== "saving" && (
+                <p
+                  role={profileSave === "saved" ? "status" : "alert"}
+                  className={`mb-4 text-center text-sm ${profileSave === "saved" ? "text-arcana-mist" : "text-red-300"}`}
+                >
+                  {profilesCopy[language][profileSave === "saved" ? "saved" : profileSave === "duplicate" ? "duplicateName" : "saveFailed"]}
                 </p>
               )}
               {user && snapshot && (

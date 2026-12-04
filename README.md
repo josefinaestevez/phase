@@ -143,12 +143,13 @@ Don't paste migrations into the SQL Editor: the CLI wouldn't know they ran. The 
 
 1. `20261204000000_phase_saved_readings.sql` — the `phase_saved_readings` table.
 2. `20261204010000_phase_profiles.sql` — the `phase_profiles` table and the `phase_delete_my_data()` function.
+3. `20261204020000_phase_profiles_integrity.sql` — one saved person per name, longer place names, and unlinking readings when a person's birth details change.
 
 Row-level security restricts every row to the account that owns it. `phase_delete_my_data()` runs as the caller (`security invoker`), so it can only delete the caller's own rows.
 
 Signed-in readers can tick **Save these details to my account** on the transits form to keep their own birth details or another person's (a name is required for other people). On return, the form is prefilled with their own details, and a picker switches between saved people; with a saved person selected, ticking **Update the saved details for …** updates them. The box is never ticked by default. **My data** (`/my-data`) lists what's stored, lets them delete a single person, and **Delete my data** removes all saved people and journal readings while keeping the sign-in.
 
-Signed-in readers can choose **Save reading** on their transit results, then reopen or delete the snapshot in **My journal**. It includes the calculated transits, natal positions and the Gemini summary if it was displayed when they saved. A reading doesn't store birth dates, times, places or names. When its details match a saved person, it links to that person by id, so the journal shows their name; deleting the person removes the link. Reopening a reading does not recalculate it or call Gemini.
+Signed-in readers can choose **Save reading** on their transit results, then reopen or delete the snapshot in **My journal**. It includes the calculated transits, natal positions and the Gemini summary if it was displayed when they saved. A reading doesn't store birth dates, times, places or names. When its details match a saved person, it links to that person by id, so the journal shows their name; deleting the person, or changing their birth details, removes the link. Reopening a reading does not recalculate it or call Gemini.
 
 ---
 
