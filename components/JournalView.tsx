@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, Card, Header, buttonVariants } from "@josefinaestevez/ui";
+import { Button, Card } from "@josefinaestevez/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/LanguageProvider";
+import SiteHeader from "@/components/SiteHeader";
 import { Summary } from "@/components/SummaryCard";
 import TransitReading from "@/components/TransitReading";
 import { useAuthUser } from "@/components/useAuthUser";
@@ -19,32 +20,19 @@ const PAGE_SIZE = 20;
 const TABLE = "phase_saved_readings";
 
 export default function JournalView({ readingId }: { readingId?: string }) {
-  const { copy, language } = useLanguage();
+  const { language } = useLanguage();
   const journal = journalCopy[language];
   const user = useAuthUser();
 
   return (
     <div className="flex-1">
-      <Header
-        brand="Phase"
-        brandLabel={copy.home}
-        linkComponent={Link}
-        navLabel={copy.mainNav}
-        items={[
-          { href: "/transits", label: copy.transits },
-          { href: "/journal", label: journal.title, active: true },
-          ...(user ? [{ href: "/my-data", label: profilesCopy[language].title }] : []),
-        ]}
-      />
+      <SiteHeader active={null} />
       <main className="mx-auto max-w-2xl space-y-6 px-4 py-12">
         <h1 className="font-serif text-3xl text-arcana-parchment">{journal.title}</h1>
         {!supabaseConfig && <p className="text-arcana-mist">{journal.unavailable}</p>}
         {user === undefined && <p role="status" className="text-arcana-mist">{journal.loading}</p>}
         {supabaseConfig && user === null && (
-          <div className="space-y-4 text-arcana-mist">
-            <p>{journal.signIn}</p>
-            <Link href="/" className={buttonVariants({ variant: "ghost", shape: "pill" })}>{copy.home}</Link>
-          </div>
+          <p className="text-arcana-mist">{journal.signIn}</p>
         )}
         {user && (readingId
           ? <SavedReading key={`${user.id}:${readingId}`} owner={user.id} id={readingId} />

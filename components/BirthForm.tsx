@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { Button } from "@josefinaestevez/ui";
 import PlaceSearch from "./PlaceSearch";
 import { useLanguage } from "./LanguageProvider";
@@ -17,15 +17,15 @@ function localIsoDate(): string {
 const subscribeNever = () => () => {};
 
 interface BirthFormProps {
-  onSubmit: (data: BirthData, form: HTMLFormElement) => void;
+  onSubmit: (data: BirthData) => void;
   isLoading: boolean;
   invalidField: TransitInputField | null;
   onEdit: (field: TransitInputField) => void;
   onInvalid: (field: TransitInputField) => void;
   /** Prefilled details, e.g. a saved profile. Remount the form (change its key) to apply new ones. */
   initial?: BirthData;
-  /** Rendered just above the submit button. */
-  children?: ReactNode;
+  /** Label of the submit button; defaults to "Show my transits". */
+  submitLabel?: string;
 }
 
 function initialPlace(data?: BirthData): GeocodeResult | undefined {
@@ -34,7 +34,7 @@ function initialPlace(data?: BirthData): GeocodeResult | undefined {
 }
 
 export default function BirthForm({
-  onSubmit, isLoading, invalidField, onEdit, onInvalid, initial, children,
+  onSubmit, isLoading, invalidField, onEdit, onInvalid, initial, submitLabel,
 }: BirthFormProps) {
   const { copy } = useLanguage();
   const [birthDate, setBirthDate] = useState(initial?.birthDate ?? "");
@@ -55,7 +55,7 @@ export default function BirthForm({
       birthTime: birthTime || undefined,
       lat: place.lat,
       lon: place.lon,
-    }, e.currentTarget);
+    });
   }
 
   const inputClass =
@@ -150,15 +150,13 @@ export default function BirthForm({
         </p>
       </div>
 
-      {children}
-
       <Button
         type="submit"
         disabled={isLoading || !birthDate || !place}
         shape="pill"
         className="w-full"
       >
-        {isLoading ? copy.shortCalculating : copy.showTransits}
+        {isLoading ? copy.shortCalculating : submitLabel ?? copy.showTransits}
       </Button>
     </form>
   );

@@ -1,8 +1,7 @@
 "use client";
 
 import { useRef, useState, type KeyboardEvent } from "react";
-import { Button, Card, Header } from "@josefinaestevez/ui";
-import Link from "next/link";
+import { Button, Card } from "@josefinaestevez/ui";
 import { useSearchParams } from "next/navigation";
 import BirthForm from "@/components/BirthForm";
 import TransitReading from "@/components/TransitReading";
@@ -10,24 +9,27 @@ import SummaryCard from "@/components/SummaryCard";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import NatalChartView from "@/components/NatalChartView";
 import SaveReading from "@/components/SaveReading";
+import SiteHeader from "@/components/SiteHeader";
 import { useAuthUser } from "@/components/useAuthUser";
 import { useProfiles } from "@/components/useProfiles";
-import { NEW_PROFILE, ProfilePicker, SAVE_FIELDS, SaveDetailsFields } from "@/components/ProfileFields";
+import { NEW_PROFILE, ProfilePicker, SaveDetails, type DetailsSaveStatus } from "@/components/ProfileFields";
 import { PROFILES_TABLE, profileBirthData, profileFields, sameBirthDetails, type Profile } from "@/lib/profiles";
 import { profilesCopy } from "@/lib/profiles-copy";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
 import { readingSnapshot, type ReadingSnapshot } from "@/lib/journal";
-import { journalCopy } from "@/lib/journal-copy";
 import { useLanguage } from "./LanguageProvider";
 import type { BirthData, TransitInputField, TransitResponse, TransitResult } from "@/types";
 
 type PageState = "form" | "loading" | "results" | "error";
-type ResultTab = "transits" | "chart";
+export type ResultTab = "transits" | "chart";
 
 const RESULT_TABS: ResultTab[] = ["transits", "chart"];
 
-/** `summaryEnabled` is decided on the server, so no summary is requested when Gemini is off. */
-export default function TransitsView({ summaryEnabled }: { summaryEnabled: boolean }) {
+/**
+ * `summaryEnabled` is decided on the server, so no summary is requested when Gemini is off.
+ * `view` is the result shown first: today's transits, or the birth chart on its own.
+ */
+export default function TransitsView({ summaryEnabled, view = "transits" }: { summaryEnabled: boolean; view?: ResultTab }) {
   const { copy, t, locale, language } = useLanguage();
   const user = useAuthUser();
   const tc = t.chart;
@@ -36,7 +38,8 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
   const [invalidField, setInvalidField] = useState<TransitInputField | null>(null);
   const [submittedData, setSubmittedData] = useState<BirthData | null>(null);
   const [summary, setSummary] = useState<ReadingSnapshot["summary"]>();
-  // The saved person whose exact details produced this result, if any.
+  // The saved person selected at submit, and the one whose exact details produced this result, if any.
+  const [submittedProfile, setSubmittedProfile] = useState<Profile | null>(null);
   const [resultProfile, setResultProfile] = useState<string>();
   const snapshot = user && result
     ? readingSnapshot(result, Boolean(submittedData?.birthTime), summary?.language === language ? summary : undefined)
@@ -63,12 +66,12 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
   // save or reload can never remount it (and wipe their input) while they type.
   const formReady = user === null
     || (user !== undefined && profiles !== "loading" && !refreshing && pendingSaves === 0);
-  const [profileSave, setProfileSave] = useState<"saved" | "failed" | "duplicate">();
+  const [profileSave, setProfileSave] = useState<DetailsSaveStatus>();
   // Increments on every submit and reset, so late profile saves can tell they're stale.
   const submission = useRef(0);
   // The chart is fetched the first time its tab opens, then kept mounted.
-  const [tab, setTab] = useState<ResultTab>("transits");
-  const [chartOpened, setChartOpened] = useState(false);
+  const [tab, setTab] = useState<ResultTab>(view);
+  const [chartOpened, setChartOpened] = useState(view === "chart");
   const tabRefs = useRef<Record<ResultTab, HTMLButtonElement | null>>({ transits: null, chart: null });
 
   function openTab(next: ResultTab, focus = false) {
@@ -91,25 +94,29 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
     openTab(RESULT_TABS[target], true);
   }
 
-  async function saveProfile(data: BirthData, form: FormData, active: Profile | null, token: number) {
+  /** Saves or updates the details shown in the results, at the reader's request. */
+  async function saveProfile(choice: { isSelf: boolean; name: string }) {
     const client = createAuthBrowserClient();
-    if (!client || !user || form.get(SAVE_FIELDS.remember) !== "on") return;
-    const isSelf = active ? active.is_self : form.get(SAVE_FIELDS.isMe) === "on";
-    const fields = profileFields(data, active?.name ?? (isSelf ? profilesCopy.en.me : String(form.get(SAVE_FIELDS.name) ?? "")));
+    const data = submittedData;
+    const active = submittedProfile;
+    if (!client || !user || !data || profileSave === "saving") return;
+    const fields = profileFields(data, choice.name);
     if (!fields) return setProfileSave("failed");
-    setPendingSaves((n) => n + 1);
-    // A save that finishes after a newer calculation or a reset must not touch that page.
+    // A save that finishes after "New calculation" or another submit must not touch that page.
+    const token = submission.current;
     const current = () => submission.current === token;
+    setProfileSave("saving");
+    setPendingSaves((n) => n + 1);
 
     try {
       const { data: row, error } = active
         ? await client.from(PROFILES_TABLE).update({ ...fields, updated_at: new Date().toISOString() })
           .eq("id", active.id).eq("user_id", user.id).select("id").single()
-        : await client.from(PROFILES_TABLE).insert({ ...fields, is_self: isSelf, user_id: user.id })
+        : await client.from(PROFILES_TABLE).insert({ ...fields, is_self: choice.isSelf, user_id: user.id })
           .select("id").single();
       if (error) {
         // 23505: unique violation, i.e. someone with this name is already saved.
-        if (error.code === "23505" && !active && !isSelf && current()) return setProfileSave("duplicate");
+        if (error.code === "23505" && !active && !choice.isSelf && current()) return setProfileSave("duplicate");
         throw error;
       }
       reloadProfiles();
@@ -124,16 +131,16 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
     }
   }
 
-  async function handleFormSubmit(data: BirthData, form: HTMLFormElement) {
+  async function handleFormSubmit(data: BirthData) {
     const active = activeProfile;
-    const fields = new FormData(form);
-    const token = ++submission.current;
+    submission.current += 1;
     setProfileSave(undefined);
+    setSubmittedProfile(active);
     // Link the reading to a person only if these are their saved details; a successful save links it too.
     setResultProfile(active && sameBirthDetails(profileBirthData(active), data) ? active.id : undefined);
     setSubmittedData(data);
-    setTab("transits");
-    setChartOpened(false);
+    setTab(view);
+    setChartOpened(view === "chart");
     setPageState("loading");
     setResult(null);
     setSummary(undefined);
@@ -156,8 +163,6 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
       }
       setResult(json.data);
       setPageState("results");
-      // Only details the server accepted and really calculated (not sample data) are saved.
-      if (user && submission.current === token && json.data.provider === "ephemeris") void saveProfile(data, fields, active, token);
     } catch {
       setPageState("error");
     }
@@ -169,28 +174,17 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
     setResult(null);
     setSummary(undefined);
     setResultProfile(undefined);
+    setSubmittedProfile(null);
     setProfileSave(undefined);
     setInvalidField(null);
     setSubmittedData(null);
-    setTab("transits");
-    setChartOpened(false);
+    setTab(view);
+    setChartOpened(view === "chart");
   }
 
   return (
     <div className="flex-1">
-      <Header
-        brand="Phase"
-        brandLabel={copy.home}
-        linkComponent={Link}
-        navLabel={copy.mainNav}
-        items={[
-          { href: "/transits", label: copy.transits, active: true },
-          ...(user ? [
-            { href: "/journal", label: journalCopy[language].title },
-            { href: "/my-data", label: profilesCopy[language].title },
-          ] : []),
-        ]}
-      />
+      <SiteHeader active={view} />
 
       <main className="mx-auto max-w-2xl px-4 py-12">
         {(pageState === "results" || pageState === "error") && (
@@ -205,10 +199,10 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
           <div hidden={pageState === "loading"}>
             <div className="mb-8 text-center">
               <h1 className="mb-2 font-serif font-light text-3xl text-arcana-parchment">
-                {copy.title}
+                {view === "chart" ? tc.title : copy.title}
               </h1>
               <p className="font-sans text-arcana-mist">
-                {copy.intro}
+                {view === "chart" ? copy.chartIntro : copy.intro}
               </p>
             </div>
             <Card className="p-6 sm:p-8">
@@ -225,24 +219,16 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                 // Includes the save time, so updated details refill the form.
                 key={`${profileId}:${activeProfile?.updated_at ?? ""}`}
                 initial={activeProfile ? profileBirthData(activeProfile) : undefined}
+                submitLabel={view === "chart" ? copy.showChart : copy.showTransits}
                 onSubmit={handleFormSubmit}
                 isLoading={pageState === "loading"}
                 invalidField={invalidField}
                 onEdit={(field) => setInvalidField((current) => current === field ? null : current)}
                 onInvalid={setInvalidField}
-              >
-                {profiles === "error" && (
-                  <p role="alert" className="text-sm text-red-300">{profilesCopy[language].loadFailed}</p>
-                )}
-                {user && Array.isArray(profiles) && (
-                  <SaveDetailsFields
-                    active={activeProfile}
-                    canBeMe={!savedPeople.some((p) => p.is_self)}
-                    // Default to "me" only for a first save; with others saved, ask explicitly.
-                    defaultIsMe={savedPeople.length === 0}
-                  />
-                )}
-              </BirthForm>}
+              />}
+              {profiles === "error" && (
+                <p role="alert" className="mt-4 text-sm text-red-300">{profilesCopy[language].loadFailed}</p>
+              )}
             </Card>
           </div>
         )}
@@ -302,6 +288,19 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
               )}
             </div>
 
+            {/* Offered only once the reader has seen what these details give, and only for real results. */}
+            {user && submittedData && result.provider === "ephemeris" && Array.isArray(profiles) && (
+              <SaveDetails
+                submitted={submittedProfile}
+                matchesSubmitted={Boolean(submittedProfile && sameBirthDetails(profileBirthData(submittedProfile), submittedData))}
+                canBeMe={!savedPeople.some((p) => p.is_self)}
+                // Default to "me" only for a first save; with others saved, ask explicitly.
+                defaultIsMe={savedPeople.length === 0}
+                status={profileSave}
+                onSave={saveProfile}
+              />
+            )}
+
             <div
               role="tablist"
               aria-label={tc.tabsLabel}
@@ -344,14 +343,6 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                 result.transits.length > 0 && (
                   <SummaryCard birthData={submittedData} onResolved={(data, language) => setSummary({ data, language })} />
                 )}
-              {profileSave && (
-                <p
-                  role={profileSave === "saved" ? "status" : "alert"}
-                  className={`mb-4 text-center text-sm ${profileSave === "saved" ? "text-arcana-mist" : "text-red-300"}`}
-                >
-                  {profilesCopy[language][profileSave === "saved" ? "saved" : profileSave === "duplicate" ? "duplicateName" : "saveFailed"]}
-                </p>
-              )}
               {user && snapshot && (
                 <SaveReading
                   key={user.id}

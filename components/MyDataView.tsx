@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, Header, buttonVariants } from "@josefinaestevez/ui";
+import { Button, Card, buttonVariants } from "@josefinaestevez/ui";
 import Link from "next/link";
 import { useLanguage } from "@/components/LanguageProvider";
+import SiteHeader from "@/components/SiteHeader";
 import { profileLabel } from "@/components/ProfileFields";
 import { useAuthUser } from "@/components/useAuthUser";
 import { useProfiles } from "@/components/useProfiles";
@@ -14,33 +15,20 @@ import { createAuthBrowserClient } from "@/lib/supabase/browser";
 import { supabaseConfig } from "@/lib/supabase/config";
 
 export default function MyDataView() {
-  const { copy, language } = useLanguage();
+  const { language } = useLanguage();
   const data = profilesCopy[language];
   const journal = journalCopy[language];
   const user = useAuthUser();
 
   return (
     <div className="flex-1">
-      <Header
-        brand="Phase"
-        brandLabel={copy.home}
-        linkComponent={Link}
-        navLabel={copy.mainNav}
-        items={[
-          { href: "/transits", label: copy.transits },
-          { href: "/journal", label: journal.title },
-          { href: "/my-data", label: data.title, active: true },
-        ]}
-      />
+      <SiteHeader active={null} />
       <main className="mx-auto max-w-2xl space-y-8 px-4 py-12">
         <h1 className="font-serif text-3xl text-arcana-parchment">{data.title}</h1>
         {!supabaseConfig && <p className="text-arcana-mist">{journal.unavailable}</p>}
         {user === undefined && <p role="status" className="text-arcana-mist">{data.loading}</p>}
         {supabaseConfig && user === null && (
-          <div className="space-y-4 text-arcana-mist">
-            <p>{journal.signIn}</p>
-            <Link href="/" className={buttonVariants({ variant: "ghost", shape: "pill" })}>{copy.home}</Link>
-          </div>
+          <p className="text-arcana-mist">{data.signIn}</p>
         )}
         {user && <AccountData key={user.id} owner={user.id} />}
       </main>

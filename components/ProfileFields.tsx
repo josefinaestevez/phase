@@ -1,14 +1,12 @@
 "use client";
 
 import { useId, useState } from "react";
+import { Button } from "@josefinaestevez/ui";
 import { useLanguage } from "@/components/LanguageProvider";
 import { profilesCopy } from "@/lib/profiles-copy";
 import type { Profile } from "@/lib/profiles";
 
 export const NEW_PROFILE = "new";
-
-/** Form field names read by TransitsView when the form is submitted. */
-export const SAVE_FIELDS = { remember: "rememberProfile", isMe: "profileIsMe", name: "profileName" } as const;
 
 export function profileLabel(profile: Pick<Profile, "name" | "is_self">, me: string) {
   return profile.is_self ? me : profile.name;
@@ -42,59 +40,75 @@ export function ProfilePicker({ profiles, value, onChange }: {
   );
 }
 
+export type DetailsSaveStatus = "saving" | "saved" | "failed" | "duplicate";
+
 /**
- * Opt-in to keep the entered birth details. Rendered inside BirthForm so the
- * browser validates the name together with the other fields.
+ * Shown with the results: offers to keep the birth details just used. Saving is
+ * always an explicit click, and only after the reader has seen what the details give.
  */
-export function SaveDetailsFields({ active, canBeMe, defaultIsMe }: {
-  active: Profile | null;
+export function SaveDetails({ submitted, matchesSubmitted, canBeMe, defaultIsMe, status, onSave }: {
+  /** The saved person selected when the form was submitted, if any. */
+  submitted: Profile | null;
+  /** Whether the calculation used that person's saved details unchanged. */
+  matchesSubmitted: boolean;
   canBeMe: boolean;
   defaultIsMe: boolean;
+  status?: DetailsSaveStatus;
+  onSave: (choice: { isSelf: boolean; name: string }) => void;
 }) {
   const { language } = useLanguage();
   const copy = profilesCopy[language];
   const noteId = useId();
   const nameId = useId();
-  // Saving is always opt-in, including updates to a saved person.
-  const [remember, setRemember] = useState(false);
   const [isMe, setIsMe] = useState(canBeMe && defaultIsMe);
-  const needsName = remember && !active && !isMe;
 
-  const checkboxClass = "h-4 w-4 accent-arcana-accent";
+  if (status === "saved") return <p role="status" className="mb-6 text-center text-sm text-arcana-mist">{copy.saved}</p>;
+  // Nothing new to keep: these are already someone's saved details.
+  if (submitted && matchesSubmitted) return null;
+
+  const error = status === "failed" || status === "duplicate" ? (
+    <p role="alert" className="text-sm text-red-300">{status === "duplicate" ? copy.duplicateName : copy.saveFailed}</p>
+  ) : null;
+  const note = <p id={noteId} className="text-xs text-arcana-mist/80">{copy.storedNote}</p>;
+  const cardClass = "mb-6 space-y-3 rounded-xl border border-arcana-accent/15 p-4 text-left";
+
+  if (submitted) {
+    const name = profileLabel(submitted, copy.me);
+    return (
+      <section className={cardClass}>
+        <p className="text-sm text-arcana-parchment">{submitted.is_self ? copy.changedMine : copy.changed(name)}</p>
+        <Button size="sm" shape="pill" aria-describedby={noteId} isLoading={status === "saving"}
+          onClick={() => onSave({ isSelf: submitted.is_self, name: submitted.name })}>
+          {submitted.is_self ? copy.updateMine : copy.update(name)}
+        </Button>
+        {error}
+        {note}
+      </section>
+    );
+  }
 
   return (
-    <fieldset className="space-y-3 rounded-lg border border-arcana-accent/15 p-4">
-      <label className="flex items-center gap-2 font-sans text-sm text-arcana-parchment">
-        <input
-          type="checkbox"
-          name={SAVE_FIELDS.remember}
-          checked={remember}
-          onChange={(event) => setRemember(event.target.checked)}
-          aria-describedby={noteId}
-          className={checkboxClass}
-        />
-        {active ? copy.update(profileLabel(active, copy.me)) : copy.remember}
-      </label>
-
-      {remember && !active && canBeMe && (
-        <label className="flex items-center gap-2 font-sans text-sm text-arcana-parchment">
-          <input
-            type="checkbox"
-            name={SAVE_FIELDS.isMe}
-            checked={isMe}
-            onChange={(event) => setIsMe(event.target.checked)}
-            className={checkboxClass}
-          />
+    <form
+      className={cardClass}
+      onSubmit={(event) => {
+        event.preventDefault();
+        const name = String(new FormData(event.currentTarget).get("profileName") ?? "");
+        onSave({ isSelf: isMe, name: isMe ? copy.me : name });
+      }}
+    >
+      <p className="text-sm text-arcana-parchment">{copy.offer}</p>
+      {canBeMe && (
+        <label className="flex items-center gap-2 text-sm text-arcana-parchment">
+          <input type="checkbox" checked={isMe} onChange={(event) => setIsMe(event.target.checked)} className="h-4 w-4 accent-arcana-accent" />
           {copy.isMe}
         </label>
       )}
-
-      {needsName && (
+      {!isMe && (
         <div>
-          <label htmlFor={nameId} className="mb-1.5 block font-sans text-sm text-arcana-mist">{copy.name}</label>
+          <label htmlFor={nameId} className="mb-1.5 block text-sm text-arcana-mist">{copy.name}</label>
           <input
             id={nameId}
-            name={SAVE_FIELDS.name}
+            name="profileName"
             required
             maxLength={80}
             // Must contain a non-space character; `title` is the browser's validation message.
@@ -102,12 +116,15 @@ export function SaveDetailsFields({ active, canBeMe, defaultIsMe }: {
             title={copy.nameRequired}
             autoComplete="off"
             placeholder={copy.namePlaceholder}
-            className="w-full rounded-lg border border-arcana-accent/20 bg-arcana-ink px-4 py-3 font-sans text-arcana-parchment placeholder-arcana-mist/30 focus:border-arcana-accent/60 focus:outline-none focus:ring-1 focus:ring-arcana-accent/30"
+            className="w-full rounded-lg border border-arcana-accent/20 bg-arcana-ink px-4 py-3 text-arcana-parchment placeholder-arcana-mist/30 focus:border-arcana-accent/60 focus:outline-none focus:ring-1 focus:ring-arcana-accent/30"
           />
         </div>
       )}
-
-      <p id={noteId} className="font-sans text-xs text-arcana-mist/80">{copy.storedNote}</p>
-    </fieldset>
+      <Button type="submit" size="sm" shape="pill" aria-describedby={noteId} isLoading={status === "saving"}>
+        {copy.saveDetails}
+      </Button>
+      {error}
+      {note}
+    </form>
   );
 }
