@@ -84,7 +84,7 @@ Each model call is capped at 15 s (`GEMINI_TIMEOUT_MS`), and one summary gets 18
 
 ## Getting started
 
-Phase supports English and Spanish. The language switcher remembers the choice in the browser, and both Gemini summary routes cache English and Spanish results separately.
+Phase supports English and Spanish. The footer has a language switcher that remembers the choice in the browser. Both Gemini summary routes cache English and Spanish results separately.
 
 ### Prerequisites
 
