@@ -3,12 +3,21 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import { Button, Card, Header } from "@josefinaestevez/ui";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import BirthForm from "@/components/BirthForm";
-import TransitCard from "@/components/TransitCard";
-import HowToRead from "@/components/HowToRead";
+import TransitReading from "@/components/TransitReading";
 import SummaryCard from "@/components/SummaryCard";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import NatalChartView from "@/components/NatalChartView";
+import SaveReading from "@/components/SaveReading";
+import { useAuthUser } from "@/components/useAuthUser";
+import { useProfiles } from "@/components/useProfiles";
+import { NEW_PROFILE, ProfilePicker, SAVE_FIELDS, SaveDetailsFields } from "@/components/ProfileFields";
+import { PROFILES_TABLE, profileBirthData, profileFields, type Profile } from "@/lib/profiles";
+import { profilesCopy } from "@/lib/profiles-copy";
+import { createAuthBrowserClient } from "@/lib/supabase/browser";
+import { readingSnapshot, type ReadingSnapshot } from "@/lib/journal";
+import { journalCopy } from "@/lib/journal-copy";
 import { useLanguage } from "./LanguageProvider";
 import type { BirthData, TransitInputField, TransitResponse, TransitResult } from "@/types";
 
@@ -19,12 +28,28 @@ const RESULT_TABS: ResultTab[] = ["transits", "chart"];
 
 /** `summaryEnabled` is decided on the server, so no summary is requested when Gemini is off. */
 export default function TransitsView({ summaryEnabled }: { summaryEnabled: boolean }) {
-  const { copy, t, locale, names: name } = useLanguage();
+  const { copy, t, locale, language } = useLanguage();
+  const user = useAuthUser();
   const tc = t.chart;
   const [pageState, setPageState] = useState<PageState>("form");
   const [result, setResult] = useState<TransitResult | null>(null);
   const [invalidField, setInvalidField] = useState<TransitInputField | null>(null);
   const [submittedData, setSubmittedData] = useState<BirthData | null>(null);
+  const [summary, setSummary] = useState<ReadingSnapshot["summary"]>();
+  const [subject, setSubject] = useState<string>();
+  const snapshot = user && result
+    ? readingSnapshot(result, Boolean(submittedData?.birthTime), summary?.language === language ? summary : undefined, subject)
+    : null;
+
+  // Saved people: the form opens on ?profile=<id>, else on "me", once they load.
+  const requestedProfile = useSearchParams().get("profile");
+  const { profiles, reload: reloadProfiles } = useProfiles(user?.id);
+  const savedPeople = Array.isArray(profiles) ? profiles : [];
+  const [chosenProfile, setChosenProfile] = useState<string>();
+  const defaultProfile = savedPeople.find((p) => p.id === requestedProfile) ?? savedPeople.find((p) => p.is_self);
+  const profileId = chosenProfile ?? defaultProfile?.id ?? NEW_PROFILE;
+  const activeProfile = savedPeople.find((p) => p.id === profileId) ?? null;
+  const [profileSave, setProfileSave] = useState<"saved" | "failed">();
   // The chart is fetched the first time its tab opens, then kept mounted.
   const [tab, setTab] = useState<ResultTab>("transits");
   const [chartOpened, setChartOpened] = useState(false);
@@ -50,12 +75,44 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
     openTab(RESULT_TABS[target], true);
   }
 
-  async function handleFormSubmit(data: BirthData) {
+  async function saveProfile(data: BirthData, form: FormData, active: Profile | null) {
+    const client = createAuthBrowserClient();
+    if (!client || !user || form.get(SAVE_FIELDS.remember) !== "on") return;
+    const isSelf = active ? active.is_self : form.get(SAVE_FIELDS.isMe) === "on";
+    const fields = profileFields(data, active?.name ?? (isSelf ? profilesCopy.en.me : String(form.get(SAVE_FIELDS.name) ?? "")));
+    if (!fields) return setProfileSave("failed");
+
+    try {
+      const { data: row, error } = active
+        ? await client.from(PROFILES_TABLE).update({ ...fields, updated_at: new Date().toISOString() })
+          .eq("id", active.id).eq("user_id", user.id).select("id").single()
+        : await client.from(PROFILES_TABLE).insert({ ...fields, is_self: isSelf, user_id: user.id })
+          .select("id").single();
+      if (error) throw error;
+      setProfileSave("saved");
+      setChosenProfile(row.id);
+      reloadProfiles();
+    } catch {
+      setProfileSave("failed");
+    }
+  }
+
+  async function handleFormSubmit(data: BirthData, form: HTMLFormElement) {
+    const active = activeProfile;
+    const fields = new FormData(form);
+    const typedName = String(fields.get(SAVE_FIELDS.name) ?? "").trim().slice(0, 80);
+    setProfileSave(undefined);
+    // Readings for "me" or unsaved details carry no name.
+    setSubject(active
+      ? (active.is_self ? undefined : active.name)
+      : (fields.get(SAVE_FIELDS.remember) === "on" && typedName) || undefined);
+    if (user) void saveProfile(data, fields, active);
     setSubmittedData(data);
     setTab("transits");
     setChartOpened(false);
     setPageState("loading");
     setResult(null);
+    setSummary(undefined);
     setInvalidField(null);
 
     try {
@@ -83,6 +140,9 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
   function handleReset() {
     setPageState("form");
     setResult(null);
+    setSummary(undefined);
+    setSubject(undefined);
+    setProfileSave(undefined);
     setInvalidField(null);
     setSubmittedData(null);
     setTab("transits");
@@ -96,7 +156,13 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
         brandLabel={copy.home}
         linkComponent={Link}
         navLabel={copy.mainNav}
-        items={[{ href: "/transits", label: copy.transits, active: true }]}
+        items={[
+          { href: "/transits", label: copy.transits, active: true },
+          ...(user ? [
+            { href: "/journal", label: journalCopy[language].title },
+            { href: "/my-data", label: profilesCopy[language].title },
+          ] : []),
+        ]}
       />
 
       <main className="mx-auto max-w-2xl px-4 py-12">
@@ -119,13 +185,22 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
               </p>
             </div>
             <Card className="p-6 sm:p-8">
+              {user && savedPeople.length > 0 && (
+                <ProfilePicker profiles={savedPeople} value={profileId} onChange={setChosenProfile} />
+              )}
               <BirthForm
+                key={profileId}
+                initial={activeProfile ? profileBirthData(activeProfile) : undefined}
                 onSubmit={handleFormSubmit}
                 isLoading={pageState === "loading"}
                 invalidField={invalidField}
                 onEdit={(field) => setInvalidField((current) => current === field ? null : current)}
                 onInvalid={setInvalidField}
-              />
+              >
+                {user && profiles !== "loading" && (
+                  <SaveDetailsFields active={activeProfile} canBeMe={!savedPeople.some((p) => p.is_self)} />
+                )}
+              </BirthForm>
             </Card>
           </div>
         )}
@@ -224,68 +299,26 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
               {summaryEnabled &&
                 submittedData &&
                 result.provider === "ephemeris" &&
-                result.transits.length > 0 && <SummaryCard birthData={submittedData} />}
-
-              {/* No transits edge case */}
-              {result.transits.length === 0 ? (
-                <Card className="p-8 text-center sm:p-8">
-                  <p className="font-sans text-arcana-mist">
-                    {copy.noTransits}
-                  </p>
-                </Card>
-              ) : (
-                <>
-                  <HowToRead />
-                  <div className="mb-4 flex items-center justify-between">
-                    <p className="font-sans text-xs text-arcana-mist/80">
-                      {copy.transitCount(result.transits.length.toLocaleString(locale), result.transits.length === 1)}
-                    </p>
-                    <p className="font-sans text-xs text-arcana-mist/80">{copy.sort}</p>
-                  </div>
-                  <div className="space-y-3">
-                    {result.transits.map((transit) => (
-                      <TransitCard key={transit.id} transit={transit} />
-                    ))}
-                  </div>
-                </>
-              )}
-
-              {/* Natal positions */}
-              <section className="mt-10">
-                <h2 className="mb-3 font-sans text-xs font-medium uppercase tracking-widest text-arcana-mist/80">
-                  {copy.natalPositions}
-                </h2>
-                <Card variant="muted" className="px-5 py-4 sm:px-5 sm:py-4">
-                  <div className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
-                    {result.natalPositions.map((pos) => (
-                      <div key={pos.planet} className="flex items-baseline gap-1.5">
-                        <span className="w-16 shrink-0 font-sans text-xs text-arcana-mist/80">
-                          {name(pos.planet)}
-                        </span>
-                        <span className="font-sans text-xs font-medium text-arcana-parchment/70">
-                          {name(pos.sign)} {Math.floor(pos.degreeInSign).toLocaleString(locale)}°
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </Card>
-                <button
-                  type="button"
-                  onClick={() => {
-                    openTab("chart", true);
-                    window.scrollTo({ top: 0 });
-                  }}
-                  className="mt-3 font-sans text-sm text-arcana-accent/80 hover:text-arcana-accent focus:outline-none focus-visible:underline"
-                >
-                  {tc.openChart} →
-                </button>
-              </section>
-
-              {result.provider === "ephemeris" && (
-                <p className="mt-8 text-center font-sans text-xs text-arcana-mist/80">
-                  {submittedData?.birthTime ? copy.precise : copy.approximate}
+                result.transits.length > 0 && (
+                  <SummaryCard birthData={submittedData} onResolved={(data, language) => setSummary({ data, language })} />
+                )}
+              {profileSave && (
+                <p role={profileSave === "failed" ? "alert" : "status"} className={`mb-4 text-center text-sm ${profileSave === "failed" ? "text-red-300" : "text-arcana-mist"}`}>
+                  {profileSave === "failed" ? profilesCopy[language].saveFailed : profilesCopy[language].saved}
                 </p>
               )}
+              {user && snapshot && (
+                <SaveReading key={user.id} owner={user.id} calculatedFor={result.calculatedFor} reading={snapshot} />
+              )}
+              <TransitReading
+                transits={result.transits}
+                natalPositions={result.natalPositions}
+                birthTimeKnown={result.provider === "ephemeris" ? Boolean(submittedData?.birthTime) : undefined}
+                onOpenChart={() => {
+                  openTab("chart", true);
+                  window.scrollTo({ top: 0 });
+                }}
+              />
             </div>
 
             <div id="panel-chart" role="tabpanel" aria-labelledby="tab-chart" hidden={tab !== "chart"}>

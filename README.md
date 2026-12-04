@@ -121,7 +121,20 @@ Add the Supabase project URL and **publishable key** (`sb_publishable_…`) to `
 
 In the configured Supabase project, leave email confirmation enabled and enable the [Google provider](https://supabase.com/docs/guides/auth/social-login/auth-google). In Supabase Auth URL Configuration, allowlist the exact Phase callback URL for each origin that needs sign-in, including previews (for example `http://localhost:3000/auth/callback` and `https://phase-sandy.vercel.app/auth/callback`). For a dedicated project, set the Site URL to the deployed Phase origin. In Google, use the Supabase callback URL shown by the provider configuration. Use the default signup confirmation link, and open it in the browser that created the account so the PKCE verifier cookie is available. If you use Supabase’s built-in email service, check its delivery restrictions before testing with other addresses.
 
-From the home page’s sign-in dialog, verify email sign-up and confirmation, email sign-in, Google sign-in, and sign-out. Google and email confirmation return to the home page. The calculator stays accessible as a guest. Supabase stores email addresses for accounts; accounts currently don’t persist birth details or readings.
+From the home page’s sign-in dialog, verify email sign-up and confirmation, email sign-in, Google sign-in, and sign-out. Google and email confirmation return to the home page. The calculator stays accessible as a guest. Supabase stores email addresses for accounts.
+
+### Enable My journal and My data
+
+Apply both migrations in [`supabase/migrations/`](supabase/migrations/), in filename order, to Phase's own Supabase project (the one used for sign-in) before deploying:
+
+1. `20261204000000_phase_saved_readings.sql` — the `phase_saved_readings` table.
+2. `20261204010000_phase_profiles.sql` — the `phase_profiles` table and the `phase_delete_my_data()` function.
+
+Row-level security restricts every row to the account that owns it. `phase_delete_my_data()` runs as the caller (`security invoker`), so it can only delete the caller's own rows.
+
+Signed-in readers can tick **Save these details to my account** on the transits form to keep their own birth details or another person's (a name is required for other people). On return, the form is prefilled with their own details, and a picker switches between saved people; submitting with a saved person selected updates that person's details. **My data** (`/my-data`) lists what's stored, lets them delete a single person, and **Delete my data** removes all saved people and journal readings while keeping the sign-in.
+
+Signed-in readers can choose **Save reading** on their transit results, then reopen or delete the snapshot in **My journal**. It includes the calculated transits, natal positions and the Gemini summary if it was displayed when they saved. A reading doesn't store birth dates, times or places itself (only the saved person's name, for people other than the reader), and reopening a reading does not recalculate it or call Gemini.
 
 ---
 
@@ -197,7 +210,7 @@ phase/
 - **Transit service is isolated**: the `lib/transits/` layer has a clean interface (`fetchTransits(birthData)`) that the API route calls. Swapping in a different provider (e.g. an external API) requires changing only `lib/transits/index.ts`.
 - **Shared UI with Veyra**: `@josefinaestevez/ui` provides the `arcana` tokens and reusable components. `next/font` still supplies Cormorant and Inter through the font variables in `app/layout.tsx`.
 - **Server-side calculation**: the ephemeris runs in the API route, not in the browser bundle. This keeps client JS small and makes the calculation layer easy to replace.
-- **Optional accounts**: Supabase can authenticate users, but Phase does not save birth details, profiles or readings to their accounts. The in-memory summary caches described above are independent of sign-in.
+- **Optional accounts**: signed-in users can explicitly save their own birth details, other people's, and transit readings. Nothing is saved without ticking or pressing save, and **Delete my data** removes all of it. The in-memory summary caches described above are independent of the journal.
 - **Fallback provider**: if the real calculation fails, a mock result is returned with `provider: "mock"` and clearly labeled as sample data.
 - **Consistent ephemeris frame**: every body's longitude is apparent geocentric, relative to the true ecliptic and equinox of date.
 - **Nominatim etiquette**: place lookup is an explicit search (no search-as-you-type), results are cached for 24 h, upstream calls are spaced at least 1 s apart and each client is limited to 10 searches per minute. Limits are in-memory, so they are best-effort per server instance.

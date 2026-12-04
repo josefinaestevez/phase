@@ -1,12 +1,16 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { Button } from "@josefinaestevez/ui";
+import { Button, buttonVariants } from "@josefinaestevez/ui";
 import type { User } from "@supabase/supabase-js";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { authCopy } from "@/lib/auth-copy";
+import { journalCopy } from "@/lib/journal-copy";
+import { profilesCopy } from "@/lib/profiles-copy";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
 import { useLanguage } from "./LanguageProvider";
+import { useAuthUser } from "./useAuthUser";
 
 type AuthMessage = "checkEmail" | "signInFailed" | "signUpFailed" | "googleFailed" | "signOutFailed" | "callbackFailed";
 
@@ -16,17 +20,7 @@ export default function HomeAuth() {
   const searchParams = useSearchParams();
   const callbackFailed = searchParams.get("auth_error") === "1";
   const [requestedOpen, setRequestedOpen] = useState(false);
-  const [user, setUser] = useState<User | null | undefined>();
-
-  useEffect(() => {
-    const client = createAuthBrowserClient();
-    if (!client) return;
-    // The session only controls this client-side view. It never authorizes data access.
-    const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-    });
-    return () => subscription.unsubscribe();
-  }, []);
+  const user = useAuthUser();
 
   function closeDialog() {
     setRequestedOpen(false);
@@ -39,14 +33,26 @@ export default function HomeAuth() {
 
   return (
     <>
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        onClick={() => setRequestedOpen(true)}
-        className="absolute right-4 top-2 z-10 min-h-11 cursor-pointer rounded-sm px-2 text-xs uppercase tracking-widest text-arcana-mist hover:text-arcana-parchment focus-visible:outline-2 focus-visible:outline-arcana-accent"
-      >
-        {user ? copy.account : copy.signIn}
-      </button>
+      <div className="absolute right-4 top-2 z-10 flex items-center gap-2">
+        {user && (
+          <Link href="/journal" className={buttonVariants({ variant: "ghost", size: "sm", className: "min-h-11" })}>
+            {journalCopy[language].title}
+          </Link>
+        )}
+        {user && (
+          <Link href="/my-data" className={buttonVariants({ variant: "ghost", size: "sm", className: "min-h-11" })}>
+            {profilesCopy[language].title}
+          </Link>
+        )}
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => setRequestedOpen(true)}
+          className="min-h-11 cursor-pointer rounded-sm px-2 text-xs uppercase tracking-widest text-arcana-mist hover:text-arcana-parchment focus-visible:outline-2 focus-visible:outline-arcana-accent"
+        >
+          {user ? copy.account : copy.signIn}
+        </button>
+      </div>
       {(requestedOpen || callbackFailed) && (
         <SignInDialog user={user} callbackFailed={callbackFailed} onClose={closeDialog} />
       )}

@@ -1,0 +1,54 @@
+import { z } from "zod";
+import type { BirthData } from "@/types";
+
+export const PROFILES_TABLE = "phase_profiles";
+export const PROFILE_COLUMNS = "id, name, is_self, birth_date, birth_time, birth_place, lat, lon";
+
+/** A row of phase_profiles as the client reads it. */
+export const profileRowSchema = z.object({
+  id: z.uuid(),
+  name: z.string().min(1).max(80),
+  is_self: z.boolean(),
+  birth_date: z.iso.date(),
+  // Postgres returns `time` as HH:MM:SS.
+  birth_time: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/).nullable(),
+  birth_place: z.string().min(1).max(300),
+  lat: z.number().min(-90).max(90),
+  lon: z.number().min(-180).max(180),
+});
+
+export type Profile = z.infer<typeof profileRowSchema>;
+
+/** Parses rows, dropping any that don't match, and lists "me" first. */
+export function parseProfiles(rows: unknown): Profile[] {
+  if (!Array.isArray(rows)) return [];
+  return rows
+    .map((row) => profileRowSchema.safeParse(row))
+    .flatMap((parsed) => (parsed.success ? [parsed.data] : []))
+    .sort((a, b) => Number(b.is_self) - Number(a.is_self) || a.name.localeCompare(b.name));
+}
+
+export function profileBirthData(profile: Profile): BirthData {
+  return {
+    birthDate: profile.birth_date,
+    birthTime: profile.birth_time?.slice(0, 5) || undefined,
+    birthPlace: profile.birth_place,
+    lat: profile.lat,
+    lon: profile.lon,
+  };
+}
+
+/** Columns to write for a profile. Only the birth details the form collected, no timezone. */
+export function profileFields(data: BirthData, name: string) {
+  if (data.lat == null || data.lon == null) return null;
+  const trimmed = name.trim();
+  if (!trimmed) return null;
+  return {
+    name: trimmed.slice(0, 80),
+    birth_date: data.birthDate,
+    birth_time: data.birthTime ?? null,
+    birth_place: data.birthPlace,
+    lat: data.lat,
+    lon: data.lon,
+  };
+}
