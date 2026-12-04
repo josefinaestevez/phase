@@ -105,7 +105,9 @@ export function SaveDetails({ submitted, alreadySaved, canBeMe, defaultIsMe, sta
       onSubmit={(event) => {
         event.preventDefault();
         const name = String(new FormData(event.currentTarget).get("profileName") ?? "");
-        onSave({ isSelf: isMe, name: isMe ? copy.me : name });
+        // A "me" that's no longer offered (it was saved meanwhile) doesn't count.
+        const self = isMe && canBeMe;
+        onSave({ isSelf: self, name: self ? copy.me : name });
       }}
     >
       <p className="text-sm text-arcana-parchment">{copy.offer}</p>
@@ -115,7 +117,7 @@ export function SaveDetails({ submitted, alreadySaved, canBeMe, defaultIsMe, sta
           {copy.isMe}
         </label>
       )}
-      {!isMe && (
+      {!(isMe && canBeMe) && (
         <div>
           <label htmlFor={nameId} className="mb-1.5 block text-sm text-arcana-mist">{copy.name}</label>
           <input

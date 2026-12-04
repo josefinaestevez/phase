@@ -30,13 +30,12 @@ export default function SaveReading({ owner, calculatedFor, reading, profileId, 
   async function write(id: string) {
     const client = createAuthBrowserClient();
     if (!client) throw new Error("Supabase isn't configured");
-    const { error } = await client.from("phase_saved_readings").upsert({
-      id,
-      reading,
-      user_id: owner,
-      calculated_for: calculatedFor,
-      profile_id: profileId ?? null,
-    }, { onConflict: "id" });
+    const row = { id, reading, user_id: owner, calculated_for: calculatedFor, profile_id: profileId ?? null };
+    let { error } = await client.from("phase_saved_readings").upsert(row, { onConflict: "id" });
+    // 23503: the linked person was deleted meanwhile (e.g. in another tab). Save it unlinked.
+    if (error?.code === "23503" && row.profile_id) {
+      ({ error } = await client.from("phase_saved_readings").upsert({ ...row, profile_id: null }, { onConflict: "id" }));
+    }
     if (error) throw error;
   }
 

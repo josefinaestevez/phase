@@ -48,7 +48,8 @@ export function profileFields(data: BirthData, name: string) {
     name: trimmed.slice(0, 80),
     birth_date: data.birthDate,
     birth_time: data.birthTime ?? null,
-    birth_place: data.birthPlace,
+    // The database keeps up to 1000 characters; geocoder names rarely come close.
+    birth_place: data.birthPlace.slice(0, 1000),
     lat: data.lat,
     lon: data.lon,
   };
