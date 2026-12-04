@@ -125,7 +125,21 @@ From the home page’s sign-in dialog, verify email sign-up and confirmation, em
 
 ### Enable My journal and My data
 
-Apply both migrations in [`supabase/migrations/`](supabase/migrations/), in filename order, to Phase's own Supabase project (the one used for sign-in) before deploying:
+Schema changes live in [`supabase/migrations/`](supabase/migrations/) and are applied with the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started), which records which ones have run. Once per machine, in a terminal:
+
+```bash
+supabase login
+supabase link --project-ref <phase-project-ref>   # asks for the database password
+```
+
+Then, before deploying a change that needs new tables:
+
+```bash
+supabase db push --remote --dry-run   # review what would run
+supabase db push --remote
+```
+
+Don't paste migrations into the SQL Editor: the CLI wouldn't know they ran. The current migrations are:
 
 1. `20261204000000_phase_saved_readings.sql` — the `phase_saved_readings` table.
 2. `20261204010000_phase_profiles.sql` — the `phase_profiles` table and the `phase_delete_my_data()` function.

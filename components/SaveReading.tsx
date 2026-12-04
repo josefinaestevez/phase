@@ -9,12 +9,13 @@ import { type ReadingSnapshot } from "@/lib/journal";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
 import { randomUuid } from "@/lib/uuid";
 
-export default function SaveReading({ owner, calculatedFor, reading, profileId }: {
+export default function SaveReading({ owner, calculatedFor, reading, profileId, disabled }: {
   owner: string;
   calculatedFor: string;
   reading: ReadingSnapshot;
   /** The saved person these exact details belong to, if any. */
   profileId?: string;
+  disabled?: boolean;
 }) {
   const { language } = useLanguage();
   const copy = journalCopy[language];
@@ -26,7 +27,7 @@ export default function SaveReading({ owner, calculatedFor, reading, profileId }
 
   async function save() {
     const client = createAuthBrowserClient();
-    if (!client || state.status === "saving" || state.status === "saved") return;
+    if (!client || disabled || state.status === "saving" || state.status === "saved") return;
     setState({ status: "saving" });
 
     try {
@@ -56,7 +57,7 @@ export default function SaveReading({ owner, calculatedFor, reading, profileId }
         </p>
       ) : (
         <>
-          <Button size="sm" shape="pill" aria-describedby={helpId} onClick={save} isLoading={state.status === "saving"}>
+          <Button size="sm" shape="pill" aria-describedby={helpId} onClick={save} disabled={disabled} isLoading={state.status === "saving"}>
             {copy.save}
           </Button>
           <p id={helpId} className="text-xs text-arcana-mist">{copy.saveHelp}</p>

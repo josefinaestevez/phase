@@ -58,7 +58,9 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
   const activeProfile = savedPeople.find((p) => p.id === profileId) ?? null;
   // Signed-in readers see the form once their saved people are known, so it isn't reset under them.
   const formReady = user === null || (user !== undefined && profiles !== "loading");
-  const [profileSave, setProfileSave] = useState<"saved" | "failed">();
+  const [profileSave, setProfileSave] = useState<"saving" | "saved" | "failed">();
+  // Increments on every submit and reset, so late profile saves can tell they're stale.
+  const submission = useRef(0);
   // The chart is fetched the first time its tab opens, then kept mounted.
   const [tab, setTab] = useState<ResultTab>("transits");
   const [chartOpened, setChartOpened] = useState(false);
@@ -84,12 +86,15 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
     openTab(RESULT_TABS[target], true);
   }
 
-  async function saveProfile(data: BirthData, form: FormData, active: Profile | null) {
+  async function saveProfile(data: BirthData, form: FormData, active: Profile | null, token: number) {
     const client = createAuthBrowserClient();
     if (!client || !user || form.get(SAVE_FIELDS.remember) !== "on") return;
     const isSelf = active ? active.is_self : form.get(SAVE_FIELDS.isMe) === "on";
     const fields = profileFields(data, active?.name ?? (isSelf ? profilesCopy.en.me : String(form.get(SAVE_FIELDS.name) ?? "")));
     if (!fields) return setProfileSave("failed");
+    setProfileSave("saving");
+    // A save that finishes after a newer calculation or a reset must not touch that page.
+    const current = () => submission.current === token;
 
     try {
       const { data: row, error } = active
@@ -98,18 +103,20 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
         : await client.from(PROFILES_TABLE).insert({ ...fields, is_self: isSelf, user_id: user.id })
           .select("id").single();
       if (error) throw error;
+      reloadProfiles();
+      if (!current()) return;
       setProfileSave("saved");
       setResultProfile(row.id);
       setChosenProfile(row.id);
-      reloadProfiles();
     } catch {
-      setProfileSave("failed");
+      if (current()) setProfileSave("failed");
     }
   }
 
   async function handleFormSubmit(data: BirthData, form: HTMLFormElement) {
     const active = activeProfile;
     const fields = new FormData(form);
+    const token = ++submission.current;
     setProfileSave(undefined);
     // Link the reading to a person only if these are their saved details; a successful save links it too.
     setResultProfile(active && sameBirthDetails(profileBirthData(active), data) ? active.id : undefined);
@@ -139,13 +146,14 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
       setResult(json.data);
       setPageState("results");
       // Only details the server accepted are saved.
-      if (user) void saveProfile(data, fields, active);
+      if (user && submission.current === token) void saveProfile(data, fields, active, token);
     } catch {
       setPageState("error");
     }
   }
 
   function handleReset() {
+    submission.current += 1;
     setPageState("form");
     setResult(null);
     setSummary(undefined);
@@ -194,7 +202,12 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
             </div>
             <Card className="p-6 sm:p-8">
               {user && savedPeople.length > 0 && (
-                <ProfilePicker profiles={savedPeople} value={profileId} onChange={setChosenProfile} />
+                <ProfilePicker profiles={savedPeople} value={profileId}
+                  onChange={(id) => {
+                    setInvalidField(null);
+                    setChosenProfile(id);
+                  }}
+                />
               )}
               {!formReady && <p role="status" className="text-center text-sm text-arcana-mist">{profilesCopy[language].loading}</p>}
               {formReady && <BirthForm
@@ -319,7 +332,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                 result.transits.length > 0 && (
                   <SummaryCard birthData={submittedData} onResolved={(data, language) => setSummary({ data, language })} />
                 )}
-              {profileSave && (
+              {(profileSave === "saved" || profileSave === "failed") && (
                 <p role={profileSave === "failed" ? "alert" : "status"} className={`mb-4 text-center text-sm ${profileSave === "failed" ? "text-red-300" : "text-arcana-mist"}`}>
                   {profileSave === "failed" ? profilesCopy[language].saveFailed : profilesCopy[language].saved}
                 </p>
@@ -331,6 +344,8 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                   calculatedFor={result.calculatedFor}
                   reading={snapshot}
                   profileId={resultProfile}
+                  // Wait for a pending person save, so the reading links to them.
+                  disabled={profileSave === "saving"}
                 />
               )}
               <TransitReading

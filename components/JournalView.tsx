@@ -120,7 +120,7 @@ function ReadingPage({ owner, page, onPage }: { owner: string; page: number; onP
 
   return (
     <>
-      {rows.length === 0 && <p className="text-arcana-mist">{copy.empty}</p>}
+      {rows.length === 0 && page === 0 && <p className="text-arcana-mist">{copy.empty}</p>}
       <ul className="space-y-3">
         {rows.slice(0, PAGE_SIZE).map((row) => (
           <li key={row.id}>
