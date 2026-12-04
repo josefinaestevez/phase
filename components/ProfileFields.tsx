@@ -57,10 +57,12 @@ const UNSAVED = "unsaved";
  * results; "Someone else…" goes back to the form. Results for details that aren't saved show
  * as "Entered details".
  */
-export function PersonSwitcher({ people, value, onChange }: {
+export function PersonSwitcher({ people, value, unsavedLabel, onChange }: {
   people: Profile[];
   /** The saved person the results belong to, if any. */
   value?: string;
+  /** What to call results for details that aren't saved, e.g. the name typed in the form. */
+  unsavedLabel?: string;
   onChange: (id: string) => void;
 }) {
   const { language } = useLanguage();
@@ -76,7 +78,7 @@ export function PersonSwitcher({ people, value, onChange }: {
         className="cursor-pointer appearance-none rounded-full border border-arcana-accent/25 bg-arcana-ink py-1.5 pl-3 pr-8 text-sm text-arcana-parchment hover:border-arcana-accent/60 focus:border-arcana-accent/60 focus:outline-none focus:ring-1 focus:ring-arcana-accent/30"
         style={{ colorScheme: "dark" }}
       >
-        {current === UNSAVED && <option value={UNSAVED} disabled>{copy.enteredDetails}</option>}
+        {current === UNSAVED && <option value={UNSAVED} disabled>{unsavedLabel || copy.enteredDetails}</option>}
         {people.map((person) => (
           <option key={person.id} value={person.id}>{profileLabel(person, language)}</option>
         ))}
@@ -100,13 +102,15 @@ export type DetailsSaveStatus = "saving" | "saved" | "failed" | "duplicate" | "s
  * Shown with the results: offers to keep the birth details just used. Saving is
  * always an explicit click, and only after the reader has seen what the details give.
  */
-export function SaveDetails({ submitted, alreadySaved, canBeMe, defaultIsMe, status, onSave }: {
+export function SaveDetails({ submitted, alreadySaved, canBeMe, defaultIsMe, defaultName, status, onSave }: {
   /** The saved person selected when the form was submitted, if any. */
   submitted: Profile | null;
   /** Whether the calculation used someone's saved details unchanged. */
   alreadySaved: boolean;
   canBeMe: boolean;
   defaultIsMe: boolean;
+  /** The name typed in the form, if any. */
+  defaultName?: string;
   status?: DetailsSaveStatus;
   onSave: (choice: { isSelf: boolean; name: string }) => void;
 }) {
@@ -164,6 +168,7 @@ export function SaveDetails({ submitted, alreadySaved, canBeMe, defaultIsMe, sta
         <input
           id={nameId}
           name="profileName"
+          defaultValue={defaultName}
           required
           maxLength={80}
           // Must contain a non-space character; `title` is the browser's validation message.

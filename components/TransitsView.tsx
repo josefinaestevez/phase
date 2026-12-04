@@ -91,6 +91,9 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
   const activeProfile = savedPeople.find((p) => p.id === chosenProfile) ?? null;
   // Details last entered by hand, so "Change details" lets the reader edit them rather than start over.
   const [formInitial, setFormInitial] = useState<BirthData>();
+  // Optional name for someone not saved yet: labels their results and prefills "Save details".
+  const [personName, setPersonName] = useState("");
+  const [submittedName, setSubmittedName] = useState<string>();
   const profileId = activeProfile?.id ?? NEW_PROFILE;
   const [profileSave, setProfileSave] = useState<DetailsSaveStatus>();
   // Increments on every submit and reset, so late profile saves can tell they're stale.
@@ -167,6 +170,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
     // Back on the form (Change details, or the API rejecting a field), it shows these details.
     if (active) setChosenProfile(active.id);
     setFormInitial(active ? undefined : data);
+    setSubmittedName(active ? undefined : personName.trim().slice(0, 80) || undefined);
     setProfileSave(undefined);
     setSubmittedProfile(active);
     // Link the reading to a person only if these are someone's saved details (the selected person
@@ -259,6 +263,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
     if (person) return void handleFormSubmit(profileBirthData(person), person);
     handleReset();
     setFormInitial(undefined);
+    setPersonName("");
     setChosenProfile(NEW_PROFILE);
   }
 
@@ -284,9 +289,27 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                   onChange={(id) => {
                     setInvalidField(null);
                     setFormInitial(undefined);
+                    setPersonName("");
                     setChosenProfile(id);
                   }}
                 />
+              )}
+              {user && arrival === "form" && profileId === NEW_PROFILE && (
+                <div className="mb-5">
+                  <label htmlFor="personName" className="mb-1.5 block font-sans text-sm text-arcana-mist">
+                    {profilesCopy[language].name}{" "}
+                    <span className="text-arcana-mist/80">{copy.optional}</span>
+                  </label>
+                  <input
+                    id="personName"
+                    value={personName}
+                    onChange={(event) => setPersonName(event.target.value)}
+                    maxLength={80}
+                    autoComplete="off"
+                    placeholder={profilesCopy[language].whoIsThis}
+                    className="w-full rounded-lg border border-arcana-accent/20 bg-arcana-ink px-4 py-3 font-sans text-arcana-parchment placeholder-arcana-mist/30 focus:border-arcana-accent/60 focus:outline-none focus:ring-1 focus:ring-arcana-accent/30"
+                  />
+                </div>
               )}
               {arrival !== "form" && <p role="status" className="text-center text-sm text-arcana-mist">{profilesCopy[language].loading}</p>}
               {arrival === "form" && <BirthForm
@@ -346,8 +369,11 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
               {submittedData && (
                 <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 font-sans text-sm text-arcana-mist/80">
                   {/* Whose results: saved people switch instantly; otherwise go back to the form. */}
+                  {savedPeople.length === 0 && submittedName && (
+                    <p className="text-arcana-parchment">{submittedName}</p>
+                  )}
                   {savedPeople.length > 0 && (
-                    <PersonSwitcher people={savedPeople} value={resultProfile} onChange={switchPerson} />
+                    <PersonSwitcher people={savedPeople} value={resultProfile} unsavedLabel={submittedName} onChange={switchPerson} />
                   )}
                   <p>
                     {copy.born(
@@ -381,6 +407,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                 canBeMe={!savedPeople.some((p) => p.is_self)}
                 // Default to "me" only for a first save; with others saved, ask explicitly.
                 defaultIsMe={savedPeople.length === 0}
+                defaultName={submittedName}
                 status={profileSave}
                 onSave={saveProfile}
               />
