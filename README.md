@@ -159,10 +159,16 @@ Signed-in readers can choose **Save reading** on their transit results, then reo
 phase/
 ├── app/
 │   ├── layout.tsx              # Root layout, metadata, global styles
-│   ├── page.tsx                # Home page — hero + CTA
+│   ├── page.tsx                # Home page — hero, "See my transits" / "See my birth chart"
 │   ├── globals.css             # Tailwind, shared UI theme and Phase-specific styles
 │   ├── transits/
 │   │   └── page.tsx            # Server page: checks whether the summary is enabled, renders TransitsView
+│   ├── journal/
+│   │   ├── page.tsx            # My journal: saved readings, newest first
+│   │   └── [id]/page.tsx       # One saved reading, as it was saved
+│   ├── my-data/
+│   │   └── page.tsx            # My data: what's stored, saved people, Delete my data
+│   ├── auth/callback/          # Supabase sign-in callback (Google and email confirmation)
 │   └── api/
 │       ├── chart/
 │       │   ├── route.ts        # POST /api/chart — natal chart for the submitted birth details
@@ -177,6 +183,15 @@ phase/
 │
 ├── components/
 │   ├── TransitsView.tsx        # Transit form + results; ?view=chart shows the birth chart
+│   ├── TransitReading.tsx      # Transit list and natal positions, shared with saved readings
+│   ├── SiteHeader.tsx          # Inner pages' header: Transits, Birth chart, account menu
+│   ├── AccountMenu.tsx         # Sign in dialog, or Account menu (journal, My data, sign out)
+│   ├── ProfileFields.tsx       # Saved-people picker, results' person dropdown, Save details card
+│   ├── SaveReading.tsx         # "Save reading" to the journal, kept in step after saving
+│   ├── JournalView.tsx         # My journal list and saved reading view
+│   ├── MyDataView.tsx          # My data: stored data, rename/delete people, Delete my data
+│   ├── useAuthUser.ts          # Signed-in user, for display only (RLS authorizes data)
+│   ├── useProfiles.ts          # The signed-in user's saved people
 │   ├── NatalChartView.tsx      # Birth chart view: wheel, planets, angles, houses, aspects
 │   ├── ChartWheel.tsx          # Decorative SVG chart wheel
 │   ├── BirthForm.tsx           # Birth date, optional time and place
@@ -197,6 +212,10 @@ phase/
 │   ├── summary-http.ts         # Error responses shared by the two summary routes
 │   ├── symbols.ts              # Planet, sign and aspect glyphs and colours
 │   ├── zodiac.ts               # Sign order (client-safe)
+│   ├── profiles.ts             # Saved people: row schema, form ↔ row mapping, matching, labels
+│   ├── journal.ts              # Saved reading snapshot schema (no raw birth details)
+│   ├── uuid.ts                 # v4 UUIDs that work outside secure contexts
+│   ├── supabase/               # Supabase config and browser client
 │   ├── natal/
 │   │   ├── chart.ts              # Natal chart: planets, retrograde, houses, aspects
 │   │   ├── houses.ts             # Sidereal time, ASC/MC and cusps for every house system
@@ -215,6 +234,9 @@ phase/
 │       ├── ephemeris-provider.ts # Real calculations via astronomy-engine
 │       ├── mock-provider.ts      # Static fallback data
 │       └── interpretations.ts    # Text generator for transit descriptions
+│
+├── supabase/
+│   └── migrations/             # Tables, row-level security and functions; apply with `supabase db push`
 │
 └── types/
     └── index.ts                # Shared TypeScript types (BirthData, Transit, etc.)

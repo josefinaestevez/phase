@@ -53,8 +53,9 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
   // A reading this person already saved today: shown as it was saved, not recalculated.
   const [savedToday, setSavedToday] = useState<{ id: string; summary?: ReadingSnapshot["summary"] }>();
   const snapshot = user && result && !savedToday
-    // The snapshot records the summary's language, so a language switch never drops a shown summary.
-    ? readingSnapshot(result, Boolean(submittedData?.birthTime), summary)
+    // Only the summary on screen (in the current language) is saved; a saved reading keeps its
+    // summary when a language switch hides it (see SaveReading).
+    ? readingSnapshot(result, Boolean(submittedData?.birthTime), summary?.language === language ? summary : undefined)
     : null;
 
   // Signed-in readers with saved details skip the form: the page opens on their own results (or
@@ -73,8 +74,11 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
   // Decided once, on arrival: open someone's results, or show the form.
   const [arrival, setArrival] = useState<"pending" | "form" | Profile>("pending");
   if (arrival === "pending" && (known || waitedTooLong)) {
+    // A ?profile= that no longer exists shows the form rather than someone else's results.
     const opening = known && user
-      ? savedPeople.find((p) => p.id === requestedProfile) ?? savedPeople.find((p) => p.is_self)
+      ? requestedProfile
+        ? savedPeople.find((p) => p.id === requestedProfile)
+        : savedPeople.find((p) => p.is_self)
       : undefined;
     setArrival(opening ?? "form");
   }
@@ -85,10 +89,13 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
   const chosenProfile = chosen && chosen.owner === user?.id ? chosen.id : undefined;
   const setChosenProfile = (id: string) => user && setChosen({ owner: user.id, id });
   const activeProfile = savedPeople.find((p) => p.id === chosenProfile) ?? null;
+  // Details last entered by hand, so "Change details" lets the reader edit them rather than start over.
+  const [formInitial, setFormInitial] = useState<BirthData>();
   const profileId = activeProfile?.id ?? NEW_PROFILE;
   const [profileSave, setProfileSave] = useState<DetailsSaveStatus>();
   // Increments on every submit and reset, so late profile saves can tell they're stale.
   const submission = useRef(0);
+  const resultsHeading = useRef<HTMLHeadingElement>(null);
   // Each view's content (and its Gemini summary) loads the first time it's shown, then stays mounted.
   const [opened, setOpened] = useState<Record<ResultTab, boolean>>({ transits: view === "transits", chart: view === "chart" });
   if (!opened[view]) setOpened({ ...opened, [view]: true });
@@ -157,6 +164,9 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
 
   async function handleFormSubmit(data: BirthData, active: Profile | null = activeProfile) {
     const token = ++submission.current;
+    // Back on the form (Change details, or the API rejecting a field), it shows these details.
+    if (active) setChosenProfile(active.id);
+    setFormInitial(active ? undefined : data);
     setProfileSave(undefined);
     setSubmittedProfile(active);
     // Link the reading to a person only if these are someone's saved details (the selected person
@@ -248,6 +258,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
     const person = savedPeople.find((p) => p.id === id);
     if (person) return void handleFormSubmit(profileBirthData(person), person);
     handleReset();
+    setFormInitial(undefined);
     setChosenProfile(NEW_PROFILE);
   }
 
@@ -272,6 +283,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                 <ProfilePicker profiles={savedPeople} value={profileId}
                   onChange={(id) => {
                     setInvalidField(null);
+                    setFormInitial(undefined);
                     setChosenProfile(id);
                   }}
                 />
@@ -280,7 +292,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
               {arrival === "form" && <BirthForm
                 // Changes only when the reader picks someone, so typed input is never replaced.
                 key={profileId}
-                initial={activeProfile ? profileBirthData(activeProfile) : undefined}
+                initial={activeProfile ? profileBirthData(activeProfile) : formInitial}
                 submitLabel={view === "chart" ? copy.showChart : copy.showTransits}
                 onSubmit={handleFormSubmit}
                 isLoading={pageState === "loading"}
@@ -326,7 +338,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
           <div>
             {/* Results header */}
             <div className="mb-8 text-center">
-              <h1 className="mb-1 font-serif font-light text-2xl text-arcana-parchment">
+              <h1 ref={resultsHeading} tabIndex={-1} className="mb-1 font-serif font-light text-2xl text-arcana-parchment focus:outline-none">
                 {view === "chart"
                   ? tc.title
                   : copy.datedTitle(formatDate(new Date(result.calculatedFor), locale))}
@@ -380,12 +392,17 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
               {savedToday?.summary ? (
                 <Summary summary={savedToday.summary.data} copy={t.summary} language={savedToday.summary.language} />
               ) : (
+                !savedToday &&
                 opened.transits &&
                 summaryEnabled &&
                 submittedData &&
                 result.provider === "ephemeris" &&
                 result.transits.length > 0 && (
-                  <SummaryCard birthData={submittedData} onResolved={(data, language) => setSummary({ data, language })} />
+                  <SummaryCard
+                    birthData={submittedData}
+                    onResolved={(data, language) => setSummary({ data, language })}
+                    onUnavailable={() => setSummary(undefined)}
+                  />
                 )
               )}
               {savedToday && (
@@ -411,7 +428,12 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
                 transits={result.transits}
                 natalPositions={result.natalPositions}
                 birthTimeKnown={result.provider === "ephemeris" ? Boolean(submittedData?.birthTime) : undefined}
-                onOpenChart={() => router.push("/transits?view=chart")}
+                onOpenChart={() => {
+                  router.push("/transits?view=chart", { scroll: false });
+                  window.scrollTo({ top: 0 });
+                  // The button is about to be hidden: move focus to the results heading.
+                  requestAnimationFrame(() => resultsHeading.current?.focus());
+                }}
               />
             </div>
 

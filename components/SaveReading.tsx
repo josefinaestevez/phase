@@ -23,7 +23,7 @@ export default function SaveReading({ owner, calculatedFor, reading, profileId, 
   const attemptId = useRef<string | null>(null);
   const [state, setState] = useState<
     | { status: "idle" | "saving" | "failed" }
-    | { status: "saved"; id: string; version: string; failedVersion?: string }
+    | { status: "saved"; id: string; version: string; failedVersion?: string; summary?: ReadingSnapshot["summary"] }
   >({ status: "idle" });
   // What's on screen: a summary that arrives later, or the person being saved, changes it.
   const version = JSON.stringify({ reading, profileId: profileId ?? null });
@@ -41,10 +41,12 @@ export default function SaveReading({ owner, calculatedFor, reading, profileId, 
   }
 
   /** Updates an already saved row; never recreates it. Returns false if it no longer exists. */
-  async function update(id: string) {
+  async function update(id: string, keptSummary?: ReadingSnapshot["summary"]) {
     const client = createAuthBrowserClient();
     if (!client) throw new Error("Supabase isn't configured");
-    const patch = { reading, profile_id: profileId ?? null };
+    // A summary hidden by a language switch stays in the saved reading; a new one replaces it.
+    const merged = reading.summary || !keptSummary ? reading : { ...reading, summary: keptSummary };
+    const patch = { reading: merged, profile_id: profileId ?? null };
     const run = (values: typeof patch) => client.from("phase_saved_readings")
       .update(values).eq("id", id).eq("user_id", owner).select("id");
     let { data, error } = await run(patch);
@@ -60,7 +62,7 @@ export default function SaveReading({ owner, calculatedFor, reading, profileId, 
     const id = (attemptId.current ??= randomUuid());
     try {
       await insert(id);
-      setState({ status: "saved", id, version });
+      setState({ status: "saved", id, version, summary: reading.summary });
     } catch {
       setState({ status: "failed" });
     }
@@ -74,10 +76,11 @@ export default function SaveReading({ owner, calculatedFor, reading, profileId, 
     if (state.status !== "saved" || disabled || syncing.current) return;
     if (state.version === version || state.failedVersion === version) return;
     const { id } = state;
+    const summary = reading.summary ?? state.summary;
     syncing.current = true;
-    update(id)
+    update(id, state.summary)
       .then((exists) => {
-        if (exists) return setState({ status: "saved", id, version });
+        if (exists) return setState({ status: "saved", id, version, summary });
         // Deleted from the journal meanwhile: offer to save it again as a new reading.
         attemptId.current = null;
         setState({ status: "idle" });
