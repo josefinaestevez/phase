@@ -44,22 +44,30 @@ export default function TransitsView({ summaryEnabled, view = "transits" }: { su
   const [submittedProfile, setSubmittedProfile] = useState<Profile | null>(null);
   const [resultProfile, setResultProfile] = useState<string>();
   const snapshot = user && result
-    ? readingSnapshot(result, Boolean(submittedData?.birthTime), summary?.language === language ? summary : undefined)
+    // The snapshot records the summary's language, so a language switch never drops a shown summary.
+    ? readingSnapshot(result, Boolean(submittedData?.birthTime), summary)
     : null;
 
   // Saved people: the form opens on ?profile=<id>, else on "me", once they load.
   const requestedProfile = useSearchParams().get("profile");
   const { profiles, reload: reloadProfiles, refreshing } = useProfiles(user?.id);
   // Whether sign-in and saved people are known. If that takes too long (slow or stalled request),
-  // give up on saved people for this visit so the calculator is never blocked.
+  // show the form anyway so the calculator is never blocked. Saved people still apply when they
+  // arrive, unless the reader has started typing in the meantime (then they'd wipe the input).
   const settled = user === null || (user !== undefined && profiles !== "loading" && !refreshing);
+  // Recorded once, on the first settle: whether the reader arrived signed in. Only then does the page
+  // open on their saved details; signing in later never replaces what's on screen.
+  const [firstSettle, setFirstSettle] = useState<"signedIn" | "guest">();
+  if (settled && !firstSettle) setFirstSettle(user ? "signedIn" : "guest");
   const [gaveUpOnProfiles, setGaveUpOnProfiles] = useState(false);
   useEffect(() => {
-    if (settled || gaveUpOnProfiles) return;
+    // Only the first load can hold the form back.
+    if (firstSettle || gaveUpOnProfiles) return;
     const timer = setTimeout(() => setGaveUpOnProfiles(true), PROFILES_WAIT_MS);
     return () => clearTimeout(timer);
-  }, [settled, gaveUpOnProfiles]);
-  const peopleAvailable = !gaveUpOnProfiles && Array.isArray(profiles);
+  }, [firstSettle, gaveUpOnProfiles]);
+  const [typedWhileWaiting, setTypedWhileWaiting] = useState(false);
+  const peopleAvailable = !typedWhileWaiting && Array.isArray(profiles);
   const savedPeople = peopleAvailable ? profiles : [];
   // Scoped to the account, so another sign-in in this tab starts fresh.
   const [chosen, setChosen] = useState<{ owner: string; id: string }>();
@@ -74,9 +82,9 @@ export default function TransitsView({ summaryEnabled, view = "transits" }: { su
   const resultPerson = savedPeople.find((p) => p.id === resultProfile);
   // Saves still running, including stale ones from an earlier calculation.
   const [pendingSaves, setPendingSaves] = useState(0);
-  // Signed-in readers see the form once their saved people are known and settled, so a background
-  // save or reload can never remount it (and wipe their input) while they type.
-  const formReady = gaveUpOnProfiles || (settled && pendingSaves === 0);
+  // The form waits for the first load (so it opens prefilled) and for saves still running. Later
+  // reloads don't hide it; input typed while one is pending keeps saved people from remounting it.
+  const formReady = (Boolean(firstSettle) || gaveUpOnProfiles) && pendingSaves === 0;
   const [profileSave, setProfileSave] = useState<DetailsSaveStatus>();
   // Increments on every submit and reset, so late profile saves can tell they're stale.
   const submission = useRef(0);
@@ -204,10 +212,15 @@ export default function TransitsView({ summaryEnabled, view = "transits" }: { su
     void handleFormSubmit(profileBirthData(profile), profile);
   });
   useEffect(() => {
-    if (autoRan.current || !settled || !autoProfile) return;
-    autoRan.current = true;
-    calculateSaved(autoProfile);
-  }, [settled, autoProfile]);
+    if (autoRan.current || firstSettle !== "signedIn" || !settled || !autoProfile) return;
+    if (pageState !== "form" || typedWhileWaiting) return;
+    // Deferred so it starts outside the effect body; the cleanup cancels a run that's superseded.
+    const timer = setTimeout(() => {
+      autoRan.current = true;
+      calculateSaved(autoProfile);
+    });
+    return () => clearTimeout(timer);
+  }, [firstSettle, settled, autoProfile, pageState, typedWhileWaiting]);
 
   function calculateForSomeoneElse() {
     handleReset();
@@ -253,7 +266,7 @@ export default function TransitsView({ summaryEnabled, view = "transits" }: { su
                 />
               )}
               {!formReady && <p role="status" className="text-center text-sm text-arcana-mist">{profilesCopy[language].loading}</p>}
-              {formReady && <BirthForm
+              {formReady && <div onInput={() => { if (!settled) setTypedWhileWaiting(true); }}><BirthForm
                 // Includes the save time, so updated details refill the form.
                 key={`${profileId}:${activeProfile?.updated_at ?? ""}`}
                 initial={activeProfile ? profileBirthData(activeProfile) : undefined}
@@ -263,7 +276,7 @@ export default function TransitsView({ summaryEnabled, view = "transits" }: { su
                 invalidField={invalidField}
                 onEdit={(field) => setInvalidField((current) => current === field ? null : current)}
                 onInvalid={setInvalidField}
-              />}
+              /></div>}
               {profiles === "error" && (
                 <p role="alert" className="mt-4 text-sm text-red-300">{profilesCopy[language].loadFailed}</p>
               )}

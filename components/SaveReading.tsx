@@ -54,15 +54,19 @@ export default function SaveReading({ owner, calculatedFor, reading, profileId, 
   }
 
   // Once saved, keep the journal copy in step with the page (same row), so a summary that
-  // loads afterwards, or linking the person just saved, isn't lost.
+  // loads afterwards, or linking the person just saved, isn't lost. One write at a time, so
+  // an older snapshot can never land after a newer one; a version that failed isn't retried.
+  const syncing = useRef(false);
+  const failedVersion = useRef<string | null>(null);
   useEffect(() => {
     if (state.status !== "saved" || state.version === version || disabled) return;
+    if (syncing.current || failedVersion.current === version) return;
     const { id } = state;
-    let cancelled = false;
+    syncing.current = true;
     write(id)
-      .then(() => { if (!cancelled) setState({ status: "saved", id, version }); })
-      .catch(() => { /* The earlier copy stays; the next change retries. */ });
-    return () => { cancelled = true; };
+      .then(() => setState({ status: "saved", id, version }))
+      .catch(() => { failedVersion.current = version; })
+      .finally(() => { syncing.current = false; });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `write` reads the same props `version` encodes.
   }, [state, version, disabled]);
 
