@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
-import { Footer, LanguageSwitcher, MORE_BY_JOSEFINA } from "@josefinaestevez/ui";
+import { Footer, LanguageSwitcher } from "@josefinaestevez/ui";
 import { isLanguage, type Language } from "@/lib/language";
 import { translations } from "@/lib/translations";
 import { pageCopy, names } from "@/lib/page-copy";
@@ -61,12 +61,10 @@ const languages = [
   { code: "es", label: "ES", name: "Español" },
 ] as const;
 
-const moreBy = MORE_BY_JOSEFINA.filter(({ label }) => label !== "Phase");
-
 export function PhaseFooter() {
   const { language, copy } = useLanguage();
   return (
-    <Footer moreBy={moreBy} moreByLabel={copy.moreBy}>
+    <Footer>
       <LanguageSwitcher languages={languages} value={language} onChange={setLanguage} label={copy.language} />
     </Footer>
   );
