@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from "react";
 import { Button, Card } from "@josefinaestevez/ui";
 import { useSearchParams } from "next/navigation";
 import BirthForm from "@/components/BirthForm";
@@ -24,6 +24,8 @@ type PageState = "form" | "loading" | "results" | "error";
 export type ResultTab = "transits" | "chart";
 
 const RESULT_TABS: ResultTab[] = ["transits", "chart"];
+/** How long signed-in readers wait for their saved people before the form shows without them. */
+const PROFILES_WAIT_MS = 3000;
 
 /**
  * `summaryEnabled` is decided on the server, so no summary is requested when Gemini is off.
@@ -48,7 +50,17 @@ export default function TransitsView({ summaryEnabled, view = "transits" }: { su
   // Saved people: the form opens on ?profile=<id>, else on "me", once they load.
   const requestedProfile = useSearchParams().get("profile");
   const { profiles, reload: reloadProfiles, refreshing } = useProfiles(user?.id);
-  const savedPeople = Array.isArray(profiles) ? profiles : [];
+  // Whether sign-in and saved people are known. If that takes too long (slow or stalled request),
+  // give up on saved people for this visit so the calculator is never blocked.
+  const settled = user === null || (user !== undefined && profiles !== "loading" && !refreshing);
+  const [gaveUpOnProfiles, setGaveUpOnProfiles] = useState(false);
+  useEffect(() => {
+    if (settled || gaveUpOnProfiles) return;
+    const timer = setTimeout(() => setGaveUpOnProfiles(true), PROFILES_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [settled, gaveUpOnProfiles]);
+  const peopleAvailable = !gaveUpOnProfiles && Array.isArray(profiles);
+  const savedPeople = peopleAvailable ? profiles : [];
   // Scoped to the account, so another sign-in in this tab starts fresh.
   const [chosen, setChosen] = useState<{ owner: string; id: string }>();
   const chosenProfile = chosen && chosen.owner === user?.id ? chosen.id : undefined;
@@ -59,13 +71,12 @@ export default function TransitsView({ summaryEnabled, view = "transits" }: { su
     ? chosenProfile!
     : defaultProfile?.id ?? NEW_PROFILE;
   const activeProfile = savedPeople.find((p) => p.id === profileId) ?? null;
-  // Signed-in readers see the form once their saved people are known, so it isn't reset under them.
+  const resultPerson = savedPeople.find((p) => p.id === resultProfile);
   // Saves still running, including stale ones from an earlier calculation.
   const [pendingSaves, setPendingSaves] = useState(0);
   // Signed-in readers see the form once their saved people are known and settled, so a background
   // save or reload can never remount it (and wipe their input) while they type.
-  const formReady = user === null
-    || (user !== undefined && profiles !== "loading" && !refreshing && pendingSaves === 0);
+  const formReady = gaveUpOnProfiles || (settled && pendingSaves === 0);
   const [profileSave, setProfileSave] = useState<DetailsSaveStatus>();
   // Increments on every submit and reset, so late profile saves can tell they're stale.
   const submission = useRef(0);
@@ -131,13 +142,16 @@ export default function TransitsView({ summaryEnabled, view = "transits" }: { su
     }
   }
 
-  async function handleFormSubmit(data: BirthData) {
-    const active = activeProfile;
+  async function handleFormSubmit(data: BirthData, active: Profile | null = activeProfile) {
     submission.current += 1;
     setProfileSave(undefined);
     setSubmittedProfile(active);
-    // Link the reading to a person only if these are their saved details; a successful save links it too.
-    setResultProfile(active && sameBirthDetails(profileBirthData(active), data) ? active.id : undefined);
+    // Link the reading to a person only if these are someone's saved details (the selected person
+    // first); a successful save links it too.
+    const matching = active && sameBirthDetails(profileBirthData(active), data)
+      ? active
+      : savedPeople.find((p) => sameBirthDetails(profileBirthData(p), data));
+    setResultProfile(matching?.id);
     setSubmittedData(data);
     setTab(view);
     setChartOpened(view === "chart");
@@ -182,6 +196,24 @@ export default function TransitsView({ summaryEnabled, view = "transits" }: { su
     setChartOpened(view === "chart");
   }
 
+  // Readers with saved details skip the form: the page opens on their own reading (or the person
+  // from ?profile=), with "Calculate for someone else" to get to the form.
+  const autoProfile = savedPeople.find((p) => p.id === requestedProfile) ?? savedPeople.find((p) => p.is_self);
+  const autoRan = useRef(false);
+  const calculateSaved = useEffectEvent((profile: Profile) => {
+    void handleFormSubmit(profileBirthData(profile), profile);
+  });
+  useEffect(() => {
+    if (autoRan.current || !settled || !autoProfile) return;
+    autoRan.current = true;
+    calculateSaved(autoProfile);
+  }, [settled, autoProfile]);
+
+  function calculateForSomeoneElse() {
+    handleReset();
+    setChosenProfile(NEW_PROFILE);
+  }
+
   return (
     <div className="flex-1">
       <SiteHeader active={view} />
@@ -189,9 +221,15 @@ export default function TransitsView({ summaryEnabled, view = "transits" }: { su
       <main className="mx-auto max-w-2xl px-4 py-12">
         {(pageState === "results" || pageState === "error") && (
           <div className="mb-6 flex justify-end">
-            <Button variant="ghost" size="sm" shape="pill" onClick={handleReset}>
-              ← {copy.newCalculation}
-            </Button>
+            {resultProfile || submittedProfile ? (
+              <Button variant="ghost" size="sm" shape="pill" onClick={calculateForSomeoneElse}>
+                {profilesCopy[language].someoneElse}
+              </Button>
+            ) : (
+              <Button variant="ghost" size="sm" shape="pill" onClick={handleReset}>
+                ← {copy.newCalculation}
+              </Button>
+            )}
           </div>
         )}
         {/* FORM */}
@@ -269,6 +307,9 @@ export default function TransitsView({ summaryEnabled, view = "transits" }: { su
                   ? tc.title
                   : copy.datedTitle(formatDate(new Date(result.calculatedFor), locale))}
               </h1>
+              {resultPerson && !resultPerson.is_self && (
+                <p className="mb-1 font-sans text-arcana-parchment">{resultPerson.name}</p>
+              )}
               {submittedData && (
                 <p className="font-sans text-sm text-arcana-mist/80">
                   {copy.born(
@@ -289,10 +330,10 @@ export default function TransitsView({ summaryEnabled, view = "transits" }: { su
             </div>
 
             {/* Offered only once the reader has seen what these details give, and only for real results. */}
-            {user && submittedData && result.provider === "ephemeris" && Array.isArray(profiles) && (
+            {user && submittedData && result.provider === "ephemeris" && peopleAvailable && (
               <SaveDetails
                 submitted={submittedProfile}
-                matchesSubmitted={Boolean(submittedProfile && sameBirthDetails(profileBirthData(submittedProfile), submittedData))}
+                alreadySaved={Boolean(resultProfile)}
                 canBeMe={!savedPeople.some((p) => p.is_self)}
                 // Default to "me" only for a first save; with others saved, ask explicitly.
                 defaultIsMe={savedPeople.length === 0}

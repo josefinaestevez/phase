@@ -25,17 +25,29 @@ export function ProfilePicker({ profiles, value, onChange }: {
   return (
     <div className="mb-5">
       <label htmlFor={id} className="mb-1.5 block font-sans text-sm text-arcana-mist">{copy.whose}</label>
-      <select
-        id={id}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-lg border border-arcana-accent/20 bg-arcana-ink px-4 py-3 font-sans text-arcana-parchment focus:border-arcana-accent/60 focus:outline-none focus:ring-1 focus:ring-arcana-accent/30"
-      >
-        {profiles.map((profile) => (
-          <option key={profile.id} value={profile.id}>{profileLabel(profile, copy.me)}</option>
-        ))}
-        <option value={NEW_PROFILE}>{copy.someoneNew}</option>
-      </select>
+      <div className="relative">
+        <select
+          id={id}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          // The native arrow ignores the dark theme, so it's replaced by the chevron below.
+          className="w-full cursor-pointer appearance-none rounded-lg border border-arcana-accent/20 bg-arcana-ink py-3 pl-4 pr-11 font-sans text-arcana-parchment focus:border-arcana-accent/60 focus:outline-none focus:ring-1 focus:ring-arcana-accent/30"
+          style={{ colorScheme: "dark" }}
+        >
+          {profiles.map((profile) => (
+            <option key={profile.id} value={profile.id}>{profileLabel(profile, copy.me)}</option>
+          ))}
+          <option value={NEW_PROFILE}>{copy.someoneNew}</option>
+        </select>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          fill="none"
+          className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 stroke-current text-arcana-mist"
+        >
+          <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
+        </svg>
+      </div>
     </div>
   );
 }
@@ -46,11 +58,11 @@ export type DetailsSaveStatus = "saving" | "saved" | "failed" | "duplicate";
  * Shown with the results: offers to keep the birth details just used. Saving is
  * always an explicit click, and only after the reader has seen what the details give.
  */
-export function SaveDetails({ submitted, matchesSubmitted, canBeMe, defaultIsMe, status, onSave }: {
+export function SaveDetails({ submitted, alreadySaved, canBeMe, defaultIsMe, status, onSave }: {
   /** The saved person selected when the form was submitted, if any. */
   submitted: Profile | null;
-  /** Whether the calculation used that person's saved details unchanged. */
-  matchesSubmitted: boolean;
+  /** Whether the calculation used someone's saved details unchanged. */
+  alreadySaved: boolean;
   canBeMe: boolean;
   defaultIsMe: boolean;
   status?: DetailsSaveStatus;
@@ -64,7 +76,7 @@ export function SaveDetails({ submitted, matchesSubmitted, canBeMe, defaultIsMe,
 
   if (status === "saved") return <p role="status" className="mb-6 text-center text-sm text-arcana-mist">{copy.saved}</p>;
   // Nothing new to keep: these are already someone's saved details.
-  if (submitted && matchesSubmitted) return null;
+  if (alreadySaved) return null;
 
   const error = status === "failed" || status === "duplicate" ? (
     <p role="alert" className="text-sm text-red-300">{status === "duplicate" ? copy.duplicateName : copy.saveFailed}</p>

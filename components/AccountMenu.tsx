@@ -81,11 +81,14 @@ function AccountDropdown({ user }: { user: User }) {
   useEffect(() => {
     if (!open) return;
     function onPointer(event: PointerEvent) {
-      if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
+      if (containerRef.current?.contains(event.target as Node)) return;
+      setOpen(false);
+      setSignOutState(undefined);
     }
     function onKey(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
       setOpen(false);
+      setSignOutState(undefined);
       triggerRef.current?.focus();
     }
     document.addEventListener("pointerdown", onPointer);
@@ -117,8 +120,11 @@ function AccountDropdown({ user }: { user: User }) {
         ref={triggerRef}
         type="button"
         aria-expanded={open}
-        aria-controls={menuId}
-        onClick={() => setOpen((value) => !value)}
+        aria-controls={open ? menuId : undefined}
+        onClick={() => {
+          setOpen(!open);
+          setSignOutState(undefined);
+        }}
         className={`${TRIGGER_CLASS} inline-flex items-center gap-1`}
       >
         {copy.account}

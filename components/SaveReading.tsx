@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@josefinaestevez/ui";
 import Link from "next/link";
 import { useLanguage } from "@/components/LanguageProvider";
@@ -22,29 +22,49 @@ export default function SaveReading({ owner, calculatedFor, reading, profileId, 
   const helpId = useId();
   const attemptId = useRef<string | null>(null);
   const [state, setState] = useState<
-    { status: "idle" | "saving" | "failed" } | { status: "saved"; id: string }
+    { status: "idle" | "saving" | "failed" } | { status: "saved"; id: string; version: string }
   >({ status: "idle" });
+  // What's on screen: a summary that arrives later, or the person being saved, changes it.
+  const version = JSON.stringify({ reading, profileId: profileId ?? null });
+
+  async function write(id: string) {
+    const client = createAuthBrowserClient();
+    if (!client) throw new Error("Supabase isn't configured");
+    const { error } = await client.from("phase_saved_readings").upsert({
+      id,
+      reading,
+      user_id: owner,
+      calculated_for: calculatedFor,
+      profile_id: profileId ?? null,
+    }, { onConflict: "id" });
+    if (error) throw error;
+  }
 
   async function save() {
-    const client = createAuthBrowserClient();
-    if (!client || disabled || state.status === "saving" || state.status === "saved") return;
+    if (disabled || state.status === "saving" || state.status === "saved") return;
     setState({ status: "saving" });
-
+    // Reuse the ID so a retry after a lost response replaces that row instead of adding another.
+    const id = (attemptId.current ??= randomUuid());
     try {
-      // Reuse the ID so a retry after a lost response replaces that row instead of adding another.
-      const id = (attemptId.current ??= randomUuid());
-      const { error } = await client.from("phase_saved_readings").upsert({
-        id,
-        reading,
-        user_id: owner,
-        calculated_for: calculatedFor,
-        profile_id: profileId ?? null,
-      }, { onConflict: "id" });
-      setState(error ? { status: "failed" } : { status: "saved", id });
+      await write(id);
+      setState({ status: "saved", id, version });
     } catch {
       setState({ status: "failed" });
     }
   }
+
+  // Once saved, keep the journal copy in step with the page (same row), so a summary that
+  // loads afterwards, or linking the person just saved, isn't lost.
+  useEffect(() => {
+    if (state.status !== "saved" || state.version === version || disabled) return;
+    const { id } = state;
+    let cancelled = false;
+    write(id)
+      .then(() => { if (!cancelled) setState({ status: "saved", id, version }); })
+      .catch(() => { /* The earlier copy stays; the next change retries. */ });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `write` reads the same props `version` encodes.
+  }, [state, version, disabled]);
 
   return (
     <div className="mb-6 space-y-2 text-center">
