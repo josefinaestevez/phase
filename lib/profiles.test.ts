@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { NEW_PROFILE, UNSAVED_RESULTS, parseProfiles, personSwitcherState, profileBirthData, profileFields, profileLabel, sameBirthDetails } from "@/lib/profiles";
+import {
+  NEW_PROFILE, UNSAVED_RESULTS, isDefaultMeName, parseProfiles, personSwitcherState, profileBirthData, profileEdit, profileFields, profileLabel,
+  sameBirthDetails,
+} from "@/lib/profiles";
 import { validateTransitRequest } from "@/lib/validation";
 
 const row = {
@@ -88,5 +91,51 @@ describe("personSwitcherState", () => {
     // Switched to Sam: the pick made on Alex's results no longer applies.
     expect(personSwitcherState(people, "sam", { on: "alex", id: NEW_PROFILE })).toEqual({ current: "sam", selected: "sam", canShow: false });
     expect(personSwitcherState(["alex"], "alex", { on: "alex", id: "sam" })).toMatchObject({ selected: "alex", canShow: false });
+  });
+});
+
+describe("profileEdit", () => {
+  const [alex] = parseProfiles([row]);
+  const same = profileBirthData(alex);
+  const self = { ...alex, is_self: true, name: "Jo" };
+
+  it("writes only the name while the birth details are unchanged", () => {
+    expect(profileEdit(alex, same, "  Alexandra ", "Me")).toEqual({
+      changes: { name: "Alexandra" }, detailsChanged: false, unchanged: false,
+    });
+    expect(profileEdit(alex, same, "Alex", "Me")).toMatchObject({ unchanged: true });
+  });
+
+  it.each([
+    ["date", { birthDate: "1991-06-15" }],
+    ["time", { birthTime: "09:00" }],
+    ["unknown time", { birthTime: undefined }],
+    ["place", { birthPlace: "Córdoba, Argentina", lat: -31.4, lon: -64.18 }],
+  ] as const)("writes every detail when the %s changes, which unlinks old readings", (_, change) => {
+    const edit = profileEdit(alex, { ...same, ...change }, "Alex", "Me");
+    expect(edit?.detailsChanged).toBe(true);
+    expect(edit?.unchanged).toBe(false);
+    expect(edit?.changes).toEqual(profileFields({ ...same, ...change }, "Alex"));
+  });
+
+  it("validates like a save from the form, keeping places within 1000 characters", () => {
+    expect(profileEdit(alex, same, "   ", "Me")).toBeNull();
+    expect(profileEdit(alex, { ...same, birthDate: "1799-12-31" }, "Alex", "Me")).toBeNull();
+    expect(profileEdit(alex, { ...same, lat: undefined }, "Alex", "Me")).toBeNull();
+    const long = profileEdit(alex, { ...same, birthPlace: "x".repeat(1200) }, "Alex", "Me");
+    expect(long?.changes).toMatchObject({ birth_place: "x".repeat(1000) });
+    expect(profileEdit(alex, same, "y".repeat(100), "Me")?.changes.name).toHaveLength(80);
+  });
+
+  it("lets the reader's own details go unnamed, keeping or giving them the default name", () => {
+    expect(profileEdit(self, same, " ", "Yo")?.changes).toEqual({ name: "Yo" });
+    expect(profileEdit({ ...self, name: "Me" }, same, "", "Yo")).toMatchObject({ unchanged: true });
+    expect(profileEdit({ ...self, name: "Me" }, same, "Jo", "Yo")?.changes).toEqual({ name: "Jo" });
+  });
+
+  it("recognises the default name in either language", () => {
+    expect(isDefaultMeName("Me")).toBe(true);
+    expect(isDefaultMeName("Yo")).toBe(true);
+    expect(isDefaultMeName("Jo")).toBe(false);
   });
 });

@@ -77,8 +77,33 @@ export function sameBirthDetails(a: BirthData, b: BirthData) {
 export function profileLabel(profile: Pick<Profile, "name" | "is_self">, language: Language) {
   const copy = profilesCopy[language];
   if (!profile.is_self) return profile.name;
-  if (profile.name === profilesCopy.en.me || profile.name === profilesCopy.es.me) return copy.me;
+  if (isDefaultMeName(profile.name)) return copy.me;
   return `${profile.name} (${copy.you})`;
+}
+
+/** The name the reader's own details get when saved without one ("Me" or "Yo"). */
+export function isDefaultMeName(name: string) {
+  return name === profilesCopy.en.me || name === profilesCopy.es.me;
+}
+
+/**
+ * What saving an edit of a saved person in My data writes, validated like a save from the form
+ * (`profileFields`). Only the name when the birth details are unchanged; otherwise the details
+ * too, which unlinks the journal readings calculated from the old ones (the
+ * phase_profiles_details_changed trigger). The reader's own details may be left unnamed: they keep
+ * their default name ("Me", or "Yo"), as when saved from the form. Null when the details or name
+ * aren't valid.
+ */
+export function profileEdit(profile: Profile, data: BirthData, typedName: string, meName: string) {
+  const unnamed = profile.is_self ? (isDefaultMeName(profile.name) ? profile.name : meName) : "";
+  const fields = profileFields(data, typedName.trim() || unnamed);
+  if (!fields) return null;
+  const detailsChanged = !sameBirthDetails(profileBirthData(profile), data);
+  return {
+    changes: detailsChanged ? fields : { name: fields.name },
+    detailsChanged,
+    unchanged: !detailsChanged && fields.name === profile.name,
+  };
 }
 
 /** The pickers' "Someone else…" option: back to the form for new details. */

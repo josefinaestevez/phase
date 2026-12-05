@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { Button, Card, inputVariants } from "@josefinaestevez/ui";
+import { useState } from "react";
+import { Button, Card } from "@josefinaestevez/ui";
+import EditPersonDialog from "@/components/EditPersonDialog";
 import { useLanguage } from "@/components/LanguageProvider";
 import SiteHeader from "@/components/SiteHeader";
 import { profileLabel } from "@/components/ProfileFields";
@@ -43,9 +44,10 @@ function AccountData({ owner, summaryEnabled }: { owner: string; summaryEnabled:
   const gemini = geminiNote(language, { day: SHOW_DAY_SUMMARY, chart: SHOW_CHART_SUMMARY }, summaryEnabled);
   const { profiles, reload } = useProfiles(owner);
   const [busy, setBusy] = useState<string>();
-  // "failed:<key>" says which action failed, so the message shows next to it.
-  const [message, setMessage] = useState<`failed:${string}` | "deletedAll">();
-  const [renaming, setRenaming] = useState<string>();
+  // "failed:<key>" says which action failed, and "saved:<id>" who was edited, so the message shows next to it.
+  const [message, setMessage] = useState<`failed:${string}` | `saved:${string}` | "deletedAll">();
+  const [editing, setEditing] = useState<string>();
+  const editingProfile = Array.isArray(profiles) ? profiles.find((p) => p.id === editing) : undefined;
 
   async function run(key: string, confirmText: string, action: () => PromiseLike<{ error: unknown }>, done?: "deletedAll") {
     if (busy || !window.confirm(confirmText)) return;
@@ -101,31 +103,33 @@ function AccountData({ owner, summaryEnabled }: { owner: string; summaryEnabled:
                 <li key={profile.id}>
                   <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-4">
                     <div className="min-w-0 flex-1 wrap-anywhere">
-                      {renaming === profile.id ? (
-                        <RenameForm
-                          profile={profile}
-                          owner={owner}
-                          label={name}
-                          onDone={() => {
-                            setRenaming(undefined);
-                            reload();
-                          }}
-                          onCancel={() => setRenaming(undefined)}
-                        />
-                      ) : (
-                        <p className="text-arcana-parchment">{name}</p>
-                      )}
+                      <p className="text-arcana-parchment">{name}</p>
                       {message === `failed:${profile.id}` && <p role="alert" className="text-xs text-arcana-danger">{copy.deleteFailed}</p>}
                       <p className="text-xs text-arcana-mist">
                         {copy.born}: {born}{profile.birth_time && ` · ${profile.birth_time.slice(0, 5)}`} · {profile.birth_place}
                       </p>
+                      {message === `saved:${profile.id}` && (
+                        <p role="status" className="text-xs text-arcana-accent">
+                          {profile.is_self ? copy.mineSavedNow : copy.editSaved(profile.name)}
+                        </p>
+                      )}
                     </div>
                     <div className="flex shrink-0 flex-wrap gap-2">
-                      {renaming !== profile.id && (
-                        <Button variant="ghost" size="sm" className="min-h-11" onClick={() => setRenaming(profile.id)}>
-                          {copy.rename}
-                        </Button>
-                      )}
+                      {/* One way to change a person: name and birth details together. */}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="min-h-11"
+                        aria-label={profile.is_self ? copy.editMine : copy.editPerson(name)}
+                        aria-haspopup="dialog"
+                        disabled={busy === profile.id}
+                        onClick={() => {
+                          setMessage(undefined);
+                          setEditing(profile.id);
+                        }}
+                      >
+                        {copy.edit}
+                      </Button>
                       <Button
                         variant="ghost"
                         size="sm"
@@ -143,6 +147,19 @@ function AccountData({ owner, summaryEnabled }: { owner: string; summaryEnabled:
             })}
           </ul>
         )}
+        {editingProfile && (
+          <EditPersonDialog
+            key={editingProfile.id}
+            profile={editingProfile}
+            owner={owner}
+            onSaved={() => {
+              setEditing(undefined);
+              setMessage(`saved:${editingProfile.id}`);
+              reload();
+            }}
+            onClose={() => setEditing(undefined)}
+          />
+        )}
       </section>
 
       <section className="space-y-2 border-t border-arcana-accent/15 pt-6">
@@ -152,62 +169,5 @@ function AccountData({ owner, summaryEnabled }: { owner: string; summaryEnabled:
         {message === "failed:all" && <p role="alert" className="text-sm text-arcana-danger">{copy.deleteFailed}</p>}
       </section>
     </>
-  );
-}
-
-/** Inline rename of a saved person. Names are free text; only the birth details drive results. */
-function RenameForm({ profile, owner, label, onDone, onCancel }: {
-  profile: Profile;
-  owner: string;
-  label: string;
-  onDone: () => void;
-  onCancel: () => void;
-}) {
-  const { language } = useLanguage();
-  const copy = profilesCopy[language];
-  const [state, setState] = useState<"saving" | "failed" | "taken">();
-  // Own details saved before names were editable are called "Me": start empty rather than "Me".
-  const isLegacyMe = profile.is_self && profileLabel(profile, language) === copy.me;
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const client = createAuthBrowserClient();
-    const name = String(new FormData(event.currentTarget).get("name") ?? "").trim().slice(0, 80);
-    if (!client || !name || state === "saving") return;
-    setState("saving");
-    try {
-      const { error } = await client.from(PROFILES_TABLE)
-        .update({ name, updated_at: new Date().toISOString() })
-        .eq("id", profile.id).eq("user_id", owner);
-      // 23505: another saved person already has this name.
-      if (error) return setState(error.code === "23505" ? "taken" : "failed");
-      onDone();
-    } catch {
-      setState("failed");
-    }
-  }
-
-  return (
-    <form onSubmit={submit} className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          name="name"
-          aria-label={copy.renameLabel(label)}
-          defaultValue={isLegacyMe ? "" : profile.name}
-          placeholder={profile.is_self ? copy.yourNamePlaceholder : copy.namePlaceholder}
-          required
-          maxLength={80}
-          pattern=".*\S.*"
-          title={copy.nameRequired}
-          autoFocus
-          autoComplete="off"
-          className={inputVariants({ className: "w-auto min-w-0 grow basis-full px-3 py-2 sm:basis-32" })}
-        />
-        <Button type="submit" size="sm" className="min-h-11" isLoading={state === "saving"}>{copy.saveName}</Button>
-        <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={onCancel}>{copy.cancel}</Button>
-      </div>
-      {state === "taken" && <p role="alert" className="text-xs text-arcana-danger">{copy.nameTaken}</p>}
-      {state === "failed" && <p role="alert" className="text-xs text-arcana-danger">{copy.renameFailed}</p>}
-    </form>
   );
 }
