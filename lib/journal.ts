@@ -69,3 +69,23 @@ export function readingSnapshot(
     ...(summary && { summary }),
   };
 }
+
+/**
+ * The journal list after a reading on `page` was deleted. `rows` is that page as loaded, which
+ * may hold one row more than `pageSize` (the first of the next page, used to know there's more).
+ * The next row moves up into the deleted one's place; an emptied page goes back one page. Focus
+ * moves to the row now in the deleted one's place, else the one before it; null means the heading.
+ */
+export function afterReadingDeleted<T extends { id: string }>(
+  rows: readonly T[],
+  id: string,
+  page: number,
+  pageSize: number,
+): { rows: T[]; page: number; focusId: string | null } {
+  const index = rows.findIndex((row) => row.id === id);
+  const remaining = rows.filter((row) => row.id !== id);
+  const shown = remaining.slice(0, pageSize);
+  if (shown.length === 0) return { rows: remaining, page: Math.max(page - 1, 0), focusId: null };
+  const at = index < 0 ? -1 : Math.min(index, shown.length - 1);
+  return { rows: remaining, page, focusId: shown[at]?.id ?? null };
+}
