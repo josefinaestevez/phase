@@ -295,11 +295,20 @@ Birth chart tests (`lib/natal/`) cover house maths (cusp order, polar fallback, 
 npm test
 ```
 
+Playwright smoke tests (`e2e/`) run the English and Spanish guest flows in Chromium against a dedicated Next.js dev server. Place search and Gemini summary requests are stubbed; birth chart and transit calculations use the real API routes. No account or API keys are needed.
+
+```bash
+npx playwright install --only-shell chromium
+npm run test:e2e
+```
+
+For a failed run, open the retained trace with `npx playwright show-trace <path-to-trace.zip>`. Local traces are in `test-results/`; CI uploads them as `playwright-traces`.
+
 ---
 
 ## CI
 
-GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, type check, tests and a production build on pushes to `main` and on pull requests.
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, type check, Vitest, a production build and the Playwright smoke tests on pushes to `main` and on pull requests.
 
 ```bash
 npm run lint

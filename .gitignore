@@ -20,6 +20,8 @@ dist/
 # Local tooling
 .claude/settings.local.json
 *.tsbuildinfo
+playwright-report/
+test-results/
 
 # Supabase CLI local state
 supabase/.temp/
