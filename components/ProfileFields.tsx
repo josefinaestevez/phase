@@ -10,10 +10,12 @@ export const NEW_PROFILE = "new";
 export { profileLabel } from "@/lib/profiles";
 
 /** Switches the form between saved people. */
-export function ProfilePicker({ profiles, value, onChange }: {
+export function ProfilePicker({ profiles, value, onChange, label }: {
   profiles: Profile[];
   value: string;
   onChange: (id: string) => void;
+  /** Defaults to "Whose birth details?". */
+  label?: string;
 }) {
   const { language } = useLanguage();
   const copy = profilesCopy[language];
@@ -21,7 +23,7 @@ export function ProfilePicker({ profiles, value, onChange }: {
 
   return (
     <div className="mb-5">
-      <label htmlFor={id} className="mb-1.5 block font-sans text-sm text-arcana-mist">{copy.whose}</label>
+      <label htmlFor={id} className="mb-1.5 block font-sans text-sm text-arcana-mist">{label ?? copy.whose}</label>
       <div className="relative">
         <select
           id={id}
@@ -113,7 +115,7 @@ export function KeepDetailsFields({ self, others, selected, onSelect, defaultIsM
   /** The saved person the form shows, if any. */
   selected: Profile | null;
   onSelect: (id: string) => void;
-  /** Whether "These are my details" starts ticked for new details. */
+  /** Whether "Mine" starts selected for new details. */
   defaultIsMe: boolean;
   value: KeepChoice;
   onChange: (value: KeepChoice) => void;
@@ -122,6 +124,7 @@ export function KeepDetailsFields({ self, others, selected, onSelect, defaultIsM
   const copy = profilesCopy[language];
   const noteId = useId();
   const nameId = useId();
+  const whoseId = useId();
   // With their own details saved, "mine" means showing those; otherwise it's about the new details.
   const isMe = self ? selected?.id === self.id : (value.isMe ?? defaultIsMe);
   const alwaysKept = !selected && isMe;
@@ -131,13 +134,20 @@ export function KeepDetailsFields({ self, others, selected, onSelect, defaultIsM
 
   return (
     <div className="space-y-3">
-      <label className={row}>
-        <input type="checkbox" checked={isMe} className={checkbox}
-          onChange={(event) => self ? onSelect(event.target.checked ? self.id : NEW_PROFILE) : onChange({ ...value, isMe: event.target.checked })} />
-        {copy.isMe}
-      </label>
+      <fieldset aria-labelledby={whoseId}>
+        <p id={whoseId} className="mb-1.5 font-sans text-sm text-arcana-mist">{copy.whose}</p>
+        <div className="flex flex-wrap gap-x-5 gap-y-2">
+          {([true, false] as const).map((mine) => (
+            <label key={String(mine)} className={row}>
+              <input type="radio" name={whoseId} checked={isMe === mine} className={checkbox}
+                onChange={() => self ? onSelect(mine ? self.id : NEW_PROFILE) : onChange({ ...value, isMe: mine })} />
+              {mine ? copy.mine : copy.someoneElses}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       {!isMe && others.length > 0 && (
-        <ProfilePicker profiles={others} value={selected && !selected.is_self ? selected.id : NEW_PROFILE} onChange={onSelect} />
+        <ProfilePicker label={copy.savedPerson} profiles={others} value={selected && !selected.is_self ? selected.id : NEW_PROFILE} onChange={onSelect} />
       )}
       {!selected && (
         <div>
