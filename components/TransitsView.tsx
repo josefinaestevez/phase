@@ -24,7 +24,7 @@ import { KeepDetailsFields, NEW_PROFILE, PersonSwitcher, profileLabel } from "@/
 import { PROFILES_TABLE, profileBirthData, profileFields, sameBirthDetails, type Profile } from "@/lib/profiles";
 import { profilesCopy } from "@/lib/profiles-copy";
 import { choosesMine, linkedPersonId, matchingPerson, offersMine, ownDetails, resetKeepChoice, typedName, type KeepChoice } from "@/lib/readings/people";
-import { addedTimePerson, addedTimeToKeep, addingTimeAsks, savedReadingFits, timeSaveTarget, withBirthTime } from "@/lib/readings/birth-time";
+import { addedTimePlan, addedTimeToKeep, addingTimeAsks, savedReadingFits, withBirthTime } from "@/lib/readings/birth-time";
 import { detailsToKeep, type DetailsChoice, type DetailsSaveStatus } from "@/lib/readings/save";
 import { leaveAsksName, leaveDetailsDefaults, leaveError, leaveQuestion, leaveSaveAction, leaveSaveChoice, unsavedOnPage, type ReadingsView } from "@/lib/readings/unsaved";
 import { detailsForSelf, ownResults } from "@/lib/readings/wording";
@@ -94,10 +94,9 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   // Only the summary on screen (in the current language) is saved; a saved reading keeps its
   // summary when a language switch hides it (see SaveReading). Memoized: SaveReading compares it.
   const shownSummary = summary?.language === language ? summary : undefined;
-  const birthTimeKnown = Boolean(submittedData?.birthTime);
   const snapshot = useMemo(
-    () => (user && result && !savedToday ? readingSnapshot(result, birthTimeKnown, shownSummary) : null),
-    [user, result, savedToday, birthTimeKnown, shownSummary],
+    () => (user && result && submittedData && !savedToday ? readingSnapshot(result, submittedData, shownSummary) : null),
+    [user, result, submittedData, savedToday, shownSummary],
   );
 
 
@@ -316,7 +315,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   }
 
   /** The person's reading saved earlier today, if any. Failures just mean "recalculate". */
-  async function findSavedToday(profileId: string) {
+  async function findSavedToday(profileId: string, birthData: BirthData) {
     const client = createAuthBrowserClient();
     if (!client || !user) return null;
     // Never hold up the calculation: after SAVED_LOOKUP_MS, just calculate.
@@ -334,6 +333,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       const date = readingDateSchema.safeParse(data?.calculated_for);
       const reading = readingSnapshotSchema.safeParse(data?.reading);
       if (!data || !date.success || !reading.success) return null;
+      // Calculated for other details (e.g. before a birth time was added): calculate anew.
+      if (!savedReadingFits(reading.data, birthData)) return null;
       // "Today" in the reader's own timezone, like the results title.
       if (new Date(date.data).toDateString() !== new Date().toDateString()) return null;
       return { id: String(data.id), calculatedFor: date.data, reading: reading.data };
@@ -441,21 +442,28 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
 
   /** Today's saved reading for this person if there is one, otherwise newly calculated transits. */
   async function loadTransits(data: BirthData, profileId: string | undefined, token: number) {
-    const saved = profileId ? await findSavedToday(profileId) : null;
+    // Today's saved reading for this person, if calculated for these details, is shown as saved:
+    // same transits, same summary.
+    const saved = profileId ? await findSavedToday(profileId, data) : null;
     if (submission.current !== token) return;
-    await fetchTransits(data, token, saved ?? undefined);
+    if (saved) {
+      setSavedToday({ id: saved.id, reading: saved.reading });
+      setResult({
+        transits: saved.reading.transits,
+        natalPositions: saved.reading.natalPositions,
+        currentPositions: [],
+        calculatedFor: saved.calculatedFor,
+        provider: "ephemeris",
+      });
+      setPageState("results");
+      return;
+    }
+
+    await fetchTransits(data, token);
   }
 
-  /**
-   * Calculates transits for `data`; ignored if another submit or reset happened meanwhile. `saved`:
-   * today's saved reading for this person, shown as saved (same transits, same summary) if it was
-   * calculated for these details (see savedReadingFits), otherwise the new calculation is.
-   */
-  async function fetchTransits(
-    data: BirthData,
-    token: number,
-    saved?: { id: string; calculatedFor: string; reading: ReadingSnapshot },
-  ) {
+  /** Calculates transits for `data`; ignored if another submit or reset happened meanwhile. */
+  async function fetchTransits(data: BirthData, token: number) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), READING_REQUEST_TIMEOUT_MS);
     try {
@@ -477,18 +485,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       if (!res.ok || !json?.data) {
         throw new Error("Transit calculation failed");
       }
-      if (saved && savedReadingFits(saved.reading, data, json.data)) {
-        setSavedToday({ id: saved.id, reading: saved.reading });
-        setResult({
-          transits: saved.reading.transits,
-          natalPositions: saved.reading.natalPositions,
-          currentPositions: [],
-          calculatedFor: saved.calculatedFor,
-          provider: "ephemeris",
-        });
-      } else {
-        setResult(json.data);
-      }
+      setResult(json.data);
       setPageState("results");
     } catch {
       if (submission.current !== token) return;
@@ -602,7 +599,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
 
   // Results calculated without a birth time explain what that changes and offer to add one (#19).
   const birthTimeMissing = Boolean(submittedData) && !submittedData?.birthTime;
-  const timeTarget = timeSaveTarget(Boolean(user), linkedPerson);
+  // The person the time is added for is the one the notice offers to update.
+  const timePlan = addedTimePlan(Boolean(user), submittedProfile, linkedPerson);
 
   /**
    * Add birth time: recalculates the results on screen with the time, as a new reading (a reading
@@ -613,8 +611,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   function addBirthTime(time: string, saveToPerson: boolean) {
     const data = submittedData && withBirthTime(submittedData, time);
     if (!data) return;
-    const recalculate = () => void handleFormSubmit(data, addedTimePerson(submittedProfile, linkedPerson), false, true, {
-      keep: addedTimeToKeep(timeTarget, saveToPerson),
+    const recalculate = () => void handleFormSubmit(data, timePlan.person, false, true, {
+      keep: addedTimeToKeep(timePlan.saveTarget, saveToPerson),
     });
     if (timeQuestion) void askToLeave(timeQuestion).then((ok) => ok && recalculate());
     else recalculate();
@@ -799,7 +797,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                 view={view}
                 marked={view === "chart" || result?.provider !== "mock"}
                 signedIn={Boolean(user)}
-                saveTarget={timeTarget}
+                saveTarget={timePlan.saveTarget}
                 onAdd={addBirthTime}
               />
             )}

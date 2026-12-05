@@ -1,10 +1,8 @@
 import type { Profile } from "@/lib/profiles";
 import type { DetailsChoice } from "@/lib/readings/save";
 import type { ReadingsView } from "@/lib/readings/unsaved";
-import type { BirthData, TransitResult } from "@/types";
-
-/** A natal position as calculated or saved with a reading. */
-type Position = { planet: string; longitude: number };
+import { birthDetailsKey } from "@/lib/journal";
+import type { BirthData } from "@/types";
 
 /**
  * Without a birth time, positions are calculated for local noon. Only the Moon moves far enough in
@@ -32,11 +30,18 @@ export function withBirthTime(data: BirthData, time: string): BirthData | null {
 }
 
 /**
- * The saved person an added time can be saved to: the signed-in reader's person whose saved details
- * produced these results (and so have no time either). Nobody for guests or details not saved.
+ * Whom the recalculation with an added time belongs to, and whom its "Update … saved details" box
+ * offers to update: always the same person, so ticking the box updates the person it names. That's
+ * the person submitted (picked in the form, even if their details were then edited, so the leave
+ * dialog offers to update them rather than save a duplicate), otherwise whoever's saved details
+ * produced the results. Signed-out readers, and details nobody saved, get no box.
  */
-export function timeSaveTarget(signedIn: boolean, linked: Profile | undefined): Profile | undefined {
-  return signedIn && linked && !linked.birth_time ? linked : undefined;
+export function addedTimePlan(signedIn: boolean, submitted: Profile | null, linked: Profile | undefined): {
+  person: Profile | null;
+  saveTarget?: Profile;
+} {
+  const person = submitted ?? linked ?? null;
+  return { person, saveTarget: signedIn && person ? person : undefined };
 }
 
 /**
@@ -48,15 +53,6 @@ export function addedTimeToKeep(target: Profile | undefined, ticked: boolean): D
 }
 
 /**
- * Whom the recalculation with the time belongs to: the person submitted (picked in the form, even
- * if their details were then edited, so the leave dialog offers to update them rather than save a
- * duplicate), otherwise whoever's saved details produced the results.
- */
-export function addedTimePerson(submitted: Profile | null, linked: Profile | undefined): Profile | null {
-  return submitted ?? linked ?? null;
-}
-
-/**
  * The question to ask before adding the time, if any, whichever page it's added on. Today's unsaved
  * transits (calculated in this session, even if Birth chart is shown) would be replaced by a new
  * reading, so it asks about them; unsaved birth details carry over with the time, so it doesn't.
@@ -65,35 +61,13 @@ export function addingTimeAsks(transits: { hasReading: boolean; readingSaved: bo
   return transits.hasReading && !transits.readingSaved ? "transits" : null;
 }
 
-/** Natal positions are equal to within this many degrees (the same details give the same positions). */
-const SAME_POSITION_DEGREES = 0.001;
-
-/** Whether two sets of natal positions are the same chart: the same bodies at the same longitudes. */
-export function sameNatalPositions(a: readonly Position[], b: readonly Position[]): boolean {
-  if (a.length !== b.length) return false;
-  const longitudes = new Map(b.map((p) => [p.planet, p.longitude]));
-  return a.every((p) => {
-    const other = longitudes.get(p.planet);
-    if (other === undefined) return false;
-    const gap = Math.abs(p.longitude - other) % 360;
-    return Math.min(gap, 360 - gap) <= SAME_POSITION_DEGREES;
-  });
-}
-
 /**
- * Whether a reading saved earlier today can stand in for these details, checked against a fresh
- * calculation for them. A saved reading keeps no birth details (only whether a time was known and
- * the natal positions), so it's compared on what it has: it fits if it was calculated with (or
- * without) a time like these details and its natal positions match the fresh ones. A changed time
- * or place moves the Moon, so a reading saved for other details isn't shown as today's: a new reading
- * is, and the saved one stays as it was. Sample results can't be compared, so then the saved reading
- * fits if the time matches.
+ * Whether a reading saved earlier today can stand in for these details, so it's shown as saved
+ * instead of calculating anew. Newer readings keep a fingerprint of the details they were calculated
+ * for (birthDetailsKey), so a changed time or place gives a new reading and the saved one stays as
+ * it was. Older readings only know whether a time was given, so for them that's all that's compared.
  */
-export function savedReadingFits(
-  reading: { birthTimeKnown: boolean; natalPositions: readonly Position[] },
-  data: BirthData,
-  fresh: { provider: TransitResult["provider"]; natalPositions: readonly Position[] },
-): boolean {
+export function savedReadingFits(reading: { birthTimeKnown: boolean; detailsKey?: string }, data: BirthData): boolean {
   if (reading.birthTimeKnown !== Boolean(data.birthTime)) return false;
-  return fresh.provider === "mock" || sameNatalPositions(reading.natalPositions, fresh.natalPositions);
+  return reading.detailsKey === undefined || reading.detailsKey === birthDetailsKey(data);
 }
