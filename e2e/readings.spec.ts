@@ -23,6 +23,7 @@ for (const example of [
     formTitle: "Your transits for today",
     resultsTitle: /^Your transits for /,
     chartTitle: "Your birth chart",
+    place: "Birth place",
     earlyDateError: "The birth date must be January 1, 1800 or later.",
     futureDateError: "The birth date can't be later than today at the birthplace.",
   },
@@ -42,6 +43,7 @@ for (const example of [
     formTitle: "Tus tránsitos de hoy",
     resultsTitle: /^Tus tránsitos del /,
     chartTitle: "Tu carta natal",
+    place: "Lugar de nacimiento",
     earlyDateError: "La fecha de nacimiento debe ser el 1 de enero de 1800 o posterior.",
     futureDateError: "La fecha de nacimiento no puede ser posterior a hoy en el lugar de nacimiento.",
   },
@@ -53,6 +55,8 @@ for (const example of [
       await page.goto("/transits");
       const readings = new ReadingsPage(page, example.language);
       await readings.fillBirthDetails();
+      // Its asterisk is hidden from assistive tech, so the field itself says it's required.
+      await expect(page.getByRole("combobox", { name: example.place, exact: true })).toHaveAttribute("aria-required", "true");
 
       const calculation = page.waitForResponse(transitsApi);
       await readings.submit("transits");

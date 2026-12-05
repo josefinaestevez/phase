@@ -54,7 +54,7 @@ export function ProfilePicker({ profiles, value, onChange, label }: {
 const UNSAVED = "unsaved";
 
 /**
- * Compact "whose results" dropdown for the results header. Picking a saved person shows their
+ * The "whose results" dropdown for the results header. Picking a saved person shows their
  * results; "Someone else…" goes back to the form. Results for details that aren't saved show
  * as "Entered details".
  */
