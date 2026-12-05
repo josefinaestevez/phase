@@ -20,6 +20,9 @@ for (const example of [
     chartError: "We couldn't calculate your birth chart right now.",
     retry: "Try again",
     changeDetails: "Change details",
+    formTitle: "Your transits for today",
+    resultsTitle: /^Your transits for /,
+    chartTitle: "Your birth chart",
     earlyDateError: "The birth date must be January 1, 1800 or later.",
     futureDateError: "The birth date can't be later than today at the birthplace.",
   },
@@ -36,6 +39,9 @@ for (const example of [
     chartError: "No pudimos calcular tu carta natal en este momento.",
     retry: "Volver a intentar",
     changeDetails: "Cambiar datos",
+    formTitle: "Tus tránsitos de hoy",
+    resultsTitle: /^Tus tránsitos del /,
+    chartTitle: "Tu carta natal",
     earlyDateError: "La fecha de nacimiento debe ser el 1 de enero de 1800 o posterior.",
     futureDateError: "La fecha de nacimiento no puede ser posterior a hoy en el lugar de nacimiento.",
   },
@@ -103,6 +109,8 @@ for (const example of [
       await expect(page).toHaveURL("/transits");
       await retry.click();
       await expect(page.getByRole("heading", { name: example.natalPositions, exact: true })).toBeVisible();
+      // Try again disappears with the error; focus stays in the transits section, not the page heading.
+      await expect(page.locator(":focus")).toContainText(example.natalPositions);
       expect(transitRequests).toEqual(["POST", "POST"]);
       expect(chartRequests).toHaveLength(initialChartRequests);
     });
@@ -143,6 +151,52 @@ for (const example of [
         await expect(readings.birthDate).toHaveValue(birthDate);
       });
     }
+
+    test("moves focus to the results after submitting, and to the form after Change details", async ({ page }) => {
+      await page.goto("/transits");
+      const readings = new ReadingsPage(page, example.language);
+      await readings.fillBirthDetails();
+      await readings.submit("transits");
+
+      // The submit button disappears with the form, so focus goes to the results heading.
+      await expect(page.getByRole("heading", { name: example.natalPositions, exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: example.resultsTitle })).toBeFocused();
+
+      await page.getByRole("button", { name: example.changeDetails, exact: true }).click();
+      await expect(readings.birthDate).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: example.formTitle, exact: true })).toBeFocused();
+    });
+
+    test("moves focus to the chart heading after submitting on Birth chart", async ({ page }) => {
+      await page.goto("/chart");
+      const readings = new ReadingsPage(page, example.language);
+      await readings.fillBirthDetails();
+      await readings.submit("chart");
+
+      await expect(page.getByRole("heading", { name: example.planets, exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: example.chartTitle, exact: true })).toBeFocused();
+    });
+
+    test("closes the list of places when tabbing away", async ({ page }) => {
+      await page.goto("/transits");
+      const readings = new ReadingsPage(page, example.language);
+      await readings.waitForHydration();
+      await readings.searchPlace();
+      const places = page.getByRole("listbox");
+      await expect(readings.placeOption).toBeVisible();
+
+      await readings.place.focus();
+      await page.keyboard.press("Tab");
+      await expect(places).toBeHidden();
+      await expect(readings.searchButton).toBeFocused();
+      await expect(readings.place).toHaveAttribute("aria-expanded", "false");
+
+      // Back in the field the list returns, and Shift+Tab out of the search closes it too.
+      await page.keyboard.press("Shift+Tab");
+      await expect(readings.placeOption).toBeVisible();
+      await page.keyboard.press("Shift+Tab");
+      await expect(places).toBeHidden();
+    });
 
     test("highlights out-of-range dates and clears the error on edit", async ({ page }) => {
       const calculationRequests: string[] = [];

@@ -26,6 +26,8 @@ export interface Translations {
     natal: string;
     orb: string;
   };
+  /** Visually hidden heading above the transit cards. */
+  transitList: { title: string };
   chart: {
     openChart: string;
     title: string;
@@ -102,6 +104,7 @@ export const translations: Record<Language, Translations> = {
       natal: "natal",
       orb: "orb",
     },
+    transitList: { title: "Active transits" },
     chart: {
       openChart: "See your full birth chart",
       title: "Your birth chart",
@@ -215,6 +218,7 @@ export const translations: Record<Language, Translations> = {
       intensity: "Fuerte, moderado y leve describen el orbe. Tómalos como pistas para reflexionar, no como pronósticos.",
     },
     terms: { toggle: "¿Qué significan estos términos?", natal: "natal", orb: "orbe" },
+    transitList: { title: "Tránsitos activos" },
     chart: {
       openChart: "Ver mi carta natal completa",
       title: "Tu carta natal",

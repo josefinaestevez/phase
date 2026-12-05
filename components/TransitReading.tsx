@@ -24,6 +24,8 @@ export default function TransitReading({ transits, natalPositions, birthTimeKnow
       ) : (
         <>
           <HowToRead />
+          {/* The cards' h3 titles sit under this heading, not straight under the page's h1. */}
+          <h2 className="sr-only">{t.transitList.title}</h2>
           <div className="mb-4 flex items-center justify-between">
             <p className="font-sans text-xs text-arcana-muted">
               {copy.transitCount(transits.length.toLocaleString(locale), transits.length === 1)}
@@ -58,7 +60,7 @@ export default function TransitReading({ transits, natalPositions, birthTimeKnow
           <button
             type="button"
             onClick={onOpenChart}
-            className="mt-3 cursor-pointer rounded-sm font-sans text-sm text-arcana-accent underline-offset-4 hover:underline focus-ring"
+            className="mt-1 inline-flex min-h-11 cursor-pointer items-center rounded-sm font-sans text-sm text-arcana-accent underline-offset-4 hover:underline focus-ring"
           >
             {t.chart.openChart} →
           </button>

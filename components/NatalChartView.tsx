@@ -144,7 +144,7 @@ function ChartSummary({ birthData, settings }: { birthData: BirthData; settings:
     <div ref={container} tabIndex={-1} className="focus:outline-none">
       {state === "idle" && (
         <div className="text-center">
-          <Button variant="ghost" size="sm" shape="pill" onClick={() => setState("requested")}>
+          <Button variant="ghost" size="sm" shape="pill" className="min-h-11" onClick={() => setState("requested")}>
             {copy.button}
           </Button>
         </div>
@@ -167,6 +167,7 @@ function ChartSummary({ birthData, settings }: { birthData: BirthData; settings:
               variant="ghost"
               size="sm"
               shape="pill"
+              className="min-h-11"
               ref={retryButton}
               onClick={() => {
                 setAttempt((n) => n + 1);
@@ -207,7 +208,7 @@ function ChartSettingsPanel({
 }) {
   const { language, t: { chart: t } } = usePersonLanguage();
   const option =
-    "flex cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 hover:bg-arcana-accent/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-arcana-accent";
+    "flex min-h-11 cursor-pointer items-start gap-2 rounded-lg px-2 py-2.5 hover:bg-arcana-accent/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-arcana-accent";
   return (
     <Disclosure variant="card" summary={t.settings.title}>
       <p className="text-xs leading-relaxed text-arcana-muted">{t.settings.hint}</p>

@@ -116,7 +116,7 @@ export default function SaveReading({ ref, owner, calculatedFor, reading, saveAt
         </p>
       ) : (
         <>
-          <Button size="sm" shape="pill" aria-describedby={helpId} onClick={save} disabled={disabled} isLoading={state.status === "saving"}>
+          <Button size="sm" shape="pill" className="min-h-11" aria-describedby={helpId} onClick={save} disabled={disabled} isLoading={state.status === "saving"}>
             {copy.save}
           </Button>
           <p id={helpId} className="text-xs text-arcana-mist">{saveHelp(language, SHOW_DAY_SUMMARY)}</p>
