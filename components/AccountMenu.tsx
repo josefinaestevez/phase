@@ -387,7 +387,7 @@ function SignInDialog({ user, callbackFailed, recovering, onClose }: {
         {message && (
           <p role={messageIsStatus ? "status" : "alert"} className={messageIsStatus ? "text-sm text-arcana-accent" : "text-sm text-arcana-danger"}>
             {copy[message]}
-            {message === "checkEmail" && mode === "signUp" && <> {copy.alreadyHaveAccount}</>}
+            {message === "checkEmail" && mode === "signUp" && showForm && <> {copy.alreadyHaveAccount}</>}
           </p>
         )}
         {message === "checkEmail" && mode === "signUp" && showForm && (
@@ -396,7 +396,7 @@ function SignInDialog({ user, callbackFailed, recovering, onClose }: {
             className="mx-auto block min-h-11 cursor-pointer rounded-sm px-2 text-sm text-arcana-accent underline underline-offset-4 focus-ring"
             onClick={() => {
               // Prefer what's in the field now, in case the address was corrected after signing up.
-              setEmail(emailRef.current?.value || signedUpEmail.current);
+              setEmail(emailRef.current?.value.trim() || signedUpEmail.current);
               focusEmail.current = true;
               setMode("signIn");
               setMessage(null);
