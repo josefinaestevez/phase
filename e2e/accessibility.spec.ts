@@ -31,6 +31,7 @@ for (const example of [
     journal: "My journal",
     myData: "My data",
     addTime: "Add birth time",
+    glossary: "Glossary",
   },
   {
     language: "es",
@@ -43,6 +44,7 @@ for (const example of [
     journal: "Mi diario",
     myData: "Mis datos",
     addTime: "Agregar hora de nacimiento",
+    glossary: "Glosario",
   },
 ] as const) {
   test.describe(`Accessibility (${example.language})`, () => {
@@ -52,6 +54,7 @@ for (const example of [
       { path: "/", heading: example.home },
       { path: "/journal", heading: example.journal },
       { path: "/my-data", heading: example.myData },
+      { path: "/glossary", heading: example.glossary },
     ]) {
       test(`${path} renders its ${example.language} heading without serious axe violations`, async ({ page }, testInfo) => {
         const response = await page.goto(path);

@@ -12,6 +12,7 @@ Enter your birth date and place, and Phase calculates which planets are currentl
 
 - **Transits** (`/transits`): today's transits to your natal planets, each with a hand-written description and term explanations, plus your natal positions and a "How to read this" guide.
 - **Birth chart** (`/chart`): wheel, planets with sign, degree, house and retrograde flag, lunar nodes, Ascendant and Midheaven, houses in six systems and natal aspects.
+- **Glossary** (`/glossary`): every astrology term Phase uses (planets, signs, houses, aspects, chart points and techniques) with a plain definition, why it matters and where it shows up, searchable, with a stable anchor per term (`/glossary#orb`). Linked from the footer, "How to read this" and each inline term list (opening in a new tab, so a reading on screen stays put).
 - **English and Spanish**, chosen in the footer and remembered in a cookie.
 - **Optional accounts** (Supabase; email and Google sign-in, password reset): save your own and other people's birth details, save transit readings to **My journal** (`/journal`), and see, edit or delete what's stored in **My data** (`/my-data`).
 - Works as a guest with no environment variables set.
@@ -43,7 +44,7 @@ Phase shows the active transits in your chart today and offers grounded descript
 | House systems | **Real** — Placidus (default), Koch, Whole Sign, Equal, Porphyry and Regiomontanus, chosen under "Chart settings"; Placidus and Koch fall back to Whole Sign beyond the polar circles; needs a birth time |
 | Lunar nodes | **Real** — true (osculating, default) or mean node, chosen under "Chart settings" |
 | "Your day in plain words" and "Your chart in plain words" summaries | **AI-generated, hidden for now** — Gemini (`gemini-3.5-flash-lite`) turns today's transits or the birth chart into a short jargon-free summary; not shown while `SHOW_DAY_SUMMARY` / `SHOW_CHART_SUMMARY` in `lib/features.ts` are off, and never shown when `GEMINI_API_KEY` is unset |
-| Glossary of terms | **Hand-written** — one-sentence explanations of each planet, aspect, "transit", "natal" and "orb", shown in each card and in a "How to read this" section |
+| Glossary of terms | **Hand-written** — one definition per term in `lib/glossary.ts`, shown inline in each card, in "How to read this" and in the chart's terms, and in full (with why it matters and where it appears) on `/glossary` |
 
 The form and calculation APIs accept real calendar birth dates from **January 1, 1800 through today at the birthplace**, inclusive (UTC when the birthplace time zone can't be determined). Birth times and coordinates are also validated at the API boundary. Every API error is JSON with a non-2xx status and an `error` message; rejected birth details return `400` with the `field` to highlight (`birthDate`, `birthTime` or `birthPlace`) when there is one, and out-of-range dates add `birthDateError`; send `language: "es"` for a Spanish range message (English is the default). The summary routes validate only after their checks for the feature flag (`404` while summaries are hidden, as today) and the Gemini key (`503` without one), so they return the same `400` only once summaries are shown and configured. Historical local birth times are best-effort, particularly before 1970, because time-zone data for older dates is incomplete. If the transit ephemeris provider still throws, the app falls back to a mock provider; the result includes `"provider": "mock"` and the UI states that the transits shown are sample data, not the user's chart.
 
@@ -201,6 +202,7 @@ phase/
 │   │   └── [id]/page.tsx       # One saved reading, as it was saved
 │   ├── my-data/
 │   │   └── page.tsx            # My data: what's stored, saved people, Delete my data
+│   ├── glossary/page.tsx       # Glossary of astrology terms, grouped and searchable
 │   ├── account/page.tsx        # Old account URL; redirects home (keeping ?auth_error=1)
 │   ├── auth/
 │   │   ├── callback/           # Supabase sign-in callback (Google and email confirmation)
@@ -239,6 +241,8 @@ phase/
 │   ├── TransitCard.tsx         # Individual transit display card with term explanations
 │   ├── SummaryCard.tsx         # Plain-words summary card (hidden for now)
 │   ├── HowToRead.tsx           # Collapsible guide to reading the results
+│   ├── GlossaryView.tsx        # Glossary page: search, groups and one entry per term
+│   ├── GlossaryLink.tsx        # Deep link to a glossary term, in a new tab
 │   ├── ForSelf.tsx             # "You" or neutral wording, by whose details are shown
 │   ├── LanguageProvider.tsx    # Current language and locale for client components
 │   ├── ResetPassword.tsx       # New-password form for /auth/recovery/reset
@@ -251,7 +255,8 @@ phase/
 │   ├── gemini.ts               # Gemini client, instance-wide call caps, timeout and quota errors
 │   ├── schemas.ts              # Zod schema for the model's summary output
 │   ├── summary.ts              # Summary prompt built from server-computed transits
-│   ├── glossary.ts             # Plain-language definitions of planets, aspects and terms
+│   ├── glossary.ts             # Every term: group, EN/ES name, definition, why it matters, where in Phase; anchors and search
+│   ├── glossary-copy.ts        # Glossary page copy
 │   ├── translations.ts         # User-facing strings for the readings, summary, glossary and guide
 │   ├── page-copy.ts            # Home, form, error pages and sign names (EN/ES)
 │   ├── auth-copy.ts            # Sign-in and password reset copy
@@ -351,7 +356,7 @@ Not built yet (open issues in brackets):
 - Other points in the birth chart (Chiron, Part of Fortune, Vertex)
 - Solar return chart (#17), compared with the birth chart (#22)
 - Compatibility between two birth charts (synastry) (#21)
-- A glossary page (#20) and a tone of voice aligned with Veyra (#18)
+- A tone of voice aligned with Veyra (#18)
 - Editing saved people's birth details in My data (#16) and deleting readings from the journal list (#24)
 - A Phase favicon and app icon (#46)
 
@@ -359,7 +364,7 @@ Not built yet (open issues in brackets):
 
 ## Tests
 
-Unit tests use [Vitest](https://vitest.dev/) and cover the pure logic in `lib/`: aspect math, UTC offsets, local time → UTC conversion across DST transitions, request validation, a known-date ephemeris check (the Sun at 0° at the March 2024 equinox), summary request validation, prompt building, caching, call caps, the overall deadline, transient-error retries, timeouts and quota handling with a stubbed Gemini client, tolerance of the summary output schema and glossary completeness. API route tests include a fixed-clock `POST /api/transits` success case, and `app/api/error-format.test.ts` checks the error responses of every route under `app/api/` against the shared format (it fails when a new route isn't listed).
+Unit tests use [Vitest](https://vitest.dev/) and cover the pure logic in `lib/`: aspect math, UTC offsets, local time → UTC conversion across DST transitions, request validation, a known-date ephemeris check (the Sun at 0° at the March 2024 equinox), summary request validation, prompt building, caching, call caps, the overall deadline, transient-error retries, timeouts and quota handling with a stubbed Gemini client, tolerance of the summary output schema, and the glossary (every term in both languages, unique anchors, valid groups, names matching the rest of the app, search). API route tests include a fixed-clock `POST /api/transits` success case, and `app/api/error-format.test.ts` checks the error responses of every route under `app/api/` against the shared format (it fails when a new route isn't listed).
 
 Birth chart tests (`lib/natal/`) cover house maths (cusp order, polar fallback, house lookup), glyph spreading, formatting, retrograde detection and natal aspects, plus four reference charts compared with Swiss Ephemeris 3.00 output from Astrodienst's public [swetest page](https://www.astro.com/swisseph/swetest.htm): Albert Einstein (Astrodatabank AA birth data), a Berlin birth on the 1990 spring-forward day (through the DST-aware timezone conversion), Buenos Aires (southern hemisphere) and Tromsø (69°N, Placidus/Koch fallback). Each is checked for planets, both nodes, the angles and all six house systems. Tolerances are 0.01° for planets and nodes and 0.002° (7″) for angles and cusps; observed differences are at most 11″, 8″ and 0.3″.
 
@@ -370,7 +375,7 @@ npm run test:coverage
 
 `npm run test:coverage` measures `lib/` and `app/api/` with the V8 provider, prints a text report and writes `coverage/coverage-summary.json`. It fails if `lib/` line coverage drops below the minimum in `vitest.config.mts`; raise that minimum over time. `app/api/` is reported only, with no minimum. When coverage was added (December 2026), `lib/` lines were at 88%.
 
-Playwright smoke tests (`e2e/`) run the English and Spanish guest flows in Chromium against a dedicated Next.js dev server on port 3100: the home page and, on Transits and Birth chart, results, a transits failure with retry, request timeouts and out-of-range birth dates. `e2e/accessibility.spec.ts` runs [axe](https://github.com/dequelabs/axe-core-npm/tree/develop/packages/playwright) on the home page, the Transits and Birth chart forms and results, My journal and My data (signed out) in both languages, checks each page's localized heading, and fails on serious or critical violations. Place search and Gemini summary requests are stubbed; birth chart and transit calculations use the real API routes. No account or API keys are needed.
+Playwright smoke tests (`e2e/`) run the English and Spanish guest flows in Chromium against a dedicated Next.js dev server on port 3100: the home page and, on Transits and Birth chart, results, a transits failure with retry, request timeouts and out-of-range birth dates, and the glossary (search, no results, a deep link, links from results). `e2e/accessibility.spec.ts` runs [axe](https://github.com/dequelabs/axe-core-npm/tree/develop/packages/playwright) on the home page, the Transits and Birth chart forms and results, My journal, My data (signed out) and the glossary in both languages, checks each page's localized heading, and fails on serious or critical violations. Place search and Gemini summary requests are stubbed; birth chart and transit calculations use the real API routes. No account or API keys are needed.
 
 ```bash
 npx playwright install --only-shell chromium
