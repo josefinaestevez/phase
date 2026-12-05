@@ -38,6 +38,21 @@ const en = {
     areaOfLife: "Area of life",
     houseLabel: (house: string) => `${house} house`,
     inHouse: (house: string, theme: string) => `In the ${house} house: ${theme}.`,
+    // For someone else's details: the same texts without "your"/"my".
+    other: {
+      title: "Transits for today",
+      intro: "Enter their birth details to see what's active in their sky right now.",
+      chartIntro: "Enter their birth details to cast their birth chart: where every planet was when they were born.",
+      calculating: "Calculating planetary transits…",
+      computing: "Computing positions for today and the birth date.",
+      transitError: "We couldn't calculate these transits. Please try again.",
+      datedTitle: (date: string) => `Transits for ${date}`,
+      mock: "We couldn't calculate this chart right now. The transits below are sample data, not based on these birth details.",
+      natalPositions: "Natal positions",
+      approximate: "Calculated using real ephemeris data. Without a birth time we assume local noon, so the Moon may be off by up to ~7°.",
+      showTransits: "Show transits",
+      showChart: "Show birth chart",
+    },
 };
 
 export const pageCopy: Record<Language, typeof en> = {
@@ -79,6 +94,20 @@ export const pageCopy: Record<Language, typeof en> = {
     areaOfLife: "Área de la vida",
     houseLabel: (house: string) => `Casa ${house}`,
     inHouse: (house: string, theme: string) => `En la casa ${house}: ${theme}.`,
+    other: {
+      title: "Tránsitos de hoy",
+      intro: "Ingresa sus datos de nacimiento para ver qué está pasando en su cielo ahora.",
+      chartIntro: "Ingresa sus datos de nacimiento para calcular su carta natal: dónde estaba cada planeta cuando nació.",
+      calculating: "Calculando los tránsitos planetarios…",
+      computing: "Calculando las posiciones de hoy y las de la fecha de nacimiento.",
+      transitError: "No pudimos calcular estos tránsitos. Vuelve a intentarlo.",
+      datedTitle: (date: string) => `Tránsitos del ${date}`,
+      mock: "No pudimos calcular esta carta ahora. Los tránsitos que ves a continuación son ejemplos y no se basan en estos datos de nacimiento.",
+      natalPositions: "Posiciones natales",
+      approximate: "Calculado con datos reales de efemérides. Sin una hora de nacimiento, usamos el mediodía local y la Luna puede desviarse hasta unos 7°.",
+      showTransits: "Mostrar tránsitos",
+      showChart: "Mostrar carta natal",
+    },
   },
 };
 

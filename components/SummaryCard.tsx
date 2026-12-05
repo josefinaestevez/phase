@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useId, useState } from "react";
 import { Card } from "@josefinaestevez/ui";
 import type { SummaryResponse } from "@/lib/schemas";
 import type { Language } from "@/lib/language";
-import { useLanguage } from "./LanguageProvider";
+import { usePersonLanguage } from "@/components/ForSelf";
 import type { BirthData } from "@/types";
 
 
@@ -28,7 +28,7 @@ const REQUEST_TIMEOUT_MS = 22_000;
  * button (the birth chart) tell the reader instead.
  */
 export default function SummaryCard(props: SummaryCardProps) {
-  const { language } = useLanguage();
+  const { language } = usePersonLanguage();
   return <LocalizedSummaryCard key={language} {...props} />;
 }
 
@@ -50,7 +50,7 @@ function LocalizedSummaryCard({
   onResolved,
   body,
 }: SummaryCardProps) {
-  const { language, t } = useLanguage();
+  const { language, t } = usePersonLanguage();
   const displayCopy = copy ?? t.summary;
   const [summary, setSummary] = useState<SummaryResponse | "loading" | "hidden">("loading");
   const reportUnavailable = useEffectEvent(() => onUnavailable?.());
@@ -114,7 +114,7 @@ export function Summary({ summary, copy, language }: {
   copy: SummaryCopy;
   language?: Language;
 }) {
-  const { t: { summary: t } } = useLanguage();
+  const { t: { summary: t } } = usePersonLanguage();
   const titleId = useId();
   return (
     <Card as="section" variant="accent" aria-labelledby={titleId} className="mb-6">

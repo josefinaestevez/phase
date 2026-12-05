@@ -5,6 +5,7 @@ import { Button, Card } from "@josefinaestevez/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/LanguageProvider";
+import { ForSelfContext, personLanguage } from "@/components/ForSelf";
 import SiteHeader from "@/components/SiteHeader";
 import { Summary } from "@/components/SummaryCard";
 import TransitReading from "@/components/TransitReading";
@@ -134,7 +135,8 @@ function ReadingPage({ owner, page, onPage }: { owner: string; page: number; onP
 type SavedSnapshot = { calculatedFor: string; reading: ReadingSnapshot; person: LinkedProfile };
 
 function SavedReading({ owner, id }: { owner: string; id: string }) {
-  const { copy, t, language, locale } = useLanguage();
+  const base = useLanguage();
+  const { language, locale } = base;
   const journal = journalCopy[language];
   const router = useRouter();
   const [snapshot, setSnapshot] = useState<SavedSnapshot | "error">();
@@ -193,15 +195,17 @@ function SavedReading({ owner, id }: { owner: string; id: string }) {
       {!snapshot && <p role="status" className="text-arcana-mist">{journal.loading}</p>}
       {snapshot === "error" && <p role="alert" className="text-red-300">{journal.readFailed}</p>}
       {snapshot && snapshot !== "error" && (
+        // Worded "your" only for the reader's own readings; unlinked ones aren't known to be theirs.
+        <ForSelfContext.Provider value={snapshot.person?.is_self ?? false}>
         <div>
           <h2 className="mb-6 font-serif text-2xl text-arcana-parchment">
-            {copy.datedTitle(new Date(snapshot.calculatedFor).toLocaleDateString(locale, { dateStyle: "long" }))}
+            {personLanguage(base, snapshot.person?.is_self ?? false).copy.datedTitle(new Date(snapshot.calculatedFor).toLocaleDateString(locale, { dateStyle: "long" }))}
           </h2>
           {snapshot.person && (
             <p className="-mt-4 mb-6 text-arcana-mist">{personLabel(snapshot.person, language)}</p>
           )}
           {snapshot.reading.summary && (
-            <Summary summary={snapshot.reading.summary.data} copy={t.summary} language={snapshot.reading.summary.language} />
+            <Summary summary={snapshot.reading.summary.data} copy={personLanguage(base, snapshot.person?.is_self ?? false).t.summary} language={snapshot.reading.summary.language} />
           )}
           <TransitReading {...snapshot.reading} />
           <div className="mt-8 space-y-2">
@@ -211,6 +215,7 @@ function SavedReading({ owner, id }: { owner: string; id: string }) {
             {deletion === "failed" && <p role="alert" className="text-red-300">{journal.deleteFailed}</p>}
           </div>
         </div>
+        </ForSelfContext.Provider>
       )}
     </>
   );

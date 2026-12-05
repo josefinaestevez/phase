@@ -3,7 +3,7 @@
 import { Card } from "@josefinaestevez/ui";
 import HowToRead from "@/components/HowToRead";
 import TransitCard from "@/components/TransitCard";
-import { useLanguage } from "@/components/LanguageProvider";
+import { usePersonLanguage } from "@/components/ForSelf";
 import type { PlanetPosition, Transit } from "@/types";
 
 export default function TransitReading({ transits, natalPositions, birthTimeKnown, onOpenChart }: {
@@ -12,7 +12,7 @@ export default function TransitReading({ transits, natalPositions, birthTimeKnow
   birthTimeKnown?: boolean;
   onOpenChart?: () => void;
 }) {
-  const { copy, t, locale, names } = useLanguage();
+  const { copy, t, locale, names } = usePersonLanguage();
 
   return (
     <>

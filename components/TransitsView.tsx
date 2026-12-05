@@ -21,6 +21,7 @@ import { createAuthBrowserClient } from "@/lib/supabase/browser";
 import { readingDateSchema, readingSnapshot, readingSnapshotSchema, type ReadingSnapshot } from "@/lib/journal";
 import { journalCopy } from "@/lib/journal-copy";
 import { useLanguage } from "./LanguageProvider";
+import { ForSelfContext, personLanguage } from "@/components/ForSelf";
 import type { BirthData, TransitInputField, TransitResponse, TransitResult } from "@/types";
 
 type PageState = "form" | "loading" | "results" | "error";
@@ -53,7 +54,8 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
 function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const view: ResultTab = usePathname() === "/chart" ? "chart" : "transits";
   const router = useRouter();
-  const { copy, t, locale, language } = useLanguage();
+  const base = useLanguage();
+  const { copy, t, locale, language } = base;
   const user = useAuthUser();
   const tc = t.chart;
   const [pageState, setPageState] = useState<PageState>("form");
@@ -63,6 +65,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const [summary, setSummary] = useState<ReadingSnapshot["summary"]>();
   // The saved person selected at submit, and the one whose exact details produced this result, if any.
   const [submittedProfile, setSubmittedProfile] = useState<Profile | null>(null);
+  // Whether the submitted details were the reader's own, for wording ("your" or neutral).
+  const [submittedForSelf, setSubmittedForSelf] = useState(true);
   const [resultProfile, setResultProfile] = useState<string>();
   // Transits failed on the chart page: the chart still shows, the transits view offers a retry.
   const [transitsFailed, setTransitsFailed] = useState(false);
@@ -273,6 +277,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     setSubmittedName(name);
     setProfileSave(undefined);
     setSubmittedProfile(active);
+    setSubmittedForSelf(!user || (active ? active.is_self : keepIsMe));
     // Link the reading to a person only if these are someone's saved details (the selected person
     // first); a successful save links it too.
     const matching = active && sameBirthDetails(profileBirthData(active), data)
@@ -400,6 +405,14 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   // The chart doesn't depend on transits: the chart page shows it while they load or after they fail.
   const showResults = Boolean(submittedData) && (pageState === "results" || (view === "chart" && (pageState === "loading" || pageState === "error")));
 
+  // "Your"/"my" for the reader's own details, neutral for someone else's: the form follows whose
+  // details are being entered, the results whose they turned out to be.
+  const formForSelf = !user || (activeProfile ? activeProfile.is_self : keepIsMe);
+  const linkedPerson = savedPeople.find((p) => p.id === linkedProfile);
+  const resultsForSelf = !user || (linkedPerson ? linkedPerson.is_self : submittedForSelf);
+  const formText = personLanguage(base, formForSelf);
+  const resultsText = personLanguage(base, resultsForSelf);
+
   /** From the results' person dropdown: someone saved shows their results, "Someone else" the form. */
   function switchPerson(id: string) {
     const person = savedPeople.find((p) => p.id === id);
@@ -420,10 +433,10 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
           <div hidden={pageState === "loading"}>
             <div className="mb-8 text-center">
               <h1 className="mb-2 font-serif font-light text-3xl text-arcana-parchment">
-                {view === "chart" ? tc.title : copy.title}
+                {view === "chart" ? formText.t.chart.title : formText.copy.title}
               </h1>
               <p className="font-sans text-arcana-mist">
-                {view === "chart" ? copy.chartIntro : copy.intro}
+                {view === "chart" ? formText.copy.chartIntro : formText.copy.intro}
               </p>
             </div>
             <Card className="p-6 sm:p-8">
@@ -432,7 +445,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                 // Changes only when the reader picks someone, so typed input is never replaced.
                 key={profileId}
                 initial={formInitial ?? (activeProfile ? profileBirthData(activeProfile) : undefined)}
-                submitLabel={view === "chart" ? copy.showChart : copy.showTransits}
+                submitLabel={view === "chart" ? formText.copy.showChart : formText.copy.showTransits}
                 onSubmit={(data) => void handleFormSubmit(data, activeProfile, true)}
                 isLoading={pageState === "loading"}
                 invalidField={invalidField}
@@ -467,9 +480,9 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
         {/* LOADING */}
         {pageState === "loading" && !showResults && (
           <div className="text-center">
-            <LoadingSpinner label={copy.calculating} />
+            <LoadingSpinner label={resultsText.copy.calculating} />
             <p className="font-sans text-sm text-arcana-mist/80">
-              {copy.computing}
+              {resultsText.copy.computing}
             </p>
           </div>
         )}
@@ -483,7 +496,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
             <h2 className="mb-2 font-serif font-light text-xl text-arcana-parchment">
               {copy.errorTitle}
             </h2>
-            <p className="mb-6 font-sans text-sm text-arcana-mist">{copy.transitError}</p>
+            <p className="mb-6 font-sans text-sm text-arcana-mist">{resultsText.copy.transitError}</p>
             <div className="flex flex-wrap justify-center gap-2">
               <Button variant="ghost" shape="pill" onClick={retryTransits}>
                 {tc.retry}
@@ -497,13 +510,14 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
 
         {/* RESULTS */}
         {showResults && submittedData && (
+          <ForSelfContext.Provider value={resultsForSelf}>
           <div>
             {/* Results header */}
             <div className="mb-8 text-center">
               <h1 ref={resultsHeading} tabIndex={-1} className="mb-1 font-serif font-light text-2xl text-arcana-parchment focus:outline-none">
                 {view === "chart"
-                  ? tc.title
-                  : result ? copy.datedTitle(formatDate(new Date(result.calculatedFor), locale)) : copy.title}
+                  ? resultsText.t.chart.title
+                  : result ? resultsText.copy.datedTitle(formatDate(new Date(result.calculatedFor), locale)) : resultsText.copy.title}
               </h1>
               {submittedData && (
                 <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 font-sans text-sm text-arcana-mist/80">
@@ -533,7 +547,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                   role="status"
                   className="mt-3 inline-block rounded-lg border border-arcana-accent/30 bg-arcana-accent/5 px-3 py-1.5 font-sans text-xs text-arcana-accent/80"
                 >
-                  {copy.mock}
+                  {resultsText.copy.mock}
                 </p>
               )}
             </div>
@@ -554,7 +568,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
             <div hidden={view !== "transits"}>
               {!result && (transitsFailed || pageState === "error" ? (
                 <div className="text-center">
-                  <p className="mb-6 font-sans text-sm text-arcana-mist">{copy.transitError}</p>
+                  <p className="mb-6 font-sans text-sm text-arcana-mist">{resultsText.copy.transitError}</p>
                   <div className="flex flex-wrap justify-center gap-2">
                     <Button variant="ghost" shape="pill" onClick={retryTransits}>
                       {tc.retry}
@@ -565,13 +579,13 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                   </div>
                 </div>
               ) : (
-                <LoadingSpinner label={copy.calculating} />
+                <LoadingSpinner label={resultsText.copy.calculating} />
               ))}
               {result && <>
               {/* Today's saved reading shows only the summary it was saved with: a new one would be
                   written for transits recalculated now. Otherwise ask Gemini, once the view is opened. */}
               {savedToday ? (
-                savedSummary && <Summary summary={savedSummary.data} copy={t.summary} language={savedSummary.language} />
+                savedSummary && <Summary summary={savedSummary.data} copy={resultsText.t.summary} language={savedSummary.language} />
               ) : (
                 opened.transits &&
                 summaryEnabled &&
@@ -626,6 +640,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
               )}
             </div>
           </div>
+          </ForSelfContext.Provider>
         )}
       </main>
       {leavePrompt && (

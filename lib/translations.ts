@@ -11,6 +11,8 @@ export interface Translations {
     suggestion: string;
     disclaimer: string;
     privacy: string;
+    /** For someone else's details. */
+    other: { title: string; loading: string };
   };
   howToRead: {
     title: string;
@@ -60,6 +62,8 @@ export interface Translations {
     };
     houseSystems: Record<HouseSystem, { label: string; description: string }>;
     nodeTypes: Record<NodeType, { label: string; description: string }>;
+    /** For someone else's details. */
+    other: { title: string; loading: string; intro: string };
   };
   chartSummary: {
     button: string;
@@ -67,6 +71,8 @@ export interface Translations {
     title: string;
     loading: string;
     disclaimer: string;
+    /** For someone else's details. */
+    other: { button: string; unavailable: string; title: string; loading: string; disclaimer: string };
   };
 }
 
@@ -75,6 +81,7 @@ export const translations: Record<Language, Translations> = {
     summary: {
       title: "Your day in plain words",
       loading: "Putting your day into words…",
+      other: { title: "The day in plain words", loading: "Putting the day into words…" },
       themes: "Themes",
       suggestion: "A gentle suggestion",
       disclaimer:
@@ -99,6 +106,11 @@ export const translations: Record<Language, Translations> = {
       openChart: "See your full birth chart",
       title: "Your birth chart",
       loading: "Casting your birth chart...",
+      other: {
+        title: "Birth chart",
+        loading: "Casting the birth chart...",
+        intro: "A birth (natal) chart is a map of the sky at the moment someone was born. Each planet stands for an area of life, its sign for the style it is expressed in, and its house for where in life it tends to show up.",
+      },
       error: "We couldn't calculate your birth chart right now.",
       retry: "Try again",
       wheelLabel:
@@ -171,6 +183,13 @@ export const translations: Record<Language, Translations> = {
     },
     chartSummary: {
       button: "Describe my chart in plain words",
+      other: {
+        button: "Describe this chart in plain words",
+        unavailable: "Couldn't put this chart into words right now. Try again in a minute.",
+        title: "This chart in plain words",
+        loading: "Putting this chart into words…",
+        disclaimer: "Written by AI from this birth chart, as a prompt for reflection, not a description of who someone must be.",
+      },
       unavailable: "Couldn't put your chart into words right now. Try again in a minute.",
       title: "Your chart in plain words",
       loading: "Putting your chart into words…",
@@ -182,6 +201,7 @@ export const translations: Record<Language, Translations> = {
     summary: {
       title: "Tu día en palabras sencillas",
       loading: "Poniendo tu día en palabras…",
+      other: { title: "El día en palabras sencillas", loading: "Poniendo el día en palabras…" },
       themes: "Temas",
       suggestion: "Una sugerencia",
       disclaimer: "Texto generado por IA a partir de los tránsitos de hoy para invitarte a reflexionar, no para predecir.",
@@ -199,6 +219,11 @@ export const translations: Record<Language, Translations> = {
       openChart: "Ver mi carta natal completa",
       title: "Tu carta natal",
       loading: "Calculando tu carta natal…",
+      other: {
+        title: "Carta natal",
+        loading: "Calculando la carta natal…",
+        intro: "Una carta natal es un mapa del cielo en el momento en que nació una persona. Cada planeta representa un área de la vida, su signo indica cómo se expresa y su casa, en qué parte de la vida suele manifestarse.",
+      },
       error: "No pudimos calcular tu carta natal en este momento.",
       retry: "Volver a intentar",
       wheelLabel: "Rueda con tus planetas, signos, casas y aspectos. Debajo se detallan los mismos datos.",
@@ -244,6 +269,13 @@ export const translations: Record<Language, Translations> = {
     },
     chartSummary: {
       button: "Describir mi carta en palabras sencillas",
+      other: {
+        button: "Describir esta carta en palabras sencillas",
+        unavailable: "No pudimos poner esta carta en palabras. Vuelve a intentar en un minuto.",
+        title: "Esta carta en palabras sencillas",
+        loading: "Poniendo esta carta en palabras…",
+        disclaimer: "Texto generado por IA a partir de esta carta natal para invitar a reflexionar, sin decir quién tiene que ser nadie.",
+      },
       unavailable: "No pudimos poner tu carta en palabras. Vuelve a intentar en un minuto.",
       title: "Tu carta en palabras sencillas",
       loading: "Poniendo tu carta en palabras…",
