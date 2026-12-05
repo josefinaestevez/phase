@@ -10,7 +10,7 @@ Astrology reflection app: today's planetary transits against the user's natal ch
 - Tailwind CSS v4; shared `arcana` tokens and components from `@josefinaestevez/ui` (shared with Veyra)
 - `astronomy-engine` for ephemeris calculations, `geo-tz` for timezones, Zod for validation
 - Gemini (`@google/genai`) for optional summaries; Supabase (auth + Postgres with RLS) for optional accounts
-- Vitest for tests; GitHub Actions CI
+- Vitest for unit and API tests, Playwright for browser smoke tests; GitHub Actions CI
 
 ## Commands
 
@@ -20,10 +20,12 @@ npm run dev        # http://localhost:3000
 npm run lint
 npx tsc --noEmit
 npm test           # vitest run
+npx playwright install --only-shell chromium  # once per Playwright version
+npm run test:e2e   # starts a dedicated Next.js dev server on port 3100
 npm run build
 ```
 
-CI (`.github/workflows/ci.yml`) runs lint, type check, tests and build. Env vars are in `.env.example` and all optional (`GEMINI_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). DB migrations live in `supabase/migrations/` and are applied with the Supabase CLI, never the SQL Editor.
+CI (`.github/workflows/ci.yml`) runs lint, type check, Vitest and build, plus Playwright in a separate job with traces uploaded on failure. Env vars are in `.env.example` and all optional (`GEMINI_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). DB migrations live in `supabase/migrations/` and are applied with the Supabase CLI, never the SQL Editor.
 
 ## Structure
 
@@ -36,7 +38,8 @@ CI (`.github/workflows/ci.yml`) runs lint, type check, tests and build. Env vars
 ## Conventions
 
 - Imports use the `@/` alias
-- Tests are colocated as `*.test.ts` next to the source and cover pure logic in `lib/` and API routes
+- Vitest tests are colocated as `*.test.ts` next to the source and cover pure logic in `lib/` and API routes.
+- Playwright browser tests live in `e2e/` as `*.spec.ts`, grouped by feature or page. Cover guest flows in English and Spanish. Use `e2e/fixtures/providers.ts` to stub the place-search and summary proxy routes; keep the chart/transit APIs real except when injecting a specific failure. Shared interactions go in `e2e/pages/`. Guest tests need no Supabase or Gemini credentials.
 - Styling is Tailwind utility classes with `arcana-*` tokens; hard-coded colors only for third-party brand marks (e.g. the Google logo)
 - User-facing strings go through `lib/translations.ts` (English and Spanish)
 - Calculations run server-side in API routes, not in the client bundle

@@ -129,6 +129,8 @@ In the configured Supabase project, leave email confirmation enabled and enable 
 
 Every page has **Sign in** at the top right; once signed in it becomes an **Account** menu with the reader's email, **My journal**, **My data** and **Sign out**. Verify email sign-up and confirmation, email sign-in, Google sign-in, and sign-out. Google and email confirmation return to the home page. The calculators stay accessible as a guest. Supabase stores email addresses for accounts.
 
+For **Forgot password?**, add the exact `/auth/recovery` URL for each Phase origin to the same Supabase Auth redirect allowlist (for example `http://localhost:3000/auth/recovery` and `https://phase-sandy.vercel.app/auth/recovery`). Keep the default **Reset Password** email link (`{{ .ConfirmationURL }}`) so Supabase verifies the link and returns a PKCE code. Check that the configured email service can send to the intended recipients, and disable link rewriting in custom SMTP. The reader must open the latest link in the same browser and on the same Phase origin that requested it. The reset page uses a separate, short-lived session and doesn't sign the reader in to Phase. No new environment variables or migrations are required. After configuring a deployment, use an authorized test mailbox to check delivery, password replacement, and sign-in with the new password.
+
 ### Enable My journal and My data
 
 Schema changes live in [`supabase/migrations/`](supabase/migrations/) and are applied with the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started), which records which ones have run. Once per machine, in a terminal:
@@ -259,7 +261,7 @@ phase/
 - **Server-side calculation**: the ephemeris runs in the API route, not in the browser bundle. This keeps client JS small and makes the calculation layer easy to replace.
 - **Optional accounts**: signed-in users can explicitly save their own birth details, other people's, and transit readings. Nothing is saved without ticking or pressing save, and **Delete my data** removes all of it. The in-memory summary caches described above are independent of the journal.
 - **Fallback provider**: if the real calculation fails, a mock result is returned with `provider: "mock"` and clearly labeled as sample data.
-- **Consistent ephemeris frame**: every body's longitude is apparent geocentric, relative to the true ecliptic and equinox of date.
+- **Consistent ephemeris frame**: every body's longitude is apparent geocentric, relative to the true ecliptic and equinox of date. Transit readings show whole degrees within each sign (0°–29°), including when reopened from the journal.
 - **Nominatim etiquette**: place lookup is an explicit search (no search-as-you-type), results are cached for 24 h, upstream calls are spaced at least 1 s apart and each client is limited to 10 searches per minute. Limits are in-memory, so they are best-effort per server instance.
 
 ---
@@ -297,11 +299,20 @@ Birth chart tests (`lib/natal/`) cover house maths (cusp order, polar fallback, 
 npm test
 ```
 
+Playwright smoke tests (`e2e/`) run the English and Spanish guest flows in Chromium against a dedicated Next.js dev server. Place search and Gemini summary requests are stubbed; birth chart and transit calculations use the real API routes. No account or API keys are needed.
+
+```bash
+npx playwright install --only-shell chromium
+npm run test:e2e
+```
+
+For a failed run, open the retained trace with `npx playwright show-trace <path-to-trace.zip>`. Local traces are in `test-results/`; CI uploads them as `playwright-traces`.
+
 ---
 
 ## CI
 
-GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, type check, tests and a production build on pushes to `main` and on pull requests.
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, type check, Vitest, a production build and the Playwright smoke tests on pushes to `main` and on pull requests.
 
 ```bash
 npm run lint
