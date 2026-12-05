@@ -5,6 +5,8 @@ import { Button, TextField, inputVariants } from "@josefinaestevez/ui";
 import { useLanguage } from "@/components/LanguageProvider";
 import { profilesCopy } from "@/lib/profiles-copy";
 import { NEW_PROFILE, UNSAVED_RESULTS, personSwitcherState, profileLabel, type PersonPick, type Profile } from "@/lib/profiles";
+import type { KeepChoice } from "@/lib/readings/people";
+import { keepFieldsState } from "@/lib/readings/save";
 
 export { NEW_PROFILE, profileLabel } from "@/lib/profiles";
 
@@ -111,11 +113,6 @@ export function PersonSwitcher({ people, value, unsavedLabel, onChange }: {
   );
 }
 
-export type DetailsSaveStatus = "saving" | "saved" | "failed" | "duplicate" | "selfExists";
-
-/** The form's choice to keep (or update) the birth details being submitted. */
-export type KeepChoice = { keep: boolean; isMe?: boolean; name: string };
-
 /**
  * Inside the birth form, last: whose details these are, the optional name for someone new, and
  * whether to keep them. The reader's own new details are always kept; someone else's, or changes
@@ -140,9 +137,7 @@ export function KeepDetailsFields({ self, others, selected, onSelect, defaultIsM
   const whoseId = useId();
   // Whose details these are, from one place: the person picked, if any; otherwise the reader's
   // choice for new details (only offered until their own are saved).
-  const isMe = selected ? selected.is_self : !self && (value.isMe ?? defaultIsMe);
-  const alwaysKept = !selected && isMe;
-  const nameRequired = value.keep && !alwaysKept;
+  const { isMe, alwaysKept, nameRequired } = keepFieldsState({ picked: selected, hasOwnDetails: Boolean(self), choice: value, defaultIsMe });
   const checkbox = "h-4 w-4 accent-arcana-accent";
   const row = "flex min-h-11 items-center gap-2 font-sans text-sm text-arcana-parchment";
 
