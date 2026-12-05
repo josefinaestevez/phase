@@ -95,7 +95,7 @@ function AccountData({ owner, summaryEnabled }: { owner: string; summaryEnabled:
         <h2 className="font-sans text-xs font-medium uppercase tracking-widest text-arcana-muted">{copy.people}</h2>
         {profiles === "loading" && <p role="status" className="text-arcana-mist">{copy.loading}</p>}
         {message === "editGone" && <p role="alert" className="text-sm text-arcana-danger">{copy.editGone}</p>}
-        {profiles === "error" &&<p role="alert" className="text-arcana-danger">{copy.loadFailed}</p>}
+        {profiles === "error" && <p role="alert" className="text-arcana-danger">{copy.loadFailed}</p>}
         {Array.isArray(profiles) && profiles.length === 0 && <p className="text-arcana-mist">{copy.noPeople}</p>}
         {Array.isArray(profiles) && profiles.length > 0 && (
           <ul className="space-y-3">

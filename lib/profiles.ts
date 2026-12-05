@@ -88,22 +88,21 @@ export function isDefaultMeName(name: string) {
 
 /**
  * What saving an edit of a saved person in My data writes, validated like a save from the form
- * (`profileFields`). Only the name when the birth details are unchanged; otherwise the details
- * too, which unlinks the journal readings calculated from the old ones (the
- * phase_profiles_details_changed trigger). The reader's own details may be left unnamed: they keep
- * their default name ("Me", or "Yo"), as when saved from the form. Null when the details or name
- * aren't valid.
+ * (`profileFields`). Every field is written, so the row ends up as shown even if another tab
+ * changed it meanwhile; the phase_profiles_details_changed trigger only unlinks readings when the
+ * stored details actually differ. `detailsChanged` compares with the details as loaded. The reader's
+ * own details may be left unnamed: they keep their default name ("Me", or "Yo"), as when saved from
+ * the form. `invalid` names the field to fix when the name or details aren't valid.
  */
-export function profileEdit(profile: Profile, data: BirthData, typedName: string, meName: string) {
+export function profileEdit(profile: Profile, data: BirthData, typedName: string, meName: string):
+  | { invalid: "name" | "birthDate" | "birthPlace" }
+  | { changes: NonNullable<ReturnType<typeof profileFields>>; detailsChanged: boolean; unchanged: boolean } {
   const unnamed = profile.is_self ? (isDefaultMeName(profile.name) ? profile.name : meName) : "";
-  const fields = profileFields(data, typedName.trim() || unnamed);
-  if (!fields) return null;
+  const name = typedName.trim() || unnamed;
+  const fields = profileFields(data, name);
+  if (!fields) return { invalid: !name ? "name" : data.lat == null || data.lon == null ? "birthPlace" : "birthDate" };
   const detailsChanged = !sameBirthDetails(profileBirthData(profile), data);
-  return {
-    changes: detailsChanged ? fields : { name: fields.name },
-    detailsChanged,
-    unchanged: !detailsChanged && fields.name === profile.name,
-  };
+  return { changes: fields, detailsChanged, unchanged: !detailsChanged && fields.name === profile.name };
 }
 
 /**

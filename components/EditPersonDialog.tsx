@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Dialog, TextField } from "@josefinaestevez/ui";
 import BirthForm from "@/components/BirthForm";
 import { useLanguage } from "@/components/LanguageProvider";
-import type { BirthDateRangeError } from "@/lib/birth-date";
+import { EARLIEST_BIRTH_DATE, type BirthDateRangeError } from "@/lib/birth-date";
 import { PROFILES_TABLE, isDefaultMeName, profileBirthData, profileEdit, profileUpdateOutcome, sameBirthDetails, type Profile } from "@/lib/profiles";
 import { profilesCopy } from "@/lib/profiles-copy";
 import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
@@ -35,7 +35,7 @@ export default function EditPersonDialog({ profile, owner, onSaved, onGone, onCl
   const [invalidField, setInvalidField] = useState<TransitInputField | null>(null);
   const [birthDateError, setBirthDateError] = useState<BirthDateRangeError>();
   const [checkFailed, setCheckFailed] = useState(false);
-  const [state, setState] = useState<"saving" | "failed" | "taken">();
+  const [state, setState] = useState<"saving" | "failed" | "taken" | "nameMissing">();
   const nameInput = useRef<HTMLInputElement>(null);
   const content = useRef<HTMLDivElement>(null);
   // Only complete details that differ: clearing the place to search again isn't a change yet.
@@ -50,7 +50,7 @@ export default function EditPersonDialog({ profile, owner, onSaved, onGone, onCl
     refocus.current = false;
     const active = document.activeElement;
     if (active && active !== document.body && content.current?.contains(active)) return;
-    const field = state === "taken" ? nameInput.current
+    const field = state === "taken" || state === "nameMissing" ? nameInput.current
       : invalidField && invalidField !== "birthDate" ? document.getElementById(invalidField)
       : content.current?.querySelector<HTMLElement>("button[type=submit]");
     field?.focus();
@@ -59,7 +59,14 @@ export default function EditPersonDialog({ profile, owner, onSaved, onGone, onCl
   async function save(data: BirthData) {
     if (state === "saving") return;
     const edit = profileEdit(profile, data, name, copy.me);
-    if (!edit) return setState("failed");
+    // The browser checks these first, so this rarely shows; when it does, it marks the field to fix.
+    if ("invalid" in edit) {
+      refocus.current = true;
+      if (edit.invalid === "name") return setState("nameMissing");
+      setInvalidField(edit.invalid);
+      setBirthDateError(edit.invalid === "birthDate" && data.birthDate < EARLIEST_BIRTH_DATE ? "tooEarly" : undefined);
+      return;
+    }
     if (edit.unchanged) return onClose();
     const client = createAuthBrowserClient();
     if (!client) return setState("failed");
@@ -148,7 +155,7 @@ export default function EditPersonDialog({ profile, owner, onSaved, onGone, onCl
               value={name}
               onChange={(event) => {
                 setName(event.target.value);
-                if (state === "taken" || state === "failed") setState(undefined);
+                if (state && state !== "saving") setState(undefined);
               }}
               required={!profile.is_self}
               maxLength={80}
@@ -157,7 +164,7 @@ export default function EditPersonDialog({ profile, owner, onSaved, onGone, onCl
               title={copy.nameRequired}
               autoComplete="off"
               placeholder={profile.is_self ? copy.yourNamePlaceholder : copy.namePlaceholder}
-              error={state === "taken" ? <span role="alert">{copy.nameTaken}</span> : undefined}
+              error={state === "taken" || state === "nameMissing" ? <span role="alert">{state === "taken" ? copy.nameTaken : copy.nameRequired}</span> : undefined}
             />
           }
         >

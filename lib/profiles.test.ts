@@ -98,10 +98,17 @@ describe("profileEdit", () => {
   const [alex] = parseProfiles([row]);
   const same = profileBirthData(alex);
   const self = { ...alex, is_self: true, name: "Jo" };
+  /** The fields an edit writes, failing the test if it was rejected. */
+  const changes = (edit: ReturnType<typeof profileEdit>) => {
+    if ("invalid" in edit) throw new Error(`rejected: ${edit.invalid}`);
+    return edit.changes;
+  };
 
-  it("writes only the name while the birth details are unchanged", () => {
+  it("writes every field for a rename, as shown, and says the details are unchanged", () => {
+    // Writing the stored details again doesn't fire the trigger; it only overwrites a change made
+    // in another tab since the list was loaded.
     expect(profileEdit(alex, same, "  Alexandra ", "Me")).toEqual({
-      changes: { name: "Alexandra" }, detailsChanged: false, unchanged: false,
+      changes: profileFields(same, "Alexandra"), detailsChanged: false, unchanged: false,
     });
     expect(profileEdit(alex, same, "Alex", "Me")).toMatchObject({ unchanged: true });
   });
@@ -111,26 +118,28 @@ describe("profileEdit", () => {
     ["time", { birthTime: "09:00" }],
     ["unknown time", { birthTime: undefined }],
     ["place", { birthPlace: "Córdoba, Argentina", lat: -31.4, lon: -64.18 }],
-  ] as const)("writes every detail when the %s changes, which unlinks old readings", (_, change) => {
+  ] as const)("flags a changed %s, which unlinks old readings", (_, change) => {
     const edit = profileEdit(alex, { ...same, ...change }, "Alex", "Me");
-    expect(edit?.detailsChanged).toBe(true);
-    expect(edit?.unchanged).toBe(false);
-    expect(edit?.changes).toEqual(profileFields({ ...same, ...change }, "Alex"));
+    expect(edit).toMatchObject({ detailsChanged: true, unchanged: false });
+    expect(changes(edit)).toEqual(profileFields({ ...same, ...change }, "Alex"));
   });
 
-  it("validates like a save from the form, keeping places within 1000 characters", () => {
-    expect(profileEdit(alex, same, "   ", "Me")).toBeNull();
-    expect(profileEdit(alex, { ...same, birthDate: "1799-12-31" }, "Alex", "Me")).toBeNull();
-    expect(profileEdit(alex, { ...same, lat: undefined }, "Alex", "Me")).toBeNull();
-    const long = profileEdit(alex, { ...same, birthPlace: "x".repeat(1200) }, "Alex", "Me");
-    expect(long?.changes).toMatchObject({ birth_place: "x".repeat(1000) });
-    expect(profileEdit(alex, same, "y".repeat(100), "Me")?.changes.name).toHaveLength(80);
+  it("validates like a save from the form, naming the field to fix", () => {
+    expect(profileEdit(alex, same, "   ", "Me")).toEqual({ invalid: "name" });
+    expect(profileEdit(alex, { ...same, birthDate: "1799-12-31" }, "Alex", "Me")).toEqual({ invalid: "birthDate" });
+    expect(profileEdit(alex, { ...same, birthDate: "1990-02-30" }, "Alex", "Me")).toEqual({ invalid: "birthDate" });
+    expect(profileEdit(alex, { ...same, lat: undefined }, "Alex", "Me")).toEqual({ invalid: "birthPlace" });
+  });
+
+  it("keeps places within 1000 characters and names within 80", () => {
+    expect(changes(profileEdit(alex, { ...same, birthPlace: "x".repeat(1200) }, "Alex", "Me"))).toMatchObject({ birth_place: "x".repeat(1000) });
+    expect(changes(profileEdit(alex, same, "y".repeat(100), "Me")).name).toHaveLength(80);
   });
 
   it("lets the reader's own details go unnamed, keeping or giving them the default name", () => {
-    expect(profileEdit(self, same, " ", "Yo")?.changes).toEqual({ name: "Yo" });
+    expect(changes(profileEdit(self, same, " ", "Yo")).name).toBe("Yo");
     expect(profileEdit({ ...self, name: "Me" }, same, "", "Yo")).toMatchObject({ unchanged: true });
-    expect(profileEdit({ ...self, name: "Me" }, same, "Jo", "Yo")?.changes).toEqual({ name: "Jo" });
+    expect(changes(profileEdit({ ...self, name: "Me" }, same, "Jo", "Yo")).name).toBe("Jo");
   });
 
   it("tells a saved update from a taken name, a person no longer saved and other failures", () => {
