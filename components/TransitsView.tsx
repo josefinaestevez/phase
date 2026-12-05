@@ -29,6 +29,11 @@ export type ResultTab = "transits" | "chart";
 
 /** How long the page waits for sign-in and saved people before showing the form without them. */
 const PROFILES_WAIT_MS = 5000;
+/**
+ * "Your day in plain words" on Transits: hidden for now, to come back as a button with per-section
+ * explanations (issue #23). The chart's "Describe my chart" stays.
+ */
+const SHOW_DAY_SUMMARY = false;
 /** How long to look for today's saved reading before calculating instead. */
 const SAVED_LOOKUP_MS = 2500;
 
@@ -584,7 +589,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
               {result && <>
               {/* Today's saved reading shows only the summary it was saved with: a new one would be
                   written for transits recalculated now. Otherwise ask Gemini, once the view is opened. */}
-              {savedToday ? (
+              {!SHOW_DAY_SUMMARY ? null : savedToday ? (
                 savedSummary && <Summary summary={savedSummary.data} copy={resultsText.t.summary} language={savedSummary.language} />
               ) : (
                 opened.transits &&
