@@ -79,9 +79,11 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     [user, result, savedToday, birthTimeKnown, shownSummary],
   );
 
-  // A reading on screen that isn't in the journal yet: ask before anything replaces or leaves it.
+  // Today's transits on screen and not in the journal yet: ask before anything replaces or leaves
+  // them. Only on the Transits page, where they're shown; on Birth chart the question would read as
+  // being about the chart.
   const [readingSaved, setReadingSaved] = useState(false);
-  const unsaved = Boolean(snapshot) && !readingSaved;
+  const unsaved = view === "transits" && Boolean(snapshot) && !readingSaved;
   const saveReading = useRef<SaveReadingHandle>(null);
   const [leavePrompt, setLeavePrompt] = useState<{ resolve: (ok: boolean) => void }>();
   const askToLeave = () => new Promise<boolean>((resolve) => setLeavePrompt({ resolve }));
