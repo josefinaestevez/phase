@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, expectUnchanged, test } from "./fixtures";
 import { AccountMenu, labels, longDate, SignedInReadings } from "../pages/account";
 
 test.beforeEach(async ({ page, account }) => {
@@ -43,8 +43,8 @@ test("switches person with Show, and Change details opens the person shown", asy
   await expect(readings.birthTime).toHaveValue("08:05");
 
   // Back on the form; switching changes nothing that's saved.
-  expect(await db.profiles()).toEqual(before);
-  expect(await db.readings()).toEqual([]);
+  await expectUnchanged(() => db.profiles(), before);
+  await expectUnchanged(() => db.readings(), []);
 });
 
 test("Someone else… in the person bar goes back to an empty form", async ({ page, db }) => {
@@ -59,5 +59,5 @@ test("Someone else… in the person bar goes back to an empty form", async ({ pa
   await expect(readings.formPerson).toHaveValue("new");
   await expect(readings.birthDate).toHaveValue("");
   await expect(readings.person).toBeHidden();
-  expect(await db.profiles()).toHaveLength(1);
+  await expectUnchanged(() => db.profiles().then((rows) => rows.length), 1);
 });

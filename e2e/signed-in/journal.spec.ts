@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, expectUnchanged, test } from "./fixtures";
 import { AccountMenu, labels } from "../pages/account";
 
 test.beforeEach(async ({ page, account }) => {
@@ -9,22 +9,27 @@ test.beforeEach(async ({ page, account }) => {
 test("saves today's reading, then opens and deletes it in the journal", async ({ page, db }) => {
   const me = await db.addProfile({ name: "Ada", is_self: true, birth_date: "1990-06-15" });
 
+  const before = Date.now();
   await page.goto("/transits");
-  const today = new Date().toLocaleDateString("en-US", { dateStyle: "long" });
-  const heading = `Your transits for ${today}`;
-  await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
   await page.getByRole("button", { name: labels.saveReading, exact: true }).click();
   await expect(page.getByText(labels.readingSaved)).toBeVisible();
 
   const [saved] = await db.readings();
   expect(await db.readings()).toEqual([expect.objectContaining({ profile_id: me })]);
-  expect(new Date(saved.calculated_for).toDateString()).toBe(new Date().toDateString());
+  const calculatedFor = new Date(saved.calculated_for);
+  expect(calculatedFor.getTime()).toBeGreaterThanOrEqual(before - 1000);
+  expect(calculatedFor.getTime()).toBeLessThanOrEqual(Date.now());
+  // Dated from the calculation, not the clock now, so the test holds across midnight.
+  const heading = `Your transits for ${calculatedFor.toLocaleDateString("en-US", { dateStyle: "long" })}`;
+  await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
 
+  // The browser's "today" pinned to the calculation's, for the same reason.
+  await page.clock.setFixedTime(calculatedFor);
   // Today's saved reading is shown as saved when Ada's transits open again.
   await page.reload();
   await expect(page.getByText("You saved this reading today.")).toBeVisible();
   await expect(page.getByRole("button", { name: labels.saveReading, exact: true })).toBeHidden();
-  expect(await db.readings()).toHaveLength(1);
+  await expectUnchanged(() => db.readings().then((rows) => rows.length), 1);
 
   await new AccountMenu(page).choose("My journal");
   await expect(page).toHaveURL("/journal");
@@ -40,7 +45,7 @@ test("saves today's reading, then opens and deletes it in the journal", async ({
   page.once("dialog", (dialog) => dialog.dismiss());
   await page.getByRole("button", { name: "Delete reading", exact: true }).click();
   await expect(page).toHaveURL(`/journal/${saved.id}`);
-  expect(await db.readings()).toHaveLength(1);
+  await expectUnchanged(() => db.readings().then((rows) => rows.length), 1);
 
   page.once("dialog", (dialog) => {
     expect(dialog.message()).toBe("Permanently delete this reading?");

@@ -1,49 +1,64 @@
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 /** The local stack's URL and its well-known development keys, from `supabase status`. */
 export type LocalSupabase = { url: string; publishableKey: string; serviceRoleKey: string };
 
-const ENV = {
-  url: "PHASE_E2E_SUPABASE_URL",
-  publishableKey: "PHASE_E2E_SUPABASE_PUBLISHABLE_KEY",
-  serviceRoleKey: "PHASE_E2E_SUPABASE_SERVICE_ROLE_KEY",
-} as const;
-
+// Set by the Playwright runner for its workers. A value set from outside must pass the same checks.
+const ENV = "PHASE_E2E_LOCAL_SUPABASE";
 const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"]);
 
+/** The API port Phase's own local stack listens on, from supabase/config.jsonc. */
+function phaseApiPort(): string {
+  const config = readFileSync(join(process.cwd(), "supabase", "config.jsonc"), "utf8");
+  const port = /"api"\s*:\s*\{[^}]*"port"\s*:\s*(\d+)/.exec(config)?.[1];
+  if (!port) throw new Error("supabase/config.jsonc sets no api.port.");
+  return port;
+}
+
+function readStatus(): LocalSupabase {
+  let status: Record<string, string>;
+  try {
+    status = JSON.parse(execFileSync("supabase", ["status", "-o", "json"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }));
+  } catch (error) {
+    throw new Error(
+      "The signed-in tests need the local Supabase stack. Start it with `npm run supabase:start` (Docker and the Supabase CLI required).",
+      { cause: error },
+    );
+  }
+  return { url: status.API_URL, publishableKey: status.PUBLISHABLE_KEY, serviceRoleKey: status.SERVICE_ROLE_KEY };
+}
+
 /**
- * Reads the running local Supabase (`supabase start`) once and passes it to the test workers
- * through the environment. Only a loopback URL is accepted, so the tests can never write to the
- * hosted project.
+ * Phase's running local Supabase (`npm run supabase:start`). Read with `supabase status` once in
+ * the runner and handed to the workers through the environment. Only a loopback URL on the API port
+ * in supabase/config.jsonc is accepted, so the tests can never touch the hosted project or another
+ * local stack (e.g. Veyra's on the default port).
  */
 export function localSupabase(): LocalSupabase {
-  if (!process.env[ENV.url]) {
-    let status: Record<string, string>;
-    try {
-      status = JSON.parse(execFileSync("supabase", ["status", "-o", "json"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }));
-    } catch (error) {
-      throw new Error(
-        "The signed-in tests need the local Supabase stack. Start it with `npm run supabase:start` (Docker and the Supabase CLI required).",
-        { cause: error },
-      );
-    }
-    process.env[ENV.url] = status.API_URL;
-    process.env[ENV.publishableKey] = status.PUBLISHABLE_KEY;
-    process.env[ENV.serviceRoleKey] = status.SERVICE_ROLE_KEY;
-  }
+  const passed = process.env[ENV];
+  const config: LocalSupabase = passed ? JSON.parse(passed) : readStatus();
 
-  const config = {
-    url: process.env[ENV.url] ?? "",
-    publishableKey: process.env[ENV.publishableKey] ?? "",
-    serviceRoleKey: process.env[ENV.serviceRoleKey] ?? "",
-  };
-  let hostname = "";
+  let url: URL | undefined;
   try {
-    hostname = new URL(config.url).hostname;
+    url = new URL(config.url);
   } catch {
     // Reported below.
   }
-  if (!LOOPBACK.has(hostname)) throw new Error(`Refusing to run the signed-in tests against ${config.url || "an empty URL"}: only a local Supabase is allowed.`);
+  if (!url || !LOOPBACK.has(url.hostname) || url.port !== phaseApiPort()) {
+    throw new Error(`Refusing to run the signed-in tests against ${config.url || "an empty URL"}: only Phase's local Supabase (port ${phaseApiPort()}) is allowed.`);
+  }
   if (!config.publishableKey || !config.serviceRoleKey) throw new Error("`supabase status` returned no API keys.");
+  process.env[ENV] = JSON.stringify(config);
   return config;
+}
+
+/** Like localSupabase, but null while the stack isn't running (e.g. when only listing tests). */
+export function localSupabaseIfRunning(): LocalSupabase | null {
+  try {
+    return localSupabase();
+  } catch {
+    return null;
+  }
 }

@@ -1,4 +1,4 @@
-import { expect, PARIS, test } from "./fixtures";
+import { expect, expectUnchanged, PARIS, test } from "./fixtures";
 import { AccountMenu, labels, longDate, SignedInReadings } from "../pages/account";
 
 test.beforeEach(async ({ page, account }) => {
@@ -40,7 +40,7 @@ test("keeps someone else's details only when asked", async ({ page, db }) => {
   // Not kept: the results are labelled with the typed name, and nothing is stored.
   await expect(page.getByRole("heading", { level: 1, name: "Birth chart" })).toBeVisible();
   await expect(page.getByText("Bea", { exact: true })).toBeVisible();
-  expect(await db.profiles()).toEqual([]);
+  await expectUnchanged(() => db.profiles(), []);
 
   // Unsaved details on Birth chart: going back to the form asks first.
   await readings.changeDetails.click();
@@ -104,7 +104,7 @@ test("changing a saved person's details without ticking update leaves them as sa
   await expect(readings.resultsDetails).toHaveText(longDate("2000-01-01"));
   // Not Ada's saved details any more, so the switcher shows them as entered details.
   await expect.poll(() => readings.shownPerson()).toBe("Entered details");
-  expect(await db.profiles()).toEqual([expect.objectContaining({ name: "Ada", birth_date: "1990-06-15" })]);
+  await expectUnchanged(() => db.profiles(), [expect.objectContaining({ name: "Ada", birth_date: "1990-06-15" })]);
 });
 
 // Regression (#14): equal birth details don't make someone else "me".

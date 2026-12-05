@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, expectUnchanged, test } from "./fixtures";
 import { AccountMenu, labels } from "../pages/account";
 
 test("Delete my data removes every saved person and reading, and only the reader's", async ({ page, db, admin, account, otherAccount }) => {
@@ -24,8 +24,8 @@ test("Delete my data removes every saved person and reading, and only the reader
   page.once("dialog", (dialog) => dialog.dismiss());
   await deleteAll.click();
   await expect(people).toHaveCount(2);
-  expect(await db.profiles()).toHaveLength(2);
-  expect(await db.readings()).toHaveLength(2);
+  await expectUnchanged(() => db.profiles().then((rows) => rows.length), 2);
+  await expectUnchanged(() => db.readings().then((rows) => rows.length), 2);
 
   page.once("dialog", (dialog) => {
     expect(dialog.message()).toBe("Permanently delete all saved people and readings? This can’t be undone.");

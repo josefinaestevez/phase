@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { expect } from "@playwright/test";
 import { test as base } from "../fixtures/providers";
 import { localSupabase } from "./local-supabase";
 
@@ -74,12 +75,13 @@ async function ensureAccount(admin: SupabaseClient, email: string): Promise<Acco
   const password = `phase-e2e-${crypto.randomUUID()}`;
   const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
   if (created.data.user) return { id: created.data.user.id, email, password };
+  if (created.error?.code !== "email_exists") throw created.error ?? new Error(`Couldn't create ${email}`);
 
-  // Left over from an earlier run against the same local stack: reuse it with a new password.
+  // Left over from an interrupted run against the same local stack: reuse it with a new password.
   const { data, error } = await admin.auth.admin.listUsers({ perPage: 1000 });
   if (error) throw error;
   const existing = data.users.find((user) => user.email === email);
-  if (!existing) throw created.error ?? new Error(`Couldn't create ${email}`);
+  if (!existing) throw created.error;
   const updated = await admin.auth.admin.updateUserById(existing.id, { password, email_confirm: true });
   if (updated.error) throw updated.error;
   return { id: existing.id, email, password };
@@ -121,4 +123,17 @@ export const test = base.extend<
   }, { auto: true }],
 });
 
-export { expect } from "@playwright/test";
+/**
+ * Asserts that `read` keeps returning `expected` for a while, so a save still in flight when the
+ * screen settles (e.g. one started by the submit) can't slip past a "nothing was written" check.
+ */
+export async function expectUnchanged<T>(read: () => Promise<T>, expected: T, { for: duration = 1500, every = 250 } = {}) {
+  const end = Date.now() + duration;
+  do {
+    expect(await read() as unknown).toEqual(expected);
+    await new Promise((resolve) => setTimeout(resolve, every));
+  } while (Date.now() < end);
+  expect(await read() as unknown).toEqual(expected);
+}
+
+export { expect };

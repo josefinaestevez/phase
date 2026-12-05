@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, expectUnchanged, test } from "./fixtures";
 import { AccountMenu, labels, SignedInReadings } from "../pages/account";
 
 test.beforeEach(async ({ page, account }) => {
@@ -22,14 +22,14 @@ test("Transits asks before leaving an unsaved reading: Cancel, Don't save, Save"
   await expect(dialog).toBeHidden();
   await expect(page).toHaveURL("/transits");
   await expect(page.getByRole("button", { name: labels.saveReading, exact: true })).toBeVisible();
-  expect(await db.readings()).toEqual([]);
+  await expectUnchanged(() => db.readings(), []);
 
   // Don't save: leaves, nothing saved.
   await nav.getByRole("link", { name: "Birth chart", exact: true }).click();
   await dialog.getByRole("button", { name: labels.dontSave, exact: true }).click();
   await expect(page).toHaveURL("/chart");
   await expect(page.getByRole("heading", { level: 1, name: "Your birth chart" })).toBeVisible();
-  expect(await db.readings()).toEqual([]);
+  await expectUnchanged(() => db.readings(), []);
 
   // Back on Transits the same reading is still unsaved. Save: saves it, then leaves.
   await nav.getByRole("link", { name: "Transits", exact: true }).click();
@@ -65,13 +65,13 @@ test("Birth chart asks before leaving unsaved details: Cancel, Don't save, Save"
   await expect(dialog).toBeHidden();
   await expect(page).toHaveURL("/chart");
   await expect.poll(() => readings.shownPerson()).toBe("Cleo");
-  expect(await db.profiles()).toHaveLength(1);
+  await expectUnchanged(() => db.profiles().then((rows) => rows.length), 1);
 
   // Don't save (here from Change details): back to the form with the details, nothing saved.
   await readings.changeDetails.click();
   await dialog.getByRole("button", { name: labels.dontSave, exact: true }).click();
   await expect(readings.birthDate).toHaveValue("1979-11-23");
-  expect(await db.profiles()).toHaveLength(1);
+  await expectUnchanged(() => db.profiles().then((rows) => rows.length), 1);
 
   // Save: stores the details under the name given, then leaves.
   await readings.name.fill("Cleo");

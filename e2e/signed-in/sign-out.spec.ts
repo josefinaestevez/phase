@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, expectUnchanged, test } from "./fixtures";
 import { AccountMenu, labels, SignedInReadings } from "../pages/account";
 
 test.beforeEach(async ({ page, account }) => {
@@ -50,7 +50,7 @@ test("signing out clears the session and everything on the page", async ({ page,
   await expect(page).toHaveURL("/");
   await expect(menu.signInButton).toBeVisible();
   await expect(menu.menuButton).toBeHidden();
-  expect(await authStorage(page)).toEqual([]);
+  await expect.poll(() => authStorage(page)).toEqual([]);
 
   // Back to the readings page: a guest's empty form, not Ada's results.
   await page.goBack();
@@ -61,8 +61,8 @@ test("signing out clears the session and everything on the page", async ({ page,
   await expect(page.getByRole("radio", { name: labels.mine })).toHaveCount(0);
 
   // Signing out only ends the session: saved data stays.
-  expect(await db.profiles()).toHaveLength(1);
-  expect(await db.readings()).toEqual([]);
+  await expectUnchanged(() => db.profiles().then((rows) => rows.length), 1);
+  await expectUnchanged(() => db.readings(), []);
 });
 
 // Regression (#14): nothing calculated before signing out comes back with the next sign-in.
@@ -82,8 +82,8 @@ test("results calculated before signing out aren't visible after signing back in
   // A fresh load of the page shows nothing of Eve's either.
   await page.goto("/transits");
   await expectNothingOfEve(page);
-  expect(await db.profiles()).toEqual([]);
-  expect(await db.readings()).toEqual([]);
+  await expectUnchanged(() => db.profiles(), []);
+  await expectUnchanged(() => db.readings(), []);
 });
 
 test("signing out in another tab clears the page, and signing back in doesn't restore it", async ({ page, db, account }) => {
@@ -101,5 +101,5 @@ test("signing out in another tab clears the page, and signing back in doesn't re
 
   await menu.signIn(account);
   await expectNothingOfEve(page);
-  expect(await db.profiles()).toEqual([]);
+  await expectUnchanged(() => db.profiles(), []);
 });

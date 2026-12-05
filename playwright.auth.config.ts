@@ -1,14 +1,16 @@
 import { defineConfig, devices } from "@playwright/test";
-import { localSupabase } from "./e2e/signed-in/local-supabase";
+import { localSupabaseIfRunning } from "./e2e/signed-in/local-supabase";
 
 // Signed-in flows against the local Supabase (`npm run supabase:start`), on their own dev server
 // so the guest suite (playwright.config.ts, port 3100) keeps running without Supabase.
 const port = 3101;
 const baseURL = `http://127.0.0.1:${port}`;
-const supabase = localSupabase();
+// Not required just to list tests (e.g. editor test discovery); globalSetup stops a run without it.
+const supabase = localSupabaseIfRunning();
 
 export default defineConfig({
   testDir: "./e2e",
+  globalSetup: "./e2e/signed-in/global-setup.ts",
   forbidOnly: Boolean(process.env.CI),
   // One warmed dev server, and one test account per worker.
   workers: 1,
@@ -29,8 +31,8 @@ export default defineConfig({
     env: {
       NEXT_TELEMETRY_DISABLED: "1",
       GEMINI_API_KEY: "",
-      NEXT_PUBLIC_SUPABASE_URL: supabase.url,
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: supabase.publishableKey,
+      NEXT_PUBLIC_SUPABASE_URL: supabase?.url ?? "",
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: supabase?.publishableKey ?? "",
     },
   },
 });
