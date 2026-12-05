@@ -16,6 +16,7 @@ export default function SiteHeader({ active }: { active: Section }) {
       brandLabel={copy.home}
       linkComponent={Link}
       navLabel={copy.mainNav}
+      className="max-sm:flex-col max-sm:items-stretch max-sm:gap-1 max-sm:px-4 max-sm:py-2 max-sm:[&>div]:justify-between max-sm:[&>div]:gap-3 max-sm:[&>div>nav>ul]:gap-3 [&>div>nav_a]:whitespace-nowrap"
       items={[
         { href: "/transits", label: copy.transits, active: active === "transits" },
         { href: "/chart", label: copy.birthChart, active: active === "chart" },

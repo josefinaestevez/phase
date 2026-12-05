@@ -96,8 +96,8 @@ function AccountData({ owner }: { owner: string }) {
               const born = new Date(`${profile.birth_date}T00:00:00`).toLocaleDateString(locale, { dateStyle: "long" });
               return (
                 <li key={profile.id}>
-                  <Card className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-4">
-                    <div className="min-w-0 flex-1">
+                  <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-4">
+                    <div className="min-w-0 flex-1 wrap-anywhere">
                       {renaming === profile.id ? (
                         <RenameForm
                           profile={profile}
@@ -117,7 +117,7 @@ function AccountData({ owner }: { owner: string }) {
                         {copy.born}: {born}{profile.birth_time && ` · ${profile.birth_time.slice(0, 5)}`} · {profile.birth_place}
                       </p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex shrink-0 flex-wrap gap-2">
                       {renaming !== profile.id && (
                         <Button variant="ghost" size="sm" className="min-h-11" onClick={() => setRenaming(profile.id)}>
                           {copy.rename}
@@ -198,7 +198,7 @@ function RenameForm({ profile, owner, label, onDone, onCancel }: {
           title={copy.nameRequired}
           autoFocus
           autoComplete="off"
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-arcana-accent/20 bg-arcana-ink px-3 text-arcana-parchment placeholder-arcana-mist/30 focus:border-arcana-accent/60 focus:outline-none focus:ring-1 focus:ring-arcana-accent/30"
+          className="min-h-11 min-w-0 grow basis-full rounded-lg border border-arcana-accent/20 bg-arcana-ink px-3 text-arcana-parchment placeholder-arcana-mist/30 focus:border-arcana-accent/60 focus:outline-none focus:ring-1 focus:ring-arcana-accent/30 sm:basis-32"
         />
         <Button type="submit" size="sm" className="min-h-11" isLoading={state === "saving"}>{copy.saveName}</Button>
         <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={onCancel}>{copy.cancel}</Button>

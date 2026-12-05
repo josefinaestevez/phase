@@ -71,13 +71,13 @@ export function PersonSwitcher({ people, value, unsavedLabel, onChange }: {
   const current = value && people.some((p) => p.id === value) ? value : UNSAVED;
 
   return (
-    <div className="relative inline-block">
+    <div className="relative min-w-0 max-w-1/2 sm:max-w-48">
       <select
         aria-label={copy.whoseResults}
         value={current}
         onChange={(event) => onChange(event.target.value)}
         // A light, squared border: clearly a dropdown, without a pill's weight in the bar.
-        className="cursor-pointer appearance-none rounded-md border border-arcana-accent/25 bg-arcana-ink py-1 pl-2.5 pr-7 text-sm font-medium text-arcana-parchment hover:border-arcana-accent/60 focus:outline-none focus-visible:border-arcana-accent/60 focus-visible:ring-1 focus-visible:ring-arcana-accent/30"
+        className="max-w-full cursor-pointer appearance-none truncate rounded-md border border-arcana-accent/25 bg-arcana-ink py-1 pl-2.5 pr-7 text-sm font-medium text-arcana-parchment hover:border-arcana-accent/60 focus:outline-none focus-visible:border-arcana-accent/60 focus-visible:ring-1 focus-visible:ring-arcana-accent/30"
         style={{ colorScheme: "dark" }}
       >
         {current === UNSAVED && <option value={UNSAVED} disabled>{unsavedLabel || copy.enteredDetails}</option>}
@@ -184,8 +184,10 @@ export function KeepDetailsFields({ self, others, selected, onSelect, defaultIsM
       {!alwaysKept && (
         <label className={row}>
           <input type="checkbox" checked={value.keep} aria-describedby={value.keep ? noteId : undefined}
-            onChange={(event) => onChange({ ...value, keep: event.target.checked })} className={checkbox} />
-          {selected ? (selected.is_self ? copy.updateMine : copy.update(profileLabel(selected, language))) : copy.offer}
+            onChange={(event) => onChange({ ...value, keep: event.target.checked })} className={`${checkbox} shrink-0`} />
+          <span className="wrap-anywhere">
+            {selected ? (selected.is_self ? copy.updateMine : copy.update(profileLabel(selected, language))) : copy.offer}
+          </span>
         </label>
       )}
       {(value.keep || alwaysKept) && (
