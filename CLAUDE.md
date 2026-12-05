@@ -40,6 +40,7 @@ CI (`.github/workflows/ci.yml`) runs lint, type check, Vitest and build, plus Pl
 
 - Imports use the `@/` alias
 - Vitest tests are colocated as `*.test.ts` next to the source and cover pure logic in `lib/` and API routes.
+- Colocation applies to single-route tests; cross-route API contract tests (like `app/api/error-format.test.ts`) live in `app/api/`.
 - Playwright browser tests live in `e2e/` as `*.spec.ts`, grouped by feature or page. Cover guest flows in English and Spanish. Use `e2e/fixtures/providers.ts` to stub the place-search and summary proxy routes; keep the chart/transit APIs real except when injecting a specific failure. Shared interactions go in `e2e/pages/`. Guest tests need no Supabase or Gemini credentials.
 - Styling is Tailwind utility classes with `arcana-*` tokens; hard-coded colors only for third-party brand marks (e.g. the Google logo)
 - User-facing strings go through `lib/translations.ts` or the copy modules (`lib/page-copy.ts`, `auth-copy.ts`, `journal-copy.ts`, `profiles-copy.ts`), in English and Spanish. Copy that mentions a hidden feature (e.g. Gemini summaries) is chosen with the same flag from `lib/features.ts`, not deleted

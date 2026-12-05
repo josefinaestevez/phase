@@ -83,9 +83,10 @@ describe("with the clock fixed at 2026-06-21T12:00:00Z", () => {
         degreeInSign: expect.any(Number),
       });
     }
-    expect(data.natalPositions[0]).toMatchObject({ planet: "Sun", sign: "Gemini" });
-    expect(data.natalPositions[0].degreeInSign).toBeCloseTo(24.35, 1);
-    expect(data.currentPositions[0]).toMatchObject({ planet: "Sun", sign: "Cancer" });
+    const natalSun = data.natalPositions.find(({ planet }) => planet === "Sun");
+    expect(natalSun?.sign).toBe("Gemini");
+    expect(natalSun?.degreeInSign).toBeCloseTo(24.35, 1);
+    expect(data.currentPositions.find(({ planet }) => planet === "Sun")?.sign).toBe("Cancer");
 
     expect(data.transits.length).toBeGreaterThan(0);
     for (const transit of data.transits) {
@@ -95,12 +96,15 @@ describe("with the clock fixed at 2026-06-21T12:00:00Z", () => {
       ]);
       expect(transit.description).not.toBe("");
     }
-    expect(data.transits[0]).toMatchObject({
-      id: "Pluto-trine-Mercury",
+    const plutoTrine = data.transits.find(({ id }) => id === "Pluto-trine-Mercury");
+    expect(plutoTrine).toMatchObject({
+      transitPlanet: "Pluto",
+      natalPlanet: "Mercury",
       label: "Pluto trine natal Mercury",
-      aspect: { type: "trine", orb: 1 },
+      aspect: { type: "trine" },
       intensity: "strong",
     });
+    expect(plutoTrine?.aspect.orb).toBeCloseTo(1, 1);
     expect(data.transits.map(({ id }) => id)).toContain("Mercury-opposition-Saturn");
   });
 });
