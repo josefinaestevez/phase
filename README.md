@@ -84,7 +84,7 @@ Accuracy is checked against Swiss Ephemeris (see [Tests](#tests)): planets agree
 
 ## Plain-language summary
 
-> **Hidden for now:** neither this summary (on Transits or in saved journal readings, which keep it stored) nor the chart's "Describe my chart in plain words" is shown (`SHOW_DAY_SUMMARY` and `SHOW_CHART_SUMMARY` in `lib/features.ts`). Both are planned to return as on-request buttons with per-section explanations (#23). While they are hidden, the copy that mentions them (the Gemini note in **My data** and the summary in **Save reading**'s help) is hidden too; it comes back with the same flags (`geminiNote` in `lib/profiles-copy.ts`, which also needs `GEMINI_API_KEY`, and `saveHelp` in `lib/journal-copy.ts`). My data's list of stored data always mentions summaries saved with readings, since readings saved earlier can hold one. The rest of this section describes how the summaries work when they are on.
+> **Hidden for now:** neither this summary (on Transits or in saved journal readings, which keep it stored) nor the chart's "Describe my chart in plain words" is shown (`SHOW_DAY_SUMMARY` and `SHOW_CHART_SUMMARY` in `lib/features.ts`). Both are planned to return as on-request buttons with per-section explanations (#23). While they are hidden, the copy that mentions them (the Gemini note in **My data** and the summary in **Save reading**'s help) is hidden too; it comes back with the same flags (`geminiNote` in `lib/profiles-copy.ts`, which also needs `GEMINI_API_KEY`, and `saveHelp` in `lib/journal-copy.ts`). While a flag is off, its route (`POST /api/summary` or `POST /api/chart/summary`) answers `404` before reading the request, so hidden summaries spend no Gemini quota. My data's list of stored data always mentions summaries saved with readings, since readings saved earlier can hold one. The rest of this section describes how the summaries work when they are on.
 
 After the transits render, the results page makes a separate `POST /api/summary` request with the same birth details. The server validates them exactly like `/api/transits`, recomputes the transits itself and builds the prompt only from those computed values, so no free-form client text reaches the model. Gemini replies in JSON (`headline`, `summary`, `themes`, `gentle_suggestion`), which is validated with zod; malformed output is retried once (see below for the shared retry budget). The prompt asks for reflection rather than prediction, warm and grounded language and no astrology jargon, and the card carries a one-line disclaimer saying so.
 
@@ -211,11 +211,11 @@ phase/
 │       ├── chart/
 │       │   ├── route.ts        # POST /api/chart — natal chart for the submitted birth details
 │       │   └── summary/
-│       │       └── route.ts    # POST /api/chart/summary — on-demand Gemini summary of the chart
+│       │       └── route.ts    # POST /api/chart/summary — on-demand Gemini summary of the chart (404 while hidden)
 │       ├── geocode/
 │       │   └── route.ts        # GET /api/geocode — cached, rate-limited Nominatim proxy
 │       ├── summary/
-│       │   └── route.ts        # POST /api/summary — cached, rate-limited Gemini summary of today's transits
+│       │   └── route.ts        # POST /api/summary — cached, rate-limited Gemini summary of today's transits (404 while hidden)
 │       └── transits/
 │           └── route.ts        # POST /api/transits — validates input, calls transit service
 │
@@ -259,7 +259,8 @@ phase/
 │   ├── request-language.ts     # Language for a server request (cookie, then Accept-Language)
 │   ├── page-metadata.ts        # Localized titles and social metadata
 │   ├── rate-limit.ts           # In-memory cache, rate limiters and client IP helper for API routes
-│   ├── summary-http.ts         # Error responses shared by the two summary routes
+│   ├── summary-http.ts         # Responses shared by the two summary routes, including the 404 while hidden
+│   ├── security-headers.ts     # CSP and security headers, set for every route in next.config.ts
 │   ├── symbols.ts              # Planet, sign and aspect glyphs and colours
 │   ├── zodiac.ts               # Sign order (client-safe)
 │   ├── profiles.ts             # Saved people: row schema, form ↔ row mapping, matching, labels
@@ -314,6 +315,7 @@ phase/
 - **Optional accounts**: signed-in users can explicitly save their own birth details, other people's, and transit readings. Nothing is saved without ticking or pressing save, and **Delete my data** removes all of it. The in-memory summary caches described above are independent of the journal.
 - **Fallback provider**: if the real calculation fails, a mock result is returned with `provider: "mock"` and clearly labeled as sample data.
 - **Consistent ephemeris frame**: every body's longitude is apparent geocentric, relative to the true ecliptic and equinox of date. Transit readings show whole degrees within each sign (0°–29°), including when reopened from the journal.
+- **Security headers**: every response gets a Content-Security-Policy, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy: strict-origin-when-cross-origin` (`lib/security-headers.ts`, set in `next.config.ts`). The CSP is same-origin apart from the Supabase origin taken from `NEXT_PUBLIC_SUPABASE_URL`. It allows inline scripts, because Next.js inlines its own, rather than using per-request nonces. `upgrade-insecure-requests` is only sent on Vercel production and preview deployments, so a local `npm start` over HTTP keeps working. Only previews allow the Vercel Toolbar. The policy is fixed at build time, like the `NEXT_PUBLIC_` variables.
 - **Nominatim etiquette**: place lookup is an explicit search (no search-as-you-type), results are cached for 24 h, upstream calls are spaced at least 1 s apart and each client is limited to 10 searches per minute. Limits are in-memory, so they are best-effort per server instance.
 
 ---
