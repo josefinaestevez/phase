@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import { Button, Card } from "@josefinaestevez/ui";
 import { usePathname, useRouter } from "next/navigation";
 import BirthForm from "@/components/BirthForm";
@@ -179,6 +179,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   // The submission whose transits were already requested.
   const transitsRequested = useRef(-1);
   const resultsHeading = useRef<HTMLHeadingElement>(null);
+  const birthFormId = useId();
   // Each view's content (and its Gemini summary) loads the first time it's shown, then stays mounted.
   const [opened, setOpened] = useState<Record<ResultTab, boolean>>({ transits: view === "transits", chart: view === "chart" });
   if (!opened[view]) setOpened({ ...opened, [view]: true });
@@ -437,10 +438,17 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                   }}
                 />
               )}
+              {user && arrival === "form" && (
+                <div className="mb-5">
+                  <KeepDetailsFields formId={birthFormId} saved={activeProfile}
+                    canBeMe={canBeMe} defaultIsMe={savedPeople.length === 0} value={keepChoice} onChange={setKeepChoice} />
+                </div>
+              )}
               {arrival !== "form" && <p role="status" className="text-center text-sm text-arcana-mist">{profilesCopy[language].loading}</p>}
               {arrival === "form" && <BirthForm
                 // Changes only when the reader picks someone, so typed input is never replaced.
                 key={profileId}
+                id={birthFormId}
                 initial={formInitial ?? (activeProfile ? profileBirthData(activeProfile) : undefined)}
                 submitLabel={view === "chart" ? copy.showChart : copy.showTransits}
                 onSubmit={(data) => void handleFormSubmit(data, activeProfile, true)}
@@ -448,12 +456,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                 invalidField={invalidField}
                 onEdit={(field) => setInvalidField((current) => current === field ? null : current)}
                 onInvalid={setInvalidField}
-              >
-                {user && (
-                  <KeepDetailsFields saved={activeProfile} canBeMe={canBeMe}
-                    defaultIsMe={savedPeople.length === 0} value={keepChoice} onChange={setKeepChoice} />
-                )}
-              </BirthForm>}
+              />}
               {profiles === "error" && (
                 <p role="alert" className="mt-4 text-sm text-red-300">{profilesCopy[language].loadFailed}</p>
               )}

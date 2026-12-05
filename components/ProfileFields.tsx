@@ -104,12 +104,14 @@ export type KeepChoice = { keep: boolean; isMe?: boolean; name: string };
  * Inside the birth form: the optional name for someone new, and an opt-in checkbox to keep the
  * details (or, for a saved person, to update theirs). Nothing is saved unless it's ticked.
  */
-export function KeepDetailsFields({ saved, canBeMe, defaultIsMe, value, onChange }: {
+export function KeepDetailsFields({ formId, saved, canBeMe, defaultIsMe, value, onChange }: {
+  /** The birth form these fields belong to; they sit above it, next to the person picker. */
+  formId: string;
   /** The saved person picked in the form, if any. */
   saved: Profile | null;
-  /** Whether "Mine" can be chosen (the reader's own details aren't saved yet). */
+  /** Whether "These are my details" can be ticked (the reader's own details aren't saved yet). */
   canBeMe: boolean;
-  /** "Mine" until the reader chooses. */
+  /** Ticked until the reader chooses. */
   defaultIsMe: boolean;
   value: KeepChoice;
   onChange: (value: KeepChoice) => void;
@@ -119,7 +121,6 @@ export function KeepDetailsFields({ saved, canBeMe, defaultIsMe, value, onChange
   const noteId = useId();
   const nameId = useId();
   const isMe = canBeMe && (value.isMe ?? defaultIsMe);
-  const whoseId = useId();
   // The reader's own new details are always kept; someone else's only if ticked.
   const alwaysKept = !saved && isMe;
   const nameRequired = value.keep && !alwaysKept;
@@ -129,18 +130,10 @@ export function KeepDetailsFields({ saved, canBeMe, defaultIsMe, value, onChange
   return (
     <div className="space-y-3">
       {!saved && canBeMe && (
-        <fieldset aria-labelledby={whoseId}>
-          <p id={whoseId} className="mb-1.5 font-sans text-sm text-arcana-mist">{copy.whose}</p>
-          <div className="flex flex-wrap gap-x-5 gap-y-2">
-            {([true, false] as const).map((mine) => (
-              <label key={String(mine)} className={row}>
-                <input type="radio" name={whoseId} checked={isMe === mine}
-                  onChange={() => onChange({ ...value, isMe: mine })} className={checkbox} />
-                {mine ? copy.mine : copy.someoneElses}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <label className={row}>
+          <input type="checkbox" checked={isMe} onChange={(event) => onChange({ ...value, isMe: event.target.checked })} className={checkbox} />
+          {copy.isMe}
+        </label>
       )}
       {!saved && (
         <div>
@@ -149,6 +142,7 @@ export function KeepDetailsFields({ saved, canBeMe, defaultIsMe, value, onChange
           </label>
           <input
             id={nameId}
+            form={formId}
             value={value.name}
             onChange={(event) => onChange({ ...value, name: event.target.value })}
             required={nameRequired}
