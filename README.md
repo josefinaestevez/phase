@@ -175,7 +175,7 @@ Texts are worded for the reader ("your transits", "Show my birth chart") or, for
 
 If a person's previously saved birth date falls outside the supported range, opening their details takes the reader to the prefilled form to correct it. They can apply the correction with **Update … saved details**. Existing journal snapshots stay readable.
 
-Signed-in readers can choose **Save reading** on their transit results, then reopen or delete the snapshot in **My journal**. It includes the calculated transits and natal positions, plus the Gemini summary if one was displayed when they saved (only possible while the day summary is shown; readings saved with one keep it, hidden while summaries are off). A reading doesn't store birth dates, times, places or names, but its natal positions can reveal the birth date (and narrow the time), so deleting a person doesn't remove what their readings imply; deleting the readings, or **Delete my data**, does. When its details match a saved person, it links to that person by id, so the journal shows their name; deleting the person, or changing their birth details, removes the link. Reopening a reading does not recalculate it or call Gemini.
+Signed-in readers can choose **Save reading** on their transit results, then reopen or delete the snapshot in **My journal**: each row of the list has a delete action, and the reading's page has **Delete reading**; both ask first in an in-page dialog, since deleting can't be undone. Deleting from the list keeps the page full (the next reading moves up) and goes back a page when one empties. It includes the calculated transits and natal positions, plus the Gemini summary if one was displayed when they saved (only possible while the day summary is shown; readings saved with one keep it, hidden while summaries are off). A reading doesn't store birth dates, times, places or names, but its natal positions can reveal the birth date (and narrow the time), so deleting a person doesn't remove what their readings imply; deleting the readings, or **Delete my data**, does. When its details match a saved person, it links to that person by id, so the journal shows their name; deleting the person, or changing their birth details, removes the link. Reopening a reading does not recalculate it or call Gemini.
 
 ---
 
@@ -227,6 +227,7 @@ phase/
 │   ├── ProfileFields.tsx       # Saved-people picker, results' person dropdown, Save details card
 │   ├── SaveReading.tsx         # "Save reading" to the journal, kept in step after saving
 │   ├── JournalView.tsx         # My journal list and saved reading view
+│   ├── DeleteReadingDialog.tsx # Confirms deleting a saved reading (list and reading page)
 │   ├── MyDataView.tsx          # My data: stored data, rename/delete people, Delete my data
 │   ├── useAuthUser.ts          # Signed-in user, for display only (RLS authorizes data)
 │   ├── useProfiles.ts          # The signed-in user's saved people
@@ -264,7 +265,7 @@ phase/
 │   ├── symbols.ts              # Planet, sign and aspect glyphs and colours
 │   ├── zodiac.ts               # Sign order (client-safe)
 │   ├── profiles.ts             # Saved people: row schema, form ↔ row mapping, matching, labels
-│   ├── journal.ts              # Saved reading snapshot schema (no raw birth details)
+│   ├── journal.ts              # Saved reading snapshot schema (no raw birth details), journal paging after a delete
 │   ├── reading-history.ts      # In-memory readings for browser Back and Forward
 │   ├── leave-guard.ts          # Asks to save before leaving an unsaved reading
 │   ├── reading-request.ts      # Browser timeout for transit and chart requests
