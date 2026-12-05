@@ -59,8 +59,8 @@ export interface GlossaryEntry {
 }
 
 const SIGN_WHERE = {
-  en: "In your birth chart, as the sign of each planet, node and angle and where each house starts, and under each transit card.",
-  es: "En tu carta natal, como el signo de cada planeta, nodo y ángulo y donde empieza cada casa, y debajo de cada tarjeta de tránsito.",
+  en: "In your birth chart, as the sign of each planet, node and angle and where each house starts, and at the foot of each transit card.",
+  es: "En tu carta natal, como el signo de cada planeta, nodo y ángulo y donde empieza cada casa, y al pie de cada tarjeta de tránsito.",
 };
 
 const ASPECT_WHERE = {
@@ -275,7 +275,7 @@ export const GLOSSARY: Record<GlossaryTerm, GlossaryEntry> = {
     en: {
       name: "Elements",
       definition: "The four groups the signs fall into, fire, earth, air and water, each with a basic temperament.",
-      why: "Fire (Aries, Leo, Sagittarius) is spirited, earth (Taurus, Virgo, Capricorn) practical, air (Gemini, Libra, Aquarius) curious and social, and water (Cancer, Scorpio, Pisces) feeling.",
+      why: "Fire (Aries, Leo, Sagittarius) is spirited, earth (Taurus, Virgo, Capricorn) practical, air (Gemini, Libra, Aquarius) curious and social, and water (Cancer, Scorpio, Pisces) emotional.",
       where: "Not shown on their own in Phase yet: each sign below names its element, so you can see which ones your planets lean toward.",
     },
     es: {
@@ -417,7 +417,7 @@ export const GLOSSARY: Record<GlossaryTerm, GlossaryEntry> = {
     es: "Los planetas aquí hablan de tus hábitos, del día a día del trabajo, del cuidado de tu cuerpo y de sentirte útil.",
   }),
   "house-7": house(7, {
-    en: "It starts opposite your rising sign, so it shows what you seek and meet in others: partners, close collaborators and open rivals.",
+    en: "It starts opposite your Ascendant, so it shows what you seek and meet in others: partners, close collaborators and open rivals.",
     es: "Empieza frente a tu Ascendente, así que muestra lo que buscas y encuentras en otras personas: pareja, socios y rivales declarados.",
   }),
   "house-8": house(8, {
@@ -599,13 +599,13 @@ export const GLOSSARY: Record<GlossaryTerm, GlossaryEntry> = {
     en: {
       name: "True node",
       definition: "The node's exact position at your birth, which wobbles a little; Phase uses it by default.",
-      why: "It can differ from the mean node by up to about 1.5°, which only matters for close aspects.",
+      why: "It differs from the mean node by less than 2°, which only matters for close aspects.",
       where: "Under Chart settings in your birth chart, where it’s the default.",
     },
     es: {
       name: "Nodo verdadero",
       definition: "La posición exacta del nodo al nacer, que oscila un poco. Phase la usa de forma predeterminada.",
-      why: "Puede diferir del nodo medio hasta alrededor de 1,5°, algo que solo importa en aspectos muy cerrados.",
+      why: "Difiere del nodo medio en menos de 2°, algo que solo importa en aspectos muy cerrados.",
       where: "En «Configuración de la carta», dentro de tu carta natal, como opción predeterminada.",
     },
   },
