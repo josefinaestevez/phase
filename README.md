@@ -349,7 +349,7 @@ Not built yet (open issues in brackets):
 - Explaining what's less accurate without a birth time (#19)
 - Editing saved people's birth details in My data (#16) and deleting readings from the journal list (#24)
 - A Phase favicon and app icon (#46)
-- More tests: signed-in end-to-end flows (#28), database security rules in CI (#26), coverage reporting (#30)
+- More tests: signed-in end-to-end flows (#28), database security rules in CI (#26)
 
 ---
 
@@ -361,7 +361,10 @@ Birth chart tests (`lib/natal/`) cover house maths (cusp order, polar fallback, 
 
 ```bash
 npm test
+npm run test:coverage
 ```
+
+`npm run test:coverage` measures `lib/` and `app/api/` with the V8 provider, prints a text report and writes `coverage/coverage-summary.json`. It fails if `lib/` line coverage drops below the minimum in `vitest.config.mts`; raise that minimum over time. `app/api/` is reported only, with no minimum. When coverage was added (December 2026), `lib/` lines were at 88%.
 
 Playwright smoke tests (`e2e/`) run the English and Spanish guest flows in Chromium against a dedicated Next.js dev server on port 3100: the home page and, on Transits and Birth chart, results, a transits failure with retry, request timeouts and out-of-range birth dates. `e2e/accessibility.spec.ts` runs [axe](https://github.com/dequelabs/axe-core-npm/tree/develop/packages/playwright) on the home page, the Transits and Birth chart forms and results, My journal and My data (signed out) in both languages, checks each page's localized heading, and fails on serious or critical violations. Place search and Gemini summary requests are stubbed; birth chart and transit calculations use the real API routes. No account or API keys are needed.
 
@@ -376,12 +379,12 @@ For a failed run, open the retained trace with `npx playwright show-trace <path-
 
 ## CI
 
-GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, type check, Vitest, a production build and the Playwright smoke tests on pushes to `main` and on pull requests.
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, type check, Vitest with coverage, a production build and the Playwright smoke tests on pushes to `main` and on pull requests. The coverage summary is shown as a table in each run's job summary, and the job fails if `lib/` line coverage drops below the minimum.
 
 ```bash
 npm run lint
 npx tsc --noEmit
-npm test
+npm run test:coverage
 npm run build
 ```
 

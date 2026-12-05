@@ -186,6 +186,7 @@ function SignInDialog({ user, callbackFailed, recovering, onClose }: {
   const [pending, setPending] = useState(false);
   const [email, setEmail] = useState("");
   const emailRef = useRef<HTMLInputElement>(null);
+  const signedUpEmail = useRef("");
   const focusEmail = useRef(recovering);
   const isRecovery = mode === "recover";
 
@@ -236,7 +237,11 @@ function SignInDialog({ user, callbackFailed, recovering, onClose }: {
         setMessage(mode === "signUp" ? "signUpFailed" : "signInFailed");
       } else {
         form.reset();
-        if (mode === "signUp" && !result.session) setMessage("checkEmail");
+        if (mode === "signUp" && !result.session) {
+          // Remember the address for "Sign in with this email"; the form itself stays cleared.
+          signedUpEmail.current = email;
+          setMessage("checkEmail");
+        }
         if (result.session) close();
       }
     } catch {
@@ -382,7 +387,23 @@ function SignInDialog({ user, callbackFailed, recovering, onClose }: {
         {message && (
           <p role={messageIsStatus ? "status" : "alert"} className={messageIsStatus ? "text-sm text-arcana-accent" : "text-sm text-arcana-danger"}>
             {copy[message]}
+            {message === "checkEmail" && mode === "signUp" && showForm && <> {copy.alreadyHaveAccount}</>}
           </p>
+        )}
+        {message === "checkEmail" && mode === "signUp" && showForm && (
+          <button
+            type="button"
+            className="mx-auto block min-h-11 cursor-pointer rounded-sm px-2 text-sm text-arcana-accent underline underline-offset-4 focus-ring"
+            onClick={() => {
+              // Prefer what's in the field now, in case the address was corrected after signing up.
+              setEmail(emailRef.current?.value.trim() || signedUpEmail.current);
+              focusEmail.current = true;
+              setMode("signIn");
+              setMessage(null);
+            }}
+          >
+            {copy.signInInstead}
+          </button>
         )}
       </div>
     </Dialog>
