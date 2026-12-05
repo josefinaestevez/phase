@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { Button } from "@josefinaestevez/ui";
 import PlaceSearch from "./PlaceSearch";
 import { useLanguage } from "./LanguageProvider";
@@ -26,6 +26,8 @@ interface BirthFormProps {
   initial?: BirthData;
   /** Label of the submit button; defaults to "Show my transits". */
   submitLabel?: string;
+  /** Extra fields shown above the submit button (they take part in the form's validation). */
+  children?: ReactNode;
 }
 
 function initialPlace(data?: BirthData): GeocodeResult | undefined {
@@ -34,7 +36,7 @@ function initialPlace(data?: BirthData): GeocodeResult | undefined {
 }
 
 export default function BirthForm({
-  onSubmit, isLoading, invalidField, onEdit, onInvalid, initial, submitLabel,
+  onSubmit, isLoading, invalidField, onEdit, onInvalid, initial, submitLabel, children,
 }: BirthFormProps) {
   const { copy } = useLanguage();
   const [birthDate, setBirthDate] = useState(initial?.birthDate ?? "");
@@ -149,6 +151,8 @@ export default function BirthForm({
           {copy.placeHint}
         </p>
       </div>
+
+      {children}
 
       <Button
         type="submit"

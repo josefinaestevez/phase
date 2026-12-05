@@ -14,7 +14,7 @@ import { setLeaveGuard } from "@/lib/leave-guard";
 import SiteHeader from "@/components/SiteHeader";
 import { useAuthUser } from "@/components/useAuthUser";
 import { useProfiles } from "@/components/useProfiles";
-import { NEW_PROFILE, PersonSwitcher, ProfilePicker, SaveDetails, profileLabel, type DetailsSaveStatus } from "@/components/ProfileFields";
+import { KeepDetailsFields, NEW_PROFILE, PersonSwitcher, ProfilePicker, profileLabel, type DetailsSaveStatus, type KeepChoice } from "@/components/ProfileFields";
 import { PROFILES_TABLE, profileBirthData, profileFields, sameBirthDetails, type Profile } from "@/lib/profiles";
 import { profilesCopy } from "@/lib/profiles-copy";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
@@ -114,7 +114,10 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   // Details last entered by hand, so "Change details" lets the reader edit them rather than start over.
   const [formInitial, setFormInitial] = useState<BirthData>();
   // Optional name for someone not saved yet: labels their results and prefills "Save details".
-  const [personName, setPersonName] = useState("");
+  // The form's opt-in to keep these details; the name also labels the results.
+  const [keepChoice, setKeepChoice] = useState<KeepChoice>({ keep: false, isMe: false, name: "" });
+  const canBeMe = !savedPeople.some((p) => p.is_self);
+  const resetKeep = () => setKeepChoice({ keep: false, isMe: false, name: "" });
   const [submittedName, setSubmittedName] = useState<string>();
   /**
    * The saved person these details belong to. A typed name must match too: two people can share
@@ -186,10 +189,12 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   if (!opened[view]) setOpened({ ...opened, [view]: true });
 
   /** Saves or updates the details shown in the results, at the reader's request. True once saved. */
-  async function saveProfile(choice: { isSelf: boolean; name: string }): Promise<boolean> {
+  async function saveProfile(
+    choice: { isSelf: boolean; name: string },
+    data = submittedData,
+    active = submittedProfile,
+  ): Promise<boolean> {
     const client = createAuthBrowserClient();
-    const data = submittedData;
-    const active = submittedProfile;
     if (!client || !user || !data || profileSave === "saving") return false;
     const fields = profileFields(data, choice.name);
     if (!fields) {
@@ -255,12 +260,17 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     }
   }
 
-  async function handleFormSubmit(data: BirthData, active: Profile | null = activeProfile) {
+  async function handleFormSubmit(data: BirthData, active: Profile | null = activeProfile, fromForm = false) {
     const token = ++submission.current;
     // Back on the form (Change details, or the API rejecting a field), it shows these details.
     if (active) setChosenProfile(active.id);
     setFormInitial(active && sameBirthDetails(data, profileBirthData(active)) ? undefined : data);
-    const name = active ? undefined : personName.trim().slice(0, 80) || undefined;
+    const name = active ? undefined : keepChoice.name.trim().slice(0, 80) || undefined;
+    // Ticked in the form: save (or update) these details alongside the calculation.
+    const keep = fromForm && user && keepChoice.keep
+      ? active ? { isSelf: active.is_self, name: active.name } : name ? { isSelf: keepChoice.isMe && canBeMe, name } : null
+      : null;
+    if (fromForm) setKeepChoice((choice) => ({ ...choice, keep: false }));
     setSubmittedName(name);
     setProfileSave(undefined);
     setSubmittedProfile(active);
@@ -277,6 +287,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     setResult(null);
     setSummary(undefined);
     setInvalidField(null);
+    if (keep) void saveProfile(keep, data, active);
     // Each page calculates only what it shows: the chart loads on its own, and transits wait until
     // the Transits page is opened.
     if (view === "chart") return setPageState("results");
@@ -396,7 +407,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     if (person) return void handleFormSubmit(profileBirthData(person), person);
     handleReset();
     setFormInitial(undefined);
-    setPersonName("");
+    resetKeep();
     setChosenProfile(NEW_PROFILE);
   }
 
@@ -422,27 +433,10 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                   onChange={(id) => {
                     setInvalidField(null);
                     setFormInitial(undefined);
-                    setPersonName("");
+                    resetKeep();
                     setChosenProfile(id);
                   }}
                 />
-              )}
-              {user && arrival === "form" && profileId === NEW_PROFILE && (
-                <div className="mb-5">
-                  <label htmlFor="personName" className="mb-1.5 block font-sans text-sm text-arcana-mist">
-                    {profilesCopy[language].name}{" "}
-                    <span className="text-arcana-mist/80">{copy.optional}</span>
-                  </label>
-                  <input
-                    id="personName"
-                    value={personName}
-                    onChange={(event) => setPersonName(event.target.value)}
-                    maxLength={80}
-                    autoComplete="off"
-                    placeholder={profilesCopy[language].whoIsThis}
-                    className="w-full rounded-lg border border-arcana-accent/20 bg-arcana-ink px-4 py-3 font-sans text-arcana-parchment placeholder-arcana-mist/30 focus:border-arcana-accent/60 focus:outline-none focus:ring-1 focus:ring-arcana-accent/30"
-                  />
-                </div>
               )}
               {arrival !== "form" && <p role="status" className="text-center text-sm text-arcana-mist">{profilesCopy[language].loading}</p>}
               {arrival === "form" && <BirthForm
@@ -450,12 +444,21 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                 key={profileId}
                 initial={formInitial ?? (activeProfile ? profileBirthData(activeProfile) : undefined)}
                 submitLabel={view === "chart" ? copy.showChart : copy.showTransits}
-                onSubmit={handleFormSubmit}
+                onSubmit={(data) => void handleFormSubmit(data, activeProfile, true)}
                 isLoading={pageState === "loading"}
                 invalidField={invalidField}
                 onEdit={(field) => setInvalidField((current) => current === field ? null : current)}
                 onInvalid={setInvalidField}
-              />}
+              >
+                {user && (
+                  <KeepDetailsFields saved={activeProfile} canBeMe={canBeMe} value={keepChoice}
+                    onChange={(next) => setKeepChoice(next.keep && !keepChoice.keep
+                      // First tick: "these are my details" by default only when nobody is saved yet.
+                      ? { ...next, isMe: canBeMe && savedPeople.length === 0 }
+                      : next)}
+                  />
+                )}
+              </BirthForm>}
               {profiles === "error" && (
                 <p role="alert" className="mt-4 text-sm text-red-300">{profilesCopy[language].loadFailed}</p>
               )}
@@ -537,20 +540,17 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
               )}
             </div>
 
-            {/* Offered only once the reader has seen what these details give, and only for real results. */}
-            {user && (!result || result.provider === "ephemeris") && Array.isArray(profiles) && (
-              <SaveDetails
-                submitted={submittedProfile}
-                // A selected person whose details changed can still be updated, even if the new
-                // details match someone else.
-                alreadySaved={Boolean(linkedProfile) && (!submittedProfile || linkedProfile === submittedProfile.id)}
-                canBeMe={!savedPeople.some((p) => p.is_self)}
-                // Default to "me" only for a first save; with others saved, ask explicitly.
-                defaultIsMe={savedPeople.length === 0}
-                defaultName={submittedName}
-                status={profileSave}
-                onSave={saveProfile}
-              />
+            {/* The outcome of "Keep these birth details" ticked in the form. */}
+            {profileSave && profileSave !== "saving" && (
+              <p role={profileSave === "saved" ? "status" : "alert"}
+                className={`mb-6 text-center text-sm ${profileSave === "saved" ? "text-arcana-mist" : "text-red-300"}`}>
+                {{
+                  saved: profilesCopy[language].saved,
+                  failed: profilesCopy[language].saveFailed,
+                  duplicate: profilesCopy[language].duplicateName,
+                  selfExists: profilesCopy[language].selfExists,
+                }[profileSave]}
+              </p>
             )}
 
             <div hidden={view !== "transits"}>
