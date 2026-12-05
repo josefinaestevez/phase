@@ -6,6 +6,8 @@ const baseURL = `http://127.0.0.1:${port}`;
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "**/*.spec.ts",
+  // Signed-in flows need the local Supabase: playwright.auth.config.ts (npm run test:e2e:auth).
+  testIgnore: "signed-in/**",
   forbidOnly: Boolean(process.env.CI),
   // Share one warmed Next.js server without competing to compile routes on the CI runner.
   workers: 1,
