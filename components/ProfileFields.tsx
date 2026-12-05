@@ -77,7 +77,7 @@ export function PersonSwitcher({ people, value, unsavedLabel, onChange }: {
         value={current}
         onChange={(event) => onChange(event.target.value)}
         // A light, squared border: clearly a dropdown, without a pill's weight in the bar.
-        className={inputVariants({ className: "max-w-full cursor-pointer appearance-none truncate rounded-md py-1.5 pl-2.5 pr-7 text-sm font-medium" })}
+        className={inputVariants({ className: "w-auto max-w-full cursor-pointer appearance-none truncate rounded-md py-1.5 pl-2.5 pr-7 text-sm font-medium" })}
       >
         {current === UNSAVED && <option value={UNSAVED} disabled>{unsavedLabel || copy.enteredDetails}</option>}
         {people.map((person) => (

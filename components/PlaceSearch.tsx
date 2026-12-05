@@ -170,7 +170,9 @@ export default function PlaceSearch({
             onKeyDown={handleKeyDown}
             onFocus={() => suggestions.length > 0 && setIsOpen(true)}
             placeholder={placeholder ?? copy.placePlaceholder}
-            required={required}
+            // aria-required, not required: the form checks that a place was chosen (not just
+            // typed) and shows its own translated error instead of the browser's.
+            aria-required={required || undefined}
             className={inputVariants({ className: isConfirmed ? "pr-10 border-arcana-accent" : "pr-10" })}
             role="combobox"
             aria-expanded={isOpen}

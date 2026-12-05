@@ -836,6 +836,13 @@ function LeaveDialog({ kind, saveDisabled, details, onSave, onClose }: {
   const people = profilesCopy[language];
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  // Answers once: a save finishing after the reader pressed Escape or Cancel doesn't answer again.
+  const answered = useRef(false);
+  const close = (ok: boolean) => {
+    if (answered.current) return;
+    answered.current = true;
+    onClose(ok);
+  };
   const [isMe, setIsMe] = useState(details.canBeMe && details.defaultIsMe);
   const [name, setName] = useState(details.defaultName ?? "");
   // A selected saved person whose details changed is updated, so it needs no name.
@@ -854,7 +861,7 @@ function LeaveDialog({ kind, saveDisabled, details, onSave, onClose }: {
       : undefined;
     const ok = await onSave(choice);
     setSaving(false);
-    if (ok) onClose(true);
+    if (ok) close(true);
     else setFailed(true);
   }
 
@@ -862,7 +869,9 @@ function LeaveDialog({ kind, saveDisabled, details, onSave, onClose }: {
     <Dialog
       open
       // Escape cancels; there's no close button or backdrop click, so typed input isn't lost by accident.
-      onOpenChange={() => onClose(false)}
+      onOpenChange={(open) => {
+        if (!open) close(false);
+      }}
       showCloseButton={false}
       closeOnBackdropClick={false}
       title={kind === "chart" ? copy.leaveChartTitle : copy.leaveTitle}
@@ -896,8 +905,8 @@ function LeaveDialog({ kind, saveDisabled, details, onSave, onClose }: {
         )}
         {(failed || kind === "chart") && error && <p role="alert" className="mb-4 text-sm text-arcana-danger">{error}</p>}
         <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="ghost" size="sm" shape="pill" onClick={() => onClose(false)}>{copy.leaveCancel}</Button>
-          <Button type="button" variant="ghost" size="sm" shape="pill" onClick={() => onClose(true)}>{copy.leaveDiscard}</Button>
+          <Button type="button" variant="ghost" size="sm" shape="pill" onClick={() => close(false)}>{copy.leaveCancel}</Button>
+          <Button type="button" variant="ghost" size="sm" shape="pill" onClick={() => close(true)}>{copy.leaveDiscard}</Button>
           <Button type="submit" size="sm" shape="pill" disabled={saveDisabled} isLoading={saving}>
             {kind === "chart" ? (details.submitted ? (details.submitted.is_self ? people.updateMine : people.update(profileLabel(details.submitted, language))) : people.saveDetails) : copy.save}
           </Button>
