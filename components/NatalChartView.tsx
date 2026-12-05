@@ -9,6 +9,7 @@ import { define, type GlossaryTerm } from "@/lib/glossary";
 import { SHOW_CHART_SUMMARY } from "@/lib/features";
 import { formatDegree, toZodiacDegree } from "@/lib/natal/format";
 import { houseTheme, ordinal } from "@/lib/natal/interpretations";
+import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
 import { ASPECT_COLORS, ASPECT_SYMBOLS, NODE_SYMBOLS, PLANET_SYMBOLS, SIGN_SYMBOLS } from "@/lib/symbols";
 import { chartView, DEFAULT_SETTINGS, HOUSE_SYSTEM_IDS, NODE_TYPES } from "@/lib/natal/view";
 import type { Translations } from "@/lib/translations";
@@ -44,6 +45,9 @@ export default function NatalChartView({
 
   useEffect(() => {
     const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), READING_REQUEST_TIMEOUT_MS);
+    // A timeout should show the retry state; effect cleanup should stay silent.
+    let active = true;
     fetch("/api/chart", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -53,12 +57,17 @@ export default function NatalChartView({
       .then(async (res) => {
         const json = (await res.json().catch(() => null)) as ChartResponse | null;
         if (!res.ok || !json?.data) throw new Error(json?.error);
-        setState(json.data);
+        if (active) setState(json.data);
       })
       .catch(() => {
-        if (!controller.signal.aborted) setState("error");
-      });
-    return () => controller.abort();
+        if (active) setState("error");
+      })
+      .finally(() => clearTimeout(timer));
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [birthData, attempt]);
 
   const retry = useCallback(() => {

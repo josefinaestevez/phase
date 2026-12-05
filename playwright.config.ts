@@ -13,7 +13,10 @@ export default defineConfig({
     baseURL,
     trace: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "warmup", testMatch: "**/*.setup.ts" },
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, dependencies: ["warmup"] },
+  ],
   webServer: {
     command: `npm run dev -- --hostname 127.0.0.1 --port ${port}`,
     url: baseURL,

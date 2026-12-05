@@ -1,3 +1,4 @@
+import { READING_REQUEST_TIMEOUT_MS } from "../lib/reading-request";
 import { expect, test } from "./fixtures/providers";
 import { ReadingsPage } from "./pages/readings";
 
@@ -13,8 +14,12 @@ for (const example of [
     chart: "Birth chart",
     natalPositions: "Your natal positions",
     planets: "Planets and nodes",
+    transitLoading: "Calculating your planetary transits…",
+    chartLoading: "Casting your birth chart...",
     transitError: "We couldn't calculate your transits. Please try again.",
+    chartError: "We couldn't calculate your birth chart right now.",
     retry: "Try again",
+    changeDetails: "Change details",
     earlyDateError: "The birth date must be January 1, 1800 or later.",
     futureDateError: "The birth date can't be later than today at the birthplace.",
   },
@@ -25,8 +30,12 @@ for (const example of [
     chart: "Carta natal",
     natalPositions: "Tus posiciones natales",
     planets: "Planetas y nodos",
+    transitLoading: "Calculando tus tránsitos planetarios…",
+    chartLoading: "Calculando tu carta natal…",
     transitError: "No pudimos calcular tus tránsitos. Vuelve a intentar.",
+    chartError: "No pudimos calcular tu carta natal en este momento.",
     retry: "Volver a intentar",
+    changeDetails: "Cambiar datos",
     earlyDateError: "La fecha de nacimiento debe ser el 1 de enero de 1800 o posterior.",
     futureDateError: "La fecha de nacimiento no puede ser posterior a hoy en el lugar de nacimiento.",
   },
@@ -98,6 +107,43 @@ for (const example of [
       expect(chartRequests).toHaveLength(initialChartRequests);
     });
 
+    for (const { view, api, loading, error, result } of [
+      { view: "transits", api: transitsApi, loading: example.transitLoading, error: example.transitError, result: example.natalPositions },
+      { view: "chart", api: chartApi, loading: example.chartLoading, error: example.chartError, result: example.planets },
+    ] as const) {
+      test(`times out a stalled ${view} request and retries`, async ({ page }) => {
+        await page.goto(`/${view}`);
+        const readings = new ReadingsPage(page, example.language);
+        const birthDate = "1990-06-15";
+        await readings.fillBirthDetails(birthDate);
+        await page.clock.install();
+        await page.route(api, () => {
+          // Withhold the response so the calculator's deadline, not a network error, ends the wait.
+        });
+
+        const request = page.waitForRequest(api);
+        await readings.submit(view);
+        await request;
+        const spinner = page.getByText(loading, { exact: true });
+        await expect(spinner).toBeVisible();
+        await page.clock.fastForward(READING_REQUEST_TIMEOUT_MS);
+
+        await expect(page.getByText(error, { exact: true })).toBeVisible();
+        await expect(spinner).toBeHidden();
+        const changeDetails = page.getByRole("button", { name: example.changeDetails, exact: true });
+        await expect(changeDetails).toBeVisible();
+
+        await page.unroute(api);
+        const calculation = page.waitForResponse(api);
+        await page.getByRole("button", { name: example.retry, exact: true }).click();
+        expect((await calculation).status()).toBe(200);
+        await expect(page.getByRole("heading", { name: result, exact: true })).toBeVisible();
+
+        await changeDetails.click();
+        await expect(readings.birthDate).toHaveValue(birthDate);
+      });
+    }
+
     test("highlights out-of-range dates and clears the error on edit", async ({ page }) => {
       const calculationRequests: string[] = [];
       page.on("request", (request) => {
@@ -131,5 +177,6 @@ for (const example of [
       await readings.submit("transits");
       await expect(page.getByRole("heading", { name: example.natalPositions, exact: true })).toBeVisible();
     });
+
   });
 }

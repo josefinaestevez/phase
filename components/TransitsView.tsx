@@ -436,11 +436,14 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
 
   /** Calculates transits for `data`; ignored if another submit or reset happened meanwhile. */
   async function fetchTransits(data: BirthData, token: number) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), READING_REQUEST_TIMEOUT_MS);
     try {
       const res = await fetch("/api/transits", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
+        signal: controller.signal,
       });
       const json = (await res.json().catch(() => null)) as TransitResponse | null;
       if (submission.current !== token) return;
@@ -461,6 +464,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       // Already showing the chart: keep it, and let the transits view show the failure.
       setTransitsFailed("error");
       setPageState((state) => state === "results" ? "results" : "error");
+    } finally {
+      clearTimeout(timer);
     }
   }
 
