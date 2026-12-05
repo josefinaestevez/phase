@@ -234,6 +234,19 @@ for (const example of [
       await expect(readings.place).toHaveValue(example.placeName);
       expect(await settledSearches()).toBe(2);
 
+      // After Escape, ArrowDown also reopens the results with the first one highlighted.
+      await readings.searchPlace();
+      await expect(readings.placeOption).toBeVisible();
+      expect(await settledSearches()).toBe(3);
+      await readings.place.focus();
+      await page.keyboard.press("Escape");
+      await expect(places).toBeHidden();
+      await page.keyboard.press("ArrowDown");
+      await expect(readings.placeOption).toHaveAttribute("aria-selected", "true");
+      await page.keyboard.press("Enter");
+      await expect(readings.place).toHaveValue(example.placeName);
+      expect(await settledSearches()).toBe(3);
+
       // Clicking another field closes the list; clicking a place still picks it.
       await readings.searchPlace();
       await expect(readings.placeOption).toBeVisible();
@@ -244,7 +257,7 @@ for (const example of [
       await readings.placeOption.click();
       await expect(places).toBeHidden();
       await expect(readings.place).toHaveValue(example.placeName);
-      expect(await settledSearches()).toBe(3);
+      expect(await settledSearches()).toBe(4);
 
       // Shift+Tab out of the search closes it too.
       await readings.searchPlace();

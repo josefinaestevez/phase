@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId } from "react";
 import { TextField, inputVariants } from "@josefinaestevez/ui";
 import { useLanguage } from "@/components/LanguageProvider";
 import { profilesCopy } from "@/lib/profiles-copy";
@@ -56,9 +56,7 @@ const UNSAVED = "unsaved";
 /**
  * The "whose results" dropdown for the results header. Picking a saved person shows their
  * results; "Someone else…" goes back to the form. Results for details that aren't saved show
- * as "Entered details". Changing a closed select with the keyboard (arrows, Home/End, typing a
- * letter: Windows and Linux change the value right away) only previews a choice (WCAG 3.2.2): Enter
- * applies it, leaving drops it. A pick with the mouse, touch or the open list applies right away.
+ * as "Entered details".
  */
 export function PersonSwitcher({ people, value, unsavedLabel, onChange }: {
   people: Profile[];
@@ -71,42 +69,13 @@ export function PersonSwitcher({ people, value, unsavedLabel, onChange }: {
   const { language } = useLanguage();
   const copy = profilesCopy[language];
   const current = value && people.some((p) => p.id === value) ? value : UNSAVED;
-  // The option browsed to with the keyboard, not applied yet.
-  const [draft, setDraft] = useState<string>();
-  // True only while a key press is being handled: a `change` then comes from that key, not from a
-  // pick in the open list (which on macOS follows an ArrowDown that only opened the list).
-  const keyChange = useRef(false);
-  const apply = (id: string | undefined) => {
-    setDraft(undefined);
-    if (id && id !== current) onChange(id);
-  };
 
   return (
     <div className="relative min-w-0 max-w-1/2 sm:max-w-48">
       <select
         aria-label={copy.whoseResults}
-        value={draft ?? current}
-        onKeyDown={(event) => {
-          // Alt+Arrow opens the list; a choice made in it applies like a click.
-          if (!event.altKey) {
-            keyChange.current = true;
-            // A key's own change happens during its default action, before this timer runs.
-            setTimeout(() => (keyChange.current = false));
-          }
-          if (event.key === "Enter" && draft) {
-            // Without this, the same Enter would also press whatever takes focus next (e.g. the
-            // first button of the "save before leaving?" window that the switch can open).
-            event.preventDefault();
-            apply(draft);
-          }
-          if (event.key === "Escape") setDraft(undefined);
-        }}
-        onChange={(event) => {
-          if (keyChange.current) setDraft(event.target.value);
-          else apply(event.target.value);
-        }}
-        // Leaving drops a preview: clicking Change details after arrowing must not switch first.
-        onBlur={() => setDraft(undefined)}
+        value={current}
+        onChange={(event) => onChange(event.target.value)}
         // A light, squared border: clearly a dropdown, without a pill's weight in the bar.
         className={inputVariants({ className: "w-auto max-w-full cursor-pointer appearance-none truncate rounded-md py-1.5 pl-2.5 pr-7 text-sm font-medium" })}
       >

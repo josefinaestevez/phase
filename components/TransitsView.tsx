@@ -492,7 +492,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
    * the transits section of results already shown (focus stays in that section).
    */
   function retryTransits(from: "page" | "section") {
-    if (!submittedData) return handleReset();
+    // Nothing to retry with: back to the form, with focus on it.
+    if (!submittedData) return changeDetails();
     pendingFocus.current = from === "page" ? "results" : "transits";
     setTransitsFailed(false);
     setPageState((state) => state === "error" ? "loading" : state);

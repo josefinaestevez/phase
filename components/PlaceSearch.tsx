@@ -155,6 +155,13 @@ export default function PlaceSearch({
       } else search();
       return;
     }
+    // Combobox pattern: ArrowDown on a closed field shows this query's results again, first one highlighted.
+    if (!isOpen && e.key === "ArrowDown" && suggestions.length > 0 && searchLanguage === language) {
+      e.preventDefault();
+      setIsOpen(true);
+      setActiveIndex(0);
+      return;
+    }
     if (!isOpen) return;
     if (e.key === "Tab") {
       // Tabbing on (to Search or past it) leaves the list behind; a choice needs Enter or a click.
