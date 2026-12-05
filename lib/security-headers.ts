@@ -2,32 +2,59 @@
  * Response headers for every route, set from next.config.ts.
  *
  * The CSP allows inline scripts because Next.js inlines its bootstrap and RSC payload scripts.
- * A nonce-based policy would force every page to render dynamically; the app has no user-generated
+ * A nonce-based policy would need a proxy on every request; the app has no user-generated
  * HTML, so 'unsafe-inline' is the accepted trade-off. Everything else is same-origin: fonts are
  * self-hosted by next/font, place search goes through /api/geocode, and the only cross-origin
  * request from the browser is Supabase auth and data. Google sign-in is a top-level navigation,
  * which CSP does not restrict.
  */
-export function contentSecurityPolicy({ supabaseUrl, isDev }: { supabaseUrl?: string; isDev: boolean }): string {
+export interface SecurityHeaderOptions {
+  supabaseUrl?: string;
+  isDev: boolean;
+  /** `process.env.VERCEL`: set on Vercel builds, which are always served over HTTPS. */
+  vercel?: string;
+  /** `process.env.VERCEL_ENV`: "production", "preview" or "development". */
+  vercelEnv?: string;
+}
+
+// Vercel Toolbar and Comments on preview deployments, from Vercel's docs
+// (vercel.com/docs/vercel-toolbar/managing-toolbar#using-a-content-security-policy).
+const VERCEL_TOOLBAR: Record<string, string[]> = {
+  "script-src": ["https://vercel.live"],
+  "style-src": ["https://vercel.live"],
+  "img-src": ["https://vercel.live", "https://vercel.com"],
+  "font-src": ["https://vercel.live", "https://assets.vercel.com"],
+  "connect-src": ["https://vercel.live", "wss://ws-us3.pusher.com"],
+  "frame-src": ["https://vercel.live"],
+};
+
+export function contentSecurityPolicy({ supabaseUrl, isDev, vercel, vercelEnv }: SecurityHeaderOptions): string {
   const supabaseOrigin = originOf(supabaseUrl);
+  const toolbar = vercel && vercelEnv === "preview" ? VERCEL_TOOLBAR : {};
+  const source = (name: string, ...sources: (string | false | undefined)[]) =>
+    [name, ...sources.filter(Boolean), ...(toolbar[name] ?? [])].join(" ");
+
   const directives = [
     "default-src 'self'",
     // React needs eval in development for its debugging features.
-    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
-    "font-src 'self'",
-    `connect-src 'self'${supabaseOrigin ? ` ${supabaseOrigin}` : ""}`,
+    source("script-src", "'self'", "'unsafe-inline'", isDev && "'unsafe-eval'"),
+    source("style-src", "'self'", "'unsafe-inline'"),
+    source("img-src", "'self'", "data:", "blob:"),
+    source("font-src", "'self'"),
+    source("connect-src", "'self'", supabaseOrigin),
+    ...(toolbar["frame-src"] ? [source("frame-src")] : []),
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
-    ...(isDev ? [] : ["upgrade-insecure-requests"]),
+    // Only where the site is known to be served over HTTPS: on a local or LAN production
+    // server over http it would break same-origin assets and a local http Supabase.
+    ...(vercel ? ["upgrade-insecure-requests"] : []),
   ];
   return directives.join("; ");
 }
 
-export function securityHeaders(options: { supabaseUrl?: string; isDev: boolean }) {
+export function securityHeaders(options: SecurityHeaderOptions) {
   return [
     { key: "Content-Security-Policy", value: contentSecurityPolicy(options) },
     { key: "X-Content-Type-Options", value: "nosniff" },
