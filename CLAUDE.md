@@ -34,7 +34,7 @@ CI (`.github/workflows/ci.yml`) runs lint, type check, Vitest with coverage (sum
 
 ## Structure
 
-- `app/`: routes; `(readings)` group for `/transits` and `/chart`, `journal/`, `my-data/`, `account/` (redirects home), `auth/callback/` and `auth/recovery/` (password reset), `error.tsx` and `not-found.tsx`, and `api/` route handlers
+- `app/`: routes; `(readings)` group for `/transits` and `/chart`, `journal/`, `my-data/`, `glossary/`, `account/` (redirects home), `auth/callback/` and `auth/recovery/` (password reset), `error.tsx` and `not-found.tsx`, and `api/` route handlers
 - `components/`: React components (PascalCase `.tsx`) and hooks (`useX.ts`)
 - `lib/`: pure logic: `natal/`, `transits/` (provider behind `lib/transits/index.ts`), `geo/`, `supabase/`, validation, Gemini, rate limiting, feature flags, translations and copy modules
 - `e2e/`: Playwright specs, `fixtures/` and `pages/`; `e2e/signed-in/`: signed-in specs and their fixtures (local Supabase)
@@ -51,7 +51,7 @@ CI (`.github/workflows/ci.yml`) runs lint, type check, Vitest with coverage (sum
 - Playwright browser tests live in `e2e/` as `*.spec.ts`, grouped by feature or page. Cover guest flows in English and Spanish. Use `e2e/fixtures/providers.ts` to stub the place-search and summary proxy routes; keep the chart/transit APIs real except when injecting a specific failure. Shared interactions go in `e2e/pages/`. Guest tests need no Supabase or Gemini credentials.
 - Signed-in browser tests live in `e2e/signed-in/` and run only with `playwright.auth.config.ts` (the guest config ignores that folder). Import `test` from `e2e/signed-in/fixtures.ts`: each worker gets its own local test accounts, whose rows are cleared before every test; sign in with `AccountMenu` from `e2e/pages/account.ts`. Every flow checks the database (the `db` fixture, service role) as well as the screen. Keys come from `supabase status`; never point these tests at the linked project.
 - Styling is Tailwind utility classes with `arcana-*` tokens; hard-coded colors only for third-party brand marks (e.g. the Google logo)
-- User-facing strings go through `lib/translations.ts` or the copy modules (`lib/page-copy.ts`, `auth-copy.ts`, `journal-copy.ts`, `profiles-copy.ts`), in English and Spanish. Copy that mentions a hidden feature (e.g. Gemini summaries) is chosen with the same flag from `lib/features.ts`, not deleted
+- User-facing strings go through `lib/translations.ts` or the copy modules (`lib/page-copy.ts`, `auth-copy.ts`, `journal-copy.ts`, `profiles-copy.ts`, `glossary-copy.ts`), in English and Spanish. Copy that mentions a hidden feature (e.g. Gemini summaries) is chosen with the same flag from `lib/features.ts`, not deleted
 - Calculations run server-side in API routes, not in the client bundle
 - Commit messages: short imperative sentences, no type prefix (from git history)
 
