@@ -19,9 +19,13 @@ import { DEFAULT_SETTINGS } from "@/lib/natal/view";
 import SiteHeader from "@/components/SiteHeader";
 import { useAuthUser } from "@/components/useAuthUser";
 import { useProfiles } from "@/components/useProfiles";
-import { KeepDetailsFields, NEW_PROFILE, PersonSwitcher, profileLabel, type DetailsSaveStatus, type KeepChoice } from "@/components/ProfileFields";
+import { KeepDetailsFields, NEW_PROFILE, PersonSwitcher, profileLabel } from "@/components/ProfileFields";
 import { PROFILES_TABLE, profileBirthData, profileFields, sameBirthDetails, type Profile } from "@/lib/profiles";
 import { profilesCopy } from "@/lib/profiles-copy";
+import { choosesMine, linkedPersonId, matchingPerson, offersMine, ownDetails, resetKeepChoice, typedName, type KeepChoice } from "@/lib/readings/people";
+import { detailsToKeep, type DetailsSaveStatus } from "@/lib/readings/save";
+import { leaveAsksName, leaveDetailsDefaults, leaveError, leaveQuestion, leaveSaveAction, leaveSaveChoice, unsavedOnPage, type ReadingsView } from "@/lib/readings/unsaved";
+import { detailsForSelf, ownResults } from "@/lib/readings/wording";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
 import { createReadingSaveAttempt, readingDateSchema, readingSnapshot, readingSnapshotSchema, type ReadingSnapshot } from "@/lib/journal";
 import { journalCopy } from "@/lib/journal-copy";
@@ -30,7 +34,6 @@ import { ForSelfContext, personLanguage } from "@/components/ForSelf";
 import type { BirthData, TransitInputField, TransitResponse, TransitResult } from "@/types";
 
 type PageState = "form" | "loading" | "results" | "error";
-export type ResultTab = "transits" | "chart";
 
 /** How long the page waits for sign-in and saved people before showing the form without them. */
 const PROFILES_WAIT_MS = 5000;
@@ -58,7 +61,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
 }
 
 function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
-  const view: ResultTab = usePathname() === "/chart" ? "chart" : "transits";
+  const view: ReadingsView = usePathname() === "/chart" ? "chart" : "transits";
   const router = useRouter();
   const base = useLanguage();
   const { copy, t, locale, language } = base;
@@ -127,21 +130,15 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   // Optional name for someone not saved yet: labels their results and prefills "Save details".
   // The form's opt-in to keep these details; the name also labels the results.
   const [keepChoice, setKeepChoice] = useState<KeepChoice>({ keep: false, name: "" });
-  const canBeMe = !savedPeople.some((p) => p.is_self);
+  const canBeMe = offersMine(savedPeople);
   // Keeps the reader's "Mine" / "Someone else's" choice: only the name and the opt-in start over.
-  const resetKeep = () => setKeepChoice((choice) => ({ keep: false, name: "", isMe: choice.isMe }));
+  const resetKeep = () => setKeepChoice(resetKeepChoice);
   // "Mine" by default until the reader's own details are saved; then new details are someone else's.
-  const keepIsMe = canBeMe && (keepChoice.isMe ?? true);
+  const keepIsMe = choosesMine(canBeMe, keepChoice);
   const [submittedName, setSubmittedName] = useState<string>();
-  /**
-   * The saved person these details belong to. A typed name must match too: two people can share
-   * birth details, and "Someone else…" named "Alex" isn't "me" just because the details are equal.
-   */
-  const findSaved = (data: BirthData, name?: string) => savedPeople.find((p) =>
-    sameBirthDetails(profileBirthData(p), data) && (!name || p.name.trim().toLowerCase() === name.toLowerCase()));
   // Whose saved details produced these results. Also matched once saved people load, for a guest
   // who signs in after calculating.
-  const linkedProfile = resultProfile ?? (submittedData ? findSaved(submittedData, submittedName)?.id : undefined);
+  const linkedProfile = linkedPersonId(savedPeople, { resultProfile, submittedData, submittedName });
   const profileId = activeProfile?.id ?? NEW_PROFILE;
   const [profileSave, setProfileSave] = useState<DetailsSaveStatus>();
   if (arrival === "pending" && (known || waitedTooLong)) {
@@ -162,17 +159,21 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
         setReadingSaveAttempt(draft.transits.saveAttempt);
       }
     } else {
-      const opening = known && user ? savedPeople.find((p) => p.is_self) : undefined;
+      const opening = known && user ? ownDetails(savedPeople) : undefined;
       setArrival(opening ?? "form");
     }
   }
-  // Ask before anything replaces or leaves what this page shows and isn't saved: on Transits,
-  // today's transits not in the journal; on Birth chart, birth details not saved (the chart is
-  // drawn from them, so saving them keeps it).
+  // Ask before anything replaces or leaves what this page shows and isn't saved (see unsavedOnPage).
   const [readingSaved, setReadingSaved] = useState(false);
-  const unsavedKind: "transits" | "chart" | null = view === "transits"
-    ? (snapshot && !readingSaved ? "transits" : null)
-    : (user && submittedData && Array.isArray(profiles) && !linkedProfile && profileSave !== "saved" ? "chart" : null);
+  const unsavedKind = unsavedOnPage(view, {
+    hasReading: Boolean(snapshot),
+    readingSaved,
+    signedIn: Boolean(user),
+    hasSubmittedData: Boolean(submittedData),
+    peopleLoaded: Array.isArray(profiles),
+    linkedPersonId: linkedProfile,
+    detailsSave: profileSave,
+  });
   const unsaved = unsavedKind !== null;
   const storedEntry = useRef<string>(undefined);
   const discardedEntry = useRef<string>(undefined);
@@ -200,8 +201,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   }, [chartSettings, owner, readingSaveAttempt, result, resultProfile, submittedData, submittedForSelf, submittedName, submittedProfile, summary, unsaved, unsavedKind]);
   const saveReading = useRef<SaveReadingHandle>(null);
   // The question is fixed when the dialog opens, so its wording and Save can't change under the reader.
-  const [leavePrompt, setLeavePrompt] = useState<{ resolve: (ok: boolean) => void; kind: "transits" | "chart" }>();
-  const askToLeave = () => new Promise<boolean>((resolve) => setLeavePrompt({ resolve, kind: unsavedKind ?? "transits" }));
+  const [leavePrompt, setLeavePrompt] = useState<{ resolve: (ok: boolean) => void; kind: ReadingsView }>();
+  const askToLeave = () => new Promise<boolean>((resolve) => setLeavePrompt({ resolve, kind: leaveQuestion(unsavedKind) }));
   // Set once the reader agrees to leave, so the browser doesn't ask a second time.
   const leaving = useRef(false);
   useEffect(() => {
@@ -261,7 +262,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const pendingFocus = useRef<"results" | "transits" | "form" | null>(null);
   const transitsSection = useRef<HTMLDivElement>(null);
   // Each view's content (and its Gemini summary) loads the first time it's shown, then stays mounted.
-  const [opened, setOpened] = useState<Record<ResultTab, boolean>>({ transits: view === "transits", chart: view === "chart" });
+  const [opened, setOpened] = useState<Record<ReadingsView, boolean>>({ transits: view === "transits", chart: view === "chart" });
   if (!opened[view]) setOpened({ ...opened, [view]: true });
 
   /** Saves or updates the details shown in the results, at the reader's request. True once saved. */
@@ -390,25 +391,20 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     if (path !== "/chart" && path !== "/transits") return;
     const submittedView = path === "/chart" ? "chart" : "transits";
 
-    const name = active ? undefined : keepChoice.name.trim().slice(0, 80) || undefined;
-    // Ticked in the form: save (or update) these details alongside the calculation.
+    const name = typedName(active, keepChoice.name);
     // Saved alongside the calculation: the reader's own new details always ("Mine"); someone
     // else's, or changes to a saved person, only when ticked in the form.
-    const keep = !fromForm || !user ? null
-      : active ? (keepChoice.keep ? { isSelf: active.is_self, name: active.name } : null)
-      : keepIsMe ? { isSelf: true, name: name ?? profilesCopy[language].me }
-      : keepChoice.keep && name ? { isSelf: false, name }
-      : null;
+    const keep = detailsToKeep({
+      fromForm, signedIn: Boolean(user), picked: active, choice: keepChoice, isMe: keepIsMe, name, meName: profilesCopy[language].me,
+    });
     if (fromForm) setKeepChoice((choice) => ({ ...choice, keep: false }));
     setSubmittedName(name);
     setProfileSave(undefined);
     setSubmittedProfile(active);
-    setSubmittedForSelf(!user || (active ? active.is_self : keepIsMe));
+    setSubmittedForSelf(detailsForSelf(Boolean(user), active, keepIsMe));
     // Link the reading to a person only if these are someone's saved details (the selected person
     // first); a successful save links it too.
-    const matching = active && sameBirthDetails(profileBirthData(active), data)
-      ? active
-      : findSaved(data, name);
+    const matching = matchingPerson(savedPeople, data, active, name);
     setResultProfile(matching?.id);
     setSavedToday(undefined);
     // Committed: the form gives way to the results, so focus follows once they show.
@@ -580,9 +576,9 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
 
   // "Your"/"my" for the reader's own details, neutral for someone else's: the form follows whose
   // details are being entered, the results whose they turned out to be.
-  const formForSelf = !user || (activeProfile ? activeProfile.is_self : keepIsMe);
+  const formForSelf = detailsForSelf(Boolean(user), activeProfile, keepIsMe);
   const linkedPerson = savedPeople.find((p) => p.id === linkedProfile);
-  const resultsForSelf = !user || (linkedPerson ? linkedPerson.is_self : submittedForSelf);
+  const resultsForSelf = ownResults(Boolean(user), linkedPerson, submittedForSelf);
   const formText = personLanguage(base, formForSelf);
   const resultsText = personLanguage(base, resultsForSelf);
 
@@ -603,8 +599,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       <SiteHeader active={view} />
 
       <main>
-      {/* Whose readings these are, shared by Transits and Birth chart: saved people switch
-          instantly; Change details goes back to the form with these details. Inside main, so it is
+      {/* Whose readings these are, shared by Transits and Birth chart: pick a saved person and
+          press Show; Change details goes back to the form with these details. Inside main, so it is
           in a landmark. */}
       {showResults && submittedData && (
         <div className="border-b border-arcana-accent/10 bg-arcana-ink/60">
@@ -667,7 +663,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                 {/* Who the details are for, and whether to keep them: last, as the least essential. */}
                 {user && (
                   <KeepDetailsFields
-                    self={savedPeople.find((p) => p.is_self)}
+                    self={ownDetails(savedPeople)}
                     others={savedPeople.filter((p) => !p.is_self)}
                     selected={activeProfile}
                     onSelect={(id) => {
@@ -857,10 +853,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
           saveDisabled={profileSave === "saving"}
           details={{
             submitted: submittedProfile,
-            canBeMe: !savedPeople.some((p) => p.is_self),
             // Only details submitted as the reader's own default to "mine".
-            defaultIsMe: canBeMe && submittedForSelf,
-            defaultName: submittedName,
+            ...leaveDetailsDefaults(savedPeople, submittedForSelf, submittedName),
             status: profileSave,
           }}
           onSave={(choice) => unsavedKind === "chart"
@@ -882,7 +876,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
 
 /** Asks whether to save what's on screen (today's transits, or the chart's birth details) first. */
 function LeaveDialog({ kind, saveDisabled, details, onSave, onClose }: {
-  kind: "transits" | "chart";
+  kind: ReadingsView;
   saveDisabled: boolean;
   details: { submitted: Profile | null; canBeMe: boolean; defaultIsMe: boolean; defaultName?: string; status?: DetailsSaveStatus };
   onSave: (choice?: { isSelf: boolean; name: string }) => Promise<boolean>;
@@ -903,19 +897,22 @@ function LeaveDialog({ kind, saveDisabled, details, onSave, onClose }: {
   const [isMe, setIsMe] = useState(details.canBeMe && details.defaultIsMe);
   const [name, setName] = useState(details.defaultName ?? "");
   // A selected saved person whose details changed is updated, so it needs no name.
-  const asksName = kind === "chart" && !details.submitted;
-  const error = kind === "chart"
-    ? { failed: copy.leaveChartFailed, duplicate: people.duplicateName, selfExists: people.selfExists }[details.status as "failed" | "duplicate" | "selfExists"]
-    : failed ? copy.saveFailed : undefined;
+  const asksName = leaveAsksName(kind, details.submitted);
+  const errorKey = leaveError(kind, details.status, failed);
+  const error = errorKey && {
+    leaveChartFailed: copy.leaveChartFailed, duplicate: people.duplicateName, selfExists: people.selfExists, saveFailed: copy.saveFailed,
+  }[errorKey];
+  const saveLabel = {
+    saveReading: copy.save,
+    saveDetails: people.saveDetails,
+    updateMine: people.updateMine,
+    updatePerson: details.submitted && people.update(profileLabel(details.submitted, language)),
+  }[leaveSaveAction(kind, details.submitted)];
 
   async function save() {
     setSaving(true);
     setFailed(false);
-    const choice = kind === "chart"
-      ? details.submitted
-        ? { isSelf: details.submitted.is_self, name: details.submitted.name }
-        : { isSelf: isMe && details.canBeMe, name }
-      : undefined;
+    const choice = leaveSaveChoice(kind, details.submitted, { isMe, canBeMe: details.canBeMe, name });
     const ok = await onSave(choice);
     setSaving(false);
     if (ok) close(true);
@@ -965,7 +962,7 @@ function LeaveDialog({ kind, saveDisabled, details, onSave, onClose }: {
           <Button type="button" variant="ghost" size="sm" shape="pill" className="min-h-11" onClick={() => close(false)}>{copy.leaveCancel}</Button>
           <Button type="button" variant="ghost" size="sm" shape="pill" className="min-h-11" onClick={() => close(true)}>{copy.leaveDiscard}</Button>
           <Button type="submit" size="sm" shape="pill" className="min-h-11" disabled={saveDisabled} isLoading={saving}>
-            {kind === "chart" ? (details.submitted ? (details.submitted.is_self ? people.updateMine : people.update(profileLabel(details.submitted, language))) : people.saveDetails) : copy.save}
+            {saveLabel}
           </Button>
         </div>
       </form>

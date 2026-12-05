@@ -1,14 +1,14 @@
 "use client";
 
-import { useId } from "react";
-import { TextField, inputVariants } from "@josefinaestevez/ui";
+import { useId, useState } from "react";
+import { Button, TextField, inputVariants } from "@josefinaestevez/ui";
 import { useLanguage } from "@/components/LanguageProvider";
 import { profilesCopy } from "@/lib/profiles-copy";
-import { profileLabel, type Profile } from "@/lib/profiles";
+import { NEW_PROFILE, UNSAVED_RESULTS, personSwitcherState, profileLabel, type PersonPick, type Profile } from "@/lib/profiles";
+import type { KeepChoice } from "@/lib/readings/people";
+import { keepFieldsState } from "@/lib/readings/save";
 
-export const NEW_PROFILE = "new";
-
-export { profileLabel } from "@/lib/profiles";
+export { NEW_PROFILE, profileLabel } from "@/lib/profiles";
 
 /** Switches the form between saved people. */
 export function ProfilePicker({ profiles, value, onChange, label }: {
@@ -51,12 +51,11 @@ export function ProfilePicker({ profiles, value, onChange, label }: {
   );
 }
 
-const UNSAVED = "unsaved";
-
 /**
- * The "whose results" dropdown for the results header. Picking a saved person shows their
- * results; "Someone else…" goes back to the form. Results for details that aren't saved show
- * as "Entered details".
+ * The "whose results" dropdown for the results header, with a Show button. The dropdown only
+ * picks (see personSwitcherState); Show applies the pick: a saved person shows their results,
+ * "Someone else…" goes back to the form. Results for details that aren't saved show as
+ * "Entered details".
  */
 export function PersonSwitcher({ people, value, unsavedLabel, onChange }: {
   people: Profile[];
@@ -68,39 +67,51 @@ export function PersonSwitcher({ people, value, unsavedLabel, onChange }: {
 }) {
   const { language } = useLanguage();
   const copy = profilesCopy[language];
-  const current = value && people.some((p) => p.id === value) ? value : UNSAVED;
+  const [pick, setPick] = useState<PersonPick>();
+  const { current, selected, canShow } = personSwitcherState(people.map((p) => p.id), value, pick);
 
   return (
-    <div className="relative min-w-0 max-w-1/2 sm:max-w-48">
-      <select
-        aria-label={copy.whoseResults}
-        value={current}
-        onChange={(event) => onChange(event.target.value)}
-        // A light, squared border: clearly a dropdown, without a pill's weight in the bar.
-        className={inputVariants({ className: "w-auto max-w-full cursor-pointer appearance-none truncate rounded-md py-1.5 pl-2.5 pr-7 text-sm font-medium" })}
+    <div className="flex min-w-0 max-w-full items-center gap-2">
+      <div className="relative min-w-0 max-w-48">
+        <select
+          aria-label={copy.whoseResults}
+          value={selected}
+          onChange={(event) => setPick({ on: current, id: event.target.value })}
+          // A light, squared border: clearly a dropdown, without a pill's weight in the bar.
+          className={inputVariants({ className: "min-h-11 w-auto max-w-full cursor-pointer appearance-none truncate rounded-md py-1.5 pl-2.5 pr-7 text-sm font-medium" })}
+        >
+          {current === UNSAVED_RESULTS && <option value={UNSAVED_RESULTS} disabled>{unsavedLabel || copy.enteredDetails}</option>}
+          {people.map((person) => (
+            <option key={person.id} value={person.id}>{profileLabel(person, language)}</option>
+          ))}
+          <option value={NEW_PROFILE}>{copy.someoneElse}</option>
+        </select>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          fill="none"
+          className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 stroke-current text-arcana-mist"
+        >
+          <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
+        </svg>
+      </div>
+      {/* While the pick is whoever is shown, Show stays in place and focusable (aria-disabled,
+          not disabled), so the bar doesn't jump and screen reader users can still find it. */}
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="min-h-11 shrink-0 aria-disabled:cursor-default aria-disabled:opacity-50"
+        aria-disabled={!canShow}
+        onClick={() => {
+          if (canShow) onChange(selected);
+        }}
       >
-        {current === UNSAVED && <option value={UNSAVED} disabled>{unsavedLabel || copy.enteredDetails}</option>}
-        {people.map((person) => (
-          <option key={person.id} value={person.id}>{profileLabel(person, language)}</option>
-        ))}
-        <option value={NEW_PROFILE}>{copy.someoneElse}</option>
-      </select>
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 16 16"
-        fill="none"
-        className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 stroke-current text-arcana-mist"
-      >
-        <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
-      </svg>
+        {copy.showPerson}
+      </Button>
     </div>
   );
 }
-
-export type DetailsSaveStatus = "saving" | "saved" | "failed" | "duplicate" | "selfExists";
-
-/** The form's choice to keep (or update) the birth details being submitted. */
-export type KeepChoice = { keep: boolean; isMe?: boolean; name: string };
 
 /**
  * Inside the birth form, last: whose details these are, the optional name for someone new, and
@@ -126,9 +137,7 @@ export function KeepDetailsFields({ self, others, selected, onSelect, defaultIsM
   const whoseId = useId();
   // Whose details these are, from one place: the person picked, if any; otherwise the reader's
   // choice for new details (only offered until their own are saved).
-  const isMe = selected ? selected.is_self : !self && (value.isMe ?? defaultIsMe);
-  const alwaysKept = !selected && isMe;
-  const nameRequired = value.keep && !alwaysKept;
+  const { isMe, alwaysKept, nameRequired } = keepFieldsState({ picked: selected, hasOwnDetails: Boolean(self), choice: value, defaultIsMe });
   const checkbox = "h-4 w-4 accent-arcana-accent";
   const row = "flex min-h-11 items-center gap-2 font-sans text-sm text-arcana-parchment";
 
