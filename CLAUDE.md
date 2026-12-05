@@ -20,7 +20,7 @@ npm run dev        # http://localhost:3000
 npm run lint
 npx tsc --noEmit
 npm test           # vitest run
-npm run test:coverage  # vitest with v8 coverage; fails if lib/ lines drop below the minimum (85%, raise over time) in vitest.config.mts
+npm run test:coverage  # v8 coverage of lib/ and app/api/; fails if lib/ lines drop below the minimum in vitest.config.mts (raise it over time); app/api/ is reported only
 npx playwright install --only-shell chromium  # once per Playwright version
 npm run test:e2e   # starts a dedicated Next.js dev server on port 3100
 npm run build
