@@ -8,11 +8,12 @@ import { useLanguage } from "./LanguageProvider";
 
 const INPUT_CLASS = "min-h-11 w-full rounded-xl border border-arcana-accent/20 bg-white/5 px-4 py-2.5 text-base text-arcana-parchment focus-visible:outline-2 focus-visible:outline-arcana-accent";
 
-export default function ResetPassword({ formId, accountsEnabled }: { formId?: string; accountsEnabled: boolean }) {
+export default function ResetPassword({ formId: initialFormId, accountsEnabled }: { formId?: string; accountsEnabled: boolean }) {
   const { language, copy: pageCopy } = useLanguage();
   const copy = authCopy[language];
   const [message, setMessage] = useState<"passwordsMismatch" | "passwordRejected" | "passwordUpdateFailed" | "passwordUpdated" | "invalidResetLink">();
   const [pending, setPending] = useState(false);
+  const [formId, setFormId] = useState(initialFormId);
   const invalid = !formId || message === "invalidResetLink";
   const saved = message === "passwordUpdated";
 
@@ -37,6 +38,8 @@ export default function ResetPassword({ formId, accountsEnabled }: { formId?: st
       } else if (response.status === 401) {
         setMessage("invalidResetLink");
       } else {
+        const refreshedFormId = response.headers.get("X-Phase-Recovery-Form");
+        if (refreshedFormId) setFormId(refreshedFormId);
         setMessage(response.status === 422 ? "passwordRejected" : "passwordUpdateFailed");
       }
     } catch {

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextRequest, type NextResponse } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { recoveryFormId } from "@/lib/supabase/recovery";
 
 vi.mock("@/lib/supabase/config", () => ({
   supabaseConfig: { url: "https://project.supabase.co", publishableKey: "sb_publishable_fixture" },
@@ -11,7 +12,7 @@ import { POST as updatePassword } from "./update/route";
 
 const origin = "https://phase.example";
 const path = "/auth/recovery";
-const formCookie = "phase-recovery-form";
+const sessionCookie = "phase-recovery-session";
 const verifierCookie = "phase-recovery-session-code-verifier";
 const normalSession = "sb-project-auth-token=normal-session";
 const provider = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
@@ -44,7 +45,7 @@ describe("password recovery", () => {
   it("returns the same response for delivery and provider refusal", async () => {
     provider
       .mockResolvedValueOnce(Response.json({}))
-      .mockResolvedValueOnce(Response.json({ code: "user_not_found", message: "private details" }, { status: 404 }));
+      .mockResolvedValueOnce(Response.json({ error_code: "user_not_found", message: "private details" }, { status: 404 }));
 
     for (const [index, email] of ["known@example.com", "unknown@example.com"].entries()) {
       const request = post(path, { email });
@@ -93,25 +94,33 @@ describe("password recovery", () => {
     expect(exchanged.status).toBe(303);
     expect(exchanged.headers.get("location")).toBe(`${path}/reset`);
     expect(exchanged.headers.get("referrer-policy")).toBe("no-referrer");
-    const formId = exchanged.cookies.get(formCookie)!.value;
-    expect(exchanged.cookies.get("phase-recovery-session")).toMatchObject({
+    const formId = recoveryFormId(exchanged.cookies.getAll())!;
+    expect(exchanged.cookies.get(sessionCookie)).toMatchObject({
       path, httpOnly: true, maxAge: 900,
     });
 
     const fields = { formId, password: "A new fixture password!", confirmation: "A new fixture password!" };
     const cookies = `${normalSession}; ${cookieHeader(exchanged)}`;
-    expect((await updatePassword(post(`${path}/update`, { ...fields, formId: "stale-form" }, cookies))).status).toBe(401);
+    expect((await updatePassword(post(`${path}/update`, fields, `${sessionCookie}=another-session`))).status).toBe(401);
     expect((await updatePassword(post(`${path}/update`, { ...fields, confirmation: "different" }, cookies))).status).toBe(400);
     expect(provider).toHaveBeenCalledTimes(2);
 
+    provider.mockResolvedValueOnce(Response.json({
+      error_code: "weak_password",
+      weak_password: { reasons: ["length"] },
+      message: "provider-specific details",
+    }, { status: 422 }));
+    const weak = await updatePassword(post(`${path}/update`, fields, cookies));
+    expect(weak.status).toBe(422);
+    expect(await weak.text()).toBe("");
+    expect(weak.cookies.getAll()).toEqual([]);
+
     const updated = await updatePassword(post(`${path}/update`, fields, cookies));
     expect(updated.status).toBe(204);
-    expect(updated.cookies.getAll().map(({ name, maxAge }) => [name, maxAge])).toEqual(
-      expect.arrayContaining([["phase-recovery-session", 0], [formCookie, 0]]),
-    );
+    expect(updated.cookies.get(sessionCookie)).toMatchObject({ value: "", maxAge: 0 });
     expect(updated.cookies.get("sb-project-auth-token")).toBeUndefined();
     expect((await updatePassword(post(`${path}/update`, fields, normalSession))).status).toBe(401);
-    expect(provider).toHaveBeenCalledTimes(3);
+    expect(provider).toHaveBeenCalledTimes(4);
   });
 
   it("rejects cross-origin submissions, missing verifiers, and expired codes", async () => {
@@ -123,10 +132,10 @@ describe("password recovery", () => {
 
     provider
       .mockResolvedValueOnce(Response.json({}))
-      .mockResolvedValueOnce(Response.json({ code: "flow_state_expired", message: "expired" }, { status: 422 }));
+      .mockResolvedValueOnce(Response.json({ error_code: "flow_state_expired", message: "expired" }, { status: 422 }));
     const started = await POST(post(path, { email: "known@example.com" }));
     const expired = await GET(callback("?code=expired-code", cookieHeader(started)));
     expect(expired.headers.get("location")).toBe(`${path}/reset?invalid=1`);
-    expect(expired.cookies.get(formCookie)).toBeUndefined();
+    expect(expired.cookies.get(sessionCookie)).toBeUndefined();
   });
 });

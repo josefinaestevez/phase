@@ -1,10 +1,11 @@
+import { createHash } from "node:crypto";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseConfig } from "./config";
 import { authCookieOptions } from "./cookie-options";
 
 export const RECOVERY_PATH = "/auth/recovery";
-export const RECOVERY_FORM_COOKIE = "phase-recovery-form";
+export const RECOVERY_FORM_HEADER = "X-Phase-Recovery-Form";
 const STORAGE_KEY = "phase-recovery-session";
 const VERIFIER_KEY = `${STORAGE_KEY}-code-verifier`;
 const FORM_LIFETIME = 15 * 60;
@@ -52,17 +53,24 @@ export function createRecoveryClient(request: NextRequest, response: NextRespons
   });
 }
 
-export function setRecoveryForm(request: NextRequest, response: NextResponse, formId: string) {
-  response.cookies.set(RECOVERY_FORM_COOKIE, formId, {
-    ...recoveryCookieOptions(recoveryOrigin(request)),
-    maxAge: FORM_LIFETIME,
-  });
+function isSessionCookie(name: string) {
+  return name === STORAGE_KEY || name.startsWith(`${STORAGE_KEY}.`);
+}
+
+export function recoveryFormId(cookies: { name: string; value: string }[]) {
+  // Bind an open form to the exact recovery session that rendered it. A link
+  // opened for another account in a different tab can't retarget the old form.
+  const sessionCookies = cookies.filter(({ name, value }) => value && isSessionCookie(name))
+    .map(({ name, value }) => `${name}=${value}`).sort();
+  return sessionCookies.length
+    ? createHash("sha256").update(sessionCookies.join("\n")).digest("hex")
+    : undefined;
 }
 
 export function clearRecoverySession(request: NextRequest, response: NextResponse) {
   const options = { ...recoveryCookieOptions(recoveryOrigin(request)), maxAge: 0 };
   for (const { name } of [...request.cookies.getAll(), ...response.cookies.getAll()]) {
-    if (name === RECOVERY_FORM_COOKIE || name === STORAGE_KEY || name.startsWith(`${STORAGE_KEY}.`)) {
+    if (isSessionCookie(name)) {
       response.cookies.set(name, "", options);
     }
   }

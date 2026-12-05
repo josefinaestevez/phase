@@ -1,9 +1,8 @@
-import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { rateLimit, WindowRateLimiter } from "@/lib/rate-limit";
 import {
-  createRecoveryClient, isSameOrigin, RECOVERY_PATH, recoveryOrigin, recoveryResponse, setRecoveryForm,
+  createRecoveryClient, isSameOrigin, RECOVERY_PATH, recoveryOrigin, recoveryResponse,
 } from "@/lib/supabase/recovery";
 
 const requestLimit = new WindowRateLimiter(5, 60_000);
@@ -40,7 +39,6 @@ export async function GET(request: NextRequest) {
       // The SDK includes the stored PKCE redirect type at runtime; its public
       // exchange result type only declares the user and session.
       if (result?.data.session && "redirectType" in result.data && result.data.redirectType === "recovery") {
-        setRecoveryForm(request, response, randomUUID());
         response.headers.set("Location", `${RECOVERY_PATH}/reset`);
         return response;
       }
