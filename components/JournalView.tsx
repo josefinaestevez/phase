@@ -200,9 +200,11 @@ function ReadingPage({ owner, page, heading, onPage, onDeleted }: {
     deletingRef.current = false;
     setDeleting(false);
     setConfirming(undefined);
-    // On failure the row stays, and closing the dialog returns focus to its delete action.
+    // On failure the row stays, and closing the dialog returns focus to its delete action. A load
+    // in flight was set aside when this delete began, so load again to keep the list up to date.
     if (!ok) {
       setFailedId(row.id);
+      setReload((n) => n + 1);
       return;
     }
     const current = latest.current;
@@ -241,7 +243,10 @@ function ReadingPage({ owner, page, heading, onPage, onDeleted }: {
                     }}
                     aria-label={copy.deleteRow(label)}
                     title={copy.deleteRow(label)}
-                    onClick={() => setConfirming(row)}
+                    onClick={() => {
+                      setFailedId(undefined);
+                      setConfirming(row);
+                    }}
                     className="mr-2 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-arcana-mist transition-colors hover:text-arcana-danger focus-ring"
                   >
                     <svg aria-hidden viewBox="0 0 16 16" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
@@ -281,6 +286,7 @@ function SavedReading({ owner, id }: { owner: string; id: string }) {
   const [snapshot, setSnapshot] = useState<SavedSnapshot | "error">();
   const [deletion, setDeletion] = useState<"deleting" | "failed">();
   const [confirming, setConfirming] = useState(false);
+  const deletingRef = useRef(false);
 
   useEffect(() => {
     const client = createAuthBrowserClient();
@@ -316,13 +322,15 @@ function SavedReading({ owner, id }: { owner: string; id: string }) {
   }, [id, owner]);
 
   async function deleteReading() {
-    if (deletion === "deleting") return;
+    if (deletingRef.current) return;
+    deletingRef.current = true;
     setDeletion("deleting");
     // The dialog stays open while leaving; on failure it closes and focus returns to Delete reading.
     if (await deleteSavedReading(owner, id)) {
       router.replace("/journal");
       return;
     }
+    deletingRef.current = false;
     setDeletion("failed");
     setConfirming(false);
   }
@@ -348,7 +356,14 @@ function SavedReading({ owner, id }: { owner: string; id: string }) {
           )}
           <TransitReading {...snapshot.reading} />
           <div className="mt-8 space-y-2">
-            <Button variant="ghost" onClick={() => setConfirming(true)}>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                // A retry starts afresh: the last failure's message goes while the dialog asks again.
+                setDeletion(undefined);
+                setConfirming(true);
+              }}
+            >
               {journal.delete}
             </Button>
             {deletion === "failed" && <p role="alert" className="text-arcana-danger">{journal.deleteFailed}</p>}
