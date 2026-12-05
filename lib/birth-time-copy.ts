@@ -28,7 +28,7 @@ export const birthTimeCopy = {
   },
   es: {
     title: "Sin hora de nacimiento, algunos resultados son aproximados",
-    intro: "La mayor parte de la lectura se mantiene. Sin la hora usamos el mediodía local del lugar de nacimiento, así que toma con calma los resultados marcados con ≈:",
+    intro: "La mayor parte de la lectura se mantiene. Sin la hora usamos el mediodía local del lugar de nacimiento, así que los resultados marcados con ≈ son solo orientativos:",
     moon: "La posición de la Luna. Se mueve unos 13° por día, así que puede desviarse hasta unos 7° o incluso estar en otro signo.",
     moonTransits: "Los aspectos con la Luna y los tránsitos de hoy a la Luna natal.",
     moonAspects: "Los aspectos con la Luna.",

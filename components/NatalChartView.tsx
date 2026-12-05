@@ -40,6 +40,12 @@ export default function NatalChartView({
   const { t: { chart: t } } = usePersonLanguage();
   const [state, setState] = useState<NatalChart | "loading" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
+  // New details (another person, or a birth time just added): show the spinner, not the old chart.
+  const [chartFor, setChartFor] = useState(birthData);
+  if (chartFor !== birthData) {
+    setChartFor(birthData);
+    setState("loading");
+  }
   const view = useMemo(
     () => (typeof state === "object" ? chartView(state, settings) : null),
     [state, settings]
