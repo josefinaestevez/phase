@@ -364,7 +364,7 @@ npm test
 npm run test:coverage
 ```
 
-`npm run test:coverage` measures `lib/` and `app/api/` with the V8 provider, prints a text report and writes `coverage/coverage-summary.json`. It fails if `lib/` line coverage drops below the minimum set in `vitest.config.mts`.
+`npm run test:coverage` measures `lib/` and `app/api/` with the V8 provider, prints a text report and writes `coverage/coverage-summary.json`. It fails if `lib/` line coverage drops below the minimum set in `vitest.config.mts` (85%, with headroom below the 88% measured when it was added; raise it over time).
 
 Playwright smoke tests (`e2e/`) run the English and Spanish guest flows in Chromium against a dedicated Next.js dev server on port 3100: the home page and, on Transits and Birth chart, results, a transits failure with retry, request timeouts and out-of-range birth dates. Place search and Gemini summary requests are stubbed; birth chart and transit calculations use the real API routes. No account or API keys are needed.
 

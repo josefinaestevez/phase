@@ -20,7 +20,7 @@ npm run dev        # http://localhost:3000
 npm run lint
 npx tsc --noEmit
 npm test           # vitest run
-npm run test:coverage  # vitest with v8 coverage; fails if lib/ lines drop below the minimum in vitest.config.mts
+npm run test:coverage  # vitest with v8 coverage; fails if lib/ lines drop below the minimum (85%, raise over time) in vitest.config.mts
 npx playwright install --only-shell chromium  # once per Playwright version
 npm run test:e2e   # starts a dedicated Next.js dev server on port 3100
 npm run build
@@ -40,6 +40,7 @@ CI (`.github/workflows/ci.yml`) runs lint, type check, Vitest with coverage (sum
 ## Conventions
 
 - Imports use the `@/` alias
+- `vitest` and `@vitest/coverage-v8` are pinned to the same exact version; upgrade them together
 - Vitest tests are colocated as `*.test.ts` next to the source and cover pure logic in `lib/` and API routes.
 - Playwright browser tests live in `e2e/` as `*.spec.ts`, grouped by feature or page. Cover guest flows in English and Spanish. Use `e2e/fixtures/providers.ts` to stub the place-search and summary proxy routes; keep the chart/transit APIs real except when injecting a specific failure. Shared interactions go in `e2e/pages/`. Guest tests need no Supabase or Gemini credentials.
 - Styling is Tailwind utility classes with `arcana-*` tokens; hard-coded colors only for third-party brand marks (e.g. the Google logo)
