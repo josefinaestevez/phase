@@ -7,6 +7,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 import type { BirthDateRangeError } from "@/lib/birth-date";
 import { PROFILES_TABLE, isDefaultMeName, profileBirthData, profileEdit, sameBirthDetails, type Profile } from "@/lib/profiles";
 import { profilesCopy } from "@/lib/profiles-copy";
+import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
 import type { BirthData, TransitInputField } from "@/types";
 
@@ -69,6 +70,7 @@ export default function EditPersonDialog({ profile, owner, onSaved, onClose }: {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ ...data, language }),
+          signal: AbortSignal.timeout(READING_REQUEST_TIMEOUT_MS),
         });
         const checked: { field?: TransitInputField; birthDateError?: BirthDateRangeError } = await response.json();
         if (response.status === 400 && checked.field) {
