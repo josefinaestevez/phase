@@ -64,9 +64,10 @@ test("Birth chart asks before leaving unsaved details: Cancel, Don't save, Save"
   await dialog.getByRole("button", { name: labels.cancel, exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(page).toHaveURL("/chart");
+  await expect.poll(() => readings.shownPerson()).toBe("Cleo");
   expect(await db.profiles()).toHaveLength(1);
 
-  // Don't save: leaves, nothing saved.
+  // Don't save (here from Change details): back to the form with the details, nothing saved.
   await readings.changeDetails.click();
   await dialog.getByRole("button", { name: labels.dontSave, exact: true }).click();
   await expect(readings.birthDate).toHaveValue("1979-11-23");
