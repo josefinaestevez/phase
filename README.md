@@ -68,7 +68,7 @@ Accuracy is checked against Swiss Ephemeris (see [Tests](#tests)): planets agree
 
 ## Plain-language summary
 
-> **Hidden for now:** the Transits page doesn't show this summary (`SHOW_DAY_SUMMARY` in `components/TransitsView.tsx`). It's planned to return as an on-request button with per-section explanations (#23). The API route below is unchanged.
+> **Hidden for now:** neither this summary nor the chart's "Describe my chart in plain words" is shown (`SHOW_DAY_SUMMARY` and `SHOW_CHART_SUMMARY` in `lib/features.ts`). Both are planned to return as on-request buttons with per-section explanations (#23). The API routes below are unchanged.
 
 After the transits render, the results page makes a separate `POST /api/summary` request with the same birth details. The server validates them exactly like `/api/transits`, recomputes the transits itself and builds the prompt only from those computed values, so no free-form client text reaches the model. Gemini replies in JSON (`headline`, `summary`, `themes`, `gentle_suggestion`), which is validated with zod; malformed output is retried once (see below for the shared retry budget). The prompt asks for reflection rather than prediction, warm and grounded language and no astrology jargon, and the card carries a one-line disclaimer saying so.
 

@@ -11,6 +11,7 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import NatalChartView from "@/components/NatalChartView";
 import SaveReading, { type SaveReadingHandle } from "@/components/SaveReading";
 import { setLeaveGuard } from "@/lib/leave-guard";
+import { SHOW_DAY_SUMMARY } from "@/lib/features";
 import SiteHeader from "@/components/SiteHeader";
 import { useAuthUser } from "@/components/useAuthUser";
 import { useProfiles } from "@/components/useProfiles";
@@ -29,11 +30,6 @@ export type ResultTab = "transits" | "chart";
 
 /** How long the page waits for sign-in and saved people before showing the form without them. */
 const PROFILES_WAIT_MS = 5000;
-/**
- * "Your day in plain words" on Transits: hidden for now, to come back as a button with per-section
- * explanations (issue #23). The chart's "Describe my chart" stays.
- */
-const SHOW_DAY_SUMMARY = false;
 /** How long to look for today's saved reading before calculating instead. */
 const SAVED_LOOKUP_MS = 2500;
 

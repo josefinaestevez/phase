@@ -6,6 +6,7 @@ import ChartWheel from "@/components/ChartWheel";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import SummaryCard from "@/components/SummaryCard";
 import { define, type GlossaryTerm } from "@/lib/glossary";
+import { SHOW_CHART_SUMMARY } from "@/lib/features";
 import { formatDegree, toZodiacDegree } from "@/lib/natal/format";
 import { houseTheme, ordinal } from "@/lib/natal/interpretations";
 import { ASPECT_COLORS, ASPECT_SYMBOLS, NODE_SYMBOLS, PLANET_SYMBOLS, SIGN_SYMBOLS } from "@/lib/symbols";
@@ -82,7 +83,7 @@ export default function NatalChartView({
     <div className="space-y-10">
       <p className="font-sans text-sm leading-relaxed text-arcana-mist">{t.intro}</p>
 
-      {summaryEnabled && (
+      {summaryEnabled && SHOW_CHART_SUMMARY && (
         // A new house system or node type starts over, so the summary always matches the chart shown.
         <ChartSummary
           key={`${settings.houseSystem}-${settings.nodeType}`}
