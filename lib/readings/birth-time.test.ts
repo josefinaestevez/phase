@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  addedTimeToKeep, addingTimeAsks, dependsOnBirthTime, isBirthTime, savedReadingFits, timeSaveTarget, withBirthTime,
+  addedTimePerson, addedTimeToKeep, addingTimeAsks, dependsOnBirthTime, isBirthTime, sameNatalPositions, savedReadingFits,
+  timeSaveTarget, withBirthTime,
 } from "@/lib/readings/birth-time";
 import { alex, alexDetails, me, myDetails } from "@/lib/readings/test-fixtures";
 
@@ -32,11 +33,22 @@ describe("adding a birth time", () => {
     expect(withBirthTime(alexDetails, "")).toBeNull();
   });
 
-  it("asks first only when it would replace today's unsaved transits", () => {
-    expect(addingTimeAsks("transits")).toBe(true);
-    // Unsaved birth details carry over with the time, and are asked about later as usual.
-    expect(addingTimeAsks("chart")).toBe(false);
-    expect(addingTimeAsks(null)).toBe(false);
+  it("asks about today's unsaved transits first, from either page", () => {
+    // The question doesn't depend on the page: on Birth chart, adding a time replaces them too.
+    expect(addingTimeAsks({ hasReading: true, readingSaved: false })).toBe("transits");
+    expect(addingTimeAsks({ hasReading: true, readingSaved: true })).toBeNull();
+    // No reading (a guest, sample results, today's saved reading): nothing to lose. Unsaved birth
+    // details carry over with the time, and are asked about later as usual.
+    expect(addingTimeAsks({ hasReading: false, readingSaved: false })).toBeNull();
+  });
+
+  it("keeps the submitted person, even with edited details, so they're updated rather than saved twice", () => {
+    // Alex picked in the form, then the details edited: the results link to nobody (or to whoever
+    // else matches), but adding the time still belongs to Alex.
+    expect(addedTimePerson(alex, undefined)).toBe(alex);
+    expect(addedTimePerson(alex, me)).toBe(alex);
+    expect(addedTimePerson(null, alex)).toBe(alex);
+    expect(addedTimePerson(null, undefined)).toBeNull();
   });
 });
 
@@ -58,10 +70,47 @@ describe("saving the added time", () => {
 });
 
 describe("today's saved reading", () => {
-  it("stands in only for details with (or without) a time like it, so adding a time gives a new reading", () => {
-    expect(savedReadingFits({ birthTimeKnown: false }, alexDetails)).toBe(true);
-    expect(savedReadingFits({ birthTimeKnown: true }, myDetails)).toBe(true);
-    expect(savedReadingFits({ birthTimeKnown: false }, myDetails)).toBe(false);
-    expect(savedReadingFits({ birthTimeKnown: true }, alexDetails)).toBe(false);
+  const sun = { planet: "Sun", longitude: 84.2 };
+  const moon = { planet: "Moon", longitude: 211.5 };
+  const atNoon = [sun, moon];
+  const at0645 = [sun, { ...moon, longitude: 208.1 }];
+  const at1400 = [sun, { ...moon, longitude: 212.3 }];
+  const fresh = (natalPositions: typeof atNoon) => ({ provider: "ephemeris" as const, natalPositions });
+
+  it("stands in for the same details: a time like it and the same natal positions", () => {
+    expect(savedReadingFits({ birthTimeKnown: false, natalPositions: atNoon }, alexDetails, fresh(atNoon))).toBe(true);
+    expect(savedReadingFits({ birthTimeKnown: true, natalPositions: at1400 }, myDetails, fresh(at1400))).toBe(true);
+  });
+
+  it("doesn't once a time is added or removed, so adding a time gives a new reading", () => {
+    expect(savedReadingFits({ birthTimeKnown: false, natalPositions: atNoon }, myDetails, fresh(at1400))).toBe(false);
+    // Even at 12:00, where the positions match the noon ones, it's a reading with a time now.
+    expect(savedReadingFits({ birthTimeKnown: false, natalPositions: atNoon }, { ...myDetails, birthTime: "12:00" }, fresh(atNoon))).toBe(false);
+    expect(savedReadingFits({ birthTimeKnown: true, natalPositions: at1400 }, alexDetails, fresh(atNoon))).toBe(false);
+  });
+
+  it("doesn't when the time changed (06:45 saved, now 14:30): the Moon moved", () => {
+    expect(savedReadingFits({ birthTimeKnown: true, natalPositions: at0645 }, myDetails, fresh(at1400))).toBe(false);
+  });
+
+  it("falls back to the time check for sample results, which can't be compared", () => {
+    const sample = { provider: "mock" as const, natalPositions: [] };
+    expect(savedReadingFits({ birthTimeKnown: true, natalPositions: at0645 }, myDetails, sample)).toBe(true);
+    expect(savedReadingFits({ birthTimeKnown: false, natalPositions: atNoon }, myDetails, sample)).toBe(false);
+  });
+});
+
+describe("same natal positions", () => {
+  it("matches the same bodies at the same longitudes, in any order, across 0° Aries", () => {
+    expect(sameNatalPositions([{ planet: "Sun", longitude: 10 }, { planet: "Moon", longitude: 20 }],
+      [{ planet: "Moon", longitude: 20.0004 }, { planet: "Sun", longitude: 10 }])).toBe(true);
+    expect(sameNatalPositions([{ planet: "Moon", longitude: 359.9999 }], [{ planet: "Moon", longitude: 0.0001 }])).toBe(true);
+    expect(sameNatalPositions([], [])).toBe(true);
+  });
+
+  it("doesn't match moved, missing or different bodies", () => {
+    expect(sameNatalPositions([{ planet: "Moon", longitude: 20 }], [{ planet: "Moon", longitude: 20.01 }])).toBe(false);
+    expect(sameNatalPositions([{ planet: "Moon", longitude: 20 }], [])).toBe(false);
+    expect(sameNatalPositions([{ planet: "Moon", longitude: 20 }], [{ planet: "Sun", longitude: 20 }])).toBe(false);
   });
 });

@@ -9,6 +9,8 @@ export const birthTimeCopy = {
   en: {
     title: "No birth time, so a few results are approximate",
     intro: "Most of the reading still holds. Without a time we use local noon at the birthplace, so take the results marked ≈ lightly:",
+    // For sample transits, which carry no ≈ marks.
+    introUnmarked: "Most of the reading still holds. Without a time we use local noon at the birthplace, so these are less accurate:",
     moon: "The Moon’s position. It moves about 13° a day, so it may be up to about 7° off, or even in another sign.",
     moonTransits: "Aspects involving the Moon, and today’s transits to the natal Moon.",
     moonAspects: "Aspects involving the Moon.",
@@ -29,6 +31,7 @@ export const birthTimeCopy = {
   es: {
     title: "Sin hora de nacimiento, algunos resultados son aproximados",
     intro: "La mayor parte de la lectura se mantiene. Sin la hora usamos el mediodía local del lugar de nacimiento, así que los resultados marcados con ≈ son solo orientativos:",
+    introUnmarked: "La mayor parte de la lectura se mantiene. Sin la hora usamos el mediodía local del lugar de nacimiento, así que esto es menos preciso:",
     moon: "La posición de la Luna. Se mueve unos 13° por día, así que puede desviarse hasta unos 7° o incluso estar en otro signo.",
     moonTransits: "Los aspectos con la Luna y los tránsitos de hoy a la Luna natal.",
     moonAspects: "Los aspectos con la Luna.",

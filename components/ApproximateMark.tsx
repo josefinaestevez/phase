@@ -1,7 +1,7 @@
 "use client";
 
 import { birthTimeCopy } from "@/lib/birth-time-copy";
-import { useLanguage } from "./LanguageProvider";
+import { useLanguage } from "@/components/LanguageProvider";
 
 /**
  * Marks a result that depends on a birth time that wasn't given (#19). The ≈ is explained by the

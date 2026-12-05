@@ -7,15 +7,17 @@ import { profileLabel, type Profile } from "@/lib/profiles";
 import { profilesCopy } from "@/lib/profiles-copy";
 import { isBirthTime } from "@/lib/readings/birth-time";
 import type { ReadingsView } from "@/lib/readings/unsaved";
-import { useLanguage } from "./LanguageProvider";
+import { useLanguage } from "@/components/LanguageProvider";
 
 /**
  * Shown with results calculated without a birth time (#19): what that makes less accurate, why,
  * and where to find the time, with Add birth time to enter it in place and recalculate. For a saved
  * person, the reader can also save the time to their details ("Update … saved details", unticked).
  */
-export default function BirthTimeNotice({ view, signedIn, saveTarget, busy = false, onAdd }: {
+export default function BirthTimeNotice({ view, signedIn, saveTarget, busy = false, marked = true, onAdd }: {
   view: ReadingsView;
+  /** Whether the results carry ≈ marks (sample transits don't), so the intro can refer to them. */
+  marked?: boolean;
   /** The details with the time are being checked before recalculating. */
   busy?: boolean;
   signedIn: boolean;
@@ -53,6 +55,7 @@ export default function BirthTimeNotice({ view, signedIn, saveTarget, busy = fal
   }
 
   function close() {
+    if (busy) return;
     focusNext.current = "add";
     setOpen(false);
     setTime("");
@@ -65,7 +68,7 @@ export default function BirthTimeNotice({ view, signedIn, saveTarget, busy = fal
       className="mb-8 rounded-lg border border-arcana-accent/20 bg-arcana-accent/5 px-5 py-4 font-sans text-sm leading-relaxed text-arcana-parchment/90"
     >
       <h2 id={headingId} className="mb-2 font-serif text-lg font-light text-arcana-parchment">{copy.title}</h2>
-      <p className="text-arcana-mist">{copy.intro}</p>
+      <p className="text-arcana-mist">{marked ? copy.intro : copy.introUnmarked}</p>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-arcana-parchment/80">
         {lessAccurate(language, view).map((item) => <li key={item}>{item}</li>)}
       </ul>
@@ -80,7 +83,7 @@ export default function BirthTimeNotice({ view, signedIn, saveTarget, busy = fal
         <form
           onSubmit={submit}
           onKeyDown={(event) => {
-            if (event.key === "Escape" && !busy) close();
+            if (event.key === "Escape") close();
           }}
           noValidate
           aria-busy={busy}
@@ -114,7 +117,7 @@ export default function BirthTimeNotice({ view, signedIn, saveTarget, busy = fal
           {signedIn && <p className="text-xs text-arcana-muted">{copy.newReading}</p>}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" size="sm" shape="pill" className="min-h-11" isLoading={busy}>{copy.recalculate}</Button>
-            <Button type="button" variant="ghost" size="sm" shape="pill" className="min-h-11" onClick={close}>{copy.cancel}</Button>
+            <Button type="button" variant="ghost" size="sm" shape="pill" className="min-h-11" disabled={busy} onClick={close}>{copy.cancel}</Button>
           </div>
         </form>
       ) : (

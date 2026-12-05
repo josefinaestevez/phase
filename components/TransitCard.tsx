@@ -1,10 +1,10 @@
 import { Card, Disclosure } from "@josefinaestevez/ui";
 import type { Transit, TransitIntensity } from "@/types";
 import { define, type GlossaryTerm } from "@/lib/glossary";
-import { useLanguage } from "./LanguageProvider";
+import { useLanguage } from "@/components/LanguageProvider";
 import { spanishTransitDescription } from "@/lib/transits/spanish";
 import { formatTransitDegree } from "@/lib/transits/format";
-import ApproximateMark from "./ApproximateMark";
+import ApproximateMark from "@/components/ApproximateMark";
 import { ASPECT_COLORS, ASPECT_SYMBOLS, PLANET_SYMBOLS } from "@/lib/symbols";
 
 
