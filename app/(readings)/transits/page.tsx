@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
+import { pageCopy } from "@/lib/page-copy";
 
-export const metadata: Metadata = { title: "Transits · Phase" };
+export const generateMetadata = pageMetadata((language) => pageCopy[language].transits);
 
 /** Rendered by the (readings) layout's TransitsView, which picks the view from the path. */
 export default function TransitsPage() {

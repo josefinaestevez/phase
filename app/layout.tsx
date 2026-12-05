@@ -1,4 +1,5 @@
 import { LanguageProvider, PhaseFooter } from "@/components/LanguageProvider";
+import { socialMetadata } from "@/lib/page-metadata";
 import { getRequestLanguage } from "@/lib/request-language";
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Inter } from "next/font/google";
@@ -17,11 +18,15 @@ const inter = Inter({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "Phase",
-  description:
-    "Understand the planetary transits active in your life right now, explained in plain language.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { language } = await getRequestLanguage();
+  const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "phase-sandy.vercel.app";
+  return {
+    metadataBase: new URL(`https://${productionHost}`),
+    title: "Phase",
+    ...socialMetadata(language, "Phase"),
+  };
+}
 
 export default async function RootLayout({
   children,

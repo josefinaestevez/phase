@@ -1,6 +1,7 @@
 export const journalCopy = {
   en: {
     title: "My journal",
+    readingTitle: "Saved reading",
     intro: "Revisit the transit readings you’ve chosen to save.",
     empty: "You haven’t saved any readings yet.",
     noMore: "No more readings here.",
@@ -31,6 +32,7 @@ export const journalCopy = {
   },
   es: {
     title: "Mi diario",
+    readingTitle: "Lectura guardada",
     intro: "Vuelve a las lecturas de tránsitos que elegiste guardar.",
     empty: "Todavía no guardaste ninguna lectura.",
     noMore: "No hay más lecturas aquí.",

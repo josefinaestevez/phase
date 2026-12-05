@@ -4,6 +4,7 @@ import type { AspectType, Planet, TransitIntensity, ZodiacSign } from "@/types";
 const en = {
     language: "Language", home: "Phase — home", transits: "Transits",
     mainNav: "Main",
+    siteDescription: "Explore today’s planetary transits and discover your birth chart, explained in plain language.",
     heroStart: "What's moving", heroEnd: "in your sky",
     heroIntro: "Enter your birth details and see the planetary transits active in your life today — explained clearly, without the jargon.",
     heroCta: "See my transits", heroChartCta: "See my birth chart", birthChart: "Birth chart",
@@ -59,6 +60,7 @@ export const pageCopy: Record<Language, typeof en> = {
   es: {
     language: "Idioma", home: "Phase — inicio", transits: "Tránsitos",
     mainNav: "Principal",
+    siteDescription: "Explora los tránsitos planetarios de hoy y descubre tu carta natal con explicaciones claras.",
     heroStart: "Qué se mueve", heroEnd: "en tu cielo",
     heroIntro: "Ingresa tus datos de nacimiento y descubre qué tránsitos planetarios están activos hoy en tu vida, explicados con claridad y sin tecnicismos.",
     heroCta: "Ver mis tránsitos", heroChartCta: "Ver mi carta natal", birthChart: "Carta natal",
