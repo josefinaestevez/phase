@@ -13,6 +13,7 @@ import SaveReading, { type SaveReadingHandle } from "@/components/SaveReading";
 import { setLeaveGuard } from "@/lib/leave-guard";
 import type { BirthDateRangeError } from "@/lib/birth-date";
 import { forgetReadingEntry, markReadingEntry, readRememberedReading, rememberReading } from "@/lib/reading-history";
+import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
 import { SHOW_DAY_SUMMARY } from "@/lib/features";
 import { DEFAULT_SETTINGS } from "@/lib/natal/view";
 import SiteHeader from "@/components/SiteHeader";
@@ -349,6 +350,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...data, language }),
+        signal: AbortSignal.timeout(READING_REQUEST_TIMEOUT_MS),
       });
       const checked: { field?: TransitInputField; birthDateError?: BirthDateRangeError } = await response.json();
       if (submission.current !== token) return;

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fetchTransits } from "@/lib/transits";
-import { validateTransitRequest } from "@/lib/validation";
+import { validateTransitRequest, validationErrorBody } from "@/lib/validation";
 import type { TransitResponse } from "@/types";
 
 export async function POST(req: NextRequest) {
@@ -17,8 +17,7 @@ export async function POST(req: NextRequest) {
 
   const validation = validateTransitRequest(body);
   if (!validation.ok) {
-    const { error, field, birthDateError } = validation;
-    return NextResponse.json({ error, field, birthDateError }, { status: 400 });
+    return NextResponse.json<TransitResponse>(validationErrorBody(validation), { status: 400 });
   }
 
   try {

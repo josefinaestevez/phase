@@ -11,7 +11,7 @@ import {
 import { TtlCache, WindowRateLimiter, rateLimit } from "@/lib/rate-limit";
 import type { SummaryResponse } from "@/lib/schemas";
 import { summaryErrorResponse, summaryUnavailable } from "@/lib/summary-http";
-import { validateTransitRequest } from "@/lib/validation";
+import { validateTransitRequest, validationErrorBody } from "@/lib/validation";
 
 const MAX_CACHED_SUMMARIES = 500;
 
@@ -33,8 +33,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   const validation = validateTransitRequest(body);
   const language = summaryLanguage(body);
   if (!validation.ok && validation.birthDateError) {
-    const { error, field, birthDateError } = validation;
-    return NextResponse.json({ error, field, birthDateError }, { status: 400 });
+    return NextResponse.json(validationErrorBody(validation), { status: 400 });
   }
   if (!validation.ok || !language) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });

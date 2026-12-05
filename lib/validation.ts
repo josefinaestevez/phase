@@ -28,6 +28,11 @@ function isCoordinate(value: unknown, limit: number): value is number {
   return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= limit;
 }
 
+/** The 400 body for rejected birth details: the message, the field to highlight and any date-range error. */
+export function validationErrorBody({ error, field, birthDateError }: Extract<ValidationResult, { ok: false }>) {
+  return { error, field, birthDateError };
+}
+
 export function validateTransitRequest(body: unknown, now = new Date()): ValidationResult {
   if (typeof body !== "object" || body === null) {
     return { ok: false, error: "Invalid request body." };
