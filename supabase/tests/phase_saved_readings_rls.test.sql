@@ -143,10 +143,10 @@ select isnt_empty(
      on conflict (id) do update set reading = excluded.reading returning id $$,
   'A can replace their own reading with an upsert'
 );
-select results_eq(
-  $$ delete from public.phase_saved_readings returning id $$,
-  $$ values ('aaaaaaaa-1111-0000-0000-000000000001'::uuid), ('aaaaaaaa-1111-0000-0000-000000000002'::uuid) $$,
-  'an unfiltered delete by A removes only A''s readings'
+-- What remains is checked as the superuser below.
+select lives_ok(
+  $$ delete from public.phase_saved_readings $$,
+  'A can run an unfiltered delete of readings'
 );
 
 -- Back to the superuser to check nothing of B's changed behind RLS.

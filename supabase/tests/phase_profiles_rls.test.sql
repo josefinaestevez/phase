@@ -122,16 +122,15 @@ select is_empty(
   $$ delete from public.phase_profiles where id = 'bbbbbbbb-0000-0000-0000-000000000002' returning id $$,
   'A cannot delete B''s person'
 );
--- isnt_empty rather than results_eq: results_eq opens a cursor, which DML can't use.
 select isnt_empty(
   $$ update public.phase_profiles set name = 'Cleopatra'
      where id = 'aaaaaaaa-0000-0000-0000-000000000003' returning id $$,
   'A can rename their own person'
 );
-select results_eq(
-  $$ delete from public.phase_profiles where not is_self returning id $$,
-  $$ values ('aaaaaaaa-0000-0000-0000-000000000002'::uuid), ('aaaaaaaa-0000-0000-0000-000000000003'::uuid) $$,
-  'an unfiltered delete by A removes only A''s people'
+-- What remains is checked as the superuser below.
+select lives_ok(
+  $$ delete from public.phase_profiles where not is_self $$,
+  'A can delete every person but "me"'
 );
 
 -- Back to the superuser to check nothing of B's changed behind RLS.
