@@ -30,6 +30,19 @@ jobs:
         run: node .github/scripts/coverage-summary.mjs >> "$GITHUB_STEP_SUMMARY"
       - run: npm run build
 
+  db:
+    name: Database tests (pgTAP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.5.0
+      # Starts only Postgres and applies supabase/migrations; local default keys, no secrets.
+      - run: supabase db start
+      - run: npm run test:db
+
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 5

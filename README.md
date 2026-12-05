@@ -301,7 +301,9 @@ phase/
 ├── docs/                       # Code review and QA reports
 │
 ├── supabase/
-│   └── migrations/             # Tables, row-level security and functions; apply with `supabase db push`
+│   ├── config.jsonc            # Local Supabase for the database tests
+│   ├── migrations/             # Tables, row-level security and functions; apply with `supabase db push`
+│   └── tests/                  # pgTAP tests of row-level security, constraints and functions
 │
 └── types/
     └── index.ts                # Shared TypeScript types (BirthData, Transit, etc.)
@@ -349,7 +351,7 @@ Not built yet (open issues in brackets):
 - Explaining what's less accurate without a birth time (#19)
 - Editing saved people's birth details in My data (#16) and deleting readings from the journal list (#24)
 - A Phase favicon and app icon (#46)
-- More tests: signed-in end-to-end flows (#28), database security rules in CI (#26)
+- More tests: signed-in end-to-end flows (#28)
 
 ---
 
@@ -375,17 +377,28 @@ npm run test:e2e
 
 For a failed run, open the retained trace with `npx playwright show-trace <path-to-trace.zip>`. Local traces are in `test-results/`; CI uploads them as `playwright-traces`.
 
+Database tests (`supabase/tests/`, [pgTAP](https://pgtap.org/)) run the migrations in a local Supabase Postgres and check, with two test accounts, that one account can't read, add, edit or delete the other's saved people or readings (including through an upsert on another account's reading id or a link to another account's person), that a visitor who isn't signed in is refused, that every policy is limited to the caller's own rows, that `phase_delete_my_data()` removes only the caller's people and readings and keeps the account, that a second "me" or a duplicate name (ignoring case and surrounding spaces) is rejected, and that changing any birth detail unlinks a person's readings while renaming doesn't. They need [Docker](https://docs.docker.com/get-docker/) and the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started); no account, link or keys. Each test file runs in a transaction that is rolled back.
+
+```bash
+supabase db start     # local Postgres on port 55322, with supabase/migrations applied
+npm run test:db       # supabase test db
+supabase stop         # when done
+```
+
+After adding or changing a migration, run `supabase db reset` to rebuild the local database from `supabase/migrations/`. These commands only touch the local database, never the linked project. `supabase/config.jsonc` configures only that local database.
+
 ---
 
 ## CI
 
-GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, type check, Vitest with coverage, a production build and the Playwright smoke tests on pushes to `main` and on pull requests. The coverage summary is shown as a table in each run's job summary, and the job fails if `lib/` line coverage drops below the minimum.
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, type check, Vitest with coverage, a production build, the Playwright smoke tests and the database tests (in a local Supabase started in the job, no secrets) on pushes to `main` and on pull requests. The coverage summary is shown as a table in each run's job summary, and the job fails if `lib/` line coverage drops below the minimum.
 
 ```bash
 npm run lint
 npx tsc --noEmit
 npm run test:coverage
 npm run build
+npm run test:db   # after supabase db start
 ```
 
 ---

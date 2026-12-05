@@ -1,0 +1,16 @@
+// Local Supabase for the database tests (`npm run test:db`); nothing here is
+// pushed to the hosted project. Options left out keep the CLI defaults.
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "phase",
+  "db": {
+    // Off the default 54322 / 54320 so it can run beside another local stack (e.g. Veyra's).
+    "port": 55322,
+    "shadow_port": 55320,
+    // Same major version as the hosted project.
+    "major_version": 17,
+    "seed": {
+      "enabled": false
+    }
+  }
+}
