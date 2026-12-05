@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseConfig } from "@/lib/supabase/config";
 import { authCookieOptions } from "@/lib/supabase/cookie-options";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
@@ -32,8 +33,10 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  // Keep the browser on the exact origin that set the PKCE cookie.
-  response.headers.set("Location", success ? "/" : "/?auth_error=1");
+  // A relative Location keeps the browser on the exact origin that set the PKCE cookie;
+  // `next` is only followed when it is a same-origin path.
+  const next = safeRedirectPath(request.nextUrl.searchParams.get("next"));
+  response.headers.set("Location", success ? next : "/?auth_error=1");
   response.headers.set("Cache-Control", "private, no-store");
   response.headers.set("Referrer-Policy", "no-referrer");
   return response;

@@ -9,6 +9,7 @@ import { useSearchParams } from "next/navigation";
 import { authCopy } from "@/lib/auth-copy";
 import { journalCopy } from "@/lib/journal-copy";
 import { profilesCopy } from "@/lib/profiles-copy";
+import { authCallbackUrl, returnPath } from "@/lib/safe-redirect";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
 import { supabaseConfig } from "@/lib/supabase/config";
 import { useLanguage } from "./LanguageProvider";
@@ -229,7 +230,7 @@ function SignInDialog({ user, callbackFailed, recovering, onClose }: {
         ? await client.auth.signUp({
             email,
             password,
-            options: { emailRedirectTo: new URL("/auth/callback", window.location.origin).href },
+            options: { emailRedirectTo: callbackUrl() },
           })
         : await client.auth.signInWithPassword({ email, password });
 
@@ -260,7 +261,7 @@ function SignInDialog({ user, callbackFailed, recovering, onClose }: {
     try {
       const { error } = await client.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: new URL("/auth/callback", window.location.origin).href },
+        options: { redirectTo: callbackUrl() },
       });
       if (!error) return; // The browser is leaving Phase for Google.
     } catch {
@@ -408,6 +409,11 @@ function SignInDialog({ user, callbackFailed, recovering, onClose }: {
       </div>
     </Dialog>
   );
+}
+
+/** The auth callback, returning to the page the reader is on. */
+function callbackUrl() {
+  return authCallbackUrl(window.location.origin, returnPath(window.location));
 }
 
 function GoogleIcon() {

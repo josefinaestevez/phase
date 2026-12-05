@@ -50,6 +50,72 @@ describe("auth callback", () => {
     expect(response.cookies.get("sb-test-auth-token")?.value).toBe("session");
   });
 
+  describe("return path", () => {
+    beforeEach(() => {
+      mocks.createServerClient.mockImplementation(() => ({
+        auth: { exchangeCodeForSession: mocks.exchangeCodeForSession },
+      }));
+      mocks.exchangeCodeForSession.mockResolvedValue({ error: null });
+    });
+
+    it.each([
+      ["/transits", "/transits"],
+      ["/chart?date=2026-01-01&time=10%3A00", "/chart?date=2026-01-01&time=10%3A00"],
+      ["/journal/42?tab=1#top", "/journal/42?tab=1#top"],
+      ["/chart?city=Bogot\u00e1", "/chart?city=Bogot%C3%A1"],
+    ])("returns to %s after a successful exchange", async (next, location) => {
+      const response = await GET(request(`?code=test-code&next=${encodeURIComponent(next)}`));
+      expect(response.status).toBe(303);
+      expect(response.headers.get("location")).toBe(location);
+      expect(mocks.exchangeCodeForSession).toHaveBeenCalledWith("test-code");
+    });
+
+    // Raw query strings, so literal and percent-encoded payloads are both covered.
+    it.each([
+      "//evil.com",
+      "///evil.com",
+      "/\\evil.com",
+      "%2F%2Fevil.com",
+      "%2F%5Cevil.com",
+      "/%5C/evil.com",
+      "/%09/evil.com",
+      "/%0A/evil.com",
+      "%09//evil.com",
+      "%20//evil.com",
+      "/.//evil.com",
+      "/%2e%2e//evil.com",
+      "https://evil.com",
+      "https%3A%2F%2Fevil.com",
+      "javascript:alert(1)",
+      "evil.com",
+      "",
+    ])("goes home instead of following the unsafe next %s", async (next) => {
+      const response = await GET(request(`?code=test-code&next=${next}`));
+      expect(response.status).toBe(303);
+      expect(response.headers.get("location")).toBe("/");
+    });
+
+    it("uses the first next when the parameter is repeated", async () => {
+      const response = await GET(request("?code=test-code&next=//evil.com&next=/chart"));
+      expect(response.headers.get("location")).toBe("/");
+    });
+
+    it("ignores next when the exchange fails, is rejected or has no code", async () => {
+      mocks.exchangeCodeForSession
+        .mockResolvedValueOnce({ error: new Error("expired verifier") })
+        .mockRejectedValueOnce(new Error("network"));
+
+      const responses = [
+        await GET(request("?code=test-code&next=/transits")),
+        await GET(request("?code=test-code&next=/transits")),
+        await GET(request("?next=/transits")),
+      ];
+      for (const response of responses) {
+        expect(response.headers.get("location")).toBe("/?auth_error=1");
+      }
+    });
+  });
+
   it("does not contact Supabase when there is no code or auth is unconfigured", async () => {
     const noCode = await GET(request("?error_description=private"));
     mocks.config.value = null;
