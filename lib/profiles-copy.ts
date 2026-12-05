@@ -52,7 +52,7 @@ export const profilesCopy = {
     stored: [
       "Your email address, to sign you in.",
       "The birth details you chose to save, for you and the people you added.",
-      "The readings you saved to your journal, with the date they were calculated, the planet positions at birth and any summary saved with them (written by the Google Gemini API). Deleting a person doesn’t delete their readings; delete those in My journal, or use Delete my data.",
+      "The readings you saved to your journal, with the date they were calculated, the planet positions at birth, a short code made from the birth details used (so Phase can tell whether a reading matches them; the details themselves aren’t stored) and any summary saved with them (written by the Google Gemini API). Deleting a person doesn’t delete their readings; delete those in My journal, or use Delete my data.",
     ],
     // Shown only while a plain-words summary is on (lib/features.ts) and Gemini is configured; see geminiNote.
     // The `stored` readings line above always mentions saved summaries and that Gemini wrote them, on
@@ -124,7 +124,7 @@ export const profilesCopy = {
     stored: [
       "Tu correo electrónico, para iniciar sesión.",
       "Los datos de nacimiento que elegiste guardar, tuyos y de las personas que agregaste.",
-      "Las lecturas que guardaste en tu diario, con la fecha en que se calcularon, las posiciones de los planetas al nacer y el resumen guardado con ellas, si lo hay (escrito con la API de Google Gemini). Eliminar a una persona no elimina sus lecturas: elimínalas en Mi diario o usa Eliminar mis datos.",
+      "Las lecturas que guardaste en tu diario, con la fecha en que se calcularon, las posiciones de los planetas al nacer, un código corto generado a partir de los datos de nacimiento usados (para saber si una lectura corresponde a esos datos; los datos en sí no se guardan) y el resumen guardado con ellas, si lo hay (escrito con la API de Google Gemini). Eliminar a una persona no elimina sus lecturas: elimínalas en Mi diario o usa Eliminar mis datos.",
     ],
     gemini: {
       day: "Los resúmenes del día se generan con el nivel gratuito de la API de Google Gemini. Le enviamos los tránsitos calculados, no tu nombre ni tu correo.",

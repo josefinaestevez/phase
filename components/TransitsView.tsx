@@ -17,13 +17,15 @@ import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
 import { SHOW_DAY_SUMMARY } from "@/lib/features";
 import { DEFAULT_SETTINGS } from "@/lib/natal/view";
 import SiteHeader from "@/components/SiteHeader";
+import BirthTimeNotice from "@/components/BirthTimeNotice";
 import { useAuthUser } from "@/components/useAuthUser";
 import { useProfiles } from "@/components/useProfiles";
 import { KeepDetailsFields, NEW_PROFILE, PersonSwitcher, profileLabel } from "@/components/ProfileFields";
 import { PROFILES_TABLE, profileBirthData, profileFields, sameBirthDetails, type Profile } from "@/lib/profiles";
 import { profilesCopy } from "@/lib/profiles-copy";
 import { choosesMine, linkedPersonId, matchingPerson, offersMine, ownDetails, resetKeepChoice, typedName, type KeepChoice } from "@/lib/readings/people";
-import { detailsToKeep, type DetailsSaveStatus } from "@/lib/readings/save";
+import { addedTimePlan, addedTimeToKeep, addingTimeAsks, savedReadingFits, withBirthTime } from "@/lib/readings/birth-time";
+import { detailsToKeep, type DetailsChoice, type DetailsSaveStatus } from "@/lib/readings/save";
 import { leaveAsksName, leaveDetailsDefaults, leaveError, leaveQuestion, leaveSaveAction, leaveSaveChoice, unsavedOnPage, type ReadingsView } from "@/lib/readings/unsaved";
 import { detailsForSelf, ownResults } from "@/lib/readings/wording";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
@@ -92,10 +94,9 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   // Only the summary on screen (in the current language) is saved; a saved reading keeps its
   // summary when a language switch hides it (see SaveReading). Memoized: SaveReading compares it.
   const shownSummary = summary?.language === language ? summary : undefined;
-  const birthTimeKnown = Boolean(submittedData?.birthTime);
   const snapshot = useMemo(
-    () => (user && result && !savedToday ? readingSnapshot(result, birthTimeKnown, shownSummary) : null),
-    [user, result, savedToday, birthTimeKnown, shownSummary],
+    () => (user && result && submittedData && !savedToday ? readingSnapshot(result, submittedData, shownSummary) : null),
+    [user, result, submittedData, savedToday, shownSummary],
   );
 
 
@@ -175,6 +176,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     detailsSave: profileSave,
   });
   const unsaved = unsavedKind !== null;
+  // Today's transits unsaved, whichever page is shown: Add birth time asks about them (#19).
+  const timeQuestion = addingTimeAsks({ hasReading: Boolean(snapshot), readingSaved });
   const storedEntry = useRef<string>(undefined);
   const discardedEntry = useRef<string>(undefined);
   useEffect(() => {
@@ -202,7 +205,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const saveReading = useRef<SaveReadingHandle>(null);
   // The question is fixed when the dialog opens, so its wording and Save can't change under the reader.
   const [leavePrompt, setLeavePrompt] = useState<{ resolve: (ok: boolean) => void; kind: ReadingsView }>();
-  const askToLeave = () => new Promise<boolean>((resolve) => setLeavePrompt({ resolve, kind: leaveQuestion(unsavedKind) }));
+  const askToLeave = (kind = leaveQuestion(unsavedKind)) => new Promise<boolean>((resolve) => setLeavePrompt({ resolve, kind }));
   // Set once the reader agrees to leave, so the browser doesn't ask a second time.
   const leaving = useRef(false);
   useEffect(() => {
@@ -239,8 +242,9 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     // each render would also reset `leaving` and bring back the browser's second prompt.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unsaved, unsavedKind, router]);
-  // Saved meanwhile (e.g. a details save finishing in the background): nothing left to ask.
-  if (leavePrompt && !unsaved) {
+  // Saved meanwhile (e.g. a details save finishing in the background): nothing left to ask. A
+  // question about today's transits stands while they're unsaved, even on Birth chart.
+  if (leavePrompt && !(leavePrompt.kind === "transits" ? unsaved || timeQuestion : unsaved)) {
     setLeavePrompt(undefined);
     leavePrompt.resolve(true);
   }
@@ -311,7 +315,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   }
 
   /** The person's reading saved earlier today, if any. Failures just mean "recalculate". */
-  async function findSavedToday(profileId: string) {
+  async function findSavedToday(profileId: string, birthData: BirthData) {
     const client = createAuthBrowserClient();
     if (!client || !user) return null;
     // Never hold up the calculation: after SAVED_LOOKUP_MS, just calculate.
@@ -329,6 +333,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       const date = readingDateSchema.safeParse(data?.calculated_for);
       const reading = readingSnapshotSchema.safeParse(data?.reading);
       if (!data || !date.success || !reading.success) return null;
+      // Calculated for other details (e.g. before a birth time was added): calculate anew.
+      if (!savedReadingFits(reading.data, birthData)) return null;
       // "Today" in the reader's own timezone, like the results title.
       if (new Date(date.data).toDateString() !== new Date().toDateString()) return null;
       return { id: String(data.id), calculatedFor: date.data, reading: reading.data };
@@ -342,8 +348,16 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   /**
    * `fromForm`: submitted from the form (keep choices apply). `refocus`: the control used goes away
    * with this submit (the form's button, the results' person switcher), so focus follows.
+   * `same`: a recalculation of the results on screen (Add birth time), which keeps their name and
+   * wording and saves only `same.keep`, instead of the form's choices.
    */
-  async function handleFormSubmit(data: BirthData, active: Profile | null = activeProfile, fromForm = false, refocus = fromForm) {
+  async function handleFormSubmit(
+    data: BirthData,
+    active: Profile | null = activeProfile,
+    fromForm = false,
+    refocus = fromForm,
+    same?: { keep: DetailsChoice | null },
+  ) {
     discardedEntry.current = undefined;
     // A new submission replaces any focus move still waiting from an earlier one.
     pendingFocus.current = null;
@@ -391,17 +405,17 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     if (path !== "/chart" && path !== "/transits") return;
     const submittedView = path === "/chart" ? "chart" : "transits";
 
-    const name = typedName(active, keepChoice.name);
+    const name = same ? submittedName : typedName(active, keepChoice.name);
     // Saved alongside the calculation: the reader's own new details always ("Mine"); someone
     // else's, or changes to a saved person, only when ticked in the form.
-    const keep = detailsToKeep({
+    const keep = same ? same.keep : detailsToKeep({
       fromForm, signedIn: Boolean(user), picked: active, choice: keepChoice, isMe: keepIsMe, name, meName: profilesCopy[language].me,
     });
     if (fromForm) setKeepChoice((choice) => ({ ...choice, keep: false }));
     setSubmittedName(name);
     setProfileSave(undefined);
     setSubmittedProfile(active);
-    setSubmittedForSelf(detailsForSelf(Boolean(user), active, keepIsMe));
+    if (!same) setSubmittedForSelf(detailsForSelf(Boolean(user), active, keepIsMe));
     // Link the reading to a person only if these are someone's saved details (the selected person
     // first); a successful save links it too.
     const matching = matchingPerson(savedPeople, data, active, name);
@@ -428,8 +442,9 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
 
   /** Today's saved reading for this person if there is one, otherwise newly calculated transits. */
   async function loadTransits(data: BirthData, profileId: string | undefined, token: number) {
-    // Today's saved reading for this person is shown as saved: same transits, same summary.
-    const saved = profileId ? await findSavedToday(profileId) : null;
+    // Today's saved reading for this person, if calculated for these details, is shown as saved:
+    // same transits, same summary.
+    const saved = profileId ? await findSavedToday(profileId, data) : null;
     if (submission.current !== token) return;
     if (saved) {
       setSavedToday({ id: saved.id, reading: saved.reading });
@@ -581,6 +596,27 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const resultsForSelf = ownResults(Boolean(user), linkedPerson, submittedForSelf);
   const formText = personLanguage(base, formForSelf);
   const resultsText = personLanguage(base, resultsForSelf);
+
+  // Results calculated without a birth time explain what that changes and offer to add one (#19).
+  const birthTimeMissing = Boolean(submittedData) && !submittedData?.birthTime;
+  // The person the time is added for is the one the notice offers to update.
+  const timePlan = addedTimePlan(Boolean(user), submittedProfile, linkedPerson);
+
+  /**
+   * Add birth time: recalculates the results on screen with the time, as a new reading (a reading
+   * saved without it stays as it was). The person they belong to stays picked, so the form and the
+   * leave dialog offer to update them; the time is saved to them now only if the reader ticked it.
+   * Today's unsaved transits are asked about first, even from Birth chart.
+   */
+  function addBirthTime(time: string, saveToPerson: boolean) {
+    const data = submittedData && withBirthTime(submittedData, time);
+    if (!data) return;
+    const recalculate = () => void handleFormSubmit(data, timePlan.person, false, true, {
+      keep: addedTimeToKeep(timePlan.saveTarget, saveToPerson),
+    });
+    if (timeQuestion) void askToLeave(timeQuestion).then((ok) => ok && recalculate());
+    else recalculate();
+  }
 
   /** From the results' person dropdown: someone saved shows their results, "Someone else" the form. */
   function switchPerson(id: string) {
@@ -753,6 +789,19 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
               </p>
             )}
 
+            {birthTimeMissing && (
+              <BirthTimeNotice
+                // Other details (e.g. another person picked) start with the time field closed.
+                key={JSON.stringify(submittedData)}
+                busy={checkingBirthDetails}
+                view={view}
+                marked={view === "chart" || result?.provider !== "mock"}
+                signedIn={Boolean(user)}
+                saveTarget={timePlan.saveTarget}
+                onAdd={addBirthTime}
+              />
+            )}
+
             <div ref={transitsSection} tabIndex={-1} role="region" aria-label={copy.transits} hidden={view !== "transits"} className="focus:outline-none">
               {!result && (transitsFailed || pageState === "error" ? (
                 <div className="text-center">
@@ -821,6 +870,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                 transits={result.transits}
                 natalPositions={result.natalPositions}
                 birthTimeKnown={result.provider === "ephemeris" ? Boolean(submittedData?.birthTime) : undefined}
+                timeNoticeShown={birthTimeMissing}
                 onOpenChart={() => afterConfirm(() => {
                   router.push("/chart", { scroll: false });
                   window.scrollTo({ top: 0 });
@@ -857,7 +907,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
             ...leaveDetailsDefaults(savedPeople, submittedForSelf, submittedName),
             status: profileSave,
           }}
-          onSave={(choice) => unsavedKind === "chart"
+          onSave={(choice) => leavePrompt.kind === "chart"
             ? saveProfile(choice ?? { isSelf: false, name: "" })
             : (saveReading.current?.save() ?? Promise.resolve(false))}
           onClose={(ok) => {

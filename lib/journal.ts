@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { summaryResponseSchema } from "@/lib/schemas";
 import { ZODIAC_SIGNS } from "@/lib/zodiac";
-import type { TransitResult } from "@/types";
+import type { BirthData, TransitResult } from "@/types";
 import { randomUuid } from "./uuid";
 
 const planet = z.enum([
@@ -35,6 +35,8 @@ export const readingSnapshotSchema = z.object({
   transits: z.array(transit).max(100),
   natalPositions: z.array(position).max(10),
   birthTimeKnown: z.boolean(),
+  /** Fingerprint of the birth details it was calculated for (birthDetailsKey); absent in older readings. */
+  detailsKey: z.string().regex(/^[0-9a-f]{14}$/).optional(),
   summary: z.object({
     language: z.enum(["en", "es"]),
     data: summaryResponseSchema,
@@ -54,10 +56,32 @@ export function createReadingSaveAttempt() {
 
 export type ReadingSaveAttempt = ReturnType<typeof createReadingSaveAttempt>;
 
-/** Only save what was displayed, with no raw birth details or sample results. */
+/**
+ * A fingerprint of what a calculation depends on (birth date, time and coordinates), so a saved
+ * reading can tell whether it was calculated for the details shown now without storing them. A
+ * 53-bit hash (cyrb53) as 14 hex digits; not a secure hash, only a comparison key.
+ */
+export function birthDetailsKey(data: Pick<BirthData, "birthDate" | "birthTime" | "lat" | "lon">): string {
+  const text = [data.birthDate, data.birthTime || "", data.lat ?? "", data.lon ?? ""].join("|");
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ code, 2654435761);
+    h2 = Math.imul(h2 ^ code, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, "0");
+}
+
+/**
+ * Only save what was displayed, with no raw birth details or sample results: whether a birth time
+ * was known, and a fingerprint of the details (birthDetailsKey) to recognise them later.
+ */
 export function readingSnapshot(
   result: TransitResult,
-  birthTimeKnown: boolean,
+  birthData: BirthData,
   summary?: ReadingSnapshot["summary"],
 ): ReadingSnapshot | null {
   if (result.provider !== "ephemeris") return null;
@@ -65,7 +89,8 @@ export function readingSnapshot(
     version: 1,
     transits: result.transits,
     natalPositions: result.natalPositions,
-    birthTimeKnown,
+    birthTimeKnown: Boolean(birthData.birthTime),
+    detailsKey: birthDetailsKey(birthData),
     ...(summary && { summary }),
   };
 }

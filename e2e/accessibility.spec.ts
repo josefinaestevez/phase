@@ -30,6 +30,7 @@ for (const example of [
     chartResults: "Planets and nodes",
     journal: "My journal",
     myData: "My data",
+    addTime: "Add birth time",
     glossary: "Glossary",
   },
   {
@@ -42,6 +43,7 @@ for (const example of [
     chartResults: "Planetas y nodos",
     journal: "Mi diario",
     myData: "Mis datos",
+    addTime: "Agregar hora de nacimiento",
     glossary: "Glosario",
   },
 ] as const) {
@@ -80,6 +82,16 @@ for (const example of [
         await readings.submit(view);
         await expect(page.getByRole("heading", { name: result, exact: true })).toBeVisible();
         await expectNoSeriousViolations(page, testInfo, `/${view} results (${example.language})`);
+      });
+
+      test(`/${view} results without a birth time, with its time field open, have no serious axe violations`, async ({ page }, testInfo) => {
+        await page.goto(`/${view}`);
+        const readings = new ReadingsPage(page, example.language);
+        await readings.fillBirthDetails("1990-06-15", "");
+        await readings.submit(view);
+        await expect(page.getByRole("heading", { name: result, exact: true })).toBeVisible();
+        await page.getByRole("button", { name: example.addTime, exact: true }).click();
+        await expectNoSeriousViolations(page, testInfo, `/${view} results without a birth time (${example.language})`);
       });
     }
   });
