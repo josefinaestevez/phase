@@ -380,7 +380,7 @@ For a failed run, open the retained trace with `npx playwright show-trace <path-
 Database tests (`supabase/tests/`, [pgTAP](https://pgtap.org/)) run the migrations in a local Supabase Postgres and check, with two test accounts, that one account can't read, add, edit or delete the other's saved people or readings (including through an upsert on another account's reading id or a link to another account's person), that a visitor who isn't signed in is refused, that every policy is limited to the caller's own rows, that `phase_delete_my_data()` removes only the caller's people and readings and keeps the account, that a second "me" or a duplicate name (ignoring case and surrounding spaces) is rejected, and that changing any birth detail unlinks a person's readings while renaming doesn't. They need [Docker](https://docs.docker.com/get-docker/) and the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) v3 (CI pins 3.5.0 in `ci.yml`); no account, link or keys. Each test file runs in a transaction that is rolled back.
 
 ```bash
-supabase db start     # local Postgres on port 55322, with supabase/migrations applied
+supabase db start     # local Postgres on port 25432, with supabase/migrations applied
 npm run test:db       # supabase test db
 supabase stop         # when done
 ```
