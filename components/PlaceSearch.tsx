@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useId } from "react";
 import { Button, Spinner } from "@josefinaestevez/ui";
 import type { GeocodeResult } from "@/app/api/geocode/route";
+import type { Language } from "@/lib/language";
 import { useLanguage } from "./LanguageProvider";
 
 interface PlaceSearchProps {
@@ -38,11 +39,12 @@ export default function PlaceSearch({
   onSelect,
   onClear,
 }: PlaceSearchProps) {
-  const { copy, locale } = useLanguage();
+  const { copy, language, locale } = useLanguage();
   const [inputValue, setInputValue] = useState(initial?.displayName ?? "");
   const [suggestions, setSuggestions] = useState<GeocodeResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [isOpen, setIsOpen] = useState(false);
+  const [open, setIsOpen] = useState(false);
+  const [searchLanguage, setSearchLanguage] = useState<Language>();
   const [activeIndex, setActiveIndex] = useState(-1);
   const [isConfirmed, setIsConfirmed] = useState(Boolean(initial));
   const [message, setMessage] = useState<SearchMessage | null>(null);
@@ -53,6 +55,7 @@ export default function PlaceSearch({
   const optionId = (index: number) => `${listboxId}-option-${index}`;
 
   const query = inputValue.trim();
+  const isOpen = open && searchLanguage === language;
   const canSearch = query.length >= MIN_QUERY_LENGTH && !isLoading && !isConfirmed;
 
   useEffect(() => {
@@ -70,10 +73,14 @@ export default function PlaceSearch({
     searchRef.current?.abort();
     const controller = new AbortController();
     searchRef.current = controller;
+    setSearchLanguage(language);
     setIsLoading(true);
+    setSuggestions([]);
+    setIsOpen(false);
     setMessage(null);
     try {
-      const res = await fetch(`/api/geocode?q=${encodeURIComponent(query)}`, {
+      const params = new URLSearchParams({ q: query, language });
+      const res = await fetch(`/api/geocode?${params}`, {
         signal: controller.signal,
       });
       if (!res.ok) {
@@ -194,7 +201,7 @@ export default function PlaceSearch({
       </div>
 
       <p role="status" className={isLoading ? "sr-only" : "empty:hidden mt-1.5 font-sans text-xs text-arcana-mist/60"}>
-        {isLoading ? copy.searching : statusText}
+        {isLoading ? copy.searching : searchLanguage === language && statusText}
       </p>
 
       <ul

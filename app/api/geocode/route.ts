@@ -5,6 +5,7 @@
  * A per-client limit stops one caller from consuming the shared budget.
  */
 import { NextRequest, NextResponse } from "next/server";
+import { isLanguage, type Language } from "@/lib/language";
 import {
   IntervalScheduler,
   TtlCache,
@@ -45,7 +46,7 @@ function clientQuota(req: NextRequest): { limiter: WindowRateLimiter; key: strin
     : { limiter: unidentifiedClientLimiter, key: "unknown" };
 }
 
-async function lookup(query: string, wait: number): Promise<GeocodeResult[]> {
+async function lookup(query: string, language: Language, wait: number): Promise<GeocodeResult[]> {
   if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
 
   const url = new URL("https://nominatim.openstreetmap.org/search");
@@ -56,21 +57,19 @@ async function lookup(query: string, wait: number): Promise<GeocodeResult[]> {
   const res = await fetch(url, {
     headers: {
       "User-Agent": "Phase/0.1 (+https://phase-sandy.vercel.app)",
-      "Accept-Language": "en",
+      "Accept-Language": language,
     },
     next: { revalidate: ONE_DAY_SECONDS },
   });
   if (!res.ok) throw new Error(`Nominatim responded ${res.status}`);
 
   const data: NominatimResult[] = await res.json();
-  const results = data.map((item) => ({
+  return data.map((item) => ({
     placeId: item.place_id,
     displayName: item.display_name,
     lat: parseFloat(item.lat),
     lon: parseFloat(item.lon),
   }));
-  cache.set(query, results);
-  return results;
 }
 
 async function respond(results: Promise<GeocodeResult[]>) {
@@ -84,15 +83,18 @@ async function respond(results: Promise<GeocodeResult[]>) {
 export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams.get("q");
   const query = q ? normalizeQuery(q) : "";
+  const requestedLanguage = req.nextUrl.searchParams.get("language");
+  const language = isLanguage(requestedLanguage) ? requestedLanguage : "en";
+  const cacheKey = `${language}:${query}`;
 
   if (query.length < MIN_QUERY_LENGTH) {
     return NextResponse.json<GeocodeResult[]>([]);
   }
 
-  const cached = cache.get(query);
+  const cached = cache.get(cacheKey);
   if (cached) return NextResponse.json(cached, { headers: CACHE_HEADERS });
 
-  const pending = inFlight.get(query);
+  const pending = inFlight.get(cacheKey);
   if (pending) return respond(pending);
 
   const { limiter, key } = clientQuota(req);
@@ -112,7 +114,12 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const results = lookup(query, wait).finally(() => inFlight.delete(query));
-  inFlight.set(query, results);
+  const results = lookup(query, language, wait)
+    .then((places) => {
+      cache.set(cacheKey, places);
+      return places;
+    })
+    .finally(() => inFlight.delete(cacheKey));
+  inFlight.set(cacheKey, results);
   return respond(results);
 }
