@@ -270,14 +270,19 @@ function AccountPanel({ titleId, user, callbackFailed, onDone }: {
   async function signOut() {
     const client = createAuthBrowserClient();
     if (!client || pending) return;
+    // Same flow as the account menu: ask about unsaved work, then reload so nothing stays in memory.
+    if (!(await confirmLeave())) return;
 
     setPending(true);
     setMessage(null);
     try {
       const { error } = await client.auth.signOut({ scope: "local" });
-      if (error) setMessage("signOutFailed");
-      else onDone();
+      if (error) throw error;
+      onDone();
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign("/");
     } catch {
+      leaveFailed();
       setMessage("signOutFailed");
     } finally {
       setPending(false);

@@ -126,8 +126,9 @@ export function KeepDetailsFields({ self, others, selected, onSelect, defaultIsM
   const noteId = useId();
   const nameId = useId();
   const whoseId = useId();
-  // With their own details saved, "mine" means showing those; otherwise it's about the new details.
-  const isMe = self ? selected?.id === self.id : (value.isMe ?? defaultIsMe);
+  // Whose details these are, from one place: the person picked, if any; otherwise the reader's
+  // choice for new details (only offered until their own are saved).
+  const isMe = selected ? selected.is_self : !self && (value.isMe ?? defaultIsMe);
   const alwaysKept = !selected && isMe;
   const nameRequired = value.keep && !alwaysKept;
   const checkbox = "h-4 w-4 accent-arcana-accent";
@@ -142,14 +143,23 @@ export function KeepDetailsFields({ self, others, selected, onSelect, defaultIsM
           {([true, false] as const).map((mine) => (
             <label key={String(mine)} className={row}>
               <input type="radio" name={whoseId} checked={isMe === mine} className={checkbox}
-                onChange={() => onChange({ ...value, isMe: mine })} />
+                onChange={() => {
+                  // "Mine" leaves a saved person picked below for new details of the reader's own.
+                  if (mine && selected) onSelect(NEW_PROFILE);
+                  onChange({ ...value, isMe: mine });
+                }} />
               {mine ? copy.mine : copy.someoneElses}
             </label>
           ))}
         </div>
       </fieldset>}
-      {!isMe && others.length > 0 && (
-        <ProfilePicker label={copy.savedPerson} profiles={others} value={selected && !selected.is_self ? selected.id : NEW_PROFILE} onChange={onSelect} />
+      {/* Once the reader's own details are saved, one picker covers everyone: them, others, or new. */}
+      {self ? (
+        <ProfilePicker profiles={[self, ...others]} value={selected?.id ?? NEW_PROFILE} onChange={onSelect} />
+      ) : (
+        !isMe && others.length > 0 && (
+          <ProfilePicker label={copy.savedPerson} profiles={others} value={selected?.id ?? NEW_PROFILE} onChange={onSelect} />
+        )
       )}
       {!selected && (
         <div>

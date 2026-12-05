@@ -70,7 +70,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const [submittedForSelf, setSubmittedForSelf] = useState(true);
   const [resultProfile, setResultProfile] = useState<string>();
   // Transits failed on the chart page: the chart still shows, the transits view offers a retry.
-  const [transitsFailed, setTransitsFailed] = useState(false);
+  // "invalid": the details were rejected (retrying can't help); "error": anything else.
+  const [transitsFailed, setTransitsFailed] = useState<false | "invalid" | "error">(false);
   // A reading this person already saved today: shown as it was saved, not recalculated.
   const [savedToday, setSavedToday] = useState<{ id: string; reading: ReadingSnapshot }>();
   const savedSummary = savedToday?.reading.summary;
@@ -115,7 +116,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   // The form's opt-in to keep these details; the name also labels the results.
   const [keepChoice, setKeepChoice] = useState<KeepChoice>({ keep: false, name: "" });
   const canBeMe = !savedPeople.some((p) => p.is_self);
-  const resetKeep = () => setKeepChoice({ keep: false, name: "" });
+  // Keeps the reader's "Mine" / "Someone else's" choice: only the name and the opt-in start over.
+  const resetKeep = () => setKeepChoice((choice) => ({ keep: false, name: "", isMe: choice.isMe }));
   // "Mine" by default until the reader's own details are saved; then new details are someone else's.
   const keepIsMe = canBeMe && (keepChoice.isMe ?? true);
   const [submittedName, setSubmittedName] = useState<string>();
@@ -139,8 +141,9 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     : (user && submittedData && Array.isArray(profiles) && !linkedProfile && profileSave !== "saved" ? "chart" : null);
   const unsaved = unsavedKind !== null;
   const saveReading = useRef<SaveReadingHandle>(null);
-  const [leavePrompt, setLeavePrompt] = useState<{ resolve: (ok: boolean) => void }>();
-  const askToLeave = () => new Promise<boolean>((resolve) => setLeavePrompt({ resolve }));
+  // The question is fixed when the dialog opens, so its wording and Save can't change under the reader.
+  const [leavePrompt, setLeavePrompt] = useState<{ resolve: (ok: boolean) => void; kind: "transits" | "chart" }>();
+  const askToLeave = () => new Promise<boolean>((resolve) => setLeavePrompt({ resolve, kind: unsavedKind ?? "transits" }));
   // Set once the reader agrees to leave, so the browser doesn't ask a second time.
   const leaving = useRef(false);
   useEffect(() => {
@@ -173,7 +176,15 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       document.removeEventListener("click", onClick, true);
       window.removeEventListener("beforeunload", onUnload);
     };
-  }, [unsaved, router]);
+    // askToLeave is recreated every render; it only reads unsavedKind, which is listed. Re-running on
+    // each render would also reset `leaving` and bring back the browser's second prompt.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unsaved, unsavedKind, router]);
+  // Saved meanwhile (e.g. a details save finishing in the background): nothing left to ask.
+  if (leavePrompt && !unsaved) {
+    setLeavePrompt(undefined);
+    leavePrompt.resolve(true);
+  }
   /** Runs `action` once the reader has saved or chosen to drop an unsaved reading. */
   const afterConfirm = (action: () => void) => {
     if (!unsaved) return action();
@@ -224,6 +235,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       if (!current()) return true;
       setProfileSave("saved");
       setResultProfile(row.id);
+      // Change details then edits (and can update) the person just saved, not a blank new one.
+      if (!active) setChosenProfile(row.id);
       return true;
     } catch {
       if (current()) setProfileSave("failed");
@@ -335,7 +348,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       if (res.status === 400 && json?.field) {
         setInvalidField(json.field);
         // Chart already shown: keep it, and let the transits view offer to change the details.
-        setTransitsFailed(true);
+        setTransitsFailed("invalid");
         setPageState((state) => state === "results" ? "results" : "form");
         return;
       }
@@ -347,7 +360,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     } catch {
       if (submission.current !== token) return;
       // Already showing the chart: keep it, and let the transits view show the failure.
-      setTransitsFailed(true);
+      setTransitsFailed("error");
       setPageState((state) => state === "results" ? "results" : "error");
     }
   }
@@ -571,10 +584,18 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                 <div className="text-center">
                   <p className="mb-6 font-sans text-sm text-arcana-mist">{resultsText.copy.transitError}</p>
                   <div className="flex flex-wrap justify-center gap-2">
-                    <Button variant="ghost" shape="pill" onClick={retryTransits}>
-                      {tc.retry}
-                    </Button>
-                    <Button variant="ghost" shape="pill" onClick={() => afterConfirm(handleReset)}>
+                    {/* Rejected details fail the same way every time: only changing them helps. */}
+                    {transitsFailed !== "invalid" && (
+                      <Button variant="ghost" shape="pill" onClick={retryTransits}>
+                        {tc.retry}
+                      </Button>
+                    )}
+                    <Button variant="ghost" shape="pill" onClick={() => afterConfirm(() => {
+                      // Back on the form, the rejected field stays marked.
+                      const field = invalidField;
+                      handleReset();
+                      setInvalidField(field);
+                    })}>
                       {profilesCopy[language].changeDetails}
                     </Button>
                   </div>
@@ -646,13 +667,14 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       </main>
       {leavePrompt && (
         <LeaveDialog
-          kind={unsavedKind ?? "transits"}
+          kind={leavePrompt.kind}
           // A details save in progress holds the reading save, so it can link to that person.
-          saveDisabled={unsavedKind === "transits" && profileSave === "saving"}
+          saveDisabled={profileSave === "saving"}
           details={{
             submitted: submittedProfile,
             canBeMe: !savedPeople.some((p) => p.is_self),
-            defaultIsMe: savedPeople.length === 0,
+            // Only details submitted as the reader's own default to "mine".
+            defaultIsMe: canBeMe && submittedForSelf,
             defaultName: submittedName,
             status: profileSave,
           }}
