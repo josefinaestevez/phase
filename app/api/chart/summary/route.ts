@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { SHOW_CHART_SUMMARY } from "@/lib/features";
 import { isGeminiConfigured } from "@/lib/gemini";
 import { summaryLanguage } from "@/lib/language";
 import { computeNatalChart } from "@/lib/natal/chart";
@@ -11,7 +10,7 @@ import {
 } from "@/lib/natal/summary";
 import { TtlCache, WindowRateLimiter, rateLimit } from "@/lib/rate-limit";
 import type { SummaryResponse } from "@/lib/schemas";
-import { summaryErrorResponse, summaryUnavailable } from "@/lib/summary-http";
+import { hiddenSummaryResponse, summaryErrorResponse, summaryUnavailable } from "@/lib/summary-http";
 import { validateTransitRequest, validationErrorBody } from "@/lib/validation";
 
 const MAX_CACHED_SUMMARIES = 500;
@@ -28,8 +27,8 @@ const inFlight = new Map<string, Promise<SummaryResponse>>();
  * requested when the reader asks for it, never on page load.
  */
 export async function POST(request: Request): Promise<NextResponse> {
-  // Hidden features answer like missing routes, so nobody spends the Gemini quota on them.
-  if (!SHOW_CHART_SUMMARY) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const hidden = hiddenSummaryResponse("chart");
+  if (hidden) return hidden;
   if (!isGeminiConfigured()) return summaryUnavailable();
 
   const body: unknown = await request.json().catch(() => undefined);

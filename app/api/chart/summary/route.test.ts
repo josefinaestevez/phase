@@ -7,7 +7,8 @@ vi.mock("@/lib/gemini", async (importOriginal) => ({
 }));
 
 const features = vi.hoisted(() => ({ enabled: true }));
-vi.mock("@/lib/features", () => ({
+vi.mock("@/lib/features", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/features")>()),
   get SHOW_CHART_SUMMARY() {
     return features.enabled;
   },

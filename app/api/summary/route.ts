@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
-import { SHOW_DAY_SUMMARY } from "@/lib/features";
 import { isGeminiConfigured } from "@/lib/gemini";
 import { summaryLanguage } from "@/lib/language";
 import { TtlCache, WindowRateLimiter, rateLimit } from "@/lib/rate-limit";
 import type { SummaryResponse } from "@/lib/schemas";
 import { generateSummary, summaryCacheKey, summaryCacheTtlMs } from "@/lib/summary";
-import { summaryErrorResponse, summaryUnavailable as unavailable } from "@/lib/summary-http";
+import { hiddenSummaryResponse, summaryErrorResponse, summaryUnavailable as unavailable } from "@/lib/summary-http";
 import { fetchTransits } from "@/lib/transits";
 import { validateTransitRequest, validationErrorBody } from "@/lib/validation";
 
@@ -18,8 +17,8 @@ const cache = new TtlCache<SummaryResponse>(MAX_CACHED_SUMMARIES, 86_400_000);
 const inFlight = new Map<string, Promise<SummaryResponse>>();
 
 export async function POST(request: Request): Promise<NextResponse> {
-  // Hidden features answer like missing routes, so nobody spends the Gemini quota on them.
-  if (!SHOW_DAY_SUMMARY) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const hidden = hiddenSummaryResponse("day");
+  if (hidden) return hidden;
   if (!isGeminiConfigured()) return unavailable();
 
   const body: unknown = await request.json().catch(() => undefined);
