@@ -42,16 +42,19 @@ test("saves today's reading, then opens and deletes it in the journal", async ({
   await expect(page.getByText("Ada (you)", { exact: true })).toBeVisible();
 
   // Cancelling the confirmation keeps it.
-  page.once("dialog", (dialog) => dialog.dismiss());
-  await page.getByRole("button", { name: "Delete reading", exact: true }).click();
+  const deleteButton = page.getByRole("button", { name: "Delete reading", exact: true });
+  const dialog = page.getByRole("dialog", { name: "Delete this reading?" });
+  await deleteButton.click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("This can’t be undone.");
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(deleteButton).toBeFocused();
   await expect(page).toHaveURL(`/journal/${saved.id}`);
   await expectUnchanged(() => db.readings().then((rows) => rows.length), 1);
 
-  page.once("dialog", (dialog) => {
-    expect(dialog.message()).toBe("Permanently delete this reading?");
-    void dialog.accept();
-  });
-  await page.getByRole("button", { name: "Delete reading", exact: true }).click();
+  await deleteButton.click();
+  await dialog.getByRole("button", { name: "Delete reading", exact: true }).click();
   await expect(page).toHaveURL("/journal");
   await expect(page.getByText("You haven’t saved any readings yet.")).toBeVisible();
   expect(await db.readings()).toEqual([]);
