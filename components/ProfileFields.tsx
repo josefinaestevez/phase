@@ -134,7 +134,8 @@ export function KeepDetailsFields({ self, others, selected, onSelect, defaultIsM
 
   return (
     <div className="space-y-3">
-      <fieldset aria-labelledby={whoseId}>
+      {/* Asked only until the reader's own details are saved; after that, new details are someone else's. */}
+      {!self && <fieldset aria-labelledby={whoseId}>
         <p id={whoseId} className="mb-1.5 font-sans text-sm text-arcana-mist">{copy.whose}</p>
         <div className="flex flex-wrap gap-x-5 gap-y-2">
           {([true, false] as const).map((mine) => (
@@ -145,7 +146,7 @@ export function KeepDetailsFields({ self, others, selected, onSelect, defaultIsM
             </label>
           ))}
         </div>
-      </fieldset>
+      </fieldset>}
       {!isMe && others.length > 0 && (
         <ProfilePicker label={copy.savedPerson} profiles={others} value={selected && !selected.is_self ? selected.id : NEW_PROFILE} onChange={onSelect} />
       )}

@@ -111,8 +111,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const [keepChoice, setKeepChoice] = useState<KeepChoice>({ keep: false, name: "" });
   const canBeMe = !savedPeople.some((p) => p.is_self);
   const resetKeep = () => setKeepChoice({ keep: false, name: "" });
-  // "Mine" by default only when nobody is saved yet; the reader can switch it in the form.
-  const keepIsMe = canBeMe && (keepChoice.isMe ?? savedPeople.length === 0);
+  // "Mine" by default until the reader's own details are saved; then new details are someone else's.
+  const keepIsMe = canBeMe && (keepChoice.isMe ?? true);
   const [submittedName, setSubmittedName] = useState<string>();
   /**
    * The saved person these details belong to. A typed name must match too: two people can share
@@ -451,7 +451,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                       resetKeep();
                       setChosenProfile(id);
                     }}
-                    defaultIsMe={savedPeople.length === 0}
+                    defaultIsMe={canBeMe}
                     value={keepChoice}
                     onChange={setKeepChoice}
                   />
