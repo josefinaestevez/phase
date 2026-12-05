@@ -42,7 +42,7 @@ export default function TransitCard({ transit }: TransitCardProps) {
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="flex items-center gap-1.5 font-sans font-medium text-arcana-parchment">
-            <span className="text-arcana-accent/70" aria-hidden>{PLANET_SYMBOLS[transitPlanet]}</span>
+            <span className="text-arcana-accent" aria-hidden>{PLANET_SYMBOLS[transitPlanet]}</span>
             {names(transitPlanet)}
           </span>
           <span className={`text-base ${aspectColor}`} aria-hidden>

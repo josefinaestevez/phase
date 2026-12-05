@@ -106,7 +106,7 @@ function ReadingPage({ owner, page, onPage }: { owner: string; page: number; onP
   }, [owner, page]);
 
   if (!rows) return <p role="status" className="text-arcana-mist">{copy.loading}</p>;
-  if (rows === "error") return <p role="alert" className="text-red-300">{copy.unavailable}</p>;
+  if (rows === "error") return <p role="alert" className="text-arcana-danger">{copy.unavailable}</p>;
 
   return (
     <>
@@ -115,7 +115,7 @@ function ReadingPage({ owner, page, onPage }: { owner: string; page: number; onP
         {rows.slice(0, PAGE_SIZE).map((row) => (
           <li key={row.id}>
             <Card className="p-0 sm:p-0">
-              <Link href={`/journal/${row.id}`} className="block rounded-xl p-4 text-arcana-parchment hover:text-arcana-accent focus-visible:outline-2 focus-visible:outline-arcana-accent">
+              <Link href={`/journal/${row.id}`} className="block rounded-xl p-4 text-arcana-parchment hover:text-arcana-accent focus-ring">
                 <time dateTime={row.calculated_for}>
                   {new Date(row.calculated_for).toLocaleString(locale, { dateStyle: "long", timeStyle: "short" })}
                 </time>
@@ -192,9 +192,9 @@ function SavedReading({ owner, id }: { owner: string; id: string }) {
 
   return (
     <>
-      <Link href="/journal" className="inline-block text-arcana-accent hover:underline">← {journal.back}</Link>
+      <Link href="/journal" className="inline-block rounded-sm text-arcana-accent underline-offset-4 hover:underline focus-ring">← {journal.back}</Link>
       {!snapshot && <p role="status" className="text-arcana-mist">{journal.loading}</p>}
-      {snapshot === "error" && <p role="alert" className="text-red-300">{journal.readFailed}</p>}
+      {snapshot === "error" && <p role="alert" className="text-arcana-danger">{journal.readFailed}</p>}
       {snapshot && snapshot !== "error" && (
         // Worded "your" only for the reader's own readings; unlinked ones aren't known to be theirs.
         <ForSelfContext.Provider value={snapshot.person?.is_self ?? false}>
@@ -214,7 +214,7 @@ function SavedReading({ owner, id }: { owner: string; id: string }) {
             <Button variant="ghost" isLoading={deletion === "deleting"} onClick={deleteReading}>
               {journal.delete}
             </Button>
-            {deletion === "failed" && <p role="alert" className="text-red-300">{journal.deleteFailed}</p>}
+            {deletion === "failed" && <p role="alert" className="text-arcana-danger">{journal.deleteFailed}</p>}
           </div>
         </div>
         </ForSelfContext.Provider>
