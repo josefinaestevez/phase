@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmLeave } from "@/lib/leave-guard";
 import { Suspense, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Button } from "@josefinaestevez/ui";
 import type { User } from "@supabase/supabase-js";
@@ -101,6 +102,8 @@ function AccountDropdown({ user }: { user: User }) {
   async function signOut() {
     const client = createAuthBrowserClient();
     if (!client || signOutState === "pending") return;
+    // A reading on screen that isn't saved yet: ask first.
+    if (!(await confirmLeave())) return;
     setSignOutState("pending");
     try {
       const { error } = await client.auth.signOut({ scope: "local" });

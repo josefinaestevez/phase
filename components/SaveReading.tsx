@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import { Button } from "@josefinaestevez/ui";
 import Link from "next/link";
 import { useLanguage } from "@/components/LanguageProvider";
@@ -9,13 +9,21 @@ import { type ReadingSnapshot } from "@/lib/journal";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
 import { randomUuid } from "@/lib/uuid";
 
-export default function SaveReading({ owner, calculatedFor, reading, profileId, disabled }: {
+export type SaveReadingHandle = {
+  /** Saves the reading if it isn't saved yet; resolves true once it is. */
+  save: () => Promise<boolean>;
+};
+
+export default function SaveReading({ ref, owner, calculatedFor, reading, profileId, disabled, onSavedChange }: {
+  ref?: Ref<SaveReadingHandle>;
   owner: string;
   calculatedFor: string;
   reading: ReadingSnapshot;
   /** The saved person these exact details belong to, if any. */
   profileId?: string;
   disabled?: boolean;
+  /** Called with whether the reading on screen is saved in the journal. */
+  onSavedChange?: (saved: boolean) => void;
 }) {
   const { language } = useLanguage();
   const copy = journalCopy[language];
@@ -56,17 +64,24 @@ export default function SaveReading({ owner, calculatedFor, reading, profileId, 
   }
 
   async function save() {
-    if (disabled || state.status === "saving" || state.status === "saved") return;
+    if (state.status === "saved") return true;
+    if (disabled || state.status === "saving") return false;
     setState({ status: "saving" });
     // Reuse the ID so a retry after a lost response replaces that row instead of adding another.
     const id = (attemptId.current ??= randomUuid());
     try {
       await insert(id);
       setState({ status: "saved", id, version, summary: reading.summary });
+      return true;
     } catch {
       setState({ status: "failed" });
+      return false;
     }
   }
+  useImperativeHandle(ref, () => ({ save }));
+
+  const saved = state.status === "saved";
+  useEffect(() => onSavedChange?.(saved), [saved, onSavedChange]);
 
   // Once saved, keep the journal copy in step with the page, so a summary that loads afterwards, or
   // linking the person just saved, isn't lost. Updates only (a reading deleted elsewhere stays

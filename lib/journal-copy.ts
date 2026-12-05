@@ -21,6 +21,10 @@ export const journalCopy = {
     back: "Back to my journal",
     previous: "Previous readings",
     next: "More readings",
+    leaveTitle: "Save this reading first?",
+    leaveBody: "This reading isn’t saved yet. If you continue without saving, you’ll lose it.",
+    leaveDiscard: "Don’t save",
+    leaveCancel: "Cancel",
   },
   es: {
     title: "Mi diario",
@@ -44,5 +48,9 @@ export const journalCopy = {
     back: "Volver a mi diario",
     previous: "Lecturas anteriores",
     next: "Más lecturas",
+    leaveTitle: "¿Guardar esta lectura antes?",
+    leaveBody: "Esta lectura todavía no está guardada. Si sigues sin guardarla, la perderás.",
+    leaveDiscard: "No guardar",
+    leaveCancel: "Cancelar",
   },
 } as const;

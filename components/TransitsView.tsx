@@ -9,7 +9,8 @@ import SummaryCard, { Summary } from "@/components/SummaryCard";
 import Link from "next/link";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import NatalChartView from "@/components/NatalChartView";
-import SaveReading from "@/components/SaveReading";
+import SaveReading, { type SaveReadingHandle } from "@/components/SaveReading";
+import { setLeaveGuard } from "@/lib/leave-guard";
 import SiteHeader from "@/components/SiteHeader";
 import { useAuthUser } from "@/components/useAuthUser";
 import { useProfiles } from "@/components/useProfiles";
@@ -78,6 +79,48 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     [user, result, savedToday, birthTimeKnown, shownSummary],
   );
 
+  // A reading on screen that isn't in the journal yet: ask before anything replaces or leaves it.
+  const [readingSaved, setReadingSaved] = useState(false);
+  const unsaved = Boolean(snapshot) && !readingSaved;
+  const saveReading = useRef<SaveReadingHandle>(null);
+  const [leavePrompt, setLeavePrompt] = useState<{ resolve: (ok: boolean) => void }>();
+  const askToLeave = () => new Promise<boolean>((resolve) => setLeavePrompt({ resolve }));
+  // Set once the reader agrees to leave, so the browser doesn't ask a second time.
+  const leaving = useRef(false);
+  useEffect(() => {
+    if (!unsaved) return;
+    leaving.current = false;
+    // Sign out (account menu) asks through this guard.
+    const removeGuard = setLeaveGuard(() => askToLeave().then((ok) => (leaving.current = ok)));
+    // Links to other pages; Transits and Birth chart keep the reading on screen.
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = (event.target as Element | null)?.closest?.("a[href]");
+      if (!(link instanceof HTMLAnchorElement) || link.target === "_blank" || link.hasAttribute("download")) return;
+      const url = new URL(link.href);
+      if (url.origin !== window.location.origin || url.pathname === "/transits" || url.pathname === "/chart") return;
+      event.preventDefault();
+      event.stopPropagation();
+      void askToLeave().then((ok) => ok && router.push(url.pathname + url.search + url.hash));
+    };
+    // Reload, closing the tab or typing another address: the browser's own prompt.
+    const onUnload = (event: BeforeUnloadEvent) => {
+      if (!leaving.current) event.preventDefault();
+    };
+    document.addEventListener("click", onClick, true);
+    window.addEventListener("beforeunload", onUnload);
+    return () => {
+      removeGuard();
+      document.removeEventListener("click", onClick, true);
+      window.removeEventListener("beforeunload", onUnload);
+    };
+  }, [unsaved, router]);
+  /** Runs `action` once the reader has saved or chosen to drop an unsaved reading. */
+  const afterConfirm = (action: () => void) => {
+    if (!unsaved) return action();
+    void askToLeave().then((ok) => ok && action());
+  };
+
   // Signed-in readers with saved details skip the form: the page opens on their own results (or
   // those of the person in ?profile=). It waits for sign-in and saved people to decide, at most
   // PROFILES_WAIT_MS; after that the form shows and nothing replaces it automatically.
@@ -127,6 +170,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const [profileSave, setProfileSave] = useState<DetailsSaveStatus>();
   // Increments on every submit and reset, so late profile saves can tell they're stale.
   const submission = useRef(0);
+  // The submission whose transits were already requested.
+  const transitsRequested = useRef(-1);
   const resultsHeading = useRef<HTMLHeadingElement>(null);
   // Each view's content (and its Gemini summary) loads the first time it's shown, then stays mounted.
   const [opened, setOpened] = useState<Record<ResultTab, boolean>>({ transits: view === "transits", chart: view === "chart" });
@@ -166,7 +211,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   }
 
   /** The person's reading saved earlier today, if any. Failures just mean "recalculate". */
-  async function findSavedToday(profile: Profile) {
+  async function findSavedToday(profileId: string) {
     const client = createAuthBrowserClient();
     if (!client || !user) return null;
     // Never hold up the calculation: after SAVED_LOOKUP_MS, just calculate.
@@ -176,7 +221,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       const { data } = await client.from("phase_saved_readings")
         .select("id, calculated_for, reading")
         .eq("user_id", user.id)
-        .eq("profile_id", profile.id)
+        .eq("profile_id", profileId)
         .order("calculated_for", { ascending: false })
         .limit(1)
         .abortSignal(controller.signal)
@@ -213,14 +258,21 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     setSubmittedData(data);
     setOpened({ transits: view === "transits", chart: view === "chart" });
     setTransitsFailed(false);
-    // The chart page doesn't wait for transits: the chart loads on its own.
-    setPageState(view === "chart" ? "results" : "loading");
     setResult(null);
     setSummary(undefined);
     setInvalidField(null);
+    // Each page calculates only what it shows: the chart loads on its own, and transits wait until
+    // the Transits page is opened.
+    if (view === "chart") return setPageState("results");
+    setPageState("loading");
+    transitsRequested.current = token;
+    await loadTransits(data, matching?.id, token);
+  }
 
+  /** Today's saved reading for this person if there is one, otherwise newly calculated transits. */
+  async function loadTransits(data: BirthData, profileId: string | undefined, token: number) {
     // Today's saved reading for this person is shown as saved: same transits, same summary.
-    const saved = matching ? await findSavedToday(matching) : null;
+    const saved = profileId ? await findSavedToday(profileId) : null;
     if (submission.current !== token) return;
     if (saved) {
       setSavedToday({ id: saved.id, reading: saved.reading });
@@ -305,6 +357,17 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     });
     return () => clearTimeout(timer);
   }, [arrival]);
+
+  // Transits for details submitted on the chart page: calculated the first time Transits is opened.
+  const startTransits = useEffectEvent(() => {
+    if (!submittedData || transitsRequested.current === submission.current) return;
+    transitsRequested.current = submission.current;
+    void loadTransits(submittedData, resultProfile, submission.current);
+  });
+  const needsTransits = view === "transits" && pageState === "results" && Boolean(submittedData) && !result && !transitsFailed;
+  useEffect(() => {
+    if (needsTransits) startTransits();
+  }, [needsTransits]);
 
   // The chart doesn't depend on transits: the chart page shows it while they load or after they fail.
   const showResults = Boolean(submittedData) && (pageState === "results" || (view === "chart" && (pageState === "loading" || pageState === "error")));
@@ -425,7 +488,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                     <p className="text-arcana-parchment">{submittedName}</p>
                   )}
                   {savedPeople.length > 0 && (
-                    <PersonSwitcher people={savedPeople} value={linkedProfile} unsavedLabel={submittedName} onChange={switchPerson} />
+                    <PersonSwitcher people={savedPeople} value={linkedProfile} unsavedLabel={submittedName} onChange={(id) => afterConfirm(() => switchPerson(id))} />
                   )}
                   <p>
                     {copy.born(
@@ -435,7 +498,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                     {" "}· {submittedData.birthPlace}
                   </p>
                   {(!linkedProfile || savedPeople.length === 0) && (
-                    <button type="button" onClick={handleReset} className="cursor-pointer text-arcana-accent/80 underline-offset-4 hover:text-arcana-accent hover:underline focus-visible:outline-2 focus-visible:outline-arcana-accent">
+                    <button type="button" onClick={() => afterConfirm(handleReset)} className="cursor-pointer text-arcana-accent/80 underline-offset-4 hover:text-arcana-accent hover:underline focus-visible:outline-2 focus-visible:outline-arcana-accent">
                       {profilesCopy[language].changeDetails}
                     </button>
                   )}
@@ -452,7 +515,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
             </div>
 
             {/* Offered only once the reader has seen what these details give, and only for real results. */}
-            {user && result?.provider === "ephemeris" && Array.isArray(profiles) && (
+            {user && (!result || result.provider === "ephemeris") && Array.isArray(profiles) && (
               <SaveDetails
                 submitted={submittedProfile}
                 // A selected person whose details changed can still be updated, even if the new
@@ -506,6 +569,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
               )}
               {opened.transits && user && snapshot && (
                 <SaveReading
+                  ref={saveReading}
+                  onSavedChange={setReadingSaved}
                   key={user.id}
                   owner={user.id}
                   calculatedFor={result.calculatedFor}
@@ -537,7 +602,55 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
           </div>
         )}
       </main>
+      {leavePrompt && (
+        <LeaveDialog
+          onSave={() => saveReading.current?.save() ?? Promise.resolve(false)}
+          onClose={(ok) => {
+            setLeavePrompt(undefined);
+            leavePrompt.resolve(ok);
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+/** Asks whether to save the reading on screen before it's replaced or left. */
+function LeaveDialog({ onSave, onClose }: { onSave: () => Promise<boolean>; onClose: (ok: boolean) => void }) {
+  const { language } = useLanguage();
+  const copy = journalCopy[language];
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [state, setState] = useState<"idle" | "saving" | "failed">("idle");
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      aria-labelledby="leave-title"
+      aria-describedby="leave-body"
+      // Escape cancels.
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose(false);
+      }}
+      className="m-auto max-w-sm rounded-xl border border-arcana-accent/20 bg-arcana-ink p-6 text-left text-arcana-parchment backdrop:bg-black/60"
+    >
+      <h2 id="leave-title" className="mb-2 font-serif text-xl font-light">{copy.leaveTitle}</h2>
+      <p id="leave-body" className="mb-5 text-sm text-arcana-mist">{copy.leaveBody}</p>
+      {state === "failed" && <p role="alert" className="mb-4 text-sm text-red-300">{copy.saveFailed}</p>}
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button variant="ghost" size="sm" shape="pill" onClick={() => onClose(false)}>{copy.leaveCancel}</Button>
+        <Button variant="ghost" size="sm" shape="pill" onClick={() => onClose(true)}>{copy.leaveDiscard}</Button>
+        <Button size="sm" shape="pill" isLoading={state === "saving"} onClick={async () => {
+          setState("saving");
+          if (await onSave()) onClose(true);
+          else setState("failed");
+        }}>
+          {copy.save}
+        </Button>
+      </div>
+    </dialog>
   );
 }
 
