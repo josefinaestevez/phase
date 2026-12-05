@@ -428,6 +428,29 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     <div className="flex-1">
       <SiteHeader active={view} />
 
+      {/* Whose readings these are, shared by Transits and Birth chart: saved people switch
+          instantly; Change details goes back to the form with these details. */}
+      {showResults && submittedData && (
+        <div className="border-b border-arcana-accent/10 bg-arcana-ink/60">
+          <div className="mx-auto flex max-w-2xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 font-sans text-sm text-arcana-mist/80">
+            {savedPeople.length > 0 ? (
+              <PersonSwitcher people={savedPeople} value={linkedProfile} unsavedLabel={submittedName} onChange={(id) => afterConfirm(() => switchPerson(id))} />
+            ) : (
+              submittedName && <p className="text-arcana-parchment">{submittedName}</p>
+            )}
+            {/* One line; a long place name is cut off with "…" (full text on hover). */}
+            <p className="min-w-0 flex-1 truncate" title={submittedData.birthPlace}>
+              {formatDate(parseIsoDate(submittedData.birthDate), locale)}
+              {submittedData.birthTime && <> · {formatTime(submittedData.birthTime, locale)}</>}
+              {" "}· {submittedData.birthPlace}
+            </p>
+            <button type="button" onClick={() => afterConfirm(handleReset)} className="cursor-pointer text-arcana-accent/80 underline-offset-4 hover:text-arcana-accent hover:underline focus-visible:outline-2 focus-visible:outline-arcana-accent">
+              {profilesCopy[language].changeDetails}
+            </button>
+          </div>
+        </div>
+      )}
+
       <main className="mx-auto max-w-2xl px-4 py-12">
         {/* FORM */}
         {(pageState === "form" || pageState === "loading") && (
@@ -520,29 +543,6 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                   ? resultsText.t.chart.title
                   : result ? resultsText.copy.datedTitle(formatDate(new Date(result.calculatedFor), locale)) : resultsText.copy.title}
               </h1>
-              {submittedData && (
-                <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 font-sans text-sm text-arcana-mist/80">
-                  {/* Whose results: saved people switch instantly; otherwise go back to the form. */}
-                  {savedPeople.length === 0 && submittedName && (
-                    <p className="text-arcana-parchment">{submittedName}</p>
-                  )}
-                  {savedPeople.length > 0 && (
-                    <PersonSwitcher people={savedPeople} value={linkedProfile} unsavedLabel={submittedName} onChange={(id) => afterConfirm(() => switchPerson(id))} />
-                  )}
-                  <p>
-                    {copy.born(
-                      formatDate(parseIsoDate(submittedData.birthDate), locale),
-                      submittedData.birthTime && formatTime(submittedData.birthTime, locale),
-                    )}
-                    {" "}· {submittedData.birthPlace}
-                  </p>
-                  {(!linkedProfile || savedPeople.length === 0) && (
-                    <button type="button" onClick={() => afterConfirm(handleReset)} className="cursor-pointer text-arcana-accent/80 underline-offset-4 hover:text-arcana-accent hover:underline focus-visible:outline-2 focus-visible:outline-arcana-accent">
-                      {profilesCopy[language].changeDetails}
-                    </button>
-                  )}
-                </div>
-              )}
               {result?.provider === "mock" && view === "transits" && (
                 <p
                   role="status"
