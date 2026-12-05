@@ -4,7 +4,8 @@ import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type 
 import { Button } from "@josefinaestevez/ui";
 import Link from "next/link";
 import { useLanguage } from "@/components/LanguageProvider";
-import { journalCopy } from "@/lib/journal-copy";
+import { SHOW_DAY_SUMMARY } from "@/lib/features";
+import { journalCopy, saveHelp } from "@/lib/journal-copy";
 import type { ReadingSaveAttempt, ReadingSnapshot } from "@/lib/journal";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
 
@@ -118,7 +119,7 @@ export default function SaveReading({ ref, owner, calculatedFor, reading, saveAt
           <Button size="sm" shape="pill" aria-describedby={helpId} onClick={save} disabled={disabled} isLoading={state.status === "saving"}>
             {copy.save}
           </Button>
-          <p id={helpId} className="text-xs text-arcana-mist">{copy.saveHelp}</p>
+          <p id={helpId} className="text-xs text-arcana-mist">{saveHelp(language, SHOW_DAY_SUMMARY)}</p>
         </>
       )}
       {state.status === "failed" && <p role="alert" className="text-sm text-red-300">{copy.saveFailed}</p>}
