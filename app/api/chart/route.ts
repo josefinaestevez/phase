@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { toBirthData } from "@/lib/geo/timezone";
 import { computeNatalChart } from "@/lib/natal/chart";
 import { validateTransitRequest } from "@/lib/validation";
 import type { ChartResponse } from "@/types";
@@ -8,11 +7,12 @@ import type { ChartResponse } from "@/types";
 export async function POST(request: Request) {
   const validation = validateTransitRequest(await request.json().catch(() => undefined));
   if (!validation.ok) {
-    return NextResponse.json<ChartResponse>({ error: validation.error }, { status: 400 });
+    const { error, field, birthDateError } = validation;
+    return NextResponse.json({ error, field, birthDateError }, { status: 400 });
   }
 
   try {
-    return NextResponse.json<ChartResponse>({ data: computeNatalChart(toBirthData(validation.data)) });
+    return NextResponse.json<ChartResponse>({ data: computeNatalChart(validation.data) });
   } catch (err) {
     console.error("[/api/chart] Chart calculation failed:", err);
     return NextResponse.json<ChartResponse>(

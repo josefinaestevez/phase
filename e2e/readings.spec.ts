@@ -3,6 +3,7 @@ import { ReadingsPage } from "./pages/readings";
 
 const transitsApi = "**/api/transits";
 const chartApi = "**/api/chart";
+const birthDetailsApi = "**/api/birth-details";
 
 for (const example of [
   {
@@ -14,7 +15,8 @@ for (const example of [
     planets: "Planets and nodes",
     transitError: "We couldn't calculate your transits. Please try again.",
     retry: "Try again",
-    dateError: "Enter a valid birth date with a year of 0100 or later.",
+    earlyDateError: "The birth date must be January 1, 1800 or later.",
+    futureDateError: "The birth date can't be later than today at the birthplace.",
   },
   {
     language: "es",
@@ -25,7 +27,8 @@ for (const example of [
     planets: "Planetas y nodos",
     transitError: "No pudimos calcular tus tránsitos. Vuelve a intentar.",
     retry: "Volver a intentar",
-    dateError: "Ingresa una fecha de nacimiento válida con un año igual o posterior a 0100.",
+    earlyDateError: "La fecha de nacimiento debe ser el 1 de enero de 1800 o posterior.",
+    futureDateError: "La fecha de nacimiento no puede ser posterior a hoy en el lugar de nacimiento.",
   },
 ] as const) {
   test.describe(`Guest readings (${example.language})`, () => {
@@ -95,25 +98,36 @@ for (const example of [
       expect(chartRequests).toHaveLength(initialChartRequests);
     });
 
-    test("highlights the field rejected by the real API and clears the error on edit", async ({ page }) => {
+    test("highlights out-of-range dates and clears the error on edit", async ({ page }) => {
+      const calculationRequests: string[] = [];
+      page.on("request", (request) => {
+        const path = new URL(request.url()).pathname;
+        if (path === "/api/transits" || path === "/api/chart") calculationRequests.push(path);
+      });
+
       await page.goto("/transits");
       const readings = new ReadingsPage(page, example.language);
-      // Chromium accepts this date, but the API requires a year of 0100 or later.
-      await readings.fillBirthDetails("0099-06-15");
+      await readings.fillBirthDetails("1799-12-31");
+      await readings.submit("transits");
+      await expect(readings.birthDate).toHaveAttribute("aria-invalid", "true");
+      await expect(readings.birthDate).toHaveAccessibleDescription(example.earlyDateError);
 
-      const rejection = page.waitForResponse(transitsApi);
+      // The server compares future dates with today's calendar date at the birthplace.
+      await readings.birthDate.fill("2999-01-01");
+      const rejection = page.waitForResponse(birthDetailsApi);
       await readings.submit("transits");
       const response = await rejection;
 
       expect(response.status()).toBe(400);
-      expect(await response.json()).toMatchObject({ field: "birthDate" });
+      expect(await response.json()).toMatchObject({ field: "birthDate", birthDateError: "future" });
       await expect(readings.birthDate).toHaveAttribute("aria-invalid", "true");
-      await expect(readings.birthDate).toHaveAccessibleDescription(example.dateError);
-      await expect(page.getByRole("alert").filter({ hasText: example.dateError })).toBeVisible();
+      await expect(readings.birthDate).toHaveAccessibleDescription(example.futureDateError);
+      await expect(page.getByRole("alert").filter({ hasText: example.futureDateError })).toBeVisible();
+      expect(calculationRequests).toEqual([]);
 
-      await readings.birthDate.fill("1990-06-15");
+      await readings.birthDate.fill("1800-01-01");
       await expect(readings.birthDate).not.toHaveAttribute("aria-invalid", "true");
-      await expect(page.getByRole("alert").filter({ hasText: example.dateError })).toHaveCount(0);
+      await expect(page.getByRole("alert").filter({ hasText: example.futureDateError })).toHaveCount(0);
       await readings.submit("transits");
       await expect(page.getByRole("heading", { name: example.natalPositions, exact: true })).toBeVisible();
     });

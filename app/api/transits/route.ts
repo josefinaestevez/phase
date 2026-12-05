@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fetchTransits } from "@/lib/transits";
-import { toBirthData } from "@/lib/geo/timezone";
 import { validateTransitRequest } from "@/lib/validation";
 import type { TransitResponse } from "@/types";
 
@@ -18,14 +17,12 @@ export async function POST(req: NextRequest) {
 
   const validation = validateTransitRequest(body);
   if (!validation.ok) {
-    return NextResponse.json<TransitResponse>(
-      { error: validation.error, field: validation.field },
-      { status: 400 }
-    );
+    const { error, field, birthDateError } = validation;
+    return NextResponse.json({ error, field, birthDateError }, { status: 400 });
   }
 
   try {
-    const result = await fetchTransits(toBirthData(validation.data));
+    const result = await fetchTransits(validation.data);
     return NextResponse.json<TransitResponse>({ data: result });
   } catch (err) {
     console.error("[/api/transits] Unhandled error:", err);

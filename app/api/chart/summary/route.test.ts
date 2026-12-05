@@ -49,6 +49,13 @@ afterEach(() => {
 });
 
 describe("POST /api/chart/summary", () => {
+  it("rejects a birth date outside the supported range before calling Gemini", async () => {
+    const res = await post({ ...valid(), birthDate: "1799-12-31" });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ field: "birthDate", birthDateError: "tooEarly" });
+    expect(gemini.generateJson).not.toHaveBeenCalled();
+  });
+
   it("returns 503 without calling the model when no API key is configured", async () => {
     gemini.isGeminiConfigured.mockReturnValue(false);
     expect((await post(valid())).status).toBe(503);
