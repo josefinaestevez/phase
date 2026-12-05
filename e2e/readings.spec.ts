@@ -27,6 +27,19 @@ for (const example of [
     placeName: "Paris, Île-de-France, France",
     earlyDateError: "The birth date must be January 1, 1800 or later.",
     futureDateError: "The birth date can't be later than today at the birthplace.",
+    noTime: {
+      title: "No birth time, so a few results are approximate",
+      houses: "The houses, the Ascendant (rising sign) and the Midheaven, which can’t be shown at all.",
+      more: "Why the time matters, and where to find it",
+      where: /birth certificate/,
+      add: "Add birth time",
+      time: "Birth time",
+      recalculate: "Recalculate with this time",
+      timeError: "Enter a time between 00:00 and 23:59.",
+      mark: "approximate, depends on the birth time",
+      badge: "Approximate",
+      angles: "Rising sign and Midheaven",
+    },
   },
   {
     language: "es",
@@ -48,6 +61,19 @@ for (const example of [
     placeName: "París, Isla de Francia, Francia",
     earlyDateError: "La fecha de nacimiento debe ser el 1 de enero de 1800 o posterior.",
     futureDateError: "La fecha de nacimiento no puede ser posterior a hoy en el lugar de nacimiento.",
+    noTime: {
+      title: "Sin hora de nacimiento, algunos resultados son aproximados",
+      houses: "Las casas, el Ascendente (signo ascendente) y el Medio Cielo, que no se pueden mostrar.",
+      more: "Por qué importa la hora y dónde encontrarla",
+      where: /partida de nacimiento/,
+      add: "Agregar hora de nacimiento",
+      time: "Hora de nacimiento",
+      recalculate: "Recalcular con esta hora",
+      timeError: "Ingresa una hora entre las 00:00 y las 23:59.",
+      mark: "aproximado, depende de la hora de nacimiento",
+      badge: "Aproximado",
+      angles: "Ascendente y Medio Cielo",
+    },
   },
 ] as const) {
   test.describe(`Guest readings (${example.language})`, () => {
@@ -181,6 +207,79 @@ for (const example of [
 
       await expect(page.getByRole("heading", { name: example.planets, exact: true })).toBeVisible();
       await expect(page.getByRole("heading", { level: 1, name: example.chartTitle, exact: true })).toBeFocused();
+    });
+
+    test("explains a missing birth time on Transits and adds one in place", async ({ page }) => {
+      const { noTime } = example;
+      await page.goto("/transits");
+      const readings = new ReadingsPage(page, example.language);
+      await readings.fillBirthDetails("1990-06-15", "");
+      await readings.submit("transits");
+      await expect(page.getByRole("heading", { name: example.natalPositions, exact: true })).toBeVisible();
+
+      // One notice: what's less accurate and why, with the old note at the end left out.
+      const notice = page.getByRole("region", { name: noTime.title, exact: true });
+      await expect(notice).toBeVisible();
+      await expect(notice).toContainText("13°");
+      await expect(notice).not.toContainText(noTime.houses);
+      await notice.getByText(noTime.more, { exact: true }).click();
+      await expect(notice.getByText(noTime.where)).toBeVisible();
+      // The natal Moon is marked, in words for screen readers too.
+      await expect(page.getByText(noTime.mark, { exact: false }).first()).toBeAttached();
+
+      // Add birth time opens a time field in place; Escape closes it and returns focus.
+      const add = notice.getByRole("button", { name: noTime.add, exact: true });
+      await add.click();
+      const time = notice.getByRole("textbox", { name: noTime.time, exact: true });
+      await expect(time).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(add).toBeFocused();
+      await add.click();
+      const recalculate = notice.getByRole("button", { name: noTime.recalculate, exact: true });
+      await recalculate.click();
+      await expect(notice.getByRole("alert")).toHaveText(noTime.timeError);
+      await expect(time).toBeFocused();
+
+      await time.fill("06:45");
+      const calculation = page.waitForRequest((request) => new URL(request.url()).pathname === "/api/transits");
+      await recalculate.click();
+      expect((await calculation).postDataJSON()).toMatchObject({ birthDate: "1990-06-15", birthTime: "06:45", birthPlace: example.placeName });
+      await expect(page.getByRole("heading", { name: example.natalPositions, exact: true })).toBeVisible();
+      await expect(notice).toHaveCount(0);
+      await expect(page.getByText(noTime.mark, { exact: false })).toHaveCount(0);
+      // The time field went away with the notice, so focus moves to the results heading.
+      await expect(page.getByRole("heading", { level: 1, name: example.resultsTitle })).toBeFocused();
+
+      // The other details were kept, and the form now has the time.
+      await page.getByRole("button", { name: example.changeDetails, exact: true }).click();
+      await expect(readings.birthDate).toHaveValue("1990-06-15");
+      await expect(readings.birthTime).toHaveValue("06:45");
+      await expect(readings.place).toHaveValue(example.placeName);
+    });
+
+    test("explains a missing birth time on Birth chart and adds one to show the houses", async ({ page }) => {
+      const { noTime } = example;
+      await page.goto("/chart");
+      const readings = new ReadingsPage(page, example.language);
+      await readings.fillBirthDetails("1990-06-15", "");
+      await readings.submit("chart");
+      const planets = page.getByRole("region", { name: example.planets, exact: true });
+      await expect(planets).toBeVisible();
+
+      const notice = page.getByRole("region", { name: noTime.title, exact: true });
+      await expect(notice).toContainText(noTime.houses);
+      await expect(page.getByRole("heading", { name: noTime.angles, exact: true })).toHaveCount(0);
+      await expect(planets.getByText(noTime.badge, { exact: false })).toHaveCount(1);
+
+      await notice.getByRole("button", { name: noTime.add, exact: true }).click();
+      await notice.getByRole("textbox", { name: noTime.time, exact: true }).fill("06:45");
+      const calculation = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/chart"
+        && response.request().postDataJSON()?.birthTime === "06:45");
+      await page.keyboard.press("Enter");
+      expect((await calculation).status()).toBe(200);
+      await expect(page.getByRole("heading", { name: noTime.angles, exact: true })).toBeVisible();
+      await expect(notice).toHaveCount(0);
+      await expect(planets.getByText(noTime.badge, { exact: false })).toHaveCount(0);
     });
 
     test("closes the list of places when focus leaves the search", async ({ page }) => {

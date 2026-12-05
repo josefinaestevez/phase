@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Card, Disclosure, cardVariants } from "@josefinaestevez/ui";
+import ApproximateMark from "@/components/ApproximateMark";
 import ChartWheel from "@/components/ChartWheel";
+import { dependsOnBirthTime } from "@/lib/readings/birth-time";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import SummaryCard from "@/components/SummaryCard";
 import { define, type GlossaryTerm } from "@/lib/glossary";
@@ -273,19 +275,22 @@ function ChartSettingsPanel({
   );
 }
 
+/** A known time without houses means the birthplace timezone was not found. A missing time is explained by BirthTimeNotice. */
 function ChartNotes({ chart }: { chart: ChartView }) {
   const { t: { chart: t } } = usePersonLanguage();
-  if (chart.houses) return null;
+  if (chart.houses || !chart.birthTimeKnown) return null;
   return (
     <p
       role="note"
       className="rounded-lg border border-arcana-accent/20 bg-arcana-accent/5 px-4 py-3 font-sans text-xs leading-relaxed text-arcana-parchment/80"
     >
-      {/* A known time without houses means the birthplace timezone was not found. */}
-      {chart.birthTimeKnown ? t.noTimezone : t.noTime}
+      {t.noTimezone}
     </p>
   );
 }
+
+/** Whether a result involving these bodies is approximate: the birth time is missing and it depends on it. */
+const approximate = (chart: ChartView, ...bodies: string[]) => !chart.birthTimeKnown && dependsOnBirthTime(...bodies);
 
 function Planets({ chart }: { chart: ChartView }) {
   const { copy, language, names, t: { chart: t } } = usePersonLanguage();
@@ -323,6 +328,7 @@ function Planets({ chart }: { chart: ChartView }) {
                     {t.retrograde}
                   </span>
                 )}
+                {approximate(chart, planet.planet) && <ApproximateMark badge />}
               </div>
               <p className="mt-1 font-sans text-xs leading-relaxed text-arcana-muted">
                 {define(planet.planet, language)}
@@ -462,6 +468,7 @@ function Aspects({ chart }: { chart: ChartView }) {
                     {names(aspect.type)}
                   </span>{" "}
                   {names(planetB)}
+                  {approximate(chart, planetA, planetB) && <> <ApproximateMark /></>}
                 </span>
                 <span className="text-xs text-arcana-muted">{aspect.orb.toLocaleString(locale)}° {terms.orb}</span>
               </li>
@@ -475,6 +482,7 @@ function Aspects({ chart }: { chart: ChartView }) {
                     {names("conjunction")}
                   </span>{" "}
                   {names(node)}
+                  {approximate(chart, planet) && <> <ApproximateMark /></>}
                 </span>
                 <span className="text-xs text-arcana-muted">{orb.toLocaleString(locale)}° {terms.orb}</span>
               </li>

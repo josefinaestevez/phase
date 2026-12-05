@@ -4,11 +4,14 @@ import { define, type GlossaryTerm } from "@/lib/glossary";
 import { useLanguage } from "./LanguageProvider";
 import { spanishTransitDescription } from "@/lib/transits/spanish";
 import { formatTransitDegree } from "@/lib/transits/format";
+import ApproximateMark from "./ApproximateMark";
 import { ASPECT_COLORS, ASPECT_SYMBOLS, PLANET_SYMBOLS } from "@/lib/symbols";
 
 
 interface TransitCardProps {
   transit: Transit;
+  /** Depends on a birth time that wasn't given (a transit to the natal Moon). */
+  approximate?: boolean;
 }
 
 const INTENSITY_BADGES: Record<TransitIntensity, { label: string; class: string }> = {
@@ -17,7 +20,7 @@ const INTENSITY_BADGES: Record<TransitIntensity, { label: string; class: string 
   mild:     { label: "Mild",     class: "text-arcana-mist border border-arcana-mist/10" },
 };
 
-export default function TransitCard({ transit }: TransitCardProps) {
+export default function TransitCard({ transit, approximate = false }: TransitCardProps) {
   const { t, language, locale, names } = useLanguage();
   const { transitPlanet, natalPlanet, aspect, intensity } = transit;
   const label = language === "es"
@@ -53,9 +56,12 @@ export default function TransitCard({ transit }: TransitCardProps) {
             {language === "es" ? `${names(natalPlanet)} natal` : `natal ${natalPlanet}`}
           </span>
         </div>
-        <span className={`shrink-0 rounded-full px-2.5 py-0.5 font-sans text-xs ${badge.class}`}>
-          {language === "es" ? names(intensity) : badge.label}
-        </span>
+        <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+          {approximate && <ApproximateMark badge />}
+          <span className={`rounded-full px-2.5 py-0.5 font-sans text-xs ${badge.class}`}>
+            {language === "es" ? names(intensity) : badge.label}
+          </span>
+        </div>
       </div>
 
       {/* Label */}

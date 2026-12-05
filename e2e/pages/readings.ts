@@ -60,11 +60,11 @@ export class ReadingsPage {
     });
   }
 
-  async fillBirthDetails(date = "1990-06-15") {
-    const labels = formLabels[this.language];
+  /** Fills the form; an empty `time` leaves the birth time out. */
+  async fillBirthDetails(date = "1990-06-15", time = "14:30") {
     await this.waitForHydration();
     await this.birthDate.fill(date);
-    await this.page.getByLabel(labels.time, { exact: true }).fill("14:30");
+    if (time) await this.birthTime.fill(time);
     await this.searchPlace();
     await this.placeOption.click();
   }

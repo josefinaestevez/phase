@@ -4,16 +4,25 @@ import { Card } from "@josefinaestevez/ui";
 import HowToRead from "@/components/HowToRead";
 import TransitCard from "@/components/TransitCard";
 import { usePersonLanguage } from "@/components/ForSelf";
+import ApproximateMark from "@/components/ApproximateMark";
+import { dependsOnBirthTime } from "@/lib/readings/birth-time";
 import { formatTransitDegree } from "@/lib/transits/format";
 import type { PlanetPosition, Transit } from "@/types";
 
-export default function TransitReading({ transits, natalPositions, birthTimeKnown, onOpenChart }: {
+/**
+ * `birthTimeKnown`: false marks the results that depend on the missing time (the natal Moon) and,
+ * unless `timeNoticeShown` (the page's missing birth time notice explains it), notes it at the end.
+ * Undefined for sample results, which get neither.
+ */
+export default function TransitReading({ transits, natalPositions, birthTimeKnown, timeNoticeShown = false, onOpenChart }: {
   transits: Transit[];
   natalPositions: PlanetPosition[];
   birthTimeKnown?: boolean;
+  timeNoticeShown?: boolean;
   onOpenChart?: () => void;
 }) {
   const { copy, t, locale, names } = usePersonLanguage();
+  const approximate = birthTimeKnown === false;
 
   return (
     <>
@@ -33,7 +42,7 @@ export default function TransitReading({ transits, natalPositions, birthTimeKnow
             <p className="font-sans text-xs text-arcana-muted">{copy.sort}</p>
           </div>
           <div className="space-y-3">
-            {transits.map((transit) => <TransitCard key={transit.id} transit={transit} />)}
+            {transits.map((transit) => <TransitCard key={transit.id} transit={transit} approximate={approximate && dependsOnBirthTime(transit.natalPlanet)} />)}
           </div>
         </>
       )}
@@ -51,6 +60,7 @@ export default function TransitReading({ transits, natalPositions, birthTimeKnow
                 </span>
                 <span className="font-sans text-xs font-medium text-arcana-parchment/70">
                   {names(position.sign)} {formatTransitDegree(position.degreeInSign, locale)}
+                  {approximate && dependsOnBirthTime(position.planet) && <> <ApproximateMark /></>}
                 </span>
               </div>
             ))}
@@ -67,7 +77,7 @@ export default function TransitReading({ transits, natalPositions, birthTimeKnow
         )}
       </section>
 
-      {birthTimeKnown !== undefined && (
+      {birthTimeKnown !== undefined && !(approximate && timeNoticeShown) && (
         <p className="mt-8 text-center font-sans text-xs text-arcana-muted">
           {birthTimeKnown ? copy.precise : copy.approximate}
         </p>

@@ -49,7 +49,6 @@ export interface Translations {
     noAspects: string;
     orbsNote: string;
     retrograde: string;
-    noTime: string;
     noTimezone: string;
     houseNote: string;
     fallbackNote: string;
@@ -135,8 +134,6 @@ export const translations: Record<Language, Translations> = {
       orbsNote:
         "Orbs: 10° when the Sun or Moon is involved (7° for sextiles), otherwise 8° (6° for sextiles).",
       retrograde: "retrograde",
-      noTime:
-        "Without a birth time we can't show your houses, Ascendant (rising sign) or Midheaven: they turn a full circle every day, about one sign every two hours. Planets are shown for local noon at your birthplace, so your Moon may be off by up to about 6–7°; the other planets barely move in a day.",
       noTimezone:
         "We couldn't work out the timezone of your birthplace, so houses and angles are hidden and the time is read as UTC.",
       houseNote: "Houses use the {system} system: {description}",
@@ -245,7 +242,6 @@ export const translations: Record<Language, Translations> = {
       noAspects: "Ninguno de tus planetas forma un aspecto mayor dentro de los orbes usados aquí.",
       orbsNote: "Orbes: 10° si interviene el Sol o la Luna (7° para sextiles); en los demás casos, 8° (6° para sextiles).",
       retrograde: "retrógrado",
-      noTime: "Sin una hora de nacimiento no podemos mostrar las casas, el Ascendente ni el Medio Cielo: dan una vuelta completa cada día, a razón de un signo cada dos horas aproximadamente. Mostramos los planetas al mediodía local de tu lugar de nacimiento. La Luna puede desviarse unos 6–7°; los demás planetas apenas se mueven en un día.",
       noTimezone: "No pudimos determinar la zona horaria de tu lugar de nacimiento. Ocultamos las casas y los ángulos e interpretamos la hora como UTC.",
       houseNote: "Las casas usan el sistema {system}: {description}",
       fallbackNote: "No se pueden calcular casas con el sistema {system} tan cerca de los polos, donde algunos grados del zodíaco nunca salen ni se ponen. Usamos signos enteros: cada signo ocupa una casa, a partir de tu Ascendente.",
