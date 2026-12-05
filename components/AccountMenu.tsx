@@ -171,6 +171,14 @@ function SignInDialog({ user, callbackFailed, recovering, onClose }: {
   recovering: boolean;
   onClose: () => void;
 }) {
+  // Closes once: a sign-in or sign-out finishing after the reader already closed the window
+  // (Escape, backdrop) must not close it a second time.
+  const closed = useRef(false);
+  const close = () => {
+    if (closed.current) return;
+    closed.current = true;
+    onClose();
+  };
   const { language } = useLanguage();
   const copy = authCopy[language];
   const [mode, setMode] = useState<"signIn" | "signUp" | "recover">(recovering ? "recover" : "signIn");
@@ -229,7 +237,7 @@ function SignInDialog({ user, callbackFailed, recovering, onClose }: {
       } else {
         form.reset();
         if (mode === "signUp" && !result.session) setMessage("checkEmail");
-        if (result.session) onClose();
+        if (result.session) close();
       }
     } catch {
       setMessage(mode === "signUp" ? "signUpFailed" : "signInFailed");
@@ -268,7 +276,7 @@ function SignInDialog({ user, callbackFailed, recovering, onClose }: {
     try {
       const { error } = await client.auth.signOut({ scope: "local" });
       if (error) throw error;
-      onClose();
+      close();
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign("/");
     } catch {
@@ -287,7 +295,9 @@ function SignInDialog({ user, callbackFailed, recovering, onClose }: {
   return (
     <Dialog
       open
-      onOpenChange={() => onClose()}
+      onOpenChange={(open) => {
+        if (!open) close();
+      }}
       title={title}
       description={showForm ? intro : undefined}
       closeLabel={copy.close}

@@ -83,7 +83,7 @@ export default function BirthForm({
           onInvalid("birthDate", event.currentTarget.validity.rangeUnderflow ? "tooEarly" : undefined);
           event.currentTarget.focus();
         }}
-        error={invalidField === "birthDate" && <span role="alert">{errorMessage("birthDate")}</span>}
+        error={invalidField === "birthDate" ? <span role="alert">{errorMessage("birthDate")}</span> : undefined}
       />
 
       <TextField
@@ -97,8 +97,8 @@ export default function BirthForm({
           onInvalid("birthTime");
           event.currentTarget.focus();
         }}
-        error={invalidField === "birthTime" && <span role="alert">{errorMessage("birthTime")}</span>}
-        hint={!birthTime && copy.birthTimeHint}
+        error={invalidField === "birthTime" ? <span role="alert">{errorMessage("birthTime")}</span> : undefined}
+        hint={birthTime ? undefined : copy.birthTimeHint}
       />
 
       {/* Birth place */}
@@ -112,7 +112,6 @@ export default function BirthForm({
           initial={startPlace}
           onSelect={(result) => { setPlace(result); onEdit("birthPlace"); }}
           onClear={() => { setPlace(null); onEdit("birthPlace"); }}
-          required
           invalid={invalidField === "birthPlace"}
           describedBy={invalidField === "birthPlace" ? descriptionId : undefined}
         />
