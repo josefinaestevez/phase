@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseProfiles, profileBirthData, profileFields, profileLabel, sameBirthDetails } from "@/lib/profiles";
+import { NEW_PROFILE, UNSAVED_RESULTS, parseProfiles, personSwitcherState, profileBirthData, profileFields, profileLabel, sameBirthDetails } from "@/lib/profiles";
 import { validateTransitRequest } from "@/lib/validation";
 
 const row = {
@@ -64,5 +64,29 @@ describe("saved profiles", () => {
     expect(profileLabel({ name: "Josefina", is_self: true }, "es")).toBe("Josefina (tú)");
     // Saved before names were editable: still "Me", in the current language.
     expect(profileLabel({ name: "Me", is_self: true }, "es")).toBe("Yo");
+  });
+});
+
+describe("personSwitcherState", () => {
+  const people = ["alex", "sam"];
+
+  it("shows the current person with nothing to apply until someone else is picked", () => {
+    expect(personSwitcherState(people, "alex")).toEqual({ current: "alex", selected: "alex", canShow: false });
+    expect(personSwitcherState(people, "alex", { on: "alex", id: "sam" })).toEqual({ current: "alex", selected: "sam", canShow: true });
+    expect(personSwitcherState(people, "alex", { on: "alex", id: NEW_PROFILE })).toMatchObject({ selected: NEW_PROFILE, canShow: true });
+    // Picking the current person again (e.g. arrowing back) leaves nothing to apply.
+    expect(personSwitcherState(people, "alex", { on: "alex", id: "alex" })).toMatchObject({ selected: "alex", canShow: false });
+  });
+
+  it("treats results for unsaved details as their own, unpickable option", () => {
+    expect(personSwitcherState(people, undefined)).toEqual({ current: UNSAVED_RESULTS, selected: UNSAVED_RESULTS, canShow: false });
+    expect(personSwitcherState(people, "deleted")).toMatchObject({ current: UNSAVED_RESULTS, canShow: false });
+    expect(personSwitcherState(people, undefined, { on: UNSAVED_RESULTS, id: "sam" })).toMatchObject({ selected: "sam", canShow: true });
+  });
+
+  it("drops a pick once the results change or the picked person is gone", () => {
+    // Switched to Sam: the pick made on Alex's results no longer applies.
+    expect(personSwitcherState(people, "sam", { on: "alex", id: NEW_PROFILE })).toEqual({ current: "sam", selected: "sam", canShow: false });
+    expect(personSwitcherState(["alex"], "alex", { on: "alex", id: "sam" })).toMatchObject({ selected: "alex", canShow: false });
   });
 });

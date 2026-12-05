@@ -603,8 +603,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       <SiteHeader active={view} />
 
       <main>
-      {/* Whose readings these are, shared by Transits and Birth chart: saved people switch
-          instantly; Change details goes back to the form with these details. Inside main, so it is
+      {/* Whose readings these are, shared by Transits and Birth chart: pick a saved person and
+          press Show; Change details goes back to the form with these details. Inside main, so it is
           in a landmark. */}
       {showResults && submittedData && (
         <div className="border-b border-arcana-accent/10 bg-arcana-ink/60">
