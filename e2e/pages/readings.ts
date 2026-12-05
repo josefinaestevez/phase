@@ -27,7 +27,7 @@ export class ReadingsPage {
   constructor(private readonly page: Page, private readonly language: Language) {}
 
   get birthDate() {
-    return this.page.getByLabel(formLabels[this.language].date, { exact: true });
+    return this.page.getByRole("textbox", { name: formLabels[this.language].date, exact: true });
   }
 
   /** Waits until React has hydrated the form, so typed values aren't reset by hydration. */
