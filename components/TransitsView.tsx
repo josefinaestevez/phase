@@ -97,13 +97,13 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       ask: () => askToLeave().then((ok) => (leaving.current = ok)),
       abort: () => (leaving.current = false),
     });
-    // Links to other pages; Transits and Birth chart keep the reading on screen.
+    // Any link off the Transits page, Birth chart included: the question belongs to this page.
     const onClick = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const link = (event.target as Element | null)?.closest?.("a[href]");
       if (!(link instanceof HTMLAnchorElement) || link.target === "_blank" || link.hasAttribute("download")) return;
       const url = new URL(link.href);
-      if (url.origin !== window.location.origin || url.pathname === "/transits" || url.pathname === "/chart") return;
+      if (url.origin !== window.location.origin || url.pathname === "/transits") return;
       // Stops the link navigating; its own click handlers (e.g. closing the menu) still run.
       event.preventDefault();
       void askToLeave().then((ok) => ok && router.push(url.pathname + url.search + url.hash));
@@ -601,12 +601,12 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                 transits={result.transits}
                 natalPositions={result.natalPositions}
                 birthTimeKnown={result.provider === "ephemeris" ? Boolean(submittedData?.birthTime) : undefined}
-                onOpenChart={() => {
+                onOpenChart={() => afterConfirm(() => {
                   router.push("/chart", { scroll: false });
                   window.scrollTo({ top: 0 });
                   // The button is about to be hidden: move focus to the results heading.
                   requestAnimationFrame(() => resultsHeading.current?.focus());
-                }}
+                })}
               />
               </>}
             </div>
