@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Button, Card } from "@josefinaestevez/ui";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import BirthForm from "@/components/BirthForm";
 import TransitReading from "@/components/TransitReading";
 import SummaryCard, { Summary } from "@/components/SummaryCard";
@@ -52,7 +52,6 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
 
 function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const view: ResultTab = usePathname() === "/chart" ? "chart" : "transits";
-  const searchParams = useSearchParams();
   const router = useRouter();
   const { copy, t, locale, language } = useLanguage();
   const user = useAuthUser();
@@ -80,10 +79,9 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   );
 
 
-  // Signed-in readers with saved details skip the form: the page opens on their own results (or
-  // those of the person in ?profile=). It waits for sign-in and saved people to decide, at most
-  // PROFILES_WAIT_MS; after that the form shows and nothing replaces it automatically.
-  const requestedProfile = searchParams.get("profile");
+  // Signed-in readers with saved details skip the form: the page opens on their own results. It
+  // waits for sign-in and saved people to decide, at most PROFILES_WAIT_MS; after that the form
+  // shows and nothing replaces it automatically.
   const { profiles, reload: reloadProfiles } = useProfiles(user?.id);
   const savedPeople = Array.isArray(profiles) ? profiles : [];
   const known = user === null || (user !== undefined && profiles !== "loading");
@@ -96,12 +94,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   // Decided once, on arrival: open someone's results, or show the form.
   const [arrival, setArrival] = useState<"pending" | "form" | Profile>("pending");
   if (arrival === "pending" && (known || waitedTooLong)) {
-    // A ?profile= that no longer exists shows the form rather than someone else's results.
-    const opening = known && user
-      ? requestedProfile
-        ? savedPeople.find((p) => p.id === requestedProfile)
-        : savedPeople.find((p) => p.is_self)
-      : undefined;
+    const opening = known && user ? savedPeople.find((p) => p.is_self) : undefined;
     setArrival(opening ?? "form");
   }
 

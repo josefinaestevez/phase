@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Button, Card, buttonVariants } from "@josefinaestevez/ui";
-import Link from "next/link";
+import { Button, Card } from "@josefinaestevez/ui";
 import { useLanguage } from "@/components/LanguageProvider";
 import SiteHeader from "@/components/SiteHeader";
 import { profileLabel } from "@/components/ProfileFields";
@@ -124,12 +123,6 @@ function AccountData({ owner }: { owner: string }) {
                           {copy.rename}
                         </Button>
                       )}
-                      <Link
-                        href={`/transits?profile=${profile.id}`}
-                        className={buttonVariants({ variant: "ghost", size: "sm", className: "min-h-11" })}
-                      >
-                        {copy.use}
-                      </Link>
                       <Button
                         variant="ghost"
                         size="sm"
