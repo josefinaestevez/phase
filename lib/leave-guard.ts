@@ -2,7 +2,7 @@
  * Lets a page with unsaved work ask before the reader leaves it. The readings page registers a
  * guard while it shows a reading that isn't saved; the account menu asks it before signing out.
  */
-type Guard = () => Promise<boolean>;
+type Guard = { ask: () => Promise<boolean>; abort?: () => void };
 
 let guard: Guard | null = null;
 
@@ -14,7 +14,12 @@ export function setLeaveGuard(next: Guard): () => void {
   };
 }
 
+/** Tells the guard that leaving was agreed but didn't happen (e.g. sign-out failed). */
+export function leaveFailed(): void {
+  guard?.abort?.();
+}
+
 /** Resolves true if leaving is fine (no guard, or the reader chose to continue). */
 export function confirmLeave(): Promise<boolean> {
-  return guard ? guard() : Promise.resolve(true);
+  return guard ? guard.ask() : Promise.resolve(true);
 }

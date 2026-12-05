@@ -93,7 +93,10 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     if (!unsaved) return;
     leaving.current = false;
     // Sign out (account menu) asks through this guard.
-    const removeGuard = setLeaveGuard(() => askToLeave().then((ok) => (leaving.current = ok)));
+    const removeGuard = setLeaveGuard({
+      ask: () => askToLeave().then((ok) => (leaving.current = ok)),
+      abort: () => (leaving.current = false),
+    });
     // Links to other pages; Transits and Birth chart keep the reading on screen.
     const onClick = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -101,8 +104,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       if (!(link instanceof HTMLAnchorElement) || link.target === "_blank" || link.hasAttribute("download")) return;
       const url = new URL(link.href);
       if (url.origin !== window.location.origin || url.pathname === "/transits" || url.pathname === "/chart") return;
+      // Stops the link navigating; its own click handlers (e.g. closing the menu) still run.
       event.preventDefault();
-      event.stopPropagation();
       void askToLeave().then((ok) => ok && router.push(url.pathname + url.search + url.hash));
     };
     // Reload, closing the tab or typing another address: the browser's own prompt.
@@ -304,7 +307,9 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       if (submission.current !== token) return;
       if (res.status === 400 && json?.field) {
         setInvalidField(json.field);
-        setPageState("form");
+        // Chart already shown: keep it, and let the transits view offer to change the details.
+        setTransitsFailed(true);
+        setPageState((state) => state === "results" ? "results" : "form");
         return;
       }
       if (!res.ok || !json?.data) {
@@ -401,7 +406,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
               </p>
             </div>
             <Card className="p-6 sm:p-8">
-              {user && savedPeople.length > 0 && (
+              {user && arrival === "form" && savedPeople.length > 0 && (
                 <ProfilePicker profiles={savedPeople} value={profileId}
                   onChange={(id) => {
                     setInvalidField(null);
@@ -467,9 +472,14 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
               {copy.errorTitle}
             </h2>
             <p className="mb-6 font-sans text-sm text-arcana-mist">{copy.transitError}</p>
-            <Button variant="ghost" shape="pill" onClick={retryTransits}>
-              {tc.retry}
-            </Button>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button variant="ghost" shape="pill" onClick={retryTransits}>
+                {tc.retry}
+              </Button>
+              <Button variant="ghost" shape="pill" onClick={handleReset}>
+                {profilesCopy[language].changeDetails}
+              </Button>
+            </div>
           </div>
         )}
 
@@ -536,9 +546,14 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
               {!result && (transitsFailed || pageState === "error" ? (
                 <div className="text-center">
                   <p className="mb-6 font-sans text-sm text-arcana-mist">{copy.transitError}</p>
-                  <Button variant="ghost" shape="pill" onClick={retryTransits}>
-                    {tc.retry}
-                  </Button>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Button variant="ghost" shape="pill" onClick={retryTransits}>
+                      {tc.retry}
+                    </Button>
+                    <Button variant="ghost" shape="pill" onClick={() => afterConfirm(handleReset)}>
+                      {profilesCopy[language].changeDetails}
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 <LoadingSpinner label={copy.calculating} />
@@ -606,6 +621,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       </main>
       {leavePrompt && (
         <LeaveDialog
+          // A details save in progress holds the reading save, so it can link to that person.
+          saveDisabled={profileSave === "saving"}
           onSave={() => saveReading.current?.save() ?? Promise.resolve(false)}
           onClose={(ok) => {
             setLeavePrompt(undefined);
@@ -618,7 +635,11 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
 }
 
 /** Asks whether to save the reading on screen before it's replaced or left. */
-function LeaveDialog({ onSave, onClose }: { onSave: () => Promise<boolean>; onClose: (ok: boolean) => void }) {
+function LeaveDialog({ saveDisabled, onSave, onClose }: {
+  saveDisabled: boolean;
+  onSave: () => Promise<boolean>;
+  onClose: (ok: boolean) => void;
+}) {
   const { language } = useLanguage();
   const copy = journalCopy[language];
   const dialog = useRef<HTMLDialogElement>(null);
@@ -644,7 +665,7 @@ function LeaveDialog({ onSave, onClose }: { onSave: () => Promise<boolean>; onCl
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="ghost" size="sm" shape="pill" onClick={() => onClose(false)}>{copy.leaveCancel}</Button>
         <Button variant="ghost" size="sm" shape="pill" onClick={() => onClose(true)}>{copy.leaveDiscard}</Button>
-        <Button size="sm" shape="pill" isLoading={state === "saving"} onClick={async () => {
+        <Button size="sm" shape="pill" disabled={saveDisabled} isLoading={state === "saving"} onClick={async () => {
           setState("saving");
           if (await onSave()) onClose(true);
           else setState("failed");

@@ -1,6 +1,6 @@
 "use client";
 
-import { confirmLeave } from "@/lib/leave-guard";
+import { confirmLeave, leaveFailed } from "@/lib/leave-guard";
 import { Suspense, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Button } from "@josefinaestevez/ui";
 import type { User } from "@supabase/supabase-js";
@@ -114,6 +114,10 @@ function AccountDropdown({ user }: { user: User }) {
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign("/");
     } catch {
+      // Still here: the unsaved reading keeps its protection, and the menu shows the failure
+      // (clicking the leave dialog closed it).
+      leaveFailed();
+      setOpen(true);
       setSignOutState("failed");
     }
   }
