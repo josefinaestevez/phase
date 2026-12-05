@@ -56,7 +56,8 @@ export default function PlaceSearch({
 
   const query = inputValue.trim();
   const isOpen = open && searchLanguage === language;
-  const canSearch = query.length >= MIN_QUERY_LENGTH && !isLoading && !isConfirmed;
+  const isSearching = isLoading && searchLanguage === language;
+  const canSearch = query.length >= MIN_QUERY_LENGTH && !isSearching && !isConfirmed;
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -83,6 +84,7 @@ export default function PlaceSearch({
       const res = await fetch(`/api/geocode?${params}`, {
         signal: controller.signal,
       });
+      if (controller.signal.aborted) return;
       if (!res.ok) {
         setSuggestions([]);
         setIsOpen(false);
@@ -93,6 +95,7 @@ export default function PlaceSearch({
       }
 
       const results: GeocodeResult[] = await res.json();
+      if (controller.signal.aborted) return;
       setSuggestions(results);
       setIsOpen(results.length > 0);
       setActiveIndex(results.length > 0 ? 0 : -1);
@@ -180,10 +183,10 @@ export default function PlaceSearch({
           />
 
           <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm">
-            {isLoading && (
+            {isSearching && (
               <Spinner size={16} aria-hidden="true" className="text-arcana-accent motion-reduce:animate-none" />
             )}
-            {!isLoading && isConfirmed && (
+            {!isSearching && isConfirmed && (
               <span className="text-arcana-accent/70">✓</span>
             )}
           </div>
@@ -200,8 +203,8 @@ export default function PlaceSearch({
         </Button>
       </div>
 
-      <p role="status" className={isLoading ? "sr-only" : "empty:hidden mt-1.5 font-sans text-xs text-arcana-mist/60"}>
-        {isLoading ? copy.searching : searchLanguage === language && statusText}
+      <p role="status" className={isSearching ? "sr-only" : "empty:hidden mt-1.5 font-sans text-xs text-arcana-mist/60"}>
+        {isSearching ? copy.searching : searchLanguage === language && statusText}
       </p>
 
       <ul
