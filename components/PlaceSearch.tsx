@@ -142,7 +142,10 @@ export default function PlaceSearch({
       return;
     }
     if (!isOpen) return;
-    if (e.key === "ArrowDown") {
+    if (e.key === "Tab") {
+      // Tabbing on (to Search or past it) leaves the list behind; a choice needs Enter or a click.
+      setIsOpen(false);
+    } else if (e.key === "ArrowDown") {
       e.preventDefault();
       setActiveIndex((i) => Math.min(i + 1, suggestions.length - 1));
     } else if (e.key === "ArrowUp") {
@@ -158,7 +161,14 @@ export default function PlaceSearch({
     : message && copy[message.kind];
 
   return (
-    <div ref={containerRef} className="relative">
+    <div
+      ref={containerRef}
+      className="relative"
+      // Close the list when focus leaves the search altogether (Shift+Tab, or a click elsewhere).
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsOpen(false);
+      }}
+    >
       <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">
           <input
