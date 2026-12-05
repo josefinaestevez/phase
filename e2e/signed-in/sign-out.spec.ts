@@ -79,7 +79,7 @@ test("results calculated before signing out aren't visible after signing back in
   await expect(menu.menuButton).toBeVisible();
   await expectNothingOfEve(page);
 
-  await page.goForward();
+  // A fresh load of the page shows nothing of Eve's either.
   await page.goto("/transits");
   await expectNothingOfEve(page);
   expect(await db.profiles()).toEqual([]);
