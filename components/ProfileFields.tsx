@@ -76,8 +76,8 @@ export function PersonSwitcher({ people, value, unsavedLabel, onChange }: {
         aria-label={copy.whoseResults}
         value={current}
         onChange={(event) => onChange(event.target.value)}
-        // Reads as part of the bar's text: no border, just the name and a chevron.
-        className="cursor-pointer appearance-none rounded-md border border-transparent bg-transparent py-1 pl-1 pr-6 text-sm font-medium text-arcana-parchment hover:text-arcana-accent focus:outline-none focus-visible:border-arcana-accent/60 focus-visible:ring-1 focus-visible:ring-arcana-accent/30"
+        // A light, squared border: clearly a dropdown, without a pill's weight in the bar.
+        className="cursor-pointer appearance-none rounded-md border border-arcana-accent/25 bg-arcana-ink py-1 pl-2.5 pr-7 text-sm font-medium text-arcana-parchment hover:border-arcana-accent/60 focus:outline-none focus-visible:border-arcana-accent/60 focus-visible:ring-1 focus-visible:ring-arcana-accent/30"
         style={{ colorScheme: "dark" }}
       >
         {current === UNSAVED && <option value={UNSAVED} disabled>{unsavedLabel || copy.enteredDetails}</option>}
@@ -90,7 +90,7 @@ export function PersonSwitcher({ people, value, unsavedLabel, onChange }: {
         aria-hidden="true"
         viewBox="0 0 16 16"
         fill="none"
-        className="pointer-events-none absolute right-1.5 top-1/2 size-3.5 -translate-y-1/2 stroke-current text-arcana-mist"
+        className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 stroke-current text-arcana-mist"
       >
         <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
       </svg>
