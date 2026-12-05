@@ -129,6 +129,8 @@ In the configured Supabase project, leave email confirmation enabled and enable 
 
 Every page has **Sign in** at the top right; once signed in it becomes an **Account** menu with the reader's email, **My journal**, **My data** and **Sign out**. Verify email sign-up and confirmation, email sign-in, Google sign-in, and sign-out. Google and email confirmation return to the home page. The calculators stay accessible as a guest. Supabase stores email addresses for accounts.
 
+For **Forgot password?**, add the exact `/auth/recovery` URL for each Phase origin to the same Supabase Auth redirect allowlist (for example `http://localhost:3000/auth/recovery` and `https://phase-sandy.vercel.app/auth/recovery`). Keep the default **Reset Password** email link (`{{ .ConfirmationURL }}`) so Supabase verifies the link and returns a PKCE code. Check that the configured email service can send to the intended recipients, and disable link rewriting in custom SMTP. The reader must open the latest link in the same browser and on the same Phase origin that requested it. The reset page uses a separate, short-lived session and doesn't sign the reader in to Phase. No new environment variables or migrations are required. After configuring a deployment, use an authorized test mailbox to check delivery, password replacement, and sign-in with the new password.
+
 ### Enable My journal and My data
 
 Schema changes live in [`supabase/migrations/`](supabase/migrations/) and are applied with the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started), which records which ones have run. Once per machine, in a terminal:
