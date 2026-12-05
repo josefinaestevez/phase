@@ -10,11 +10,12 @@ import { useProfiles } from "@/components/useProfiles";
 import { journalCopy } from "@/lib/journal-copy";
 import { PROFILES_TABLE, type Profile } from "@/lib/profiles";
 import { SHOW_CHART_SUMMARY, SHOW_DAY_SUMMARY } from "@/lib/features";
-import { geminiNote, profilesCopy, storedItems } from "@/lib/profiles-copy";
+import { geminiNote, profilesCopy } from "@/lib/profiles-copy";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
 import { supabaseConfig } from "@/lib/supabase/config";
 
-export default function MyDataView() {
+/** `summaryEnabled` is decided on the server (GEMINI_API_KEY), as on the readings pages. */
+export default function MyDataView({ summaryEnabled }: { summaryEnabled: boolean }) {
   const { language } = useLanguage();
   const data = profilesCopy[language];
   const journal = journalCopy[language];
@@ -30,16 +31,16 @@ export default function MyDataView() {
         {supabaseConfig && user === null && (
           <p className="text-arcana-mist">{data.signIn}</p>
         )}
-        {user && <AccountData key={user.id} owner={user.id} />}
+        {user && <AccountData key={user.id} owner={user.id} summaryEnabled={summaryEnabled} />}
       </main>
     </div>
   );
 }
 
-function AccountData({ owner }: { owner: string }) {
+function AccountData({ owner, summaryEnabled }: { owner: string; summaryEnabled: boolean }) {
   const { language, locale } = useLanguage();
   const copy = profilesCopy[language];
-  const gemini = geminiNote(language, { day: SHOW_DAY_SUMMARY, chart: SHOW_CHART_SUMMARY });
+  const gemini = geminiNote(language, { day: SHOW_DAY_SUMMARY, chart: SHOW_CHART_SUMMARY }, summaryEnabled);
   const { profiles, reload } = useProfiles(owner);
   const [busy, setBusy] = useState<string>();
   // "failed:<key>" says which action failed, so the message shows next to it.
@@ -81,7 +82,7 @@ function AccountData({ owner }: { owner: string }) {
       <section className="space-y-3 text-arcana-mist">
         <p>{copy.intro}</p>
         <ul className="list-disc space-y-1 pl-5 text-sm">
-          {storedItems(language, SHOW_DAY_SUMMARY).map((line) => <li key={line}>{line}</li>)}
+          {copy.stored.map((line) => <li key={line}>{line}</li>)}
         </ul>
         {gemini && <p className="text-sm">{gemini}</p>}
       </section>
