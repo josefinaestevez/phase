@@ -1,17 +1,28 @@
-// Local Supabase for the database tests (`npm run test:db`) only. Options left out keep
-// the CLI defaults; never apply this to the hosted project (`supabase config push`).
+// Local Supabase for the database tests (`npm run test:db`) and the signed-in browser tests
+// (`npm run test:e2e:auth`) only. Options left out keep the CLI defaults; never apply this to the
+// hosted project (`supabase config push`).
 {
   "$schema": "https://supabase.com/schemas/config/v1.json",
   "project_id": "phase",
+  // Off the default ports (54321 / 54322 / 54320) so it can run beside another local stack
+  // (e.g. Veyra's), and below the Linux and macOS ephemeral port ranges so nothing else holds them.
+  "api": {
+    "port": 25431
+  },
   "db": {
-    // Off the default 54322 / 54320 so it can run beside another local stack (e.g. Veyra's),
-    // and below the Linux and macOS ephemeral port ranges so nothing else holds them.
     "port": 25432,
     "shadow_port": 25430,
     // Same major version as the hosted project.
     "major_version": 17,
     "seed": {
       "enabled": false
+    }
+  },
+  "auth": {
+    // The signed-in browser tests sign in once or twice per test; the local default (30 per
+    // 5 minutes per IP) would throttle a full run.
+    "rate_limit": {
+      "sign_in_sign_ups": 1000
     }
   }
 }

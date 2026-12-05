@@ -63,3 +63,30 @@ jobs:
           path: test-results/**/trace.zip
           if-no-files-found: ignore
           retention-days: 7
+
+  e2e-auth:
+    name: Signed-in e2e (local Supabase)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.5.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      # Postgres, auth and the API with supabase/migrations applied; local default keys, no secrets.
+      - run: npm run supabase:start
+      - run: npm run test:e2e:auth
+      - name: Upload Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-auth-traces
+          path: test-results/**/trace.zip
+          if-no-files-found: ignore
+          retention-days: 7
