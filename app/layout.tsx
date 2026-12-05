@@ -20,9 +20,10 @@ const inter = Inter({
 
 export async function generateMetadata(): Promise<Metadata> {
   const { language } = await getRequestLanguage();
-  const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "phase-sandy.vercel.app";
+  const deploymentHost = process.env.VERCEL_ENV === "preview" ? process.env.VERCEL_URL : undefined;
+  const metadataHost = deploymentHost ?? process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "phase-sandy.vercel.app";
   return {
-    metadataBase: new URL(`https://${productionHost}`),
+    metadataBase: new URL(`https://${metadataHost}`),
     title: "Phase",
     ...socialMetadata(language, "Phase"),
   };
