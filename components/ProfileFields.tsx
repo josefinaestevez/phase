@@ -141,7 +141,7 @@ export function KeepDetailsFields({ self, others, selected, onSelect, defaultIsM
           {([true, false] as const).map((mine) => (
             <label key={String(mine)} className={row}>
               <input type="radio" name={whoseId} checked={isMe === mine} className={checkbox}
-                onChange={() => self ? onSelect(mine ? self.id : NEW_PROFILE) : onChange({ ...value, isMe: mine })} />
+                onChange={() => onChange({ ...value, isMe: mine })} />
               {mine ? copy.mine : copy.someoneElses}
             </label>
           ))}
