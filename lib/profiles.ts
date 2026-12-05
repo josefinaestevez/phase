@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { EARLIEST_BIRTH_DATE } from "@/lib/birth-date";
 import type { BirthData } from "@/types";
 import type { Language } from "@/lib/language";
 import { profilesCopy } from "@/lib/profiles-copy";
@@ -44,6 +45,7 @@ export function profileBirthData(profile: Profile): BirthData {
 /** Columns to write for a profile. Only the birth details the form collected, no timezone. */
 export function profileFields(data: BirthData, name: string) {
   if (data.lat == null || data.lon == null) return null;
+  if (!z.iso.date().safeParse(data.birthDate).success || data.birthDate < EARLIEST_BIRTH_DATE) return null;
   const trimmed = name.trim();
   if (!trimmed) return null;
   return {

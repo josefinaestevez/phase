@@ -1,8 +1,12 @@
-import type { TransitInputField, TransitRequest } from "@/types";
+import type { BirthData, TransitInputField } from "@/types";
+import { birthDateRangeError, type BirthDateRangeError } from "@/lib/birth-date";
+import { toBirthData } from "@/lib/geo/timezone";
+import { summaryLanguage } from "@/lib/language";
+import { pageCopy } from "@/lib/page-copy";
 
 export type ValidationResult =
-  | { ok: true; data: TransitRequest }
-  | { ok: false; error: string; field?: TransitInputField };
+  | { ok: true; data: BirthData }
+  | { ok: false; error: string; field?: TransitInputField; birthDateError?: BirthDateRangeError };
 
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -24,7 +28,12 @@ function isCoordinate(value: unknown, limit: number): value is number {
   return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= limit;
 }
 
-export function validateTransitRequest(body: unknown): ValidationResult {
+/** The 400 body for rejected birth details: the message, the field to highlight and any date-range error. */
+export function validationErrorBody({ error, field, birthDateError }: Extract<ValidationResult, { ok: false }>) {
+  return { error, field, birthDateError };
+}
+
+export function validateTransitRequest(body: unknown, now = new Date()): ValidationResult {
   if (typeof body !== "object" || body === null) {
     return { ok: false, error: "Invalid request body." };
   }
@@ -53,14 +62,22 @@ export function validateTransitRequest(body: unknown): ValidationResult {
     return { ok: false, error: "lon must be a number between -180 and 180.", field: "birthPlace" };
   }
 
-  return {
-    ok: true,
-    data: {
-      birthDate,
-      birthPlace,
-      birthTime: birthTime ?? undefined,
-      lat: lat ?? undefined,
-      lon: lon ?? undefined,
-    },
-  };
+  const data = toBirthData({
+    birthDate,
+    birthPlace,
+    birthTime: birthTime ?? undefined,
+    lat: lat ?? undefined,
+    lon: lon ?? undefined,
+  });
+  const birthDateError = birthDateRangeError(birthDate, data.timezone, now);
+  if (birthDateError) {
+    return {
+      ok: false,
+      error: pageCopy[summaryLanguage(body) ?? "en"].birthDateRange[birthDateError],
+      field: "birthDate",
+      birthDateError,
+    };
+  }
+
+  return { ok: true, data };
 }
