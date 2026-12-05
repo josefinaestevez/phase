@@ -14,3 +14,16 @@ it.each([
   expect(response.status).toBe(400);
   expect(await response.json()).toMatchObject({ field, error: expect.any(String) });
 });
+
+it("rejects a future birth date with a localized field error", async () => {
+  const response = await POST(new NextRequest("http://localhost/api/transits", {
+    method: "POST",
+    body: JSON.stringify({ birthDate: "2999-01-01", birthPlace: "Buenos Aires", language: "es" }),
+  }));
+  expect(response.status).toBe(400);
+  expect(await response.json()).toEqual({
+    error: "La fecha de nacimiento no puede ser posterior a hoy en el lugar de nacimiento.",
+    field: "birthDate",
+    birthDateError: "future",
+  });
+});

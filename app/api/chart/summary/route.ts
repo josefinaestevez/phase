@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { isGeminiConfigured } from "@/lib/gemini";
-import { toBirthData } from "@/lib/geo/timezone";
 import { summaryLanguage } from "@/lib/language";
 import { computeNatalChart } from "@/lib/natal/chart";
 import { chartView, parseChartSettings } from "@/lib/natal/view";
@@ -33,6 +32,10 @@ export async function POST(request: Request): Promise<NextResponse> {
   const body: unknown = await request.json().catch(() => undefined);
   const validation = validateTransitRequest(body);
   const language = summaryLanguage(body);
+  if (!validation.ok && validation.birthDateError) {
+    const { error, field, birthDateError } = validation;
+    return NextResponse.json({ error, field, birthDateError }, { status: 400 });
+  }
   if (!validation.ok || !language) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
@@ -45,7 +48,7 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   // Computing the chart is cheap (milliseconds) and the cache key depends on
   // the house system actually used.
-  const view = chartView(computeNatalChart(toBirthData(validation.data)), settings);
+  const view = chartView(computeNatalChart(validation.data), settings);
   const key = natalSummaryCacheKey(validation.data, view, language);
   const cached = cache.get(key);
   if (cached) return NextResponse.json(cached);

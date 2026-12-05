@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { isGeminiConfigured } from "@/lib/gemini";
-import { toBirthData } from "@/lib/geo/timezone";
 import { summaryLanguage } from "@/lib/language";
 import { TtlCache, WindowRateLimiter, rateLimit } from "@/lib/rate-limit";
 import type { SummaryResponse } from "@/lib/schemas";
@@ -21,16 +20,20 @@ export async function POST(request: Request): Promise<NextResponse> {
   if (!isGeminiConfigured()) return unavailable();
 
   const body: unknown = await request.json().catch(() => undefined);
-  const validation = validateTransitRequest(body);
+  const now = new Date();
+  const validation = validateTransitRequest(body, now);
   const language = summaryLanguage(body);
+  if (!validation.ok && validation.birthDateError) {
+    const { error, field, birthDateError } = validation;
+    return NextResponse.json({ error, field, birthDateError }, { status: 400 });
+  }
   if (!validation.ok || !language) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
   // The transits are computed first so the cache key names the exact set the
   // summary describes. Sample data is never summarized.
-  const now = new Date();
-  const result = await fetchTransits(toBirthData(validation.data), now);
+  const result = await fetchTransits(validation.data, now);
   if (result.provider !== "ephemeris" || result.transits.length === 0) return unavailable();
   const { transits } = result;
 

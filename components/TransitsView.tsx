@@ -11,6 +11,7 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import NatalChartView from "@/components/NatalChartView";
 import SaveReading, { type SaveReadingHandle } from "@/components/SaveReading";
 import { setLeaveGuard } from "@/lib/leave-guard";
+import type { BirthDateRangeError } from "@/lib/birth-date";
 import { forgetReadingEntry, markReadingEntry, readRememberedReading, rememberReading } from "@/lib/reading-history";
 import { SHOW_DAY_SUMMARY } from "@/lib/features";
 import { DEFAULT_SETTINGS } from "@/lib/natal/view";
@@ -66,6 +67,9 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const [pageState, setPageState] = useState<PageState>("form");
   const [result, setResult] = useState<TransitResult | null>(null);
   const [invalidField, setInvalidField] = useState<TransitInputField | null>(null);
+  const [birthDateError, setBirthDateError] = useState<BirthDateRangeError>();
+  const [checkingBirthDetails, setCheckingBirthDetails] = useState(false);
+  const [birthDetailsCheckFailed, setBirthDetailsCheckFailed] = useState(false);
   const [submittedData, setSubmittedData] = useState<BirthData | null>(null);
   const [summary, setSummary] = useState<ReadingSnapshot["summary"]>();
   const [readingSaveAttempt, setReadingSaveAttempt] = useState(createReadingSaveAttempt);
@@ -245,6 +249,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   };
   // Increments on every submit and reset, so late profile saves can tell they're stale.
   const submission = useRef(0);
+  useEffect(() => () => { submission.current += 1; }, []);
   // The submission whose transits were already requested.
   const transitsRequested = useRef(-1);
   const resultsHeading = useRef<HTMLHeadingElement>(null);
@@ -332,6 +337,36 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     // Back on the form (Change details, or the API rejecting a field), it shows these details.
     if (active) setChosenProfile(active.id);
     setFormInitial(active && sameBirthDetails(data, profileBirthData(active)) ? undefined : data);
+    setCheckingBirthDetails(true);
+    setBirthDetailsCheckFailed(false);
+    setInvalidField(null);
+    setBirthDateError(undefined);
+
+    // Saved people can skip the form, and a profile save can start before a
+    // calculation. Apply the same range check to both before opening results.
+    try {
+      const response = await fetch("/api/birth-details", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...data, language }),
+      });
+      const checked: { field?: TransitInputField; birthDateError?: BirthDateRangeError } = await response.json();
+      if (submission.current !== token) return;
+      if (response.status === 400 && checked.field) {
+        handleReset();
+        setInvalidField(checked.field);
+        setBirthDateError(checked.birthDateError);
+        return;
+      }
+      if (!response.ok) throw new Error("Birth details check failed");
+    } catch {
+      if (submission.current !== token) return;
+      handleReset();
+      setBirthDetailsCheckFailed(true);
+      return;
+    }
+    setCheckingBirthDetails(false);
+
     const name = active ? undefined : keepChoice.name.trim().slice(0, 80) || undefined;
     // Ticked in the form: save (or update) these details alongside the calculation.
     // Saved alongside the calculation: the reader's own new details always ("Mine"); someone
@@ -439,6 +474,9 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     setSavedToday(undefined);
     setProfileSave(undefined);
     setInvalidField(null);
+    setBirthDateError(undefined);
+    setCheckingBirthDetails(false);
+    setBirthDetailsCheckFailed(false);
     setSubmittedData(null);
     setChartSettings(DEFAULT_SETTINGS);
     setTransitsFailed(false);
@@ -542,10 +580,21 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                 initial={formInitial ?? (activeProfile ? profileBirthData(activeProfile) : undefined)}
                 submitLabel={view === "chart" ? formText.copy.showChart : formText.copy.showTransits}
                 onSubmit={(data) => void handleFormSubmit(data, activeProfile, true)}
-                isLoading={pageState === "loading"}
+                isLoading={checkingBirthDetails || pageState === "loading"}
                 invalidField={invalidField}
-                onEdit={(field) => setInvalidField((current) => current === field ? null : current)}
-                onInvalid={setInvalidField}
+                birthDateError={birthDateError}
+                checkFailed={birthDetailsCheckFailed}
+                onEdit={(field) => {
+                  setBirthDetailsCheckFailed(false);
+                  const changedDate = field === "birthDate" || (field === "birthPlace" && birthDateError === "future");
+                  if (changedDate) setBirthDateError(undefined);
+                  if (invalidField === field || (changedDate && invalidField === "birthDate")) setInvalidField(null);
+                }}
+                onInvalid={(field, dateError) => {
+                  setBirthDetailsCheckFailed(false);
+                  setInvalidField(field);
+                  setBirthDateError(dateError);
+                }}
               >
                 {/* Who the details are for, and whether to keep them: last, as the least essential. */}
                 {user && (
@@ -555,6 +604,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                     selected={activeProfile}
                     onSelect={(id) => {
                       setInvalidField(null);
+                      setBirthDateError(undefined);
+                      setBirthDetailsCheckFailed(false);
                       setFormInitial(undefined);
                       resetKeep();
                       setChosenProfile(id);
