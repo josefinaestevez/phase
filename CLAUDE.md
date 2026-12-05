@@ -9,7 +9,7 @@ Astrology reflection app: today's planetary transits against the user's natal ch
 - Next.js 16 (App Router), React 19, TypeScript (strict)
 - Tailwind CSS v4; shared `arcana` tokens and components from `@josefinaestevez/ui` (shared with Veyra)
 - `astronomy-engine` for ephemeris calculations, `geo-tz` for timezones, Zod for validation
-- Gemini (`@google/genai`) for optional summaries; Supabase (auth + Postgres with RLS) for optional accounts
+- Gemini (`@google/genai`) for optional summaries, hidden for now behind `SHOW_DAY_SUMMARY` / `SHOW_CHART_SUMMARY` in `lib/features.ts` (#23); Supabase (auth + Postgres with RLS) for optional accounts
 - Vitest for unit and API tests, Playwright for browser smoke tests; GitHub Actions CI
 
 ## Commands
@@ -29,9 +29,10 @@ CI (`.github/workflows/ci.yml`) runs lint, type check, Vitest and build, plus Pl
 
 ## Structure
 
-- `app/`: routes; `(readings)` group for `/transits` and `/chart`, `journal/`, `my-data/`, `auth/callback/`, and `api/` route handlers
+- `app/`: routes; `(readings)` group for `/transits` and `/chart`, `journal/`, `my-data/`, `account/` (redirects home), `auth/callback/` and `auth/recovery/` (password reset), `error.tsx` and `not-found.tsx`, and `api/` route handlers
 - `components/`: React components (PascalCase `.tsx`) and hooks (`useX.ts`)
-- `lib/`: pure logic: `natal/`, `transits/` (provider behind `lib/transits/index.ts`), `geo/`, `supabase/`, validation, Gemini, rate limiting, translations
+- `lib/`: pure logic: `natal/`, `transits/` (provider behind `lib/transits/index.ts`), `geo/`, `supabase/`, validation, Gemini, rate limiting, feature flags, translations and copy modules
+- `e2e/`: Playwright specs, `fixtures/` and `pages/`
 - `types/index.ts`: shared types
 - `supabase/migrations/`: schema, RLS and functions
 
@@ -41,7 +42,7 @@ CI (`.github/workflows/ci.yml`) runs lint, type check, Vitest and build, plus Pl
 - Vitest tests are colocated as `*.test.ts` next to the source and cover pure logic in `lib/` and API routes.
 - Playwright browser tests live in `e2e/` as `*.spec.ts`, grouped by feature or page. Cover guest flows in English and Spanish. Use `e2e/fixtures/providers.ts` to stub the place-search and summary proxy routes; keep the chart/transit APIs real except when injecting a specific failure. Shared interactions go in `e2e/pages/`. Guest tests need no Supabase or Gemini credentials.
 - Styling is Tailwind utility classes with `arcana-*` tokens; hard-coded colors only for third-party brand marks (e.g. the Google logo)
-- User-facing strings go through `lib/translations.ts` (English and Spanish)
+- User-facing strings go through `lib/translations.ts` or the copy modules (`lib/page-copy.ts`, `auth-copy.ts`, `journal-copy.ts`, `profiles-copy.ts`), in English and Spanish. Copy that mentions a hidden feature (e.g. Gemini summaries) is chosen with the same flag from `lib/features.ts`, not deleted
 - Calculations run server-side in API routes, not in the client bundle
 - Commit messages: short imperative sentences, no type prefix (from git history)
 
