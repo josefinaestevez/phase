@@ -22,6 +22,7 @@ dist/
 *.tsbuildinfo
 playwright-report/
 test-results/
+coverage/
 
 # Supabase CLI local state
 supabase/.temp/
