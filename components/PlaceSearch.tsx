@@ -147,7 +147,12 @@ export default function PlaceSearch({
       // Reopened with nothing highlighted: these are the results for this query already, so
       // highlight the first one instead of searching again (the geocoder is rate-limited).
       else if (isOpen) setActiveIndex(0);
-      else search();
+      // Closed with Escape (or Tab) on this query's results, in this language: show them again
+      // with the first highlighted rather than searching again.
+      else if (suggestions.length > 0 && searchLanguage === language) {
+        setIsOpen(true);
+        setActiveIndex(0);
+      } else search();
       return;
     }
     if (!isOpen) return;

@@ -184,17 +184,24 @@ for (const example of [
     });
 
     test("closes the list of places when focus leaves the search", async ({ page }) => {
-      const searches: string[] = [];
-      page.on("request", (request) => {
-        if (new URL(request.url()).pathname === "/api/geocode") searches.push(request.url());
+      // Counted where the stub answers, so every search that reaches the network is included.
+      let searches = 0;
+      await page.route((url) => url.pathname === "/api/geocode", async (route) => {
+        searches += 1;
+        await route.fallback();
       });
+      /** The number of searches once the network has been quiet, so a late one would be counted. */
+      const settledSearches = async () => {
+        await page.waitForLoadState("networkidle");
+        return searches;
+      };
       await page.goto("/transits");
       const readings = new ReadingsPage(page, example.language);
       await readings.waitForHydration();
       await readings.searchPlace();
       const places = page.getByRole("listbox");
       await expect(readings.placeOption).toBeVisible();
-      expect(searches).toHaveLength(1);
+      expect(await settledSearches()).toBe(1);
 
       await readings.place.focus();
       await page.keyboard.press("Tab");
@@ -209,10 +216,23 @@ for (const example of [
       await expect(readings.placeOption).toHaveAttribute("aria-selected", "false");
       await page.keyboard.press("Enter");
       await expect(readings.placeOption).toHaveAttribute("aria-selected", "true");
-      expect(searches).toHaveLength(1);
       await page.keyboard.press("Enter");
       await expect(places).toBeHidden();
       await expect(readings.place).toHaveValue(example.placeName);
+      expect(await settledSearches()).toBe(1);
+
+      // After Escape, Enter shows the same results again (first one highlighted) without searching.
+      await readings.searchPlace();
+      await expect(readings.placeOption).toBeVisible();
+      expect(await settledSearches()).toBe(2);
+      await readings.place.focus();
+      await page.keyboard.press("Escape");
+      await expect(places).toBeHidden();
+      await page.keyboard.press("Enter");
+      await expect(readings.placeOption).toHaveAttribute("aria-selected", "true");
+      await page.keyboard.press("Enter");
+      await expect(readings.place).toHaveValue(example.placeName);
+      expect(await settledSearches()).toBe(2);
 
       // Clicking another field closes the list; clicking a place still picks it.
       await readings.searchPlace();
@@ -224,7 +244,7 @@ for (const example of [
       await readings.placeOption.click();
       await expect(places).toBeHidden();
       await expect(readings.place).toHaveValue(example.placeName);
-      expect(searches).toHaveLength(2);
+      expect(await settledSearches()).toBe(3);
 
       // Shift+Tab out of the search closes it too.
       await readings.searchPlace();

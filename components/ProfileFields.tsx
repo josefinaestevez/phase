@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useRef, useState } from "react";
 import { TextField, inputVariants } from "@josefinaestevez/ui";
 import { useLanguage } from "@/components/LanguageProvider";
 import { profilesCopy } from "@/lib/profiles-copy";
@@ -52,11 +52,15 @@ export function ProfilePicker({ profiles, value, onChange, label }: {
 }
 
 const UNSAVED = "unsaved";
+/** Keys that move through a closed select's options (and fire `change` on Windows and Linux). */
+const BROWSE_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]);
 
 /**
  * The "whose results" dropdown for the results header. Picking a saved person shows their
  * results; "Someone else…" goes back to the form. Results for details that aren't saved show
- * as "Entered details".
+ * as "Entered details". Browsing with the arrow keys only previews a choice (WCAG 3.2.2): it
+ * applies on Enter or when focus leaves; a pick with the mouse, touch or the open list applies
+ * right away.
  */
 export function PersonSwitcher({ people, value, unsavedLabel, onChange }: {
   people: Profile[];
@@ -69,13 +73,38 @@ export function PersonSwitcher({ people, value, unsavedLabel, onChange }: {
   const { language } = useLanguage();
   const copy = profilesCopy[language];
   const current = value && people.some((p) => p.id === value) ? value : UNSAVED;
+  // The option browsed to with the keyboard, not applied yet.
+  const [draft, setDraft] = useState<string>();
+  const lastKey = useRef<string | null>(null);
+  const apply = (id: string | undefined) => {
+    setDraft(undefined);
+    if (id && id !== current) onChange(id);
+  };
 
   return (
     <div className="relative min-w-0 max-w-1/2 sm:max-w-48">
       <select
         aria-label={copy.whoseResults}
-        value={current}
-        onChange={(event) => onChange(event.target.value)}
+        value={draft ?? current}
+        onKeyDown={(event) => {
+          // Alt+Arrow opens the list; a choice made in it applies like a click.
+          lastKey.current = event.altKey ? null : event.key;
+          if (event.key === "Enter" && draft) {
+            // Without this, the same Enter would also press whatever takes focus next (e.g. the
+            // first button of the "save before leaving?" window that the switch can open).
+            event.preventDefault();
+            apply(draft);
+          }
+          if (event.key === "Escape") setDraft(undefined);
+        }}
+        onPointerDown={() => (lastKey.current = null)}
+        onChange={(event) => {
+          const browsing = lastKey.current !== null && BROWSE_KEYS.has(lastKey.current);
+          lastKey.current = null;
+          if (browsing) setDraft(event.target.value);
+          else apply(event.target.value);
+        }}
+        onBlur={() => apply(draft)}
         // A light, squared border: clearly a dropdown, without a pill's weight in the bar.
         className={inputVariants({ className: "w-auto max-w-full cursor-pointer appearance-none truncate rounded-md py-1.5 pl-2.5 pr-7 text-sm font-medium" })}
       >
