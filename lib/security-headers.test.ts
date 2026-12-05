@@ -41,11 +41,21 @@ describe("contentSecurityPolicy", () => {
     expect(csp["script-src"]).toBe("'self' 'unsafe-inline' 'unsafe-eval'");
   });
 
-  it("upgrades insecure requests only on Vercel, which serves HTTPS", () => {
+  it("upgrades insecure requests only on Vercel deployments, which serve HTTPS", () => {
     expect(directives(contentSecurityPolicy({ isDev: false }))).not.toHaveProperty("upgrade-insecure-requests");
-    expect(directives(contentSecurityPolicy({ isDev: false, vercel: "1", vercelEnv: "production" }))).toHaveProperty(
-      "upgrade-insecure-requests"
-    );
+    for (const vercelEnv of ["production", "preview"]) {
+      expect(directives(contentSecurityPolicy({ isDev: false, vercel: "1", vercelEnv }))).toHaveProperty(
+        "upgrade-insecure-requests"
+      );
+    }
+  });
+
+  it("stays local over http when vercel env pull sets VERCEL=1 with VERCEL_ENV=development", () => {
+    for (const isDev of [true, false]) {
+      const csp = contentSecurityPolicy({ isDev, vercel: "1", vercelEnv: "development" });
+      expect(directives(csp)).not.toHaveProperty("upgrade-insecure-requests");
+      expect(csp).not.toContain("vercel");
+    }
   });
 
   it("allows the Vercel Toolbar on preview deployments only", () => {

@@ -11,8 +11,8 @@ export const summaryUnavailable = () =>
   NextResponse.json({ error: "Summary unavailable" }, { status: 503 });
 
 /**
- * A 404 while the summary's feature flag is off, so a hidden summary looks like a missing route
- * and nobody spends the Gemini quota on it. Every summary route calls this first.
+ * A JSON 404 while the summary's feature flag is off, so no Gemini quota is spent on a hidden
+ * summary. Every summary route calls this first.
  */
 export function hiddenSummaryResponse(summary: "day" | "chart"): NextResponse | null {
   const shown = summary === "day" ? SHOW_DAY_SUMMARY : SHOW_CHART_SUMMARY;

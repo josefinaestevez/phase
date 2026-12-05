@@ -11,13 +11,17 @@
 export interface SecurityHeaderOptions {
   supabaseUrl?: string;
   isDev: boolean;
-  /** `process.env.VERCEL`: set on Vercel builds, which are always served over HTTPS. */
+  /**
+   * `process.env.VERCEL`: set on Vercel builds, but also by `vercel env pull` / `vercel dev`
+   * locally (with VERCEL_ENV "development"), so it alone does not mean HTTPS.
+   */
   vercel?: string;
   /** `process.env.VERCEL_ENV`: "production", "preview" or "development". */
   vercelEnv?: string;
 }
 
-// Vercel Toolbar and Comments on preview deployments, from Vercel's docs
+// Vercel Toolbar and Comments on preview deployments, from Vercel's docs. Production deliberately
+// blocks the toolbar: only previews allow these sources.
 // (vercel.com/docs/vercel-toolbar/managing-toolbar#using-a-content-security-policy).
 const VERCEL_TOOLBAR: Record<string, string[]> = {
   "script-src": ["https://vercel.live"],
@@ -30,7 +34,9 @@ const VERCEL_TOOLBAR: Record<string, string[]> = {
 
 export function contentSecurityPolicy({ supabaseUrl, isDev, vercel, vercelEnv }: SecurityHeaderOptions): string {
   const supabaseOrigin = originOf(supabaseUrl);
-  const toolbar = vercel && vercelEnv === "preview" ? VERCEL_TOOLBAR : {};
+  // Vercel production and preview deployments are always served over HTTPS.
+  const deployed = Boolean(vercel) && (vercelEnv === "production" || vercelEnv === "preview");
+  const toolbar = deployed && vercelEnv === "preview" ? VERCEL_TOOLBAR : {};
   const source = (name: string, ...sources: (string | false | undefined)[]) =>
     [name, ...sources.filter(Boolean), ...(toolbar[name] ?? [])].join(" ");
 
@@ -49,7 +55,7 @@ export function contentSecurityPolicy({ supabaseUrl, isDev, vercel, vercelEnv }:
     "frame-ancestors 'none'",
     // Only where the site is known to be served over HTTPS: on a local or LAN production
     // server over http it would break same-origin assets and a local http Supabase.
-    ...(vercel ? ["upgrade-insecure-requests"] : []),
+    ...(deployed ? ["upgrade-insecure-requests"] : []),
   ];
   return directives.join("; ");
 }
