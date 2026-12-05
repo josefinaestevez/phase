@@ -1,13 +1,13 @@
-import type { Page } from "@playwright/test";
+import type { Locator } from "@playwright/test";
 import { expect, test } from "./fixtures/providers";
 import { ReadingsPage } from "./pages/readings";
 
-/** Waits until React has hydrated the search field, so typing isn't lost. */
-async function waitForSearch(page: Page) {
-  await page.waitForFunction(() => {
-    const input = document.querySelector("input[type=search]");
-    return Boolean(input && Object.keys(input).some((key) => key.startsWith("__reactProps")));
-  });
+/** Types into the search until the count reacts: text typed before hydration is lost, so retry. */
+async function search(field: Locator, status: Locator, query: string, expected: RegExp | string) {
+  await expect(async () => {
+    await field.fill(query);
+    await expect(status).toHaveText(expected, { timeout: 1_000 });
+  }).toPass();
 }
 
 for (const example of [
@@ -42,20 +42,17 @@ for (const example of [
       const status = page.getByRole("status");
       await expect(status).toHaveText(example.total);
 
-      await waitForSearch(page);
-      const search = page.getByRole("searchbox", { name: example.search });
-      await search.fill(example.orbQuery);
-      await expect(status).toHaveText(example.matches);
+      const field = page.getByRole("searchbox", { name: example.search });
+      await search(field, status, example.orbQuery, example.matches);
       await expect(page.getByRole("heading", { level: 3, name: example.orb, exact: true })).toBeVisible();
       await expect(page.getByRole("heading", { level: 3, name: example.sun, exact: true })).toHaveCount(0);
 
-      await search.fill("xyzzy");
-      await expect(status).toHaveText(example.noResults);
+      await search(field, status, "xyzzy", example.noResults);
       await expect(page.getByRole("heading", { level: 3 })).toHaveCount(0);
 
       await page.getByRole("button", { name: example.clear, exact: true }).click();
-      await expect(search).toHaveValue("");
-      await expect(search).toBeFocused();
+      await expect(field).toHaveValue("");
+      await expect(field).toBeFocused();
       await expect(status).toHaveText(example.total);
     });
 

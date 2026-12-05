@@ -1,5 +1,5 @@
-import type { Language } from "./language";
-import type { GlossaryGroup } from "./glossary";
+import type { Language } from "@/lib/language";
+import type { GlossaryGroup } from "@/lib/glossary";
 
 const en = {
   title: "Glossary",
@@ -8,8 +8,8 @@ const en = {
   searchHint: "Filter by name or meaning, for example “orb” or “rising sign”.",
   clear: "Clear search",
   sections: "Sections",
-  count: (shown: number, total: number) =>
-    shown === total ? `${total} terms` : `${shown} of ${total} terms ${shown === 1 ? "matches" : "match"}`,
+  total: (total: number) => `${total} terms`,
+  matches: (shown: number, total: number) => `${shown} of ${total} terms ${shown === 1 ? "matches" : "match"}`,
   noResults: (query: string) => `No terms match “${query}”. Try another word, or clear the search.`,
   why: "Why it matters",
   where: "In Phase",
@@ -38,8 +38,8 @@ export const glossaryCopy: Record<Language, typeof en> = {
     searchHint: "Filtra por nombre o significado, por ejemplo «orbe» o «ascendente».",
     clear: "Borrar búsqueda",
     sections: "Secciones",
-    count: (shown: number, total: number) =>
-      shown === total ? `${total} términos` : `${shown} de ${total} términos ${shown === 1 ? "coincide" : "coinciden"}`,
+    total: (total: number) => `${total} términos`,
+    matches: (shown: number, total: number) => `${shown} de ${total} términos ${shown === 1 ? "coincide" : "coinciden"}`,
     noResults: (query: string) => `Ningún término coincide con «${query}». Prueba con otra palabra o borra la búsqueda.`,
     why: "Por qué importa",
     where: "En Phase",

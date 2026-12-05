@@ -45,7 +45,11 @@ export default function GlossaryView() {
           />
           <div className="mt-3 flex min-h-11 flex-wrap items-center justify-between gap-3">
             <p role="status" className="font-sans text-sm text-arcana-mist">
-              {matches.size === 0 ? copy.noResults(query.trim()) : copy.count(matches.size, GLOSSARY_TERMS.length)}
+              {!searching
+                ? copy.total(GLOSSARY_TERMS.length)
+                : matches.size === 0
+                  ? copy.noResults(query.trim())
+                  : copy.matches(matches.size, GLOSSARY_TERMS.length)}
             </p>
             {searching && (
               <Button

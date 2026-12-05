@@ -504,7 +504,7 @@ function Terms() {
         {TERMS.map((term) => (
           <div key={term}>
             <dt className="font-medium capitalize text-arcana-parchment/80">
-              <GlossaryLink term={term}>{term === "natal" || term === "orb" ? t.terms[term] : names(term)}</GlossaryLink>
+              <GlossaryLink term={term} inline>{term === "natal" || term === "orb" ? t.terms[term] : names(term)}</GlossaryLink>
             </dt>
             <dd className="leading-relaxed text-arcana-mist">{define(term, language)}</dd>
           </div>
