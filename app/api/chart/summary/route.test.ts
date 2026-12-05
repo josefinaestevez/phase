@@ -6,6 +6,13 @@ vi.mock("@/lib/gemini", async (importOriginal) => ({
   ...gemini,
 }));
 
+const features = vi.hoisted(() => ({ enabled: true }));
+vi.mock("@/lib/features", () => ({
+  get SHOW_CHART_SUMMARY() {
+    return features.enabled;
+  },
+}));
+
 import { GeminiBudgetExceededError } from "@/lib/gemini";
 import { POST } from "./route";
 
@@ -39,6 +46,7 @@ function post(body: unknown, headers: Record<string, string> = { "x-real-ip": `1
 }
 
 beforeEach(() => {
+  features.enabled = true;
   gemini.isGeminiConfigured.mockReturnValue(true);
   gemini.generateJson.mockResolvedValue(SUMMARY);
 });
@@ -49,6 +57,17 @@ afterEach(() => {
 });
 
 describe("POST /api/chart/summary", () => {
+  it("returns 404 without validating or calling the model while SHOW_CHART_SUMMARY is off", async () => {
+    features.enabled = false;
+    for (const body of [valid(), "{"]) {
+      const res = await post(body);
+      expect(res.status).toBe(404);
+      expect(await res.json()).toEqual({ error: "Not found" });
+    }
+    expect(gemini.isGeminiConfigured).not.toHaveBeenCalled();
+    expect(gemini.generateJson).not.toHaveBeenCalled();
+  });
+
   it("rejects a birth date outside the supported range before calling Gemini", async () => {
     const res = await post({ ...valid(), birthDate: "1799-12-31" });
     expect(res.status).toBe(400);

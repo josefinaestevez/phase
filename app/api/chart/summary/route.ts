@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { SHOW_CHART_SUMMARY } from "@/lib/features";
 import { isGeminiConfigured } from "@/lib/gemini";
 import { summaryLanguage } from "@/lib/language";
 import { computeNatalChart } from "@/lib/natal/chart";
@@ -27,6 +28,8 @@ const inFlight = new Map<string, Promise<SummaryResponse>>();
  * requested when the reader asks for it, never on page load.
  */
 export async function POST(request: Request): Promise<NextResponse> {
+  // Hidden features answer like missing routes, so nobody spends the Gemini quota on them.
+  if (!SHOW_CHART_SUMMARY) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (!isGeminiConfigured()) return summaryUnavailable();
 
   const body: unknown = await request.json().catch(() => undefined);
