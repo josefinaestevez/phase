@@ -25,9 +25,6 @@ export interface Translations {
     orb: string;
   };
   chart: {
-    transitsTab: string;
-    chartTab: string;
-    tabsLabel: string;
     openChart: string;
     title: string;
     loading: string;
@@ -99,9 +96,6 @@ export const translations: Record<Language, Translations> = {
       orb: "orb",
     },
     chart: {
-      transitsTab: "Today's transits",
-      chartTab: "Birth chart",
-      tabsLabel: "Results",
       openChart: "See your full birth chart",
       title: "Your birth chart",
       loading: "Casting your birth chart...",
@@ -202,9 +196,6 @@ export const translations: Record<Language, Translations> = {
     },
     terms: { toggle: "¿Qué significan estos términos?", natal: "natal", orb: "orbe" },
     chart: {
-      transitsTab: "Tránsitos de hoy",
-      chartTab: "Carta natal",
-      tabsLabel: "Resultados",
       openChart: "Ver mi carta natal completa",
       title: "Tu carta natal",
       loading: "Calculando tu carta natal…",

@@ -35,7 +35,5 @@ export function useProfiles(owner: string | null | undefined) {
   }, [owner, version]);
 
   const profiles: ProfilesState = owner && state?.owner === owner ? state.profiles : "loading";
-  // True while a reload requested with `reload()` hasn't arrived yet.
-  const refreshing = profiles !== "loading" && state?.version !== version;
-  return { profiles, reload, refreshing };
+  return { profiles, reload };
 }

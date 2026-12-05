@@ -40,8 +40,9 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
   const id = user === undefined ? undefined : (user?.id ?? null);
   const [session, setSession] = useState<{ id: string | null | undefined; generation: number }>({ id, generation: 0 });
   if (id !== undefined && id !== session.id) {
-    // A guest who signs in keeps their results (to save them). Signing out, here or in another
-    // tab, or switching account clears everything entered, so the next person sees none of it.
+    // A guest who signs in with a password keeps their results (to save them); Google and email
+    // links leave the page, so those start over. Signing out, here or in another tab, or switching
+    // account clears everything entered, so the next person sees none of it.
     const wasSignedIn = typeof session.id === "string";
     setSession({ id, generation: wasSignedIn ? session.generation + 1 : session.generation });
   }
@@ -63,6 +64,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   // The saved person selected at submit, and the one whose exact details produced this result, if any.
   const [submittedProfile, setSubmittedProfile] = useState<Profile | null>(null);
   const [resultProfile, setResultProfile] = useState<string>();
+  // Transits failed on the chart page: the chart still shows, the transits view offers a retry.
+  const [transitsFailed, setTransitsFailed] = useState(false);
   // A reading this person already saved today: shown as it was saved, not recalculated.
   const [savedToday, setSavedToday] = useState<{ id: string; reading: ReadingSnapshot }>();
   const savedSummary = savedToday?.reading.summary;
@@ -106,6 +109,10 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const chosenProfile = chosen && chosen.owner === user?.id ? chosen.id : undefined;
   const setChosenProfile = (id: string) => user && setChosen({ owner: user.id, id });
   const activeProfile = savedPeople.find((p) => p.id === chosenProfile) ?? null;
+  // Whose saved details produced these results. Also matched once saved people load, for a guest
+  // who signs in after calculating.
+  const linkedProfile = resultProfile
+    ?? (submittedData ? savedPeople.find((p) => sameBirthDetails(profileBirthData(p), submittedData))?.id : undefined);
   // Details last entered by hand, so "Change details" lets the reader edit them rather than start over.
   const [formInitial, setFormInitial] = useState<BirthData>();
   // Optional name for someone not saved yet: labels their results and prefills "Save details".
@@ -199,7 +206,9 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     setSavedToday(undefined);
     setSubmittedData(data);
     setOpened({ transits: view === "transits", chart: view === "chart" });
-    setPageState("loading");
+    setTransitsFailed(false);
+    // The chart page doesn't wait for transits: the chart loads on its own.
+    setPageState(view === "chart" ? "results" : "loading");
     setResult(null);
     setSummary(undefined);
     setInvalidField(null);
@@ -239,7 +248,10 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       setResult(json.data);
       setPageState("results");
     } catch {
-      if (submission.current === token) setPageState("error");
+      if (submission.current !== token) return;
+      // Already showing the chart: keep it, and let the transits view show the failure.
+      setTransitsFailed(true);
+      setPageState((state) => state === "results" ? "results" : "error");
     }
   }
 
@@ -254,6 +266,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     setProfileSave(undefined);
     setInvalidField(null);
     setSubmittedData(null);
+    setTransitsFailed(false);
     setOpened({ transits: view === "transits", chart: view === "chart" });
   }
 
@@ -374,14 +387,14 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
         )}
 
         {/* RESULTS */}
-        {pageState === "results" && result && (
+        {pageState === "results" && submittedData && (
           <div>
             {/* Results header */}
             <div className="mb-8 text-center">
               <h1 ref={resultsHeading} tabIndex={-1} className="mb-1 font-serif font-light text-2xl text-arcana-parchment focus:outline-none">
                 {view === "chart"
                   ? tc.title
-                  : copy.datedTitle(formatDate(new Date(result.calculatedFor), locale))}
+                  : result ? copy.datedTitle(formatDate(new Date(result.calculatedFor), locale)) : copy.title}
               </h1>
               {submittedData && (
                 <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 font-sans text-sm text-arcana-mist/80">
@@ -390,7 +403,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                     <p className="text-arcana-parchment">{submittedName}</p>
                   )}
                   {savedPeople.length > 0 && (
-                    <PersonSwitcher people={savedPeople} value={resultProfile} unsavedLabel={submittedName} onChange={switchPerson} />
+                    <PersonSwitcher people={savedPeople} value={linkedProfile} unsavedLabel={submittedName} onChange={switchPerson} />
                   )}
                   <p>
                     {copy.born(
@@ -399,14 +412,14 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                     )}
                     {" "}· {submittedData.birthPlace}
                   </p>
-                  {(!resultProfile || savedPeople.length === 0) && (
+                  {(!linkedProfile || savedPeople.length === 0) && (
                     <button type="button" onClick={handleReset} className="cursor-pointer text-arcana-accent/80 underline-offset-4 hover:text-arcana-accent hover:underline focus-visible:outline-2 focus-visible:outline-arcana-accent">
                       {profilesCopy[language].changeDetails}
                     </button>
                   )}
                 </div>
               )}
-              {result.provider === "mock" && view === "transits" && (
+              {result?.provider === "mock" && view === "transits" && (
                 <p
                   role="status"
                   className="mt-3 inline-block rounded-lg border border-arcana-accent/30 bg-arcana-accent/5 px-3 py-1.5 font-sans text-xs text-arcana-accent/80"
@@ -417,10 +430,12 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
             </div>
 
             {/* Offered only once the reader has seen what these details give, and only for real results. */}
-            {user && submittedData && result.provider === "ephemeris" && Array.isArray(profiles) && (
+            {user && result?.provider === "ephemeris" && Array.isArray(profiles) && (
               <SaveDetails
                 submitted={submittedProfile}
-                alreadySaved={Boolean(resultProfile)}
+                // A selected person whose details changed can still be updated, even if the new
+                // details match someone else.
+                alreadySaved={Boolean(linkedProfile) && (!submittedProfile || linkedProfile === submittedProfile.id)}
                 canBeMe={!savedPeople.some((p) => p.is_self)}
                 // Default to "me" only for a first save; with others saved, ask explicitly.
                 defaultIsMe={savedPeople.length === 0}
@@ -431,6 +446,17 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
             )}
 
             <div hidden={view !== "transits"}>
+              {!result && (transitsFailed ? (
+                <div className="text-center">
+                  <p className="mb-6 font-sans text-sm text-arcana-mist">{copy.transitError}</p>
+                  <Button variant="ghost" shape="pill" onClick={() => void handleFormSubmit(submittedData, submittedProfile)}>
+                    {tc.retry}
+                  </Button>
+                </div>
+              ) : (
+                <LoadingSpinner label={copy.calculating} />
+              ))}
+              {result && <>
               {/* Today's saved reading shows only the summary it was saved with: a new one would be
                   written for transits recalculated now. Otherwise ask Gemini, once the view is opened. */}
               {savedToday ? (
@@ -462,7 +488,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                   owner={user.id}
                   calculatedFor={result.calculatedFor}
                   reading={snapshot}
-                  profileId={resultProfile}
+                  profileId={linkedProfile}
                   // Wait for a pending person save, so the reading links to them.
                   disabled={profileSave === "saving"}
                 />
@@ -478,10 +504,11 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                   requestAnimationFrame(() => resultsHeading.current?.focus());
                 }}
               />
+              </>}
             </div>
 
             <div hidden={view !== "chart"}>
-              {opened.chart && submittedData && (
+              {opened.chart && (
                 <NatalChartView birthData={submittedData} summaryEnabled={summaryEnabled} />
               )}
             </div>
