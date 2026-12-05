@@ -109,15 +109,20 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const chosenProfile = chosen && chosen.owner === user?.id ? chosen.id : undefined;
   const setChosenProfile = (id: string) => user && setChosen({ owner: user.id, id });
   const activeProfile = savedPeople.find((p) => p.id === chosenProfile) ?? null;
-  // Whose saved details produced these results. Also matched once saved people load, for a guest
-  // who signs in after calculating.
-  const linkedProfile = resultProfile
-    ?? (submittedData ? savedPeople.find((p) => sameBirthDetails(profileBirthData(p), submittedData))?.id : undefined);
   // Details last entered by hand, so "Change details" lets the reader edit them rather than start over.
   const [formInitial, setFormInitial] = useState<BirthData>();
   // Optional name for someone not saved yet: labels their results and prefills "Save details".
   const [personName, setPersonName] = useState("");
   const [submittedName, setSubmittedName] = useState<string>();
+  /**
+   * The saved person these details belong to. A typed name must match too: two people can share
+   * birth details, and "Someone else…" named "Alex" isn't "me" just because the details are equal.
+   */
+  const findSaved = (data: BirthData, name?: string) => savedPeople.find((p) =>
+    sameBirthDetails(profileBirthData(p), data) && (!name || p.name.trim().toLowerCase() === name.toLowerCase()));
+  // Whose saved details produced these results. Also matched once saved people load, for a guest
+  // who signs in after calculating.
+  const linkedProfile = resultProfile ?? (submittedData ? findSaved(submittedData, submittedName)?.id : undefined);
   const profileId = activeProfile?.id ?? NEW_PROFILE;
   const [profileSave, setProfileSave] = useState<DetailsSaveStatus>();
   // Increments on every submit and reset, so late profile saves can tell they're stale.
@@ -194,14 +199,15 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     // Back on the form (Change details, or the API rejecting a field), it shows these details.
     if (active) setChosenProfile(active.id);
     setFormInitial(active && sameBirthDetails(data, profileBirthData(active)) ? undefined : data);
-    setSubmittedName(active ? undefined : personName.trim().slice(0, 80) || undefined);
+    const name = active ? undefined : personName.trim().slice(0, 80) || undefined;
+    setSubmittedName(name);
     setProfileSave(undefined);
     setSubmittedProfile(active);
     // Link the reading to a person only if these are someone's saved details (the selected person
     // first); a successful save links it too.
     const matching = active && sameBirthDetails(profileBirthData(active), data)
       ? active
-      : savedPeople.find((p) => sameBirthDetails(profileBirthData(p), data));
+      : findSaved(data, name);
     setResultProfile(matching?.id);
     setSavedToday(undefined);
     setSubmittedData(data);
