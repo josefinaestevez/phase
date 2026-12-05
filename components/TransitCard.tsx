@@ -13,7 +13,7 @@ interface TransitCardProps {
 const INTENSITY_BADGES: Record<TransitIntensity, { label: string; class: string }> = {
   strong:   { label: "Strong",   class: "bg-arcana-accent/10 text-arcana-accent border border-arcana-accent/30" },
   moderate: { label: "Moderate", class: "bg-arcana-mist/10 text-arcana-mist border border-arcana-mist/20" },
-  mild:     { label: "Mild",     class: "text-arcana-mist/40 border border-arcana-mist/10" },
+  mild:     { label: "Mild",     class: "text-arcana-mist border border-arcana-mist/10" },
 };
 
 export default function TransitCard({ transit }: TransitCardProps) {
@@ -80,11 +80,12 @@ export default function TransitCard({ transit }: TransitCardProps) {
       </Disclosure>
 
       {/* Footer metadata */}
-      <div className="mt-4 flex items-center gap-3 font-sans text-xs text-arcana-mist/30">
-        <span className={`capitalize font-medium ${aspectColor}`}>{names(aspect.type)}</span>
-        <span>·</span>
-        <span>{aspect.orb.toLocaleString(locale)}° {t.terms.orb}</span>
-        <span>·</span>
+      <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-1.5 font-sans text-xs text-arcana-mist">
+        <span className="inline-flex items-baseline gap-2">
+          <span className={`capitalize font-medium ${aspectColor}`}>{names(aspect.type)}</span>
+          <span aria-hidden>·</span>
+          <span>{aspect.orb.toLocaleString(locale)}° {t.terms.orb}</span>
+        </span>
         <span>
           {names(transit.transitPosition.sign)} {Math.floor(transit.transitPosition.degreeInSign).toLocaleString(locale)}°
           {" → "}
