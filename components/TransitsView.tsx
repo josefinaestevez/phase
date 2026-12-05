@@ -445,19 +445,20 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
           instantly; Change details goes back to the form with these details. */}
       {showResults && submittedData && (
         <div className="border-b border-arcana-accent/10 bg-arcana-ink/60">
-          <div className="mx-auto flex max-w-2xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 font-sans text-sm text-arcana-mist/80">
+          <div className="mx-auto flex max-w-2xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 font-sans text-sm text-arcana-mist/80">
             {savedPeople.length > 0 ? (
               <PersonSwitcher people={savedPeople} value={linkedProfile} unsavedLabel={submittedName} onChange={(id) => afterConfirm(() => switchPerson(id))} />
             ) : (
-              submittedName && <p className="text-arcana-parchment">{submittedName}</p>
+              submittedName && <p className="max-w-1/2 wrap-anywhere text-arcana-parchment">{submittedName}</p>
             )}
-            {/* One line; a long place name is cut off with "…" (full text on hover). */}
-            <p className="min-w-0 flex-1 truncate" title={submittedData.birthPlace}>
-              {formatDate(parseIsoDate(submittedData.birthDate), locale)}
+            <p className="order-last min-w-0 basis-full wrap-anywhere sm:order-none sm:flex-[1_1_14rem]">
+              <time dateTime={submittedData.birthDate} className="whitespace-nowrap">
+                {formatDate(parseIsoDate(submittedData.birthDate), locale)}
+              </time>
               {submittedData.birthTime && <> · {formatTime(submittedData.birthTime, locale)}</>}
               {" "}· {submittedData.birthPlace}
             </p>
-            <button type="button" onClick={() => afterConfirm(handleReset)} className="cursor-pointer text-arcana-accent/80 underline-offset-4 hover:text-arcana-accent hover:underline focus-visible:outline-2 focus-visible:outline-arcana-accent">
+            <button type="button" onClick={() => afterConfirm(handleReset)} className="ml-auto cursor-pointer text-arcana-accent/80 underline-offset-4 hover:text-arcana-accent hover:underline focus-visible:outline-2 focus-visible:outline-arcana-accent">
               {profilesCopy[language].changeDetails}
             </button>
           </div>
