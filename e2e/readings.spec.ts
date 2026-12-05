@@ -117,5 +117,30 @@ for (const example of [
       await readings.submit("transits");
       await expect(page.getByRole("heading", { name: example.natalPositions, exact: true })).toBeVisible();
     });
+
+    test("times out a hanging transits calculation and recovers on retry", async ({ page }) => {
+      let releaseHang!: () => void;
+      const hang = new Promise<void>(resolve => { releaseHang = resolve; });
+      await page.route(transitsApi, async (route) => {
+        await hang;
+        await route.fulfill({ status: 200, json: { data: { provider: "ephemeris" } } });
+      });
+
+      await page.goto("/transits");
+      const readings = new ReadingsPage(page, example.language);
+      await readings.fillBirthDetails();
+      await readings.submit("transits");
+
+      // The client aborts after READING_REQUEST_TIMEOUT_MS; the error state shows.
+      await expect(page.getByText(example.transitError, { exact: true })).toBeVisible({ timeout: 25000 });
+      const retry = page.getByRole("button", { name: example.retry, exact: true });
+      await expect(retry).toBeVisible();
+
+      // Remove the intercept so the retry reaches the real calculation API.
+      await page.unroute(transitsApi);
+      releaseHang();
+      await retry.click();
+      await expect(page.getByRole("heading", { name: example.natalPositions, exact: true })).toBeVisible();
+    });
   });
 }

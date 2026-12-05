@@ -64,6 +64,8 @@ Above the results, a bar shared by both pages shows the person (a dropdown for s
 - **Wheel**: inline SVG with the Ascendant on the left and the zodiac counter-clockwise; crowded planet glyphs are spread apart with leader lines to their true degree. It is a picture with a short text alternative; every value is also in the lists below it, which are what screen readers and small screens rely on.
 - **"Your chart in plain words"**: optional Gemini summary, only requested when the reader presses the button, never on load. `POST /api/chart/summary` builds the prompt from the computed chart only, as shown with the reader's house system and node type. Summary cache entries are reusable for 24 h (500 entries), keyed by birth date, time, coordinates, house system, node type and language. This route shares the per-client limits of `/api/summary` (separate counters) and the same instance-wide Gemini caps, so it adds no extra model budget.
 
+Transit and birth chart calculations each wait up to 15 seconds for the API response. If the request times out, the view offers **Try again** and lets the reader change their birth details.
+
 If the summary can't be generated, the chart view says so with a "Try again" button (in the transits view a failed summary is simply left out). Changing a chart setting resets the button, so a summary always matches the chart shown.
 
 Accuracy is checked against Swiss Ephemeris (see [Tests](#tests)): planets agree within about 11″, angles and cusps in every house system within 0.3″ and the nodes within 8″ on the reference charts.
