@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "./route";
 import type { TransitResponse } from "@/types";
 
@@ -44,4 +44,63 @@ it.each([
   expect(position?.sign).toBe(sign);
   expect(position?.degreeInSign).toBeGreaterThanOrEqual(29);
   expect(position?.degreeInSign).toBeLessThan(30);
+});
+
+describe("with the clock fixed at 2026-06-21T12:00:00Z", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-06-21T12:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("returns the day's transits against the natal chart", async () => {
+    const response = await POST(new NextRequest("http://localhost/api/transits", {
+      method: "POST",
+      body: JSON.stringify({
+        birthDate: "1990-06-15",
+        birthPlace: "Buenos Aires, Argentina",
+        birthTime: "14:30",
+        lat: -34.6037,
+        lon: -58.3816,
+      }),
+    }));
+    expect(response.status).toBe(200);
+    const body: TransitResponse = await response.json();
+    expect(Object.keys(body)).toEqual(["data"]);
+    const data = body.data!;
+
+    expect(data.provider).toBe("ephemeris");
+    expect(data.calculatedFor).toBe("2026-06-21T12:00:00.000Z");
+    expect(data.natalPositions.map(({ planet }) => planet)).toEqual([
+      "Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn",
+    ]);
+    expect(data.currentPositions).toHaveLength(10);
+    for (const position of [...data.natalPositions, ...data.currentPositions]) {
+      expect(position).toEqual({
+        planet: expect.any(String),
+        longitude: expect.any(Number),
+        sign: expect.any(String),
+        degreeInSign: expect.any(Number),
+      });
+    }
+    expect(data.natalPositions[0]).toMatchObject({ planet: "Sun", sign: "Gemini" });
+    expect(data.natalPositions[0].degreeInSign).toBeCloseTo(24.35, 1);
+    expect(data.currentPositions[0]).toMatchObject({ planet: "Sun", sign: "Cancer" });
+
+    expect(data.transits.length).toBeGreaterThan(0);
+    for (const transit of data.transits) {
+      expect(Object.keys(transit).sort()).toEqual([
+        "aspect", "description", "id", "intensity", "label", "natalPlanet",
+        "natalPosition", "transitPlanet", "transitPosition",
+      ]);
+      expect(transit.description).not.toBe("");
+    }
+    expect(data.transits[0]).toMatchObject({
+      id: "Pluto-trine-Mercury",
+      label: "Pluto trine natal Mercury",
+      aspect: { type: "trine", orb: 1 },
+      intensity: "strong",
+    });
+    expect(data.transits.map(({ id }) => id)).toContain("Mercury-opposition-Saturn");
+  });
 });
