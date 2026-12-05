@@ -54,7 +54,7 @@ export function ProfilePicker({ profiles, value, onChange, label }: {
 const UNSAVED = "unsaved";
 
 /**
- * Compact "whose results" dropdown for the results header. Picking a saved person shows their
+ * The "whose results" dropdown for the results header. Picking a saved person shows their
  * results; "Someone else…" goes back to the form. Results for details that aren't saved show
  * as "Entered details".
  */
@@ -130,14 +130,14 @@ export function KeepDetailsFields({ self, others, selected, onSelect, defaultIsM
   const alwaysKept = !selected && isMe;
   const nameRequired = value.keep && !alwaysKept;
   const checkbox = "h-4 w-4 accent-arcana-accent";
-  const row = "flex items-center gap-2 font-sans text-sm text-arcana-parchment";
+  const row = "flex min-h-11 items-center gap-2 font-sans text-sm text-arcana-parchment";
 
   return (
     <div className="space-y-3">
       {/* Asked only until the reader's own details are saved; after that, new details are someone else's. */}
       {!self && <fieldset aria-labelledby={whoseId}>
         <p id={whoseId} className="mb-1.5 font-sans text-sm text-arcana-mist">{copy.whose}</p>
-        <div className="flex flex-wrap gap-x-5 gap-y-2">
+        <div className="flex flex-wrap gap-x-5">
           {([true, false] as const).map((mine) => (
             <label key={String(mine)} className={row}>
               <input type="radio" name={whoseId} checked={isMe === mine} className={checkbox}

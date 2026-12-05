@@ -109,6 +109,7 @@ export default function BirthForm({
         </label>
         <PlaceSearch
           id="birthPlace"
+          required
           initial={startPlace}
           onSelect={(result) => { setPlace(result); onEdit("birthPlace"); }}
           onClear={() => { setPlace(null); onEdit("birthPlace"); }}

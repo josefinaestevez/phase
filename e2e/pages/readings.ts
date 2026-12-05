@@ -30,6 +30,28 @@ export class ReadingsPage {
     return this.page.getByRole("textbox", { name: formLabels[this.language].date, exact: true });
   }
 
+  get birthTime() {
+    return this.page.getByLabel(formLabels[this.language].time, { exact: true });
+  }
+
+  get place() {
+    return this.page.getByRole("combobox", { name: formLabels[this.language].place, exact: true });
+  }
+
+  get searchButton() {
+    return this.page.getByRole("button", { name: formLabels[this.language].search, exact: true });
+  }
+
+  get placeOption() {
+    return this.page.getByRole("option", { name: formLabels[this.language].option, exact: true });
+  }
+
+  /** Types the stubbed place query and searches, leaving the list of places open. */
+  async searchPlace() {
+    await this.place.fill(placeQuery);
+    await this.searchButton.click();
+  }
+
   /** Waits until React has hydrated the form, so typed values aren't reset by hydration. */
   async waitForHydration() {
     await this.page.waitForFunction(() => {
@@ -43,9 +65,8 @@ export class ReadingsPage {
     await this.waitForHydration();
     await this.birthDate.fill(date);
     await this.page.getByLabel(labels.time, { exact: true }).fill("14:30");
-    await this.page.getByRole("combobox", { name: labels.place, exact: true }).fill(placeQuery);
-    await this.page.getByRole("button", { name: labels.search, exact: true }).click();
-    await this.page.getByRole("option", { name: labels.option, exact: true }).click();
+    await this.searchPlace();
+    await this.placeOption.click();
   }
 
   async submit(view: "transits" | "chart") {

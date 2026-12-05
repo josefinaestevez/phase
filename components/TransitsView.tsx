@@ -254,6 +254,12 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   // The submission whose transits were already requested.
   const transitsRequested = useRef(-1);
   const resultsHeading = useRef<HTMLHeadingElement>(null);
+  const errorHeading = useRef<HTMLHeadingElement>(null);
+  const formHeading = useRef<HTMLHeadingElement>(null);
+  // Where focus goes once the next screen shows, when the control the reader used disappears
+  // (the submit button, Change details, Try again). Never taken from a control that still has it.
+  const pendingFocus = useRef<"results" | "transits" | "form" | null>(null);
+  const transitsSection = useRef<HTMLDivElement>(null);
   // Each view's content (and its Gemini summary) loads the first time it's shown, then stays mounted.
   const [opened, setOpened] = useState<Record<ResultTab, boolean>>({ transits: view === "transits", chart: view === "chart" });
   if (!opened[view]) setOpened({ ...opened, [view]: true });
@@ -332,8 +338,14 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     }
   }
 
-  async function handleFormSubmit(data: BirthData, active: Profile | null = activeProfile, fromForm = false) {
+  /**
+   * `fromForm`: submitted from the form (keep choices apply). `refocus`: the control used goes away
+   * with this submit (the form's button, the results' person switcher), so focus follows.
+   */
+  async function handleFormSubmit(data: BirthData, active: Profile | null = activeProfile, fromForm = false, refocus = fromForm) {
     discardedEntry.current = undefined;
+    // A new submission replaces any focus move still waiting from an earlier one.
+    pendingFocus.current = null;
     const token = ++submission.current;
     // Back on the form (Change details, or the API rejecting a field), it shows these details.
     if (active) setChosenProfile(active.id);
@@ -356,6 +368,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       if (submission.current !== token) return;
       if (response.status === 400 && checked.field) {
         handleReset();
+        // The form stays: BirthForm focuses a rejected date; otherwise focus goes to its heading.
+        if (refocus) pendingFocus.current = "form";
         setInvalidField(checked.field);
         setBirthDateError(checked.birthDateError);
         return;
@@ -364,6 +378,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     } catch {
       if (submission.current !== token) return;
       handleReset();
+      if (refocus) pendingFocus.current = "form";
       setBirthDetailsCheckFailed(true);
       return;
     }
@@ -396,6 +411,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       : findSaved(data, name);
     setResultProfile(matching?.id);
     setSavedToday(undefined);
+    // Committed: the form gives way to the results, so focus follows once they show.
+    if (refocus) pendingFocus.current = "results";
     setSubmittedData(data);
     setOpened({ transits: submittedView === "transits", chart: submittedView === "chart" });
     if (submittedView === "transits") setChartSettings(DEFAULT_SETTINGS);
@@ -469,16 +486,30 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     }
   }
 
-  /** Recalculates only the transits, keeping the chart and anything already shown. */
-  function retryTransits() {
-    if (!submittedData) return handleReset();
+  /**
+   * Recalculates only the transits, keeping the chart and anything already shown. `from` is where
+   * Try again was pressed: the full-page error (focus then follows to the results or the error) or
+   * the transits section of results already shown (focus stays in that section).
+   */
+  function retryTransits(from: "page" | "section") {
+    // Nothing to retry with: back to the form, with focus on it.
+    if (!submittedData) return changeDetails();
+    pendingFocus.current = from === "page" ? "results" : "transits";
     setTransitsFailed(false);
     setPageState((state) => state === "error" ? "loading" : state);
     void fetchTransits(submittedData, submission.current);
   }
 
+  /** Back to the form with the submitted details, from a control that disappears with the results. */
+  function changeDetails() {
+    handleReset();
+    pendingFocus.current = "form";
+  }
+
+  /** Back to an empty form state. Drops any focus move still waiting; callers that want one set it after. */
   function handleReset() {
     submission.current += 1;
+    pendingFocus.current = null;
     setPageState("form");
     setResult(null);
     setSummary(undefined);
@@ -524,6 +555,26 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     if (needsTransits) startTransits();
   }, [needsTransits]);
 
+  // Moves focus to the heading of what replaced the control the reader used: the results (or the
+  // error) after a submit or retry, the form after Change details. Waits while the details are checked
+  // or transits load; leaves focus alone if something still has it (e.g. an invalid field).
+  useEffect(() => {
+    const target = pendingFocus.current;
+    if (!target) return;
+    const heading = target === "transits" ? (showResults ? transitsSection.current : null)
+      : showResults ? resultsHeading.current
+      : pageState === "error" ? errorHeading.current
+      : pageState === "form" && !checkingBirthDetails ? formHeading.current
+      : null;
+    if (!heading) return;
+    pendingFocus.current = null;
+    // Lost: on the body, or on a control that was removed or hidden in this same commit (the
+    // submit button inside the form that just gave way to the results).
+    const active = document.activeElement;
+    const lost = !active || active === document.body || !active.isConnected || active.getClientRects().length === 0;
+    if (lost) heading.focus();
+  });
+
   // The chart doesn't depend on transits: the chart page shows it while they load or after they fail.
   const showResults = Boolean(submittedData) && (pageState === "results" || (view === "chart" && (pageState === "loading" || pageState === "error")));
 
@@ -538,8 +589,10 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   /** From the results' person dropdown: someone saved shows their results, "Someone else" the form. */
   function switchPerson(id: string) {
     const person = savedPeople.find((p) => p.id === id);
-    if (person) return void handleFormSubmit(profileBirthData(person), person);
+    // The switcher goes away with the results it belongs to, so focus follows to what replaces them.
+    if (person) return void handleFormSubmit(profileBirthData(person), person, false, true);
     handleReset();
+    pendingFocus.current = "form";
     setFormInitial(undefined);
     resetKeep();
     setChosenProfile(NEW_PROFILE);
@@ -549,8 +602,10 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     <div className="flex-1">
       <SiteHeader active={view} />
 
+      <main>
       {/* Whose readings these are, shared by Transits and Birth chart: saved people switch
-          instantly; Change details goes back to the form with these details. */}
+          instantly; Change details goes back to the form with these details. Inside main, so it is
+          in a landmark. */}
       {showResults && submittedData && (
         <div className="border-b border-arcana-accent/10 bg-arcana-ink/60">
           <div className="mx-auto flex max-w-2xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 font-sans text-sm text-arcana-muted">
@@ -566,19 +621,19 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
               {submittedData.birthTime && <> · {formatTime(submittedData.birthTime, locale)}</>}
               {" "}· {submittedData.birthPlace}
             </p>
-            <button type="button" onClick={() => afterConfirm(handleReset)} className="ml-auto cursor-pointer text-arcana-accent underline-offset-4 hover:underline focus-ring">
+            <button type="button" onClick={() => afterConfirm(changeDetails)} className="ml-auto inline-flex min-h-11 cursor-pointer items-center rounded-sm text-arcana-accent underline-offset-4 hover:underline focus-ring">
               {profilesCopy[language].changeDetails}
             </button>
           </div>
         </div>
       )}
 
-      <main className="mx-auto max-w-2xl px-4 py-12">
+      <div className="mx-auto max-w-2xl px-4 py-12">
         {/* FORM */}
         {(pageState === "form" || pageState === "loading") && (
           <div hidden={pageState === "loading"}>
             <div className="mb-8 text-center">
-              <h1 className="mb-2 font-serif font-light text-3xl text-arcana-parchment">
+              <h1 ref={formHeading} tabIndex={-1} className="mb-2 font-serif font-light text-3xl text-arcana-parchment focus:outline-none">
                 {view === "chart" ? formText.t.chart.title : formText.copy.title}
               </h1>
               <p className="font-sans text-arcana-mist">
@@ -652,15 +707,16 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
             <div className="mx-auto mb-6 flex h-12 w-12 items-center justify-center rounded-full border border-arcana-danger/40 bg-arcana-danger/10">
               <span className="text-arcana-danger">!</span>
             </div>
-            <h2 className="mb-2 font-serif font-light text-xl text-arcana-parchment">
+            {/* The page's only heading in this state, so it's the h1. */}
+            <h1 ref={errorHeading} tabIndex={-1} className="mb-2 font-serif font-light text-xl text-arcana-parchment focus:outline-none">
               {copy.errorTitle}
-            </h2>
+            </h1>
             <p className="mb-6 font-sans text-sm text-arcana-mist">{resultsText.copy.transitError}</p>
             <div className="flex flex-wrap justify-center gap-2">
-              <Button variant="ghost" shape="pill" onClick={retryTransits}>
+              <Button variant="ghost" shape="pill" onClick={() => retryTransits("page")}>
                 {tc.retry}
               </Button>
-              <Button variant="ghost" shape="pill" onClick={handleReset}>
+              <Button variant="ghost" shape="pill" onClick={changeDetails}>
                 {profilesCopy[language].changeDetails}
               </Button>
             </div>
@@ -701,21 +757,21 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
               </p>
             )}
 
-            <div hidden={view !== "transits"}>
+            <div ref={transitsSection} tabIndex={-1} role="region" aria-label={copy.transits} hidden={view !== "transits"} className="focus:outline-none">
               {!result && (transitsFailed || pageState === "error" ? (
                 <div className="text-center">
                   <p className="mb-6 font-sans text-sm text-arcana-mist">{resultsText.copy.transitError}</p>
                   <div className="flex flex-wrap justify-center gap-2">
                     {/* Rejected details fail the same way every time: only changing them helps. */}
                     {transitsFailed !== "invalid" && (
-                      <Button variant="ghost" shape="pill" onClick={retryTransits}>
+                      <Button variant="ghost" shape="pill" onClick={() => retryTransits("section")}>
                         {tc.retry}
                       </Button>
                     )}
                     <Button variant="ghost" shape="pill" onClick={() => afterConfirm(() => {
                       // Back on the form, the rejected field stays marked.
                       const field = invalidField;
-                      handleReset();
+                      changeDetails();
                       setInvalidField(field);
                     })}>
                       {profilesCopy[language].changeDetails}
@@ -792,6 +848,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
           </div>
           </ForSelfContext.Provider>
         )}
+      </div>
       </main>
       {leavePrompt && (
         <LeaveDialog
@@ -887,7 +944,7 @@ function LeaveDialog({ kind, saveDisabled, details, onSave, onClose }: {
         {asksName && (
           <div className="mb-5 space-y-3">
             {details.canBeMe && (
-              <label className="flex items-center gap-2 text-sm text-arcana-parchment">
+              <label className="flex min-h-11 items-center gap-2 text-sm text-arcana-parchment">
                 <input type="checkbox" checked={isMe} onChange={(event) => setIsMe(event.target.checked)} className="h-4 w-4 accent-arcana-accent" />
                 {people.isMe}
               </label>
@@ -905,9 +962,9 @@ function LeaveDialog({ kind, saveDisabled, details, onSave, onClose }: {
         )}
         {(failed || kind === "chart") && error && <p role="alert" className="mb-4 text-sm text-arcana-danger">{error}</p>}
         <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="ghost" size="sm" shape="pill" onClick={() => close(false)}>{copy.leaveCancel}</Button>
-          <Button type="button" variant="ghost" size="sm" shape="pill" onClick={() => close(true)}>{copy.leaveDiscard}</Button>
-          <Button type="submit" size="sm" shape="pill" disabled={saveDisabled} isLoading={saving}>
+          <Button type="button" variant="ghost" size="sm" shape="pill" className="min-h-11" onClick={() => close(false)}>{copy.leaveCancel}</Button>
+          <Button type="button" variant="ghost" size="sm" shape="pill" className="min-h-11" onClick={() => close(true)}>{copy.leaveDiscard}</Button>
+          <Button type="submit" size="sm" shape="pill" className="min-h-11" disabled={saveDisabled} isLoading={saving}>
             {kind === "chart" ? (details.submitted ? (details.submitted.is_self ? people.updateMine : people.update(profileLabel(details.submitted, language))) : people.saveDetails) : copy.save}
           </Button>
         </div>

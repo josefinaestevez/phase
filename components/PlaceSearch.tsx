@@ -125,6 +125,12 @@ export default function PlaceSearch({
     }
   }
 
+  /** Closes the list without a choice; refocusing the field reopens it with nothing highlighted. */
+  function closeList() {
+    setIsOpen(false);
+    setActiveIndex(-1);
+  }
+
   function handleSelect(result: GeocodeResult) {
     setInputValue(result.displayName);
     setIsConfirmed(true);
@@ -138,18 +144,36 @@ export default function PlaceSearch({
       if (isConfirmed && !isOpen) return;
       e.preventDefault();
       if (isOpen && activeIndex >= 0) handleSelect(suggestions[activeIndex]);
-      else search();
+      // Reopened with nothing highlighted: these are the results for this query already, so
+      // highlight the first one instead of searching again (the geocoder is rate-limited).
+      else if (isOpen) setActiveIndex(0);
+      // Closed with Escape (or Tab) on this query's results, in this language: show them again
+      // with the first highlighted rather than searching again.
+      else if (suggestions.length > 0 && searchLanguage === language) {
+        setIsOpen(true);
+        setActiveIndex(0);
+      } else search();
+      return;
+    }
+    // Combobox pattern: ArrowDown on a closed field shows this query's results again, first one highlighted.
+    if (!isOpen && e.key === "ArrowDown" && suggestions.length > 0 && searchLanguage === language) {
+      e.preventDefault();
+      setIsOpen(true);
+      setActiveIndex(0);
       return;
     }
     if (!isOpen) return;
-    if (e.key === "ArrowDown") {
+    if (e.key === "Tab") {
+      // Tabbing on (to Search or past it) leaves the list behind; a choice needs Enter or a click.
+      closeList();
+    } else if (e.key === "ArrowDown") {
       e.preventDefault();
       setActiveIndex((i) => Math.min(i + 1, suggestions.length - 1));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setActiveIndex((i) => Math.max(i - 1, 0));
     } else if (e.key === "Escape") {
-      setIsOpen(false);
+      closeList();
     }
   }
 
@@ -158,7 +182,14 @@ export default function PlaceSearch({
     : message && copy[message.kind];
 
   return (
-    <div ref={containerRef} className="relative">
+    <div
+      ref={containerRef}
+      className="relative"
+      // Close the list when focus leaves the search altogether (Shift+Tab, or a click elsewhere).
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) closeList();
+      }}
+    >
       <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">
           <input
@@ -212,6 +243,9 @@ export default function PlaceSearch({
         role="listbox"
         aria-label={copy.matchingPlaces}
         hidden={!isOpen}
+        // Keeps focus in the field when the list's padding, borders or scrollbar are pressed,
+        // so the blur handler above doesn't close it.
+        onMouseDown={(event) => event.preventDefault()}
         className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-arcana-accent/20 bg-arcana-ink shadow-xl"
       >
         {suggestions.map((result, index) => {
