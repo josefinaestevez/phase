@@ -6,6 +6,7 @@
  * are covered here.
  */
 import { readdirSync } from "node:fs";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -127,6 +128,9 @@ beforeEach(() => {
   features.chart = true;
   failures.transits = false;
   failures.chart = false;
+  // Drop any queued mockRejectedValueOnce a failed test left behind.
+  gemini.isGeminiConfigured.mockReset();
+  gemini.generateJson.mockReset();
   gemini.isGeminiConfigured.mockReturnValue(true);
   gemini.generateJson.mockResolvedValue({
     headline: "A steady day",
@@ -145,8 +149,9 @@ afterEach(() => {
 it("covers every route under app/api", () => {
   const dir = fileURLToPath(new URL(".", import.meta.url));
   const routes = readdirSync(dir, { recursive: true, encoding: "utf8" })
-    .filter((file) => /(^|\/)route\.ts$/.test(file))
-    .map((file) => file.replace(/\/?route\.ts$/, ""))
+    .map((file) => file.split(path.sep).join("/"))
+    .filter((file) => /(^|\/)route\.(ts|tsx|js|mjs)$/.test(file))
+    .map((file) => file.replace(/\/?route\.(ts|tsx|js|mjs)$/, ""))
     .sort();
   expect(routes).toEqual([...API_ROUTES].sort());
 });

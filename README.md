@@ -45,7 +45,7 @@ Phase shows the active transits in your chart today and offers grounded descript
 | "Your day in plain words" and "Your chart in plain words" summaries | **AI-generated, hidden for now** — Gemini (`gemini-3.5-flash-lite`) turns today's transits or the birth chart into a short jargon-free summary; not shown while `SHOW_DAY_SUMMARY` / `SHOW_CHART_SUMMARY` in `lib/features.ts` are off, and never shown when `GEMINI_API_KEY` is unset |
 | Glossary of terms | **Hand-written** — one-sentence explanations of each planet, aspect, "transit", "natal" and "orb", shown in each card and in a "How to read this" section |
 
-The form and calculation APIs accept real calendar birth dates from **January 1, 1800 through today at the birthplace**, inclusive (UTC when the birthplace time zone can't be determined). Birth times and coordinates are also validated at the API boundary. Every API error is JSON with a non-2xx status and an `error` message; rejected birth details (on all five POST routes, including the summary routes) return `400` with the `field` to highlight (`birthDate`, `birthTime` or `birthPlace`) when there is one, and out-of-range dates add `birthDateError`; send `language: "es"` for a Spanish range message (English is the default). Historical local birth times are best-effort, particularly before 1970, because time-zone data for older dates is incomplete. If the transit ephemeris provider still throws, the app falls back to a mock provider; the result includes `"provider": "mock"` and the UI states that the transits shown are sample data, not the user's chart.
+The form and calculation APIs accept real calendar birth dates from **January 1, 1800 through today at the birthplace**, inclusive (UTC when the birthplace time zone can't be determined). Birth times and coordinates are also validated at the API boundary. Every API error is JSON with a non-2xx status and an `error` message; rejected birth details return `400` with the `field` to highlight (`birthDate`, `birthTime` or `birthPlace`) when there is one, and out-of-range dates add `birthDateError`; send `language: "es"` for a Spanish range message (English is the default). The summary routes validate only after their checks for the feature flag (`404` while summaries are hidden, as today) and the Gemini key (`503` without one), so they return the same `400` only once summaries are shown and configured. Historical local birth times are best-effort, particularly before 1970, because time-zone data for older dates is incomplete. If the transit ephemeris provider still throws, the app falls back to a mock provider; the result includes `"provider": "mock"` and the UI states that the transits shown are sample data, not the user's chart.
 
 ---
 
@@ -106,7 +106,7 @@ Phase supports English and Spanish. The first page uses the browser’s preferre
 
 ### Prerequisites
 
-- Node.js 20.19+ or 22.12+
+- Node.js 22.12+
 - npm
 
 ### Install and run
