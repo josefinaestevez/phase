@@ -52,6 +52,7 @@ export default function PlaceSearch({
   const [message, setMessage] = useState<SearchMessage | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const searchRef = useRef<AbortController | null>(null);
   const listboxId = useId();
   const optionId = (index: number) => `${listboxId}-option-${index}`;
@@ -172,8 +173,6 @@ export default function PlaceSearch({
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setActiveIndex((i) => Math.max(i - 1, 0));
-    } else if (e.key === "Escape") {
-      closeList();
     }
   }
 
@@ -189,10 +188,18 @@ export default function PlaceSearch({
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) closeList();
       }}
+      // Escape in the field or on Search closes only the list, not a dialog the search is in.
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !isOpen) return;
+        event.preventDefault();
+        event.stopPropagation();
+        closeList();
+      }}
     >
       <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">
           <input
+            ref={inputRef}
             id={id}
             type="text"
             autoComplete="off"
@@ -226,7 +233,14 @@ export default function PlaceSearch({
 
         <Button
           variant="ghost"
-          onClick={search}
+          // Search is disabled while it runs: if it has focus, that would drop focus to the page
+          // (or, in a dialog, let Escape close it), so focus moves to the field, where the results
+          // are browsed. Otherwise (e.g. a tap that doesn't focus the button) focus is left alone,
+          // so touch devices don't pop up the keyboard.
+          onClick={(event) => {
+            if (document.activeElement === event.currentTarget) inputRef.current?.focus();
+            void search();
+          }}
           disabled={!canSearch}
           className="px-4"
         >

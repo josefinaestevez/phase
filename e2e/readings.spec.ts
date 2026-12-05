@@ -301,8 +301,9 @@ for (const example of [
       const places = page.getByRole("listbox");
       await expect(readings.placeOption).toBeVisible();
       expect(await settledSearches()).toBe(1);
+      // Search hands focus to the field, where the results are browsed (it's disabled while it runs).
+      await expect(readings.place).toBeFocused();
 
-      await readings.place.focus();
       await page.keyboard.press("Tab");
       await expect(places).toBeHidden();
       await expect(readings.searchButton).toBeFocused();

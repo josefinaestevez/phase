@@ -25,6 +25,23 @@ describe("My data copy", () => {
     expect(geminiNote("es", { day: false, chart: true }, configured)).toContain("posiciones calculadas de la carta");
   });
 
+  it("has the same entries in English and Spanish", () => {
+    expect(Object.keys(profilesCopy.es).sort()).toEqual(Object.keys(profilesCopy.en).sort());
+  });
+
+  it.each(["en", "es"] as const)("names the person being edited (%s)", (language) => {
+    const copy = profilesCopy[language];
+    for (const text of [copy.editPerson("Alex"), copy.editTitle("Alex"), copy.editSaved("Alex")]) expect(text).toContain("Alex");
+  });
+
+  it.each([
+    ["en", /journal/i, /name/i],
+    ["es", /diario/i, /nombre/i],
+  ] as const)("warns that editing details keeps old readings in the journal without the name (%s)", (language, journal, name) => {
+    expect(profilesCopy[language].readingsUnlinked).toMatch(journal);
+    expect(profilesCopy[language].readingsUnlinked).toMatch(name);
+  });
+
   it.each([
     ["en", /email/i, /birth details/i, /readings/i, /summary/i],
     ["es", /correo/i, /datos de nacimiento/i, /lecturas/i, /resumen/i],
