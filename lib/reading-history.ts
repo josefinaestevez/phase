@@ -1,5 +1,5 @@
 import type { BirthData, ChartSettings, TransitResult } from "@/types";
-import type { ReadingSnapshot } from "./journal";
+import type { ReadingSaveAttempt, ReadingSnapshot } from "./journal";
 import type { Profile } from "./profiles";
 import { randomUuid } from "./uuid";
 
@@ -11,7 +11,7 @@ type ReadingDraft = {
   submittedProfile: Profile | null;
   resultProfile?: string;
   chartSettings: ChartSettings;
-  transits?: { result: TransitResult; summary?: ReadingSnapshot["summary"] };
+  transits?: { result: TransitResult; summary?: ReadingSnapshot["summary"]; saveAttempt: ReadingSaveAttempt };
 };
 
 const HISTORY_KEY = "phaseReadingEntry";

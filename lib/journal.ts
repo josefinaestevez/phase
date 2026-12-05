@@ -2,6 +2,7 @@ import { z } from "zod";
 import { summaryResponseSchema } from "@/lib/schemas";
 import { ZODIAC_SIGNS } from "@/lib/zodiac";
 import type { TransitResult } from "@/types";
+import { randomUuid } from "./uuid";
 
 const planet = z.enum([
   "Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto",
@@ -41,6 +42,17 @@ export const readingSnapshotSchema = z.object({
 });
 
 export type ReadingSnapshot = z.infer<typeof readingSnapshotSchema>;
+
+/** Reuse the journal ID even if the save button unmounts while a request is in flight. */
+export function createReadingSaveAttempt() {
+  let id: string | undefined;
+  return {
+    getId: () => (id ??= randomUuid()),
+    reset: () => { id = undefined; },
+  };
+}
+
+export type ReadingSaveAttempt = ReturnType<typeof createReadingSaveAttempt>;
 
 /** Only save what was displayed, with no raw birth details or sample results. */
 export function readingSnapshot(

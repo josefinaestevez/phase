@@ -21,7 +21,7 @@ import { KeepDetailsFields, NEW_PROFILE, PersonSwitcher, profileLabel, type Deta
 import { PROFILES_TABLE, profileBirthData, profileFields, sameBirthDetails, type Profile } from "@/lib/profiles";
 import { profilesCopy } from "@/lib/profiles-copy";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
-import { readingDateSchema, readingSnapshot, readingSnapshotSchema, type ReadingSnapshot } from "@/lib/journal";
+import { createReadingSaveAttempt, readingDateSchema, readingSnapshot, readingSnapshotSchema, type ReadingSnapshot } from "@/lib/journal";
 import { journalCopy } from "@/lib/journal-copy";
 import { useLanguage } from "./LanguageProvider";
 import { ForSelfContext, personLanguage } from "@/components/ForSelf";
@@ -68,6 +68,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const [invalidField, setInvalidField] = useState<TransitInputField | null>(null);
   const [submittedData, setSubmittedData] = useState<BirthData | null>(null);
   const [summary, setSummary] = useState<ReadingSnapshot["summary"]>();
+  const [readingSaveAttempt, setReadingSaveAttempt] = useState(createReadingSaveAttempt);
   const [chartSettings, setChartSettings] = useState(DEFAULT_SETTINGS);
   // The saved person selected at submit, and the one whose exact details produced this result, if any.
   const [submittedProfile, setSubmittedProfile] = useState<Profile | null>(null);
@@ -153,6 +154,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       if (draft.transits) {
         setResult(draft.transits.result);
         setSummary(draft.transits.summary);
+        setReadingSaveAttempt(draft.transits.saveAttempt);
       }
     } else {
       const opening = known && user ? savedPeople.find((p) => p.is_self) : undefined;
@@ -188,9 +190,9 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       submittedProfile,
       resultProfile,
       chartSettings,
-      transits: unsavedKind === "transits" && result ? { result, summary } : undefined,
+      transits: unsavedKind === "transits" && result ? { result, summary, saveAttempt: readingSaveAttempt } : undefined,
     });
-  }, [chartSettings, owner, result, resultProfile, submittedData, submittedForSelf, submittedName, submittedProfile, summary, unsaved, unsavedKind]);
+  }, [chartSettings, owner, readingSaveAttempt, result, resultProfile, submittedData, submittedForSelf, submittedName, submittedProfile, summary, unsaved, unsavedKind]);
   const saveReading = useRef<SaveReadingHandle>(null);
   // The question is fixed when the dialog opens, so its wording and Save can't change under the reader.
   const [leavePrompt, setLeavePrompt] = useState<{ resolve: (ok: boolean) => void; kind: "transits" | "chart" }>();
@@ -357,6 +359,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     setTransitsFailed(false);
     setResult(null);
     setSummary(undefined);
+    setReadingSaveAttempt(createReadingSaveAttempt());
     setInvalidField(null);
     if (keep) void saveProfile(keep, data, active);
     // Each page calculates only what it shows: the chart loads on its own, and transits wait until
@@ -692,6 +695,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                   owner={user.id}
                   calculatedFor={result.calculatedFor}
                   reading={snapshot}
+                  saveAttempt={readingSaveAttempt}
                   profileId={linkedProfile}
                   // Wait for a pending person save, so the reading links to them.
                   disabled={profileSave === "saving"}

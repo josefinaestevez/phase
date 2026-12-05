@@ -5,20 +5,20 @@ import { Button } from "@josefinaestevez/ui";
 import Link from "next/link";
 import { useLanguage } from "@/components/LanguageProvider";
 import { journalCopy } from "@/lib/journal-copy";
-import { type ReadingSnapshot } from "@/lib/journal";
+import type { ReadingSaveAttempt, ReadingSnapshot } from "@/lib/journal";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
-import { randomUuid } from "@/lib/uuid";
 
 export type SaveReadingHandle = {
   /** Saves the reading if it isn't saved yet; resolves true once it is. */
   save: () => Promise<boolean>;
 };
 
-export default function SaveReading({ ref, owner, calculatedFor, reading, profileId, disabled, onSavedChange }: {
+export default function SaveReading({ ref, owner, calculatedFor, reading, saveAttempt, profileId, disabled, onSavedChange }: {
   ref?: Ref<SaveReadingHandle>;
   owner: string;
   calculatedFor: string;
   reading: ReadingSnapshot;
+  saveAttempt: ReadingSaveAttempt;
   /** The saved person these exact details belong to, if any. */
   profileId?: string;
   disabled?: boolean;
@@ -28,7 +28,6 @@ export default function SaveReading({ ref, owner, calculatedFor, reading, profil
   const { language } = useLanguage();
   const copy = journalCopy[language];
   const helpId = useId();
-  const attemptId = useRef<string | null>(null);
   const [state, setState] = useState<
     | { status: "idle" | "saving" | "failed" }
     | { status: "saved"; id: string; version: string; failedVersion?: string; summary?: ReadingSnapshot["summary"] }
@@ -68,7 +67,7 @@ export default function SaveReading({ ref, owner, calculatedFor, reading, profil
     if (disabled || state.status === "saving") return false;
     setState({ status: "saving" });
     // Reuse the ID so a retry after a lost response replaces that row instead of adding another.
-    const id = (attemptId.current ??= randomUuid());
+    const id = saveAttempt.getId();
     try {
       await insert(id);
       setState({ status: "saved", id, version, summary: reading.summary });
@@ -97,13 +96,13 @@ export default function SaveReading({ ref, owner, calculatedFor, reading, profil
       .then((exists) => {
         if (exists) return setState({ status: "saved", id, version, summary });
         // Deleted from the journal meanwhile: offer to save it again as a new reading.
-        attemptId.current = null;
+        saveAttempt.reset();
         setState({ status: "idle" });
       })
       .catch(() => setState((current) => current.status === "saved" ? { ...current, failedVersion: version } : current))
       .finally(() => { syncing.current = false; });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `update` reads the same props `version` encodes.
-  }, [state, version, disabled]);
+  }, [state, version, disabled, saveAttempt]);
 
   return (
     <div className="mb-6 space-y-2 text-center">
