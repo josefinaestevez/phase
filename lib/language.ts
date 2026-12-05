@@ -1,5 +1,7 @@
 export type Language = "en" | "es";
 
+export const LANGUAGE_COOKIE = "phase-language";
+
 export function isLanguage(value: unknown): value is Language {
   return value === "en" || value === "es";
 }

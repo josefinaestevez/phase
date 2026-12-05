@@ -1,47 +1,32 @@
 "use client";
 
-import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useTransition, type ReactNode } from "react";
 import { Footer, LanguageSwitcher } from "@josefinaestevez/ui";
-import { isLanguage, type Language } from "@/lib/language";
+import { saveLanguage } from "@/app/language-action";
+import { isLanguage, LANGUAGE_COOKIE, type Language } from "@/lib/language";
 import { translations } from "@/lib/translations";
 import { pageCopy, names } from "@/lib/page-copy";
 
-const STORAGE_KEY = "phase-language";
-const listeners = new Set<() => void>();
-let currentLanguage: Language | undefined;
-
-function getLanguage(): Language {
-  if (currentLanguage) return currentLanguage;
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (isLanguage(stored)) return stored;
-  } catch {
-    // The browser may block storage.
-  }
-  return navigator.language.toLowerCase().split("-")[0] === "es" ? "es" : "en";
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => { listeners.delete(listener); };
-}
-
-function setLanguage(language: Language) {
-  currentLanguage = language;
-  try {
-    localStorage.setItem(STORAGE_KEY, language);
-  } catch {
-    // The choice remains available in memory.
-  }
-  listeners.forEach((listener) => listener());
-}
-
-const serverLanguage = (): Language => "en";
 const LanguageContext = createContext<Language>("en");
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
-  const language = useSyncExternalStore(subscribe, getLanguage, serverLanguage);
-  useEffect(() => { document.documentElement.lang = language; }, [language]);
+export function LanguageProvider({ children, language, hasPreference }: {
+  children: ReactNode;
+  language: Language;
+  hasPreference: boolean;
+}) {
+  useEffect(() => {
+    // Migrate preferences from before Phase stored the choice in a cookie.
+    try {
+      if (hasPreference) {
+        localStorage.removeItem(LANGUAGE_COOKIE);
+        return;
+      }
+      const saved = localStorage.getItem(LANGUAGE_COOKIE);
+      if (isLanguage(saved)) void saveLanguage(saved).catch(() => {});
+    } catch {
+      // The browser may block access to local storage.
+    }
+  }, [hasPreference]);
   return <LanguageContext.Provider value={language}>{children}</LanguageContext.Provider>;
 }
 
@@ -63,9 +48,15 @@ const languages = [
 
 export function PhaseFooter() {
   const { language, copy } = useLanguage();
+  const [, startTransition] = useTransition();
   return (
     <Footer>
-      <LanguageSwitcher languages={languages} value={language} onChange={setLanguage} label={copy.language} />
+      <LanguageSwitcher
+        languages={languages}
+        value={language}
+        onChange={(choice) => startTransition(() => saveLanguage(choice))}
+        label={copy.language}
+      />
     </Footer>
   );
 }

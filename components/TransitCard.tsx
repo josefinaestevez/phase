@@ -58,7 +58,7 @@ export default function TransitCard({ transit }: TransitCardProps) {
       </div>
 
       {/* Label */}
-      <h3 className="mb-2 font-serif text-base font-medium text-arcana-parchment capitalize">
+      <h3 className="mb-2 font-serif text-base font-medium text-arcana-parchment">
         {label}
       </h3>
 

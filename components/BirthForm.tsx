@@ -45,7 +45,7 @@ export default function BirthForm({
   const [place, setPlace] = useState<GeocodeResult | null>(startPlace ?? null);
   const [futureDate, setFutureDate] = useState(false);
 
-  // The page is prerendered, so read the date on the client, in the user's timezone.
+  // Read the date on the client to use the user's timezone.
   const today = useSyncExternalStore(subscribeNever, localIsoDate, () => undefined);
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {

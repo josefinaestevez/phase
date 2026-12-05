@@ -1,4 +1,5 @@
 import { LanguageProvider, PhaseFooter } from "@/components/LanguageProvider";
+import { getRequestLanguage } from "@/lib/request-language";
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Inter } from "next/font/google";
 import "./globals.css";
@@ -22,15 +23,16 @@ export const metadata: Metadata = {
     "Understand the planetary transits active in your life right now, explained in plain language.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const { language, hasPreference } = await getRequestLanguage();
   return (
-    <html lang="en" className={`${cormorant.variable} ${inter.variable} h-full antialiased`}>
+    <html lang={language} className={`${cormorant.variable} ${inter.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
-        <LanguageProvider>
+        <LanguageProvider language={language} hasPreference={hasPreference}>
           {children}
           <PhaseFooter />
         </LanguageProvider>

@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useId } from "react";
 import { Button, Spinner } from "@josefinaestevez/ui";
 import type { GeocodeResult } from "@/app/api/geocode/route";
+import type { Language } from "@/lib/language";
 import { useLanguage } from "./LanguageProvider";
 
 interface PlaceSearchProps {
@@ -38,11 +39,12 @@ export default function PlaceSearch({
   onSelect,
   onClear,
 }: PlaceSearchProps) {
-  const { copy, locale } = useLanguage();
+  const { copy, language, locale } = useLanguage();
   const [inputValue, setInputValue] = useState(initial?.displayName ?? "");
   const [suggestions, setSuggestions] = useState<GeocodeResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [isOpen, setIsOpen] = useState(false);
+  const [open, setIsOpen] = useState(false);
+  const [searchLanguage, setSearchLanguage] = useState<Language>();
   const [activeIndex, setActiveIndex] = useState(-1);
   const [isConfirmed, setIsConfirmed] = useState(Boolean(initial));
   const [message, setMessage] = useState<SearchMessage | null>(null);
@@ -53,7 +55,9 @@ export default function PlaceSearch({
   const optionId = (index: number) => `${listboxId}-option-${index}`;
 
   const query = inputValue.trim();
-  const canSearch = query.length >= MIN_QUERY_LENGTH && !isLoading && !isConfirmed;
+  const isOpen = open && searchLanguage === language;
+  const isSearching = isLoading && searchLanguage === language;
+  const canSearch = query.length >= MIN_QUERY_LENGTH && !isSearching && !isConfirmed;
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -70,12 +74,17 @@ export default function PlaceSearch({
     searchRef.current?.abort();
     const controller = new AbortController();
     searchRef.current = controller;
+    setSearchLanguage(language);
     setIsLoading(true);
+    setSuggestions([]);
+    setIsOpen(false);
     setMessage(null);
     try {
-      const res = await fetch(`/api/geocode?q=${encodeURIComponent(query)}`, {
+      const params = new URLSearchParams({ q: query, language });
+      const res = await fetch(`/api/geocode?${params}`, {
         signal: controller.signal,
       });
+      if (controller.signal.aborted) return;
       if (!res.ok) {
         setSuggestions([]);
         setIsOpen(false);
@@ -86,6 +95,7 @@ export default function PlaceSearch({
       }
 
       const results: GeocodeResult[] = await res.json();
+      if (controller.signal.aborted) return;
       setSuggestions(results);
       setIsOpen(results.length > 0);
       setActiveIndex(results.length > 0 ? 0 : -1);
@@ -173,10 +183,10 @@ export default function PlaceSearch({
           />
 
           <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm">
-            {isLoading && (
+            {isSearching && (
               <Spinner size={16} aria-hidden="true" className="text-arcana-accent motion-reduce:animate-none" />
             )}
-            {!isLoading && isConfirmed && (
+            {!isSearching && isConfirmed && (
               <span className="text-arcana-accent/70">✓</span>
             )}
           </div>
@@ -193,8 +203,8 @@ export default function PlaceSearch({
         </Button>
       </div>
 
-      <p role="status" className={isLoading ? "sr-only" : "empty:hidden mt-1.5 font-sans text-xs text-arcana-mist/60"}>
-        {isLoading ? copy.searching : statusText}
+      <p role="status" className={isSearching ? "sr-only" : "empty:hidden mt-1.5 font-sans text-xs text-arcana-mist/60"}>
+        {isSearching ? copy.searching : searchLanguage === language && statusText}
       </p>
 
       <ul
