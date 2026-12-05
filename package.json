@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@google/genai": "^1.52.0",
-    "@josefinaestevez/ui": "0.1.0",
+    "@josefinaestevez/ui": "0.3.0",
     "@supabase/ssr": "0.12.0",
     "@supabase/supabase-js": "2.108.0",
     "@tailwindcss/postcss": "^4.2.2",
