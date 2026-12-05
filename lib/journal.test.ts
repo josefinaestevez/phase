@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterReadingDeleted, createReadingSaveAttempt, readingDateSchema, readingSnapshot, readingSnapshotSchema } from "@/lib/journal";
+import { afterReadingDeleted, createReadingSaveAttempt, journalPage, readingDateSchema, readingSnapshot, readingSnapshotSchema } from "@/lib/journal";
 import { getTransits } from "@/lib/transits/ephemeris-provider";
 
 describe("saved transit readings", () => {
@@ -45,21 +45,42 @@ describe("saved transit readings", () => {
 
 describe("deleting a reading from the journal list", () => {
   const rows = (...ids: string[]) => ids.map((id) => ({ id }));
+  const loaded = (...ids: string[]) => journalPage(rows(...ids), 2);
 
-  it("moves the next row up, including the first row of the next page", () => {
-    expect(afterReadingDeleted(rows("a", "b", "c"), "b", 1, 2)).toEqual({ rows: rows("a", "c"), page: 1, focusId: "c" });
+  it("knows there's a later page from the look-ahead row", () => {
+    expect(loaded("a", "b")).toEqual({ rows: rows("a", "b"), hasMore: false });
+    expect(loaded("a", "b", "c")).toEqual({ rows: rows("a", "b", "c"), hasMore: true });
+  });
+
+  it("moves the next page's first row up and keeps offering the next page", () => {
+    expect(afterReadingDeleted(loaded("a", "b", "c"), "b", 1, 2)).toEqual({
+      list: { rows: rows("a", "c"), hasMore: true }, page: 1, focusId: "c",
+    });
+  });
+
+  it("keeps offering the next page after several deletes, until a load says otherwise", () => {
+    const first = afterReadingDeleted(loaded("a", "b", "c"), "a", 0, 2);
+    expect(afterReadingDeleted(first.list, "b", 0, 2)).toEqual({
+      list: { rows: rows("c"), hasMore: true }, page: 0, focusId: "c",
+    });
   });
 
   it("focuses the row before when the last shown row goes", () => {
-    expect(afterReadingDeleted(rows("a", "b"), "b", 0, 2)).toEqual({ rows: rows("a"), page: 0, focusId: "a" });
+    expect(afterReadingDeleted(loaded("a", "b"), "b", 0, 2)).toEqual({
+      list: { rows: rows("a"), hasMore: false }, page: 0, focusId: "a",
+    });
   });
 
   it("goes back a page when the page empties, or stays on the first one", () => {
-    expect(afterReadingDeleted(rows("a"), "a", 2, 2)).toEqual({ rows: [], page: 1, focusId: null });
-    expect(afterReadingDeleted(rows("a"), "a", 0, 2)).toEqual({ rows: [], page: 0, focusId: null });
+    expect(afterReadingDeleted(loaded("a"), "a", 2, 2)).toMatchObject({ page: 1, focusId: null });
+    expect(afterReadingDeleted(loaded("a"), "a", 0, 2)).toEqual({
+      list: { rows: [], hasMore: false }, page: 0, focusId: null,
+    });
   });
 
   it("leaves the page alone and focuses the heading for a row it doesn't hold", () => {
-    expect(afterReadingDeleted(rows("a"), "z", 0, 2)).toEqual({ rows: rows("a"), page: 0, focusId: null });
+    expect(afterReadingDeleted(loaded("a"), "z", 0, 2)).toEqual({
+      list: { rows: rows("a"), hasMore: false }, page: 0, focusId: null,
+    });
   });
 });

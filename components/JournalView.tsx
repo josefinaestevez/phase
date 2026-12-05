@@ -12,7 +12,7 @@ import { Summary } from "@/components/SummaryCard";
 import TransitReading from "@/components/TransitReading";
 import { useAuthUser } from "@/components/useAuthUser";
 import DeleteReadingDialog from "@/components/DeleteReadingDialog";
-import { afterReadingDeleted, readingDateSchema, readingSnapshotSchema, type ReadingSnapshot } from "@/lib/journal";
+import { afterReadingDeleted, journalPage, readingDateSchema, readingSnapshotSchema, type JournalPage, type ReadingSnapshot } from "@/lib/journal";
 import { journalCopy } from "@/lib/journal-copy";
 import type { Language } from "@/lib/language";
 import { profileLabel } from "@/components/ProfileFields";
@@ -64,7 +64,8 @@ function ReadingList({ owner, heading }: { owner: string; heading: Heading }) {
   const { language } = useLanguage();
   const copy = journalCopy[language];
   const [page, setPage] = useState(0);
-  const [announcement, setAnnouncement] = useState("");
+  // Rendered in the current language, so switching mid-delete doesn't announce in the old one.
+  const [announced, setAnnounced] = useState(false);
   const [focusHeading, setFocusHeading] = useState(0);
   const announceTimer = useRef<number>(undefined);
 
@@ -75,9 +76,9 @@ function ReadingList({ owner, heading }: { owner: string; heading: Heading }) {
 
   function deleted(nextPage: number) {
     // Cleared first, so a second deletion in a row is announced again.
-    setAnnouncement("");
+    setAnnounced(false);
     window.clearTimeout(announceTimer.current);
-    announceTimer.current = window.setTimeout(() => setAnnouncement(copy.deleted), 100);
+    announceTimer.current = window.setTimeout(() => setAnnounced(true), 100);
     if (nextPage !== page) {
       setPage(nextPage);
       setFocusHeading((n) => n + 1);
@@ -87,7 +88,7 @@ function ReadingList({ owner, heading }: { owner: string; heading: Heading }) {
   return (
     <>
       <p className="text-arcana-mist">{copy.intro}</p>
-      <p role="status" className="sr-only">{announcement}</p>
+      <p role="status" className="sr-only">{announced ? copy.deleted : ""}</p>
       <ReadingPage key={page} owner={owner} page={page} heading={heading} onPage={setPage} onDeleted={deleted} />
     </>
   );
@@ -126,7 +127,11 @@ function ReadingPage({ owner, page, heading, onPage, onDeleted }: {
 }) {
   const { language, locale } = useLanguage();
   const copy = journalCopy[language];
-  const [rows, setRows] = useState<ReadingEntry[] | "error">();
+  const [list, setList] = useState<JournalPage<ReadingEntry> | "error">();
+  // The list as last rendered, for a delete that finishes after a reload replaced it.
+  const latest = useRef(list);
+  // Counts deletes started; a load that began before the latest one may still hold its row.
+  const deletes = useRef(0);
   // Bumped after a delete to reload the page quietly: the next page's first row may move up.
   const [reload, setReload] = useState(0);
   const [confirming, setConfirming] = useState<ReadingEntry>();
@@ -144,10 +149,17 @@ function ReadingPage({ owner, page, heading, onPage, onDeleted }: {
   }, [focus, heading]);
 
   useEffect(() => {
+    latest.current = list;
+  }, [list]);
+
+  useEffect(() => {
     const client = createAuthBrowserClient();
     if (!client) return;
     const controller = new AbortController();
     const first = page * PAGE_SIZE;
+    const started = deletes.current;
+    // Superseded: aborted, or a delete began meanwhile (a successful one loads again after it).
+    const stale = () => controller.signal.aborted || deletes.current !== started;
 
     const load = async () => {
       try {
@@ -158,26 +170,30 @@ function ReadingPage({ owner, page, heading, onPage, onDeleted }: {
           .order("id", { ascending: false })
           .range(first, first + PAGE_SIZE)
           .abortSignal(controller.signal);
-        if (controller.signal.aborted) return;
+        if (stale()) return;
         if (error) failed();
-        else setRows(data.map((row) => ({ ...row, profile: linkedProfile(row.profile) })));
+        else setList(journalPage(data.map((row) => ({ ...row, profile: linkedProfile(row.profile) })), PAGE_SIZE));
       } catch {
-        if (!controller.signal.aborted) failed();
+        if (!stale()) failed();
       }
     };
-    // A failed reload after a delete keeps the rows on screen, which are already up to date.
-    const failed = () => setRows((current) => (reload > 0 && Array.isArray(current) ? current : "error"));
+    // A failed reload after a delete keeps the list on screen: it's up to date, and still offers
+    // the next page if there was one (afterReadingDeleted).
+    const failed = () => setList((current) => (reload > 0 && current && current !== "error" ? current : "error"));
 
     void load();
     return () => controller.abort();
   }, [owner, page, reload]);
 
-  if (!rows) return <p role="status" className="text-arcana-mist">{copy.loading}</p>;
-  if (rows === "error") return <p role="alert" className="text-arcana-danger">{copy.unavailable}</p>;
+  if (!list) return <p role="status" className="text-arcana-mist">{copy.loading}</p>;
+  if (list === "error") return <p role="alert" className="text-arcana-danger">{copy.unavailable}</p>;
 
-  async function confirmDelete(row: ReadingEntry, shown: ReadingEntry[]) {
+  const { rows } = list;
+
+  async function confirmDelete(row: ReadingEntry) {
     if (deletingRef.current) return;
     deletingRef.current = true;
+    deletes.current += 1;
     setDeleting(true);
     setFailedId(undefined);
     const ok = await deleteSavedReading(owner, row.id);
@@ -189,10 +205,13 @@ function ReadingPage({ owner, page, heading, onPage, onDeleted }: {
       setFailedId(row.id);
       return;
     }
-    const next = afterReadingDeleted(shown, row.id, page, PAGE_SIZE);
+    const current = latest.current;
+    if (!current || current === "error") return;
+    const next = afterReadingDeleted(current, row.id, page, PAGE_SIZE);
     onDeleted(next.page);
     if (next.page === page) {
-      setRows(next.rows);
+      latest.current = next.list;
+      setList(next.list);
       setReload((n) => n + 1);
       setFocus({ id: next.focusId });
     }
@@ -240,13 +259,13 @@ function ReadingPage({ owner, page, heading, onPage, onDeleted }: {
         <DeleteReadingDialog
           reading={readingLabel(confirming.calculated_for, confirming.profile, language, locale)}
           deleting={deleting}
-          onConfirm={() => void confirmDelete(confirming, rows)}
+          onConfirm={() => void confirmDelete(confirming)}
           onCancel={() => setConfirming(undefined)}
         />
       )}
       <div className="flex flex-wrap gap-2">
         {page > 0 && <Button variant="ghost" onClick={() => onPage(page - 1)}>{copy.previous}</Button>}
-        {rows.length > PAGE_SIZE && <Button variant="ghost" onClick={() => onPage(page + 1)}>{copy.next}</Button>}
+        {list.hasMore && <Button variant="ghost" onClick={() => onPage(page + 1)}>{copy.next}</Button>}
       </div>
     </>
   );
