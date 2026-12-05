@@ -77,8 +77,43 @@ export function sameBirthDetails(a: BirthData, b: BirthData) {
 export function profileLabel(profile: Pick<Profile, "name" | "is_self">, language: Language) {
   const copy = profilesCopy[language];
   if (!profile.is_self) return profile.name;
-  if (profile.name === profilesCopy.en.me || profile.name === profilesCopy.es.me) return copy.me;
+  if (isDefaultMeName(profile.name)) return copy.me;
   return `${profile.name} (${copy.you})`;
+}
+
+/** The name the reader's own details get when saved without one ("Me" or "Yo"). */
+export function isDefaultMeName(name: string) {
+  return name === profilesCopy.en.me || name === profilesCopy.es.me;
+}
+
+/**
+ * What saving an edit of a saved person in My data writes, validated like a save from the form
+ * (`profileFields`). Every field is written, so the row ends up as shown even if another tab
+ * changed it meanwhile; the phase_profiles_details_changed trigger only unlinks readings when the
+ * stored details actually differ. `detailsChanged` compares with the details as loaded. The reader's
+ * own details may be left unnamed: they keep their default name ("Me", or "Yo"), as when saved from
+ * the form. `invalid` names the field to fix when the name or details aren't valid.
+ */
+export function profileEdit(profile: Profile, data: BirthData, typedName: string, meName: string):
+  | { invalid: "name" | "birthDate" | "birthPlace" }
+  | { changes: NonNullable<ReturnType<typeof profileFields>>; detailsChanged: boolean; unchanged: boolean } {
+  const unnamed = profile.is_self ? (isDefaultMeName(profile.name) ? profile.name : meName) : "";
+  const name = typedName.trim() || unnamed;
+  const fields = profileFields(data, name);
+  if (!fields) return { invalid: !name ? "name" : data.lat == null || data.lon == null ? "birthPlace" : "birthDate" };
+  const detailsChanged = !sameBirthDetails(profileBirthData(profile), data);
+  return { changes: fields, detailsChanged, unchanged: !detailsChanged && fields.name === profile.name };
+}
+
+/**
+ * How updating a saved person went, from the update's error and the rows it returned: "taken"
+ * when another saved person already has the name (23505, the unique index), "gone" when no row
+ * matched (deleted meanwhile, e.g. in another tab).
+ */
+export function profileUpdateOutcome(error: { code?: string } | null, rows: unknown): "saved" | "taken" | "gone" | "failed" {
+  if (error) return error.code === "23505" ? "taken" : "failed";
+  if (!Array.isArray(rows)) return "failed";
+  return rows.length > 0 ? "saved" : "gone";
 }
 
 /** The pickers' "Someone else…" option: back to the form for new details. */

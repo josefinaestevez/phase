@@ -14,7 +14,7 @@ Enter your birth date and place, and Phase calculates which planets are currentl
 - **Birth chart** (`/chart`): wheel, planets with sign, degree, house and retrograde flag, lunar nodes, Ascendant and Midheaven, houses in six systems and natal aspects.
 - **Glossary** (`/glossary`): every astrology term Phase uses (planets, signs, houses, aspects, chart points and techniques) with a plain definition, why it matters and where it shows up, searchable, with a stable anchor per term (`/glossary#orb`). Linked from the footer, "How to read this" and each inline term list (opening in a new tab, so a reading on screen stays put).
 - **English and Spanish**, chosen in the footer and remembered in a cookie.
-- **Optional accounts** (Supabase; email and Google sign-in, password reset): save your own and other people's birth details, save transit readings to **My journal** (`/journal`), and see, rename or delete what's stored in **My data** (`/my-data`).
+- **Optional accounts** (Supabase; email and Google sign-in, password reset): save your own and other people's birth details, save transit readings to **My journal** (`/journal`), and see, edit or delete what's stored in **My data** (`/my-data`).
 - Works as a guest with no environment variables set.
 
 Plain-words summaries written by Gemini ("Your day in plain words", "Describe my chart in plain words") are built but **hidden for now** (see [Plain-language summary](#plain-language-summary)).
@@ -172,11 +172,11 @@ Don't paste migrations into the SQL Editor: the CLI wouldn't know they ran. The 
 
 Row-level security restricts every row to the account that owns it. `phase_delete_my_data()` runs as the caller (`security invoker`), so it can only delete the caller's own rows.
 
-Texts are worded for the reader ("your transits", "Show my birth chart") or, for someone else's details, neutrally ("Transits for today", "Show birth chart"); the form follows whose details are being entered, the results and journal readings whose they are (`components/ForSelf.tsx`). In the form, signed-in readers have, after the birth fields, **Whose birth details?** (**Mine**, preselected, or **Someone else's**; asked only until their own details are saved; for **Someone else's**, a **Saved person** picker of the other saved people, if any). Once their own details are saved, a single **Whose birth details?** picker lists them, the other saved people and **Someone else…** (the default), and an optional **Name** for someone new. With **Mine**, the form always saves the details when the form is submitted (as "Me" if no name is given), with a note on what's stored and why. For **Someone else's**, a **Keep these birth details for next time** checkbox shows instead; ticking it shows the same note, makes the name required, and saves the details on submit. With a saved person picked in the form, the checkbox reads **Update … saved details** instead. The result of the save appears as one line above the results. Once their own details are saved, **Transits** and **Birth chart** skip the form and open straight on their own results. If that person already has a reading saved today, it's shown as saved, with a link to it in the journal (and the summary it was saved with, while summaries are shown), instead of being recalculated. A dropdown next to the birth details switches whose results are shown: picking a saved person shows theirs straight away, and **Someone else…** leads to an empty form with an optional **Name** (which labels the results; results are linked to a saved person only if the name matches too, since two people can share birth details). The page waits up to 5 s for sign-in and saved people to decide; after that the form shows, and nothing replaces it automatically. **My data** (Account menu, `/my-data`) lists what's stored, lets them rename or delete a single person, and **Delete my data** removes all saved people and journal readings while keeping the sign-in.
+Texts are worded for the reader ("your transits", "Show my birth chart") or, for someone else's details, neutrally ("Transits for today", "Show birth chart"); the form follows whose details are being entered, the results and journal readings whose they are (`components/ForSelf.tsx`). In the form, signed-in readers have, after the birth fields, **Whose birth details?** (**Mine**, preselected, or **Someone else's**; asked only until their own details are saved; for **Someone else's**, a **Saved person** picker of the other saved people, if any). Once their own details are saved, a single **Whose birth details?** picker lists them, the other saved people and **Someone else…** (the default), and an optional **Name** for someone new. With **Mine**, the form always saves the details when the form is submitted (as "Me" if no name is given), with a note on what's stored and why. For **Someone else's**, a **Keep these birth details for next time** checkbox shows instead; ticking it shows the same note, makes the name required, and saves the details on submit. With a saved person picked in the form, the checkbox reads **Update … saved details** instead. The result of the save appears as one line above the results. Once their own details are saved, **Transits** and **Birth chart** skip the form and open straight on their own results. If that person already has a reading saved today, it's shown as saved, with a link to it in the journal (and the summary it was saved with, while summaries are shown), instead of being recalculated. A dropdown next to the birth details switches whose results are shown: picking a saved person shows theirs straight away, and **Someone else…** leads to an empty form with an optional **Name** (which labels the results; results are linked to a saved person only if the name matches too, since two people can share birth details). The page waits up to 5 s for sign-in and saved people to decide; after that the form shows, and nothing replaces it automatically. **My data** (Account menu, `/my-data`) lists what's stored, lets them edit (**Edit**: name, birth date, time or no time, and place, in the birth form, in a dialog; as soon as the date, time or place changes, a note above Save says that readings saved for the old details will stay in the journal without the person's name, since saving unlinks them) or delete a single person, and **Delete my data** removes all saved people and journal readings while keeping the sign-in.
 
 If a person's previously saved birth date falls outside the supported range, opening their details takes the reader to the prefilled form to correct it. They can apply the correction with **Update … saved details**. Existing journal snapshots stay readable.
 
-Signed-in readers can choose **Save reading** on their transit results, then reopen or delete the snapshot in **My journal**. It includes the calculated transits and natal positions, plus the Gemini summary if one was displayed when they saved (only possible while the day summary is shown; readings saved with one keep it, hidden while summaries are off). A reading doesn't store birth dates, times, places or names, but its natal positions can reveal the birth date (and narrow the time), so deleting a person doesn't remove what their readings imply; deleting the readings, or **Delete my data**, does. When its details match a saved person, it links to that person by id, so the journal shows their name; deleting the person, or changing their birth details, removes the link. Reopening a reading does not recalculate it or call Gemini.
+Signed-in readers can choose **Save reading** on their transit results, then reopen or delete the snapshot in **My journal**: each row of the list has a delete action, and the reading's page has **Delete reading**; both ask first in an in-page dialog, since deleting can't be undone. Deleting from the list keeps the page full (the next reading moves up) and goes back a page when one empties. It includes the calculated transits and natal positions, plus the Gemini summary if one was displayed when they saved (only possible while the day summary is shown; readings saved with one keep it, hidden while summaries are off). A reading doesn't store birth dates, times, places or names, but its natal positions can reveal the birth date (and narrow the time), so deleting a person doesn't remove what their readings imply; deleting the readings, or **Delete my data**, does. When its details match a saved person, it links to that person by id, so the journal shows their name; deleting the person, or changing their birth details, removes the link. Reopening a reading does not recalculate it or call Gemini.
 
 ---
 
@@ -229,7 +229,9 @@ phase/
 │   ├── ProfileFields.tsx       # Saved-people picker, results' person dropdown, Save details card
 │   ├── SaveReading.tsx         # "Save reading" to the journal, kept in step after saving
 │   ├── JournalView.tsx         # My journal list and saved reading view
-│   ├── MyDataView.tsx          # My data: stored data, rename/delete people, Delete my data
+│   ├── DeleteReadingDialog.tsx # Confirms deleting a saved reading (list and reading page)
+│   ├── MyDataView.tsx          # My data: stored data, edit/delete people, Delete my data
+│   ├── EditPersonDialog.tsx    # My data: edit a saved person (name and birth details)
 │   ├── useAuthUser.ts          # Signed-in user, for display only (RLS authorizes data)
 │   ├── useProfiles.ts          # The signed-in user's saved people
 │   ├── NatalChartView.tsx      # Birth chart view: wheel, planets, angles, houses, aspects
@@ -269,7 +271,7 @@ phase/
 │   ├── symbols.ts              # Planet, sign and aspect glyphs and colours
 │   ├── zodiac.ts               # Sign order (client-safe)
 │   ├── profiles.ts             # Saved people: row schema, form ↔ row mapping, matching, labels
-│   ├── journal.ts              # Saved reading snapshot schema (no raw birth details)
+│   ├── journal.ts              # Saved reading snapshot schema (no raw birth details), journal paging after a delete
 │   ├── reading-history.ts      # In-memory readings for browser Back and Forward
 │   ├── leave-guard.ts          # Asks to save before leaving an unsaved reading
 │   ├── reading-request.ts      # Browser timeout for transit and chart requests
@@ -301,12 +303,14 @@ phase/
 │   ├── readings.spec.ts        # Guest transits and chart: results, failures, timeouts, date range
 │   ├── warmup.setup.ts         # Compiles pages and APIs before the tests
 │   ├── fixtures/providers.ts   # Stubs place search and the summary routes
-│   └── pages/readings.ts       # Shared form interactions
+│   ├── pages/readings.ts       # Shared form interactions
+│   ├── pages/account.ts        # Sign-in, account menu and signed-in readings interactions
+│   └── signed-in/              # Signed-in flows against the local Supabase (playwright.auth.config.ts)
 │
 ├── docs/                       # Code review and QA reports
 │
 ├── supabase/
-│   ├── config.jsonc            # Local Supabase for the database tests
+│   ├── config.jsonc            # Local Supabase for the database and signed-in browser tests
 │   ├── migrations/             # Tables, row-level security and functions; apply with `supabase db push`
 │   └── tests/                  # pgTAP tests of row-level security, constraints and functions
 │
@@ -356,7 +360,6 @@ Not built yet (open issues in brackets):
 - Explaining what's less accurate without a birth time (#19)
 - Editing saved people's birth details in My data (#16) and deleting readings from the journal list (#24)
 - A Phase favicon and app icon (#46)
-- More tests: signed-in end-to-end flows (#28)
 
 ---
 
@@ -382,6 +385,16 @@ npm run test:e2e
 
 For a failed run, open the retained trace with `npx playwright show-trace <path-to-trace.zip>`. Local traces are in `test-results/`; CI uploads them as `playwright-traces`.
 
+Signed-in browser tests (`e2e/signed-in/`, config in `playwright.auth.config.ts`) run against the local Supabase stack and their own dev server on port 3101, so the guest suite above stays independent of Supabase. They cover, in English: **Mine** / **Someone else's**, **Keep these birth details** and **Update … saved details**; switching person with **Show** in the results bar, and **Change details**; **Save reading**, then opening and deleting it in the journal; the leave dialogs on Transits and Birth chart (Save, Don't save, Cancel); sign-out, here and in another tab, clearing the page and the session; and **Delete my data**. Each test also checks the rows in the database, through the service role. Regression tests check that a new person with the same birth details as "me" but another name isn't labelled as you, and that results calculated before signing out don't come back after signing in again. Each Playwright worker creates its own confirmed test accounts with the local auth admin API, clears their rows before every test and deletes them at the end. The URL and keys are read from `supabase status`, and only a loopback URL is accepted. Place search and summaries are stubbed as in the guest suite.
+
+```bash
+npm run supabase:start   # local Postgres, auth and API (port 25431), with supabase/migrations applied
+npm run test:e2e:auth
+supabase stop            # when done
+```
+
+`npm run supabase:start` is `supabase start` without the services Phase doesn't use (Studio, storage, realtime, email testing and others). Run the two Playwright suites one after the other rather than at once: both start `next dev` in the same folder.
+
 Database tests (`supabase/tests/`, [pgTAP](https://pgtap.org/)) run the migrations in a local Supabase Postgres and check, with two test accounts, that one account can't read, add, edit or delete the other's saved people or readings (including through an upsert on another account's reading id or a link to another account's person), that a visitor who isn't signed in is refused, that every policy is limited to the caller's own rows, that `phase_delete_my_data()` removes only the caller's people and readings and keeps the account, that a second "me" or a duplicate name (ignoring case and surrounding spaces) is rejected, and that changing any birth detail unlinks a person's readings while renaming doesn't. They need [Docker](https://docs.docker.com/get-docker/) and the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) v3 (CI pins 3.5.0 in `ci.yml`); no account, link or keys. Each test file runs in a transaction that is rolled back.
 
 ```bash
@@ -390,13 +403,13 @@ npm run test:db       # supabase test db
 supabase stop         # when done
 ```
 
-After adding or changing a migration, run `supabase db reset` to rebuild the local database from `supabase/migrations/`. These commands only touch the local database, never the linked project. `supabase/config.jsonc` is for that local database only: don't run `supabase config push`, which would apply it (and the CLI defaults for everything it leaves out) to the hosted project.
+After adding or changing a migration, run `supabase db reset` to rebuild the local database from `supabase/migrations/`. These commands only touch the local database, never the linked project. `supabase/config.jsonc` is for the local stack only (database tests and signed-in browser tests): don't run `supabase config push`, which would apply it (and the CLI defaults for everything it leaves out) to the hosted project.
 
 ---
 
 ## CI
 
-GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, type check, Vitest with coverage, a production build, the Playwright smoke tests and the database tests (in a local Supabase started in the job, no secrets) on pushes to `main` and on pull requests. The coverage summary is shown as a table in each run's job summary, and the job fails if `lib/` line coverage drops below the minimum.
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, type check, Vitest with coverage, a production build, the Playwright smoke tests, the database tests and the signed-in browser tests (each in a local Supabase started in its job, no secrets) on pushes to `main` and on pull requests. The coverage summary is shown as a table in each run's job summary, and the job fails if `lib/` line coverage drops below the minimum.
 
 ```bash
 npm run lint
@@ -404,6 +417,7 @@ npx tsc --noEmit
 npm run test:coverage
 npm run build
 npm run test:db   # after supabase db start
+npm run test:e2e:auth   # after npm run supabase:start
 ```
 
 ---

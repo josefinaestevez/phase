@@ -23,21 +23,23 @@ npm test           # vitest run
 npm run test:coverage  # v8 coverage of lib/ and app/api/; fails if lib/ lines drop below the minimum in vitest.config.mts (raise it over time); app/api/ is reported only
 npx playwright install --only-shell chromium  # once per Playwright version
 npm run test:e2e   # starts a dedicated Next.js dev server on port 3100
+npm run supabase:start  # local Postgres, auth and API (Docker) for the signed-in tests; supabase stop when done
+npm run test:e2e:auth   # signed-in flows (playwright.auth.config.ts) against the local Supabase, dev server on port 3101
 npm run build
 supabase db start  # local Postgres (Docker) with supabase/migrations applied; supabase db reset after migration changes
 npm run test:db    # supabase test db: pgTAP tests in supabase/tests/; supabase stop when done
 ```
 
-CI (`.github/workflows/ci.yml`) runs lint, type check, Vitest with coverage (summary table in the job summary, fails if `lib/` line coverage drops below the minimum) and build, plus Playwright in a separate job with traces uploaded on failure, and the pgTAP database tests in another (`supabase db start`, then `npm run test:db`). Env vars are in `.env.example` and all optional (`GEMINI_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). DB migrations live in `supabase/migrations/` and are applied with the Supabase CLI, never the SQL Editor.
+CI (`.github/workflows/ci.yml`) runs lint, type check, Vitest with coverage (summary table in the job summary, fails if `lib/` line coverage drops below the minimum) and build, plus Playwright in a separate job with traces uploaded on failure, the pgTAP database tests in another (`supabase db start`, then `npm run test:db`), and the signed-in Playwright tests in another (`npm run supabase:start`, then `npm run test:e2e:auth`). Env vars are in `.env.example` and all optional (`GEMINI_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). DB migrations live in `supabase/migrations/` and are applied with the Supabase CLI, never the SQL Editor.
 
 ## Structure
 
 - `app/`: routes; `(readings)` group for `/transits` and `/chart`, `journal/`, `my-data/`, `glossary/`, `account/` (redirects home), `auth/callback/` and `auth/recovery/` (password reset), `error.tsx` and `not-found.tsx`, and `api/` route handlers
 - `components/`: React components (PascalCase `.tsx`) and hooks (`useX.ts`)
 - `lib/`: pure logic: `natal/`, `transits/` (provider behind `lib/transits/index.ts`), `geo/`, `supabase/`, validation, Gemini, rate limiting, feature flags, translations and copy modules
-- `e2e/`: Playwright specs, `fixtures/` and `pages/`
+- `e2e/`: Playwright specs, `fixtures/` and `pages/`; `e2e/signed-in/`: signed-in specs and their fixtures (local Supabase)
 - `types/index.ts`: shared types
-- `supabase/migrations/`: schema, RLS and functions; `supabase/tests/`: pgTAP tests for them; `supabase/config.jsonc`: local Supabase for those tests only
+- `supabase/migrations/`: schema, RLS and functions; `supabase/tests/`: pgTAP tests for them; `supabase/config.jsonc`: local Supabase for those tests and the signed-in browser tests only
 
 ## Conventions
 
@@ -47,6 +49,7 @@ CI (`.github/workflows/ci.yml`) runs lint, type check, Vitest with coverage (sum
 - Colocation applies to single-route tests; cross-route API contract tests (like `app/api/error-format.test.ts`) live in `app/api/`.
 - Database tests live in `supabase/tests/` as `*.test.sql` (pgTAP, one transaction rolled back per file, two test accounts in `auth.users`, switching with `set local role` and `request.jwt.claims`). A migration that adds or changes a table, policy or function updates them; when a policy changes on purpose, update the expected policy list in the matching `*_rls.test.sql`. Never point them at the linked project.
 - Playwright browser tests live in `e2e/` as `*.spec.ts`, grouped by feature or page. Cover guest flows in English and Spanish. Use `e2e/fixtures/providers.ts` to stub the place-search and summary proxy routes; keep the chart/transit APIs real except when injecting a specific failure. Shared interactions go in `e2e/pages/`. Guest tests need no Supabase or Gemini credentials.
+- Signed-in browser tests live in `e2e/signed-in/` and run only with `playwright.auth.config.ts` (the guest config ignores that folder). Import `test` from `e2e/signed-in/fixtures.ts`: each worker gets its own local test accounts, whose rows are cleared before every test; sign in with `AccountMenu` from `e2e/pages/account.ts`. Every flow checks the database (the `db` fixture, service role) as well as the screen. Keys come from `supabase status`; never point these tests at the linked project.
 - Styling is Tailwind utility classes with `arcana-*` tokens; hard-coded colors only for third-party brand marks (e.g. the Google logo)
 - User-facing strings go through `lib/translations.ts` or the copy modules (`lib/page-copy.ts`, `auth-copy.ts`, `journal-copy.ts`, `profiles-copy.ts`, `glossary-copy.ts`), in English and Spanish. Copy that mentions a hidden feature (e.g. Gemini summaries) is chosen with the same flag from `lib/features.ts`, not deleted
 - Calculations run server-side in API routes, not in the client bundle
