@@ -192,7 +192,7 @@ function SavedReading({ owner, id }: { owner: string; id: string }) {
 
   return (
     <>
-      <Link href="/journal" className="inline-block rounded-sm text-arcana-accent underline-offset-4 hover:underline focus-ring">← {journal.back}</Link>
+      <Link href="/journal" className="inline-flex min-h-11 items-center rounded-sm text-arcana-accent underline-offset-4 hover:underline focus-ring">← {journal.back}</Link>
       {!snapshot && <p role="status" className="text-arcana-mist">{journal.loading}</p>}
       {snapshot === "error" && <p role="alert" className="text-arcana-danger">{journal.readFailed}</p>}
       {snapshot && snapshot !== "error" && (

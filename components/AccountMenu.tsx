@@ -69,7 +69,7 @@ function AccountControl() {
 }
 
 const TRIGGER_CLASS = "min-h-11 cursor-pointer rounded-sm px-2 text-xs uppercase tracking-widest text-arcana-mist hover:text-arcana-parchment focus-ring disabled:cursor-default disabled:opacity-0";
-const ITEM_CLASS = "block w-full cursor-pointer rounded-lg px-3 py-2.5 text-left text-sm text-arcana-parchment hover:bg-arcana-accent/10 focus-ring";
+const ITEM_CLASS = "flex min-h-11 w-full cursor-pointer items-center rounded-lg px-3 py-2 text-left text-sm text-arcana-parchment hover:bg-arcana-accent/10 focus-ring";
 
 function AccountDropdown({ user }: { user: User }) {
   const { language } = useLanguage();
