@@ -269,8 +269,12 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     setFormInitial(active && sameBirthDetails(data, profileBirthData(active)) ? undefined : data);
     const name = active ? undefined : keepChoice.name.trim().slice(0, 80) || undefined;
     // Ticked in the form: save (or update) these details alongside the calculation.
-    const keep = fromForm && user && keepChoice.keep
-      ? active ? { isSelf: active.is_self, name: active.name } : name ? { isSelf: keepIsMe, name } : null
+    // Saved alongside the calculation: the reader's own new details always ("Mine"); someone
+    // else's, or changes to a saved person, only when ticked in the form.
+    const keep = !fromForm || !user ? null
+      : active ? (keepChoice.keep ? { isSelf: active.is_self, name: active.name } : null)
+      : keepIsMe ? { isSelf: true, name: name ?? profilesCopy[language].me }
+      : keepChoice.keep && name ? { isSelf: false, name }
       : null;
     if (fromForm) setKeepChoice((choice) => ({ ...choice, keep: false }));
     setSubmittedName(name);

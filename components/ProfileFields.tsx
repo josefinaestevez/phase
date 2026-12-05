@@ -120,6 +120,9 @@ export function KeepDetailsFields({ saved, canBeMe, defaultIsMe, value, onChange
   const nameId = useId();
   const isMe = canBeMe && (value.isMe ?? defaultIsMe);
   const whoseId = useId();
+  // The reader's own new details are always kept; someone else's only if ticked.
+  const alwaysKept = !saved && isMe;
+  const nameRequired = value.keep && !alwaysKept;
   const checkbox = "h-4 w-4 accent-arcana-accent";
   const row = "flex items-center gap-2 font-sans text-sm text-arcana-parchment";
 
@@ -142,13 +145,13 @@ export function KeepDetailsFields({ saved, canBeMe, defaultIsMe, value, onChange
       {!saved && (
         <div>
           <label htmlFor={nameId} className="mb-1.5 block font-sans text-sm text-arcana-mist">
-            {copy.name}{!value.keep && <> <span className="text-arcana-mist/80">{page.optional}</span></>}
+            {copy.name}{!nameRequired && <> <span className="text-arcana-mist/80">{page.optional}</span></>}
           </label>
           <input
             id={nameId}
             value={value.name}
             onChange={(event) => onChange({ ...value, name: event.target.value })}
-            required={value.keep}
+            required={nameRequired}
             maxLength={80}
             // Must contain a non-space character; `title` is the browser's validation message.
             pattern=".*\S.*"
@@ -159,12 +162,18 @@ export function KeepDetailsFields({ saved, canBeMe, defaultIsMe, value, onChange
           />
         </div>
       )}
-      <label className={row}>
-        <input type="checkbox" checked={value.keep} aria-describedby={value.keep ? noteId : undefined}
-          onChange={(event) => onChange({ ...value, keep: event.target.checked })} className={checkbox} />
-        {saved ? (saved.is_self ? copy.updateMine : copy.update(profileLabel(saved, language))) : copy.offer}
-      </label>
-      {value.keep && <p id={noteId} className="font-sans text-xs text-arcana-mist/80">{copy.storedNote}</p>}
+      {!alwaysKept && (
+        <label className={row}>
+          <input type="checkbox" checked={value.keep} aria-describedby={value.keep ? noteId : undefined}
+            onChange={(event) => onChange({ ...value, keep: event.target.checked })} className={checkbox} />
+          {saved ? (saved.is_self ? copy.updateMine : copy.update(profileLabel(saved, language))) : copy.offer}
+        </label>
+      )}
+      {(value.keep || alwaysKept) && (
+        <p id={noteId} className="font-sans text-xs text-arcana-mist/80">
+          {alwaysKept && <>{copy.mineSaved} </>}{copy.storedNote}
+        </p>
+      )}
     </div>
   );
 }
