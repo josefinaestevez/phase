@@ -14,7 +14,7 @@ import { setLeaveGuard } from "@/lib/leave-guard";
 import SiteHeader from "@/components/SiteHeader";
 import { useAuthUser } from "@/components/useAuthUser";
 import { useProfiles } from "@/components/useProfiles";
-import { NEW_PROFILE, PersonSwitcher, ProfilePicker, SaveDetails, type DetailsSaveStatus } from "@/components/ProfileFields";
+import { NEW_PROFILE, PersonSwitcher, ProfilePicker, SaveDetails, profileLabel, type DetailsSaveStatus } from "@/components/ProfileFields";
 import { PROFILES_TABLE, profileBirthData, profileFields, sameBirthDetails, type Profile } from "@/lib/profiles";
 import { profilesCopy } from "@/lib/profiles-copy";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
@@ -79,52 +79,6 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     [user, result, savedToday, birthTimeKnown, shownSummary],
   );
 
-  // Today's transits on screen and not in the journal yet: ask before anything replaces or leaves
-  // them. Only on the Transits page, where they're shown; on Birth chart the question would read as
-  // being about the chart.
-  const [readingSaved, setReadingSaved] = useState(false);
-  const unsaved = view === "transits" && Boolean(snapshot) && !readingSaved;
-  const saveReading = useRef<SaveReadingHandle>(null);
-  const [leavePrompt, setLeavePrompt] = useState<{ resolve: (ok: boolean) => void }>();
-  const askToLeave = () => new Promise<boolean>((resolve) => setLeavePrompt({ resolve }));
-  // Set once the reader agrees to leave, so the browser doesn't ask a second time.
-  const leaving = useRef(false);
-  useEffect(() => {
-    if (!unsaved) return;
-    leaving.current = false;
-    // Sign out (account menu) asks through this guard.
-    const removeGuard = setLeaveGuard({
-      ask: () => askToLeave().then((ok) => (leaving.current = ok)),
-      abort: () => (leaving.current = false),
-    });
-    // Any link off the Transits page, Birth chart included: the question belongs to this page.
-    const onClick = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const link = (event.target as Element | null)?.closest?.("a[href]");
-      if (!(link instanceof HTMLAnchorElement) || link.target === "_blank" || link.hasAttribute("download")) return;
-      const url = new URL(link.href);
-      if (url.origin !== window.location.origin || url.pathname === "/transits") return;
-      // Stops the link navigating; its own click handlers (e.g. closing the menu) still run.
-      event.preventDefault();
-      void askToLeave().then((ok) => ok && router.push(url.pathname + url.search + url.hash));
-    };
-    // Reload, closing the tab or typing another address: the browser's own prompt.
-    const onUnload = (event: BeforeUnloadEvent) => {
-      if (!leaving.current) event.preventDefault();
-    };
-    document.addEventListener("click", onClick, true);
-    window.addEventListener("beforeunload", onUnload);
-    return () => {
-      removeGuard();
-      document.removeEventListener("click", onClick, true);
-      window.removeEventListener("beforeunload", onUnload);
-    };
-  }, [unsaved, router]);
-  /** Runs `action` once the reader has saved or chosen to drop an unsaved reading. */
-  const afterConfirm = (action: () => void) => {
-    if (!unsaved) return action();
-    void askToLeave().then((ok) => ok && action());
-  };
 
   // Signed-in readers with saved details skip the form: the page opens on their own results (or
   // those of the person in ?profile=). It waits for sign-in and saved people to decide, at most
@@ -173,6 +127,55 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const linkedProfile = resultProfile ?? (submittedData ? findSaved(submittedData, submittedName)?.id : undefined);
   const profileId = activeProfile?.id ?? NEW_PROFILE;
   const [profileSave, setProfileSave] = useState<DetailsSaveStatus>();
+  // Ask before anything replaces or leaves what this page shows and isn't saved: on Transits,
+  // today's transits not in the journal; on Birth chart, birth details not saved (the chart is
+  // drawn from them, so saving them keeps it).
+  const [readingSaved, setReadingSaved] = useState(false);
+  const unsavedKind: "transits" | "chart" | null = view === "transits"
+    ? (snapshot && !readingSaved ? "transits" : null)
+    : (user && submittedData && Array.isArray(profiles) && !linkedProfile && profileSave !== "saved" ? "chart" : null);
+  const unsaved = unsavedKind !== null;
+  const saveReading = useRef<SaveReadingHandle>(null);
+  const [leavePrompt, setLeavePrompt] = useState<{ resolve: (ok: boolean) => void }>();
+  const askToLeave = () => new Promise<boolean>((resolve) => setLeavePrompt({ resolve }));
+  // Set once the reader agrees to leave, so the browser doesn't ask a second time.
+  const leaving = useRef(false);
+  useEffect(() => {
+    if (!unsaved) return;
+    leaving.current = false;
+    // Sign out (account menu) asks through this guard.
+    const removeGuard = setLeaveGuard({
+      ask: () => askToLeave().then((ok) => (leaving.current = ok)),
+      abort: () => (leaving.current = false),
+    });
+    // Any link off this page, to the other readings page included.
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = (event.target as Element | null)?.closest?.("a[href]");
+      if (!(link instanceof HTMLAnchorElement) || link.target === "_blank" || link.hasAttribute("download")) return;
+      const url = new URL(link.href);
+      if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return;
+      // Stops the link navigating; its own click handlers (e.g. closing the menu) still run.
+      event.preventDefault();
+      void askToLeave().then((ok) => ok && router.push(url.pathname + url.search + url.hash));
+    };
+    // Reload, closing the tab or typing another address: the browser's own prompt.
+    const onUnload = (event: BeforeUnloadEvent) => {
+      if (!leaving.current) event.preventDefault();
+    };
+    document.addEventListener("click", onClick, true);
+    window.addEventListener("beforeunload", onUnload);
+    return () => {
+      removeGuard();
+      document.removeEventListener("click", onClick, true);
+      window.removeEventListener("beforeunload", onUnload);
+    };
+  }, [unsaved, router]);
+  /** Runs `action` once the reader has saved or chosen to drop an unsaved reading. */
+  const afterConfirm = (action: () => void) => {
+    if (!unsaved) return action();
+    void askToLeave().then((ok) => ok && action());
+  };
   // Increments on every submit and reset, so late profile saves can tell they're stale.
   const submission = useRef(0);
   // The submission whose transits were already requested.
@@ -182,14 +185,17 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const [opened, setOpened] = useState<Record<ResultTab, boolean>>({ transits: view === "transits", chart: view === "chart" });
   if (!opened[view]) setOpened({ ...opened, [view]: true });
 
-  /** Saves or updates the details shown in the results, at the reader's request. */
-  async function saveProfile(choice: { isSelf: boolean; name: string }) {
+  /** Saves or updates the details shown in the results, at the reader's request. True once saved. */
+  async function saveProfile(choice: { isSelf: boolean; name: string }): Promise<boolean> {
     const client = createAuthBrowserClient();
     const data = submittedData;
     const active = submittedProfile;
-    if (!client || !user || !data || profileSave === "saving") return;
+    if (!client || !user || !data || profileSave === "saving") return false;
     const fields = profileFields(data, choice.name);
-    if (!fields) return setProfileSave("failed");
+    if (!fields) {
+      setProfileSave("failed");
+      return false;
+    }
     // A save that finishes after "New calculation" or another submit must not touch that page.
     const token = submission.current;
     const current = () => submission.current === token;
@@ -203,15 +209,20 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
           .select("id").single();
       if (error) {
         // 23505: unique violation, i.e. someone with this name (or a second "me") is already saved.
-        if (error.code === "23505" && !active && current()) return setProfileSave(choice.isSelf ? "selfExists" : "duplicate");
+        if (error.code === "23505" && !active && current()) {
+          setProfileSave(choice.isSelf ? "selfExists" : "duplicate");
+          return false;
+        }
         throw error;
       }
       reloadProfiles();
-      if (!current()) return;
+      if (!current()) return true;
       setProfileSave("saved");
       setResultProfile(row.id);
+      return true;
     } catch {
       if (current()) setProfileSave("failed");
+      return false;
     }
   }
 
@@ -621,9 +632,19 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       </main>
       {leavePrompt && (
         <LeaveDialog
+          kind={unsavedKind ?? "transits"}
           // A details save in progress holds the reading save, so it can link to that person.
-          saveDisabled={profileSave === "saving"}
-          onSave={() => saveReading.current?.save() ?? Promise.resolve(false)}
+          saveDisabled={unsavedKind === "transits" && profileSave === "saving"}
+          details={{
+            submitted: submittedProfile,
+            canBeMe: !savedPeople.some((p) => p.is_self),
+            defaultIsMe: savedPeople.length === 0,
+            defaultName: submittedName,
+            status: profileSave,
+          }}
+          onSave={(choice) => unsavedKind === "chart"
+            ? saveProfile(choice ?? { isSelf: false, name: "" })
+            : (saveReading.current?.save() ?? Promise.resolve(false))}
           onClose={(ok) => {
             setLeavePrompt(undefined);
             leavePrompt.resolve(ok);
@@ -634,19 +655,45 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   );
 }
 
-/** Asks whether to save the reading on screen before it's replaced or left. */
-function LeaveDialog({ saveDisabled, onSave, onClose }: {
+/** Asks whether to save what's on screen (today's transits, or the chart's birth details) first. */
+function LeaveDialog({ kind, saveDisabled, details, onSave, onClose }: {
+  kind: "transits" | "chart";
   saveDisabled: boolean;
-  onSave: () => Promise<boolean>;
+  details: { submitted: Profile | null; canBeMe: boolean; defaultIsMe: boolean; defaultName?: string; status?: DetailsSaveStatus };
+  onSave: (choice?: { isSelf: boolean; name: string }) => Promise<boolean>;
   onClose: (ok: boolean) => void;
 }) {
   const { language } = useLanguage();
   const copy = journalCopy[language];
+  const people = profilesCopy[language];
   const dialog = useRef<HTMLDialogElement>(null);
-  const [state, setState] = useState<"idle" | "saving" | "failed">("idle");
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [isMe, setIsMe] = useState(details.canBeMe && details.defaultIsMe);
+  const [name, setName] = useState(details.defaultName ?? "");
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
+  // A selected saved person whose details changed is updated, so it needs no name.
+  const asksName = kind === "chart" && !details.submitted;
+  const error = kind === "chart"
+    ? { failed: copy.leaveChartFailed, duplicate: people.duplicateName, selfExists: people.selfExists }[details.status as "failed" | "duplicate" | "selfExists"]
+    : failed ? copy.saveFailed : undefined;
+
+  async function save() {
+    setSaving(true);
+    setFailed(false);
+    const choice = kind === "chart"
+      ? details.submitted
+        ? { isSelf: details.submitted.is_self, name: details.submitted.name }
+        : { isSelf: isMe && details.canBeMe, name }
+      : undefined;
+    const ok = await onSave(choice);
+    setSaving(false);
+    if (ok) onClose(true);
+    else setFailed(true);
+  }
+
   return (
     <dialog
       ref={dialog}
@@ -659,20 +706,50 @@ function LeaveDialog({ saveDisabled, onSave, onClose }: {
       }}
       className="m-auto max-w-sm rounded-xl border border-arcana-accent/20 bg-arcana-ink p-6 text-left text-arcana-parchment backdrop:bg-black/60"
     >
-      <h2 id="leave-title" className="mb-2 font-serif text-xl font-light">{copy.leaveTitle}</h2>
-      <p id="leave-body" className="mb-5 text-sm text-arcana-mist">{copy.leaveBody}</p>
-      {state === "failed" && <p role="alert" className="mb-4 text-sm text-red-300">{copy.saveFailed}</p>}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="ghost" size="sm" shape="pill" onClick={() => onClose(false)}>{copy.leaveCancel}</Button>
-        <Button variant="ghost" size="sm" shape="pill" onClick={() => onClose(true)}>{copy.leaveDiscard}</Button>
-        <Button size="sm" shape="pill" disabled={saveDisabled} isLoading={state === "saving"} onClick={async () => {
-          setState("saving");
-          if (await onSave()) onClose(true);
-          else setState("failed");
-        }}>
-          {copy.save}
-        </Button>
-      </div>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
+      >
+        <h2 id="leave-title" className="mb-2 font-serif text-xl font-light">
+          {kind === "chart" ? copy.leaveChartTitle : copy.leaveTitle}
+        </h2>
+        <p id="leave-body" className="mb-5 text-sm text-arcana-mist">
+          {kind === "chart" ? copy.leaveChartBody : copy.leaveBody}
+        </p>
+        {asksName && (
+          <div className="mb-5 space-y-3">
+            {details.canBeMe && (
+              <label className="flex items-center gap-2 text-sm text-arcana-parchment">
+                <input type="checkbox" checked={isMe} onChange={(event) => setIsMe(event.target.checked)} className="h-4 w-4 accent-arcana-accent" />
+                {people.isMe}
+              </label>
+            )}
+            <div>
+              <label htmlFor="leave-name" className="mb-1.5 block text-sm text-arcana-mist">{people.name}</label>
+              <input
+                id="leave-name"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                required
+                maxLength={80}
+                pattern=".*\S.*"
+                autoComplete="off"
+                className="w-full rounded-lg border border-arcana-accent/20 bg-arcana-ink px-4 py-2 font-sans text-arcana-parchment focus:border-arcana-accent/60 focus:outline-none focus:ring-1 focus:ring-arcana-accent/30"
+              />
+            </div>
+          </div>
+        )}
+        {(failed || kind === "chart") && error && <p role="alert" className="mb-4 text-sm text-red-300">{error}</p>}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button type="button" variant="ghost" size="sm" shape="pill" onClick={() => onClose(false)}>{copy.leaveCancel}</Button>
+          <Button type="button" variant="ghost" size="sm" shape="pill" onClick={() => onClose(true)}>{copy.leaveDiscard}</Button>
+          <Button type="submit" size="sm" shape="pill" disabled={saveDisabled} isLoading={saving}>
+            {kind === "chart" ? (details.submitted ? (details.submitted.is_self ? people.updateMine : people.update(profileLabel(details.submitted, language))) : people.saveDetails) : copy.save}
+          </Button>
+        </div>
+      </form>
     </dialog>
   );
 }
