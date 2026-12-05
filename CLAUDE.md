@@ -20,12 +20,13 @@ npm run dev        # http://localhost:3000
 npm run lint
 npx tsc --noEmit
 npm test           # vitest run
+npm run test:coverage  # vitest with v8 coverage; fails if lib/ lines drop below the minimum in vitest.config.mts
 npx playwright install --only-shell chromium  # once per Playwright version
 npm run test:e2e   # starts a dedicated Next.js dev server on port 3100
 npm run build
 ```
 
-CI (`.github/workflows/ci.yml`) runs lint, type check, Vitest and build, plus Playwright in a separate job with traces uploaded on failure. Env vars are in `.env.example` and all optional (`GEMINI_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). DB migrations live in `supabase/migrations/` and are applied with the Supabase CLI, never the SQL Editor.
+CI (`.github/workflows/ci.yml`) runs lint, type check, Vitest with coverage (summary table in the job summary, fails if `lib/` line coverage drops below the minimum) and build, plus Playwright in a separate job with traces uploaded on failure. Env vars are in `.env.example` and all optional (`GEMINI_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). DB migrations live in `supabase/migrations/` and are applied with the Supabase CLI, never the SQL Editor.
 
 ## Structure
 

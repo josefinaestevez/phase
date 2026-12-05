@@ -361,7 +361,10 @@ Birth chart tests (`lib/natal/`) cover house maths (cusp order, polar fallback, 
 
 ```bash
 npm test
+npm run test:coverage
 ```
+
+`npm run test:coverage` measures `lib/` and `app/api/` with the V8 provider, prints a text report and writes `coverage/coverage-summary.json`. It fails if `lib/` line coverage drops below the minimum set in `vitest.config.mts`.
 
 Playwright smoke tests (`e2e/`) run the English and Spanish guest flows in Chromium against a dedicated Next.js dev server on port 3100: the home page and, on Transits and Birth chart, results, a transits failure with retry, request timeouts and out-of-range birth dates. Place search and Gemini summary requests are stubbed; birth chart and transit calculations use the real API routes. No account or API keys are needed.
 
@@ -376,12 +379,12 @@ For a failed run, open the retained trace with `npx playwright show-trace <path-
 
 ## CI
 
-GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, type check, Vitest, a production build and the Playwright smoke tests on pushes to `main` and on pull requests.
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, type check, Vitest with coverage, a production build and the Playwright smoke tests on pushes to `main` and on pull requests. The coverage summary is shown as a table in each run's job summary, and the job fails if `lib/` line coverage drops below the minimum.
 
 ```bash
 npm run lint
 npx tsc --noEmit
-npm test
+npm run test:coverage
 npm run build
 ```
 
