@@ -338,6 +338,8 @@ Not built yet (open issues in brackets):
 
 - Plain-words explanations on request, for the whole reading and each section (#23)
 - Upcoming transits (next 30 days)
+- Saving a birth chart to revisit it (today only transit readings are saved; the chart is recalculated from saved birth details)
+- A per-person birth chart route (today `/chart` shows whoever is selected)
 - Other points in the birth chart (Chiron, Part of Fortune, Vertex)
 - Solar return chart (#17), compared with the birth chart (#22)
 - Compatibility between two birth charts (synastry) (#21)

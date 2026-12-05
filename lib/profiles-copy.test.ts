@@ -35,5 +35,6 @@ describe("My data copy", () => {
     const readingLines = stored.filter((line) => readings.test(line));
     expect(readingLines).toHaveLength(1);
     expect(readingLines[0]).toMatch(summary);
+    expect(readingLines[0]).toContain("Google Gemini");
   });
 });
