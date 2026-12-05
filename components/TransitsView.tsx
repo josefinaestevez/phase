@@ -367,6 +367,12 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     }
     setCheckingBirthDetails(false);
 
+    // The readings layout can stay mounted if the reader changes tabs while
+    // validation is in flight. Start only the calculation they're looking at.
+    const path = window.location.pathname;
+    if (path !== "/chart" && path !== "/transits") return;
+    const submittedView = path === "/chart" ? "chart" : "transits";
+
     const name = active ? undefined : keepChoice.name.trim().slice(0, 80) || undefined;
     // Ticked in the form: save (or update) these details alongside the calculation.
     // Saved alongside the calculation: the reader's own new details always ("Mine"); someone
@@ -389,8 +395,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     setResultProfile(matching?.id);
     setSavedToday(undefined);
     setSubmittedData(data);
-    setOpened({ transits: view === "transits", chart: view === "chart" });
-    if (view === "transits") setChartSettings(DEFAULT_SETTINGS);
+    setOpened({ transits: submittedView === "transits", chart: submittedView === "chart" });
+    if (submittedView === "transits") setChartSettings(DEFAULT_SETTINGS);
     setTransitsFailed(false);
     setResult(null);
     setSummary(undefined);
@@ -399,7 +405,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     if (keep) void saveProfile(keep, data, active);
     // Each page calculates only what it shows: the chart loads on its own, and transits wait until
     // the Transits page is opened.
-    if (view === "chart") return setPageState("results");
+    if (submittedView === "chart") return setPageState("results");
     setPageState("loading");
     transitsRequested.current = token;
     await loadTransits(data, matching?.id, token);
