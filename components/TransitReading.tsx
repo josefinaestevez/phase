@@ -24,11 +24,12 @@ export default function TransitReading({ transits, natalPositions, birthTimeKnow
       ) : (
         <>
           <HowToRead />
+          {/* The cards' h3 titles sit under this heading, not straight under the page's h1. */}
+          <h2 className="sr-only">{t.transitList.title}</h2>
           <div className="mb-4 flex items-center justify-between">
-            {/* The cards' h3 titles sit under this heading, not straight under the page's h1. */}
-            <h2 className="font-sans text-xs font-normal text-arcana-muted">
+            <p className="font-sans text-xs text-arcana-muted">
               {copy.transitCount(transits.length.toLocaleString(locale), transits.length === 1)}
-            </h2>
+            </p>
             <p className="font-sans text-xs text-arcana-muted">{copy.sort}</p>
           </div>
           <div className="space-y-3">

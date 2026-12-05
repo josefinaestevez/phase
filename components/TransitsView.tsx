@@ -258,7 +258,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const formHeading = useRef<HTMLHeadingElement>(null);
   // Where focus goes once the next screen shows, when the control the reader used disappears
   // (the submit button, Change details, Try again). Never taken from a control that still has it.
-  const pendingFocus = useRef<"results" | "form" | null>(null);
+  const pendingFocus = useRef<"results" | "transits" | "form" | null>(null);
+  const transitsSection = useRef<HTMLDivElement>(null);
   // Each view's content (and its Gemini summary) loads the first time it's shown, then stays mounted.
   const [opened, setOpened] = useState<Record<ResultTab, boolean>>({ transits: view === "transits", chart: view === "chart" });
   if (!opened[view]) setOpened({ ...opened, [view]: true });
@@ -339,7 +340,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
 
   async function handleFormSubmit(data: BirthData, active: Profile | null = activeProfile, fromForm = false) {
     discardedEntry.current = undefined;
-    if (fromForm) pendingFocus.current = "results";
+    // A new submission replaces any focus move still waiting from an earlier one.
+    pendingFocus.current = null;
     const token = ++submission.current;
     // Back on the form (Change details, or the API rejecting a field), it shows these details.
     if (active) setChosenProfile(active.id);
@@ -361,6 +363,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       const checked: { field?: TransitInputField; birthDateError?: BirthDateRangeError } = await response.json();
       if (submission.current !== token) return;
       if (response.status === 400 && checked.field) {
+        // The form stays: BirthForm focuses a rejected date; otherwise focus goes to its heading.
+        if (fromForm) pendingFocus.current = "form";
         handleReset();
         setInvalidField(checked.field);
         setBirthDateError(checked.birthDateError);
@@ -369,6 +373,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       if (!response.ok) throw new Error("Birth details check failed");
     } catch {
       if (submission.current !== token) return;
+      if (fromForm) pendingFocus.current = "form";
       handleReset();
       setBirthDetailsCheckFailed(true);
       return;
@@ -402,6 +407,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       : findSaved(data, name);
     setResultProfile(matching?.id);
     setSavedToday(undefined);
+    // Committed: the form gives way to the results, so focus follows once they show.
+    if (fromForm) pendingFocus.current = "results";
     setSubmittedData(data);
     setOpened({ transits: submittedView === "transits", chart: submittedView === "chart" });
     if (submittedView === "transits") setChartSettings(DEFAULT_SETTINGS);
@@ -476,9 +483,13 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   }
 
   /** Recalculates only the transits, keeping the chart and anything already shown. */
-  function retryTransits() {
+  /**
+   * `from` is where Try again was pressed: the full-page error (focus then follows to the results
+   * or the error) or the transits section of results already shown (focus stays in that section).
+   */
+  function retryTransits(from: "page" | "section") {
     if (!submittedData) return handleReset();
-    pendingFocus.current = "results";
+    pendingFocus.current = from === "page" ? "results" : "transits";
     setTransitsFailed(false);
     setPageState((state) => state === "error" ? "loading" : state);
     void fetchTransits(submittedData, submission.current);
@@ -541,15 +552,20 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   // error) after a submit or retry, the form after Change details. Waits while the details are checked
   // or transits load; leaves focus alone if something still has it (e.g. an invalid field).
   useEffect(() => {
-    if (!pendingFocus.current) return;
-    const heading = showResults ? resultsHeading.current
+    const target = pendingFocus.current;
+    if (!target) return;
+    const heading = target === "transits" ? (showResults ? transitsSection.current : null)
+      : showResults ? resultsHeading.current
       : pageState === "error" ? errorHeading.current
       : pageState === "form" && !checkingBirthDetails ? formHeading.current
       : null;
     if (!heading) return;
     pendingFocus.current = null;
+    // Lost: on the body, or on a control that was removed or hidden in this same commit (the
+    // submit button inside the form that just gave way to the results).
     const active = document.activeElement;
-    if (!active || active === document.body) heading.focus();
+    const lost = !active || active === document.body || !active.isConnected || active.getClientRects().length === 0;
+    if (lost) heading.focus();
   });
 
   // The chart doesn't depend on transits: the chart page shows it while they load or after they fail.
@@ -687,7 +703,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
             </h2>
             <p className="mb-6 font-sans text-sm text-arcana-mist">{resultsText.copy.transitError}</p>
             <div className="flex flex-wrap justify-center gap-2">
-              <Button variant="ghost" shape="pill" onClick={retryTransits}>
+              <Button variant="ghost" shape="pill" onClick={() => retryTransits("page")}>
                 {tc.retry}
               </Button>
               <Button variant="ghost" shape="pill" onClick={changeDetails}>
@@ -731,14 +747,14 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
               </p>
             )}
 
-            <div hidden={view !== "transits"}>
+            <div ref={transitsSection} tabIndex={-1} hidden={view !== "transits"} className="focus:outline-none">
               {!result && (transitsFailed || pageState === "error" ? (
                 <div className="text-center">
                   <p className="mb-6 font-sans text-sm text-arcana-mist">{resultsText.copy.transitError}</p>
                   <div className="flex flex-wrap justify-center gap-2">
                     {/* Rejected details fail the same way every time: only changing them helps. */}
                     {transitsFailed !== "invalid" && (
-                      <Button variant="ghost" shape="pill" onClick={retryTransits}>
+                      <Button variant="ghost" shape="pill" onClick={() => retryTransits("section")}>
                         {tc.retry}
                       </Button>
                     )}

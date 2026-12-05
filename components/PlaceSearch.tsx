@@ -125,6 +125,12 @@ export default function PlaceSearch({
     }
   }
 
+  /** Closes the list without a choice; refocusing the field reopens it with nothing highlighted. */
+  function closeList() {
+    setIsOpen(false);
+    setActiveIndex(-1);
+  }
+
   function handleSelect(result: GeocodeResult) {
     setInputValue(result.displayName);
     setIsConfirmed(true);
@@ -144,7 +150,7 @@ export default function PlaceSearch({
     if (!isOpen) return;
     if (e.key === "Tab") {
       // Tabbing on (to Search or past it) leaves the list behind; a choice needs Enter or a click.
-      setIsOpen(false);
+      closeList();
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
       setActiveIndex((i) => Math.min(i + 1, suggestions.length - 1));
@@ -166,7 +172,7 @@ export default function PlaceSearch({
       className="relative"
       // Close the list when focus leaves the search altogether (Shift+Tab, or a click elsewhere).
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsOpen(false);
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) closeList();
       }}
     >
       <div className="flex gap-2">
@@ -222,6 +228,9 @@ export default function PlaceSearch({
         role="listbox"
         aria-label={copy.matchingPlaces}
         hidden={!isOpen}
+        // Keeps focus in the field when the list's padding, borders or scrollbar are pressed,
+        // so the blur handler above doesn't close it.
+        onMouseDown={(event) => event.preventDefault()}
         className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-arcana-accent/20 bg-arcana-ink shadow-xl"
       >
         {suggestions.map((result, index) => {
