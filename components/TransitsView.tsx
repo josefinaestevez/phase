@@ -338,7 +338,11 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     }
   }
 
-  async function handleFormSubmit(data: BirthData, active: Profile | null = activeProfile, fromForm = false) {
+  /**
+   * `fromForm`: submitted from the form (keep choices apply). `refocus`: the control used goes away
+   * with this submit (the form's button, the results' person switcher), so focus follows.
+   */
+  async function handleFormSubmit(data: BirthData, active: Profile | null = activeProfile, fromForm = false, refocus = fromForm) {
     discardedEntry.current = undefined;
     // A new submission replaces any focus move still waiting from an earlier one.
     pendingFocus.current = null;
@@ -364,7 +368,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       if (submission.current !== token) return;
       if (response.status === 400 && checked.field) {
         // The form stays: BirthForm focuses a rejected date; otherwise focus goes to its heading.
-        if (fromForm) pendingFocus.current = "form";
+        if (refocus) pendingFocus.current = "form";
         handleReset();
         setInvalidField(checked.field);
         setBirthDateError(checked.birthDateError);
@@ -373,7 +377,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       if (!response.ok) throw new Error("Birth details check failed");
     } catch {
       if (submission.current !== token) return;
-      if (fromForm) pendingFocus.current = "form";
+      if (refocus) pendingFocus.current = "form";
       handleReset();
       setBirthDetailsCheckFailed(true);
       return;
@@ -408,7 +412,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     setResultProfile(matching?.id);
     setSavedToday(undefined);
     // Committed: the form gives way to the results, so focus follows once they show.
-    if (fromForm) pendingFocus.current = "results";
+    if (refocus) pendingFocus.current = "results";
     setSubmittedData(data);
     setOpened({ transits: submittedView === "transits", chart: submittedView === "chart" });
     if (submittedView === "transits") setChartSettings(DEFAULT_SETTINGS);
@@ -482,10 +486,10 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     }
   }
 
-  /** Recalculates only the transits, keeping the chart and anything already shown. */
   /**
-   * `from` is where Try again was pressed: the full-page error (focus then follows to the results
-   * or the error) or the transits section of results already shown (focus stays in that section).
+   * Recalculates only the transits, keeping the chart and anything already shown. `from` is where
+   * Try again was pressed: the full-page error (focus then follows to the results or the error) or
+   * the transits section of results already shown (focus stays in that section).
    */
   function retryTransits(from: "page" | "section") {
     if (!submittedData) return handleReset();
@@ -582,7 +586,9 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   /** From the results' person dropdown: someone saved shows their results, "Someone else" the form. */
   function switchPerson(id: string) {
     const person = savedPeople.find((p) => p.id === id);
-    if (person) return void handleFormSubmit(profileBirthData(person), person);
+    // The switcher goes away with the results it belongs to, so focus follows to what replaces them.
+    if (person) return void handleFormSubmit(profileBirthData(person), person, false, true);
+    pendingFocus.current = "form";
     handleReset();
     setFormInitial(undefined);
     resetKeep();
@@ -747,7 +753,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
               </p>
             )}
 
-            <div ref={transitsSection} tabIndex={-1} hidden={view !== "transits"} className="focus:outline-none">
+            <div ref={transitsSection} tabIndex={-1} role="region" aria-label={copy.transits} hidden={view !== "transits"} className="focus:outline-none">
               {!result && (transitsFailed || pageState === "error" ? (
                 <div className="text-center">
                   <p className="mb-6 font-sans text-sm text-arcana-mist">{resultsText.copy.transitError}</p>

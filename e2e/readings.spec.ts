@@ -24,6 +24,7 @@ for (const example of [
     resultsTitle: /^Your transits for /,
     chartTitle: "Your birth chart",
     place: "Birth place",
+    placeName: "Paris, Île-de-France, France",
     earlyDateError: "The birth date must be January 1, 1800 or later.",
     futureDateError: "The birth date can't be later than today at the birthplace.",
   },
@@ -44,6 +45,7 @@ for (const example of [
     resultsTitle: /^Tus tránsitos del /,
     chartTitle: "Tu carta natal",
     place: "Lugar de nacimiento",
+    placeName: "París, Isla de Francia, Francia",
     earlyDateError: "La fecha de nacimiento debe ser el 1 de enero de 1800 o posterior.",
     futureDateError: "La fecha de nacimiento no puede ser posterior a hoy en el lugar de nacimiento.",
   },
@@ -181,13 +183,18 @@ for (const example of [
       await expect(page.getByRole("heading", { level: 1, name: example.chartTitle, exact: true })).toBeFocused();
     });
 
-    test("closes the list of places when tabbing away", async ({ page }) => {
+    test("closes the list of places when focus leaves the search", async ({ page }) => {
+      const searches: string[] = [];
+      page.on("request", (request) => {
+        if (new URL(request.url()).pathname === "/api/geocode") searches.push(request.url());
+      });
       await page.goto("/transits");
       const readings = new ReadingsPage(page, example.language);
       await readings.waitForHydration();
       await readings.searchPlace();
       const places = page.getByRole("listbox");
       await expect(readings.placeOption).toBeVisible();
+      expect(searches).toHaveLength(1);
 
       await readings.place.focus();
       await page.keyboard.press("Tab");
@@ -195,8 +202,33 @@ for (const example of [
       await expect(readings.searchButton).toBeFocused();
       await expect(readings.place).toHaveAttribute("aria-expanded", "false");
 
-      // Back in the field the list returns, and Shift+Tab out of the search closes it too.
+      // Back in the field the list returns with nothing highlighted; Enter highlights the first
+      // place instead of searching again, and a second Enter picks it.
       await page.keyboard.press("Shift+Tab");
+      await expect(readings.placeOption).toBeVisible();
+      await expect(readings.placeOption).toHaveAttribute("aria-selected", "false");
+      await page.keyboard.press("Enter");
+      await expect(readings.placeOption).toHaveAttribute("aria-selected", "true");
+      expect(searches).toHaveLength(1);
+      await page.keyboard.press("Enter");
+      await expect(places).toBeHidden();
+      await expect(readings.place).toHaveValue(example.placeName);
+
+      // Clicking another field closes the list; clicking a place still picks it.
+      await readings.searchPlace();
+      await expect(readings.placeOption).toBeVisible();
+      await readings.birthTime.click();
+      await expect(places).toBeHidden();
+      await readings.place.focus();
+      await expect(readings.placeOption).toBeVisible();
+      await readings.placeOption.click();
+      await expect(places).toBeHidden();
+      await expect(readings.place).toHaveValue(example.placeName);
+      expect(searches).toHaveLength(2);
+
+      // Shift+Tab out of the search closes it too.
+      await readings.searchPlace();
+      await readings.place.focus();
       await expect(readings.placeOption).toBeVisible();
       await page.keyboard.press("Shift+Tab");
       await expect(places).toBeHidden();

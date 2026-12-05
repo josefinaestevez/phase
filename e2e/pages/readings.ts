@@ -30,6 +30,10 @@ export class ReadingsPage {
     return this.page.getByRole("textbox", { name: formLabels[this.language].date, exact: true });
   }
 
+  get birthTime() {
+    return this.page.getByLabel(formLabels[this.language].time, { exact: true });
+  }
+
   get place() {
     return this.page.getByRole("combobox", { name: formLabels[this.language].place, exact: true });
   }

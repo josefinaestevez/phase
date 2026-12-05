@@ -144,6 +144,9 @@ export default function PlaceSearch({
       if (isConfirmed && !isOpen) return;
       e.preventDefault();
       if (isOpen && activeIndex >= 0) handleSelect(suggestions[activeIndex]);
+      // Reopened with nothing highlighted: these are the results for this query already, so
+      // highlight the first one instead of searching again (the geocoder is rate-limited).
+      else if (isOpen) setActiveIndex(0);
       else search();
       return;
     }
