@@ -1,3 +1,5 @@
+import type { Language } from "@/lib/language";
+
 export const profilesCopy = {
   en: {
     title: "My data",
@@ -43,7 +45,15 @@ export const profilesCopy = {
       "The birth details you chose to save, for you and the people you added.",
       "The readings you saved to your journal, with the date they were calculated and the planet positions at birth. Deleting a person doesn’t delete their readings; delete those in My journal, or use Delete my data.",
     ],
-    gemini: "Summaries are generated with the Google Gemini API free tier. We send it the calculated transits, not your name or email.",
+    // Replaces the last stored line while the day summary is shown (see storedItems).
+    storedReadingsWithSummary:
+      "The readings you saved to your journal, with the date they were calculated, the planet positions at birth and any summary shown when you saved them. Deleting a person doesn’t delete their readings; delete those in My journal, or use Delete my data.",
+    // Shown only while a plain-words summary is on (lib/features.ts); see geminiNote.
+    gemini: {
+      day: "Day summaries are generated with the Google Gemini API free tier. We send it the calculated transits, not your name or email.",
+      chart: "Chart summaries are generated with the Google Gemini API free tier. We send it the calculated chart positions, not your name or email.",
+      both: "Summaries are generated with the Google Gemini API free tier. We send it the calculated transits and chart positions, not your name or email.",
+    },
     people: "Saved people",
     noPeople: "You haven’t saved anyone yet. After a calculation, choose “Save details”.",
     born: "Born",
@@ -99,7 +109,13 @@ export const profilesCopy = {
       "Los datos de nacimiento que elegiste guardar, tuyos y de las personas que agregaste.",
       "Las lecturas que guardaste en tu diario, con la fecha en que se calcularon y las posiciones de los planetas al nacer. Eliminar a una persona no elimina sus lecturas: elimínalas en Mi diario o usa Eliminar mis datos.",
     ],
-    gemini: "Los resúmenes se generan con el nivel gratuito de la API de Google Gemini. Le enviamos los tránsitos calculados, no tu nombre ni tu correo.",
+    storedReadingsWithSummary:
+      "Las lecturas que guardaste en tu diario, con la fecha en que se calcularon, las posiciones de los planetas al nacer y el resumen que se veía al guardarlas. Eliminar a una persona no elimina sus lecturas: elimínalas en Mi diario o usa Eliminar mis datos.",
+    gemini: {
+      day: "Los resúmenes del día se generan con el nivel gratuito de la API de Google Gemini. Le enviamos los tránsitos calculados, no tu nombre ni tu correo.",
+      chart: "Los resúmenes de la carta natal se generan con el nivel gratuito de la API de Google Gemini. Le enviamos las posiciones calculadas de la carta, no tu nombre ni tu correo.",
+      both: "Los resúmenes se generan con el nivel gratuito de la API de Google Gemini. Le enviamos los tránsitos y las posiciones de la carta calculados, no tu nombre ni tu correo.",
+    },
     people: "Personas guardadas",
     noPeople: "Todavía no guardaste a nadie. Después de un cálculo, elige “Guardar datos”.",
     born: "Nacimiento",
@@ -112,3 +128,21 @@ export const profilesCopy = {
     deletedAll: "Se eliminaron todas tus personas y lecturas guardadas.",
   },
 } as const;
+
+/**
+ * The Gemini note for My data, matching the summaries that are shown (lib/features.ts).
+ * Null while both are hidden, since the app doesn't request summaries then.
+ */
+export function geminiNote(language: Language, shown: { day: boolean; chart: boolean }): string | null {
+  const note = profilesCopy[language].gemini;
+  if (shown.day && shown.chart) return note.both;
+  if (shown.day) return note.day;
+  if (shown.chart) return note.chart;
+  return null;
+}
+
+/** What My data lists as kept: saved readings mention their summary only while the day summary is shown. */
+export function storedItems(language: Language, daySummaryShown: boolean): readonly string[] {
+  const copy = profilesCopy[language];
+  return daySummaryShown ? [...copy.stored.slice(0, -1), copy.storedReadingsWithSummary] : copy.stored;
+}

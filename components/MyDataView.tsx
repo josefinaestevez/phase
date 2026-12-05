@@ -9,7 +9,8 @@ import { useAuthUser } from "@/components/useAuthUser";
 import { useProfiles } from "@/components/useProfiles";
 import { journalCopy } from "@/lib/journal-copy";
 import { PROFILES_TABLE, type Profile } from "@/lib/profiles";
-import { profilesCopy } from "@/lib/profiles-copy";
+import { SHOW_CHART_SUMMARY, SHOW_DAY_SUMMARY } from "@/lib/features";
+import { geminiNote, profilesCopy, storedItems } from "@/lib/profiles-copy";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
 import { supabaseConfig } from "@/lib/supabase/config";
 
@@ -38,6 +39,7 @@ export default function MyDataView() {
 function AccountData({ owner }: { owner: string }) {
   const { language, locale } = useLanguage();
   const copy = profilesCopy[language];
+  const gemini = geminiNote(language, { day: SHOW_DAY_SUMMARY, chart: SHOW_CHART_SUMMARY });
   const { profiles, reload } = useProfiles(owner);
   const [busy, setBusy] = useState<string>();
   // "failed:<key>" says which action failed, so the message shows next to it.
@@ -79,9 +81,9 @@ function AccountData({ owner }: { owner: string }) {
       <section className="space-y-3 text-arcana-mist">
         <p>{copy.intro}</p>
         <ul className="list-disc space-y-1 pl-5 text-sm">
-          {copy.stored.map((line) => <li key={line}>{line}</li>)}
+          {storedItems(language, SHOW_DAY_SUMMARY).map((line) => <li key={line}>{line}</li>)}
         </ul>
-        <p className="text-sm">{copy.gemini}</p>
+        {gemini && <p className="text-sm">{gemini}</p>}
       </section>
 
       <section className="space-y-3">

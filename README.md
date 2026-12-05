@@ -8,6 +8,16 @@ A simple astrology-based reflection app that shows your planetary transits for t
 
 Enter your birth date and place, and Phase calculates which planets are currently making aspects to the planets in your natal chart — explained in plain language, without mystical jargon. **Birth chart** in the header shows the full birth chart (carta natal) for the same details.
 
+## Features
+
+- **Transits** (`/transits`): today's transits to your natal planets, each with a hand-written description and term explanations, plus your natal positions and a "How to read this" guide.
+- **Birth chart** (`/chart`): wheel, planets with sign, degree, house and retrograde flag, lunar nodes, Ascendant and Midheaven, houses in six systems and natal aspects.
+- **English and Spanish**, chosen in the footer and remembered in a cookie.
+- **Optional accounts** (Supabase; email and Google sign-in, password reset): save your own and other people's birth details, save transit readings to **My journal** (`/journal`), and see, rename or delete what's stored in **My data** (`/my-data`).
+- Works as a guest with no environment variables set.
+
+Plain-words summaries written by Gemini ("Your day in plain words", "Describe my chart in plain words") are built but **hidden for now** (see [Plain-language summary](#plain-language-summary)).
+
 ---
 
 ## What is a transit?
@@ -32,7 +42,7 @@ Phase shows the active transits in your chart today and offers grounded descript
 | Birth chart (carta natal) | **Real** — Sun to Pluto with sign, degree, retrograde flag and house; lunar nodes; Ascendant, Midheaven and 12 house cusps; aspects between natal planets; SVG wheel plus readable lists. See [Birth chart](#birth-chart) |
 | House systems | **Real** — Placidus (default), Koch, Whole Sign, Equal, Porphyry and Regiomontanus, chosen under "Chart settings"; Placidus and Koch fall back to Whole Sign beyond the polar circles; needs a birth time |
 | Lunar nodes | **Real** — true (osculating, default) or mean node, chosen under "Chart settings" |
-| "Your day in plain words" summary | **AI-generated, optional** — Gemini (`gemini-3.5-flash-lite`) turns today's transits into a short jargon-free summary; hidden when `GEMINI_API_KEY` is unset |
+| "Your day in plain words" and "Your chart in plain words" summaries | **AI-generated, hidden for now** — Gemini (`gemini-3.5-flash-lite`) turns today's transits or the birth chart into a short jargon-free summary; not shown while `SHOW_DAY_SUMMARY` / `SHOW_CHART_SUMMARY` in `lib/features.ts` are off, and never shown when `GEMINI_API_KEY` is unset |
 | Glossary of terms | **Hand-written** — one-sentence explanations of each planet, aspect, "transit", "natal" and "orb", shown in each card and in a "How to read this" section |
 
 The form and calculation APIs accept real calendar birth dates from **January 1, 1800 through today at the birthplace**, inclusive (UTC when the birthplace time zone can't be determined). Birth times and coordinates are also validated at the API boundary. Out-of-range dates return `400` with a `birthDate` field error; send `language: "es"` for a Spanish range message (English is the default). Historical local birth times are best-effort, particularly before 1970, because time-zone data for older dates is incomplete. If the transit ephemeris provider still throws, the app falls back to a mock provider; the result includes `"provider": "mock"` and the UI states that the transits shown are sample data, not the user's chart.
@@ -62,11 +72,11 @@ Above the results, a bar shared by both pages shows the person (a dropdown for s
 - **No birth time**: houses, Ascendant and Midheaven are hidden with a short explanation; planets are cast for local noon at the birthplace, as for transits, so the Moon may be off by up to about 6–7°. If the birthplace timezone can't be resolved, houses are hidden too.
 - **Aspects**: conjunction, sextile, square, trine and opposition between natal planets, tightest first. Orbs (`lib/natal/orbs.ts`) follow the common natal convention: 10° when the Sun or Moon is involved (7° for sextiles), otherwise 8° (6° for sextiles). Transits keep their own 8° / 6°.
 - **Wheel**: inline SVG with the Ascendant on the left and the zodiac counter-clockwise; crowded planet glyphs are spread apart with leader lines to their true degree. It is a picture with a short text alternative; every value is also in the lists below it, which are what screen readers and small screens rely on.
-- **"Your chart in plain words"**: optional Gemini summary, only requested when the reader presses the button, never on load. `POST /api/chart/summary` builds the prompt from the computed chart only, as shown with the reader's house system and node type. Summary cache entries are reusable for 24 h (500 entries), keyed by birth date, time, coordinates, house system, node type and language. This route shares the per-client limits of `/api/summary` (separate counters) and the same instance-wide Gemini caps, so it adds no extra model budget.
+- **"Your chart in plain words"** (hidden for now, see [Plain-language summary](#plain-language-summary)): optional Gemini summary, only requested when the reader presses the button, never on load. `POST /api/chart/summary` builds the prompt from the computed chart only, as shown with the reader's house system and node type. Summary cache entries are reusable for 24 h (500 entries), keyed by birth date, time, coordinates, house system, node type and language. This route shares the per-client limits of `/api/summary` (separate counters) and the same instance-wide Gemini caps, so it adds no extra model budget.
 
 Transit and birth chart calculations each wait up to 15 seconds for the API response. If the request times out, the view offers **Try again** and lets the reader change their birth details.
 
-If the summary can't be generated, the chart view says so with a "Try again" button (in the transits view a failed summary is simply left out). Changing a chart setting resets the button, so a summary always matches the chart shown.
+When the chart summary is shown and can't be generated, the chart view says so with a "Try again" button (in the transits view a failed summary is simply left out). Changing a chart setting resets the button, so a summary always matches the chart shown.
 
 Accuracy is checked against Swiss Ephemeris (see [Tests](#tests)): planets agree within about 11″, angles and cusps in every house system within 0.3″ and the nodes within 8″ on the reference charts.
 
@@ -74,7 +84,7 @@ Accuracy is checked against Swiss Ephemeris (see [Tests](#tests)): planets agree
 
 ## Plain-language summary
 
-> **Hidden for now:** neither this summary (on Transits or in saved journal readings, which keep it stored) nor the chart's "Describe my chart in plain words" is shown (`SHOW_DAY_SUMMARY` and `SHOW_CHART_SUMMARY` in `lib/features.ts`). Both are planned to return as on-request buttons with per-section explanations (#23). The API routes below are unchanged.
+> **Hidden for now:** neither this summary (on Transits or in saved journal readings, which keep it stored) nor the chart's "Describe my chart in plain words" is shown (`SHOW_DAY_SUMMARY` and `SHOW_CHART_SUMMARY` in `lib/features.ts`). Both are planned to return as on-request buttons with per-section explanations (#23). While they are hidden, the copy that mentions them (the Gemini note in **My data**, saved summaries in its list of stored data, and the summary in **Save reading**'s help) is hidden too; it comes back with the same flags (`geminiNote` and `storedItems` in `lib/profiles-copy.ts`, `saveHelp` in `lib/journal-copy.ts`). The rest of this section describes how the summaries work when they are on.
 
 After the transits render, the results page makes a separate `POST /api/summary` request with the same birth details. The server validates them exactly like `/api/transits`, recomputes the transits itself and builds the prompt only from those computed values, so no free-form client text reaches the model. Gemini replies in JSON (`headline`, `summary`, `themes`, `gentle_suggestion`), which is validated with zod; malformed output is retried once (see below for the shared retry budget). The prompt asks for reflection rather than prediction, warm and grounded language and no astrology jargon, and the card carries a one-line disclaimer saying so.
 
@@ -111,7 +121,9 @@ Phase supports English and Spanish. The first page uses the browser’s preferre
 
    | Variable | Required | Purpose |
    | --- | --- | --- |
-   | `GEMINI_API_KEY` | no | "Your day in plain words" summary; the card is hidden without it |
+   | `GEMINI_API_KEY` | no | Plain-words summaries (hidden for now, see above); without it they stay off even when their flags are on |
+   | `NEXT_PUBLIC_SUPABASE_URL` | no | Supabase project URL, for accounts, My journal and My data (see below) |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | no | Supabase publishable key (`sb_publishable_…`), with the URL above |
 
    `npm run build` and the rest of the app work with none of these set.
 
@@ -122,6 +134,8 @@ Phase supports English and Spanish. The first page uses the browser’s preferre
    ```
 
    Open [http://localhost:3000](http://localhost:3000).
+
+4. For a production build: `npm run build`, then `npm start`.
 
 ### Enable accounts (optional)
 
@@ -157,11 +171,11 @@ Don't paste migrations into the SQL Editor: the CLI wouldn't know they ran. The 
 
 Row-level security restricts every row to the account that owns it. `phase_delete_my_data()` runs as the caller (`security invoker`), so it can only delete the caller's own rows.
 
-Texts are worded for the reader ("your transits", "Show my birth chart") or, for someone else's details, neutrally ("Transits for today", "Show birth chart"); the form follows whose details are being entered, the results and journal readings whose they are (`components/ForSelf.tsx`). In the form, signed-in readers have, after the birth fields, **Whose birth details?** (**Mine**, preselected, or **Someone else's**; asked only until their own details are saved; for **Someone else's**, a **Saved person** picker of the other saved people, if any). Once their own details are saved, a single **Whose birth details?** picker lists them, the other saved people and **Someone else…** (the default), and an optional **Name** for someone new. With **Mine**, the form always saves the details when the form is submitted (as "Me" if no name is given), with a note on what's stored and why. For **Someone else's**, a **Keep these birth details for next time** checkbox shows instead; ticking it shows the same note, makes the name required, and saves the details on submit. With a saved person picked in the form, the checkbox reads **Update … saved details** instead. The result of the save appears as one line above the results. Once their own details are saved, **Transits** and **Birth chart** skip the form and open straight on their own results. If that person already has a reading saved today, it's shown as saved, with the summary it was saved with and a link to it in the journal, instead of being recalculated. A dropdown next to the birth details switches whose results are shown: picking a saved person shows theirs straight away, and **Someone else…** leads to an empty form with an optional **Name** (which labels the results; results are linked to a saved person only if the name matches too, since two people can share birth details). The page waits up to 5 s for sign-in and saved people to decide; after that the form shows, and nothing replaces it automatically. **My data** (Account menu, `/my-data`) lists what's stored, lets them rename or delete a single person, and **Delete my data** removes all saved people and journal readings while keeping the sign-in.
+Texts are worded for the reader ("your transits", "Show my birth chart") or, for someone else's details, neutrally ("Transits for today", "Show birth chart"); the form follows whose details are being entered, the results and journal readings whose they are (`components/ForSelf.tsx`). In the form, signed-in readers have, after the birth fields, **Whose birth details?** (**Mine**, preselected, or **Someone else's**; asked only until their own details are saved; for **Someone else's**, a **Saved person** picker of the other saved people, if any). Once their own details are saved, a single **Whose birth details?** picker lists them, the other saved people and **Someone else…** (the default), and an optional **Name** for someone new. With **Mine**, the form always saves the details when the form is submitted (as "Me" if no name is given), with a note on what's stored and why. For **Someone else's**, a **Keep these birth details for next time** checkbox shows instead; ticking it shows the same note, makes the name required, and saves the details on submit. With a saved person picked in the form, the checkbox reads **Update … saved details** instead. The result of the save appears as one line above the results. Once their own details are saved, **Transits** and **Birth chart** skip the form and open straight on their own results. If that person already has a reading saved today, it's shown as saved, with a link to it in the journal (and the summary it was saved with, while summaries are shown), instead of being recalculated. A dropdown next to the birth details switches whose results are shown: picking a saved person shows theirs straight away, and **Someone else…** leads to an empty form with an optional **Name** (which labels the results; results are linked to a saved person only if the name matches too, since two people can share birth details). The page waits up to 5 s for sign-in and saved people to decide; after that the form shows, and nothing replaces it automatically. **My data** (Account menu, `/my-data`) lists what's stored, lets them rename or delete a single person, and **Delete my data** removes all saved people and journal readings while keeping the sign-in.
 
 If a person's previously saved birth date falls outside the supported range, opening their details takes the reader to the prefilled form to correct it. They can apply the correction with **Update … saved details**. Existing journal snapshots stay readable.
 
-Signed-in readers can choose **Save reading** on their transit results, then reopen or delete the snapshot in **My journal**. It includes the calculated transits, natal positions and the Gemini summary if it was displayed when they saved. A reading doesn't store birth dates, times, places or names, but its natal positions can reveal the birth date (and narrow the time), so deleting a person doesn't remove what their readings imply; deleting the readings, or **Delete my data**, does. When its details match a saved person, it links to that person by id, so the journal shows their name; deleting the person, or changing their birth details, removes the link. Reopening a reading does not recalculate it or call Gemini.
+Signed-in readers can choose **Save reading** on their transit results, then reopen or delete the snapshot in **My journal**. It includes the calculated transits and natal positions, plus the Gemini summary if one was displayed when they saved (only possible while the day summary is shown; readings saved with one keep it, hidden while summaries are off). A reading doesn't store birth dates, times, places or names, but its natal positions can reveal the birth date (and narrow the time), so deleting a person doesn't remove what their readings imply; deleting the readings, or **Delete my data**, does. When its details match a saved person, it links to that person by id, so the journal shows their name; deleting the person, or changing their birth details, removes the link. Reopening a reading does not recalculate it or call Gemini.
 
 ---
 
@@ -170,9 +184,14 @@ Signed-in readers can choose **Save reading** on their transit results, then reo
 ```
 phase/
 ├── app/
-│   ├── layout.tsx              # Root layout, metadata, global styles
+│   ├── layout.tsx              # Root layout, metadata, language provider, global styles
 │   ├── page.tsx                # Home page — hero, "See my transits" / "See my birth chart"
 │   ├── globals.css             # Tailwind, shared UI theme and Phase-specific styles
+│   ├── error.tsx               # Error page with "Try again" and a link home
+│   ├── not-found.tsx           # 404 page
+│   ├── opengraph-image.tsx     # Social preview image
+│   ├── robots.txt              # Keeps crawlers out of /api/ and /auth/
+│   ├── language-action.ts      # Server action that saves the language cookie
 │   ├── (readings)/
 │   │   ├── layout.tsx          # Keeps TransitsView mounted across /transits and /chart; checks Gemini
 │   │   ├── transits/page.tsx   # Today's transits (view chosen from the path)
@@ -182,8 +201,13 @@ phase/
 │   │   └── [id]/page.tsx       # One saved reading, as it was saved
 │   ├── my-data/
 │   │   └── page.tsx            # My data: what's stored, saved people, Delete my data
-│   ├── auth/callback/          # Supabase sign-in callback (Google and email confirmation)
+│   ├── account/page.tsx        # Old account URL; redirects home (keeping ?auth_error=1)
+│   ├── auth/
+│   │   ├── callback/           # Supabase sign-in callback (Google and email confirmation)
+│   │   └── recovery/           # Password reset: send the link, reset/ page, update/ handler
 │   └── api/
+│       ├── birth-details/
+│       │   └── route.ts        # POST /api/birth-details — validates details before results or a save
 │       ├── chart/
 │       │   ├── route.ts        # POST /api/chart — natal chart for the submitted birth details
 │       │   └── summary/
@@ -211,25 +235,40 @@ phase/
 │   ├── BirthForm.tsx           # Birth date, optional time and place
 │   ├── PlaceSearch.tsx         # Place search with an accessible result listbox
 │   ├── TransitCard.tsx         # Individual transit display card with term explanations
-│   ├── SummaryCard.tsx         # "Your day in plain words" card, loaded after the results
+│   ├── SummaryCard.tsx         # Plain-words summary card (hidden for now)
 │   ├── HowToRead.tsx           # Collapsible guide to reading the results
+│   ├── ForSelf.tsx             # "You" or neutral wording, by whose details are shown
+│   ├── LanguageProvider.tsx    # Current language and locale for client components
+│   ├── ResetPassword.tsx       # New-password form for /auth/recovery/reset
 │   └── LoadingSpinner.tsx      # Animated loading indicator
 │
 ├── lib/
+│   ├── features.ts             # SHOW_DAY_SUMMARY / SHOW_CHART_SUMMARY flags (summaries hidden for now)
 │   ├── validation.ts           # Pure request validation for /api/transits and /api/summary
+│   ├── birth-date.ts           # Supported birth date range
 │   ├── gemini.ts               # Gemini client, instance-wide call caps, timeout and quota errors
 │   ├── schemas.ts              # Zod schema for the model's summary output
 │   ├── summary.ts              # Summary prompt built from server-computed transits
 │   ├── glossary.ts             # Plain-language definitions of planets, aspects and terms
-│   ├── translations.ts         # User-facing strings for the summary, glossary and guide
+│   ├── translations.ts         # User-facing strings for the readings, summary, glossary and guide
+│   ├── page-copy.ts            # Home, form, error pages and sign names (EN/ES)
+│   ├── auth-copy.ts            # Sign-in and password reset copy
+│   ├── journal-copy.ts         # My journal and Save reading copy
+│   ├── profiles-copy.ts        # Saved people and My data copy
+│   ├── language.ts             # Language type and cookie name (client-safe)
+│   ├── request-language.ts     # Language for a server request (cookie, then Accept-Language)
+│   ├── page-metadata.ts        # Localized titles and social metadata
 │   ├── rate-limit.ts           # In-memory cache, rate limiters and client IP helper for API routes
 │   ├── summary-http.ts         # Error responses shared by the two summary routes
 │   ├── symbols.ts              # Planet, sign and aspect glyphs and colours
 │   ├── zodiac.ts               # Sign order (client-safe)
 │   ├── profiles.ts             # Saved people: row schema, form ↔ row mapping, matching, labels
 │   ├── journal.ts              # Saved reading snapshot schema (no raw birth details)
+│   ├── reading-history.ts      # In-memory readings for browser Back and Forward
+│   ├── leave-guard.ts          # Asks to save before leaving an unsaved reading
+│   ├── reading-request.ts      # Browser timeout for transit and chart requests
 │   ├── uuid.ts                 # v4 UUIDs that work outside secure contexts
-│   ├── supabase/               # Supabase config and browser client
+│   ├── supabase/               # Supabase config, browser client, cookie options and password recovery
 │   ├── natal/
 │   │   ├── chart.ts              # Natal chart: planets, retrograde, houses, aspects
 │   │   ├── houses.ts             # Sidereal time, ASC/MC and cusps for every house system
@@ -247,7 +286,18 @@ phase/
 │       ├── index.ts              # Service entry point — ephemeris, mock fallback on failure
 │       ├── ephemeris-provider.ts # Real calculations via astronomy-engine
 │       ├── mock-provider.ts      # Static fallback data
-│       └── interpretations.ts    # Text generator for transit descriptions
+│       ├── interpretations.ts    # Text generator for transit descriptions
+│       ├── spanish.ts            # Spanish transit descriptions
+│       └── format.ts             # Transit degree formatting
+│
+├── e2e/
+│   ├── home.spec.ts            # Guest home page, English and Spanish
+│   ├── readings.spec.ts        # Guest transits and chart: results, failures, timeouts, date range
+│   ├── warmup.setup.ts         # Compiles pages and APIs before the tests
+│   ├── fixtures/providers.ts   # Stubs place search and the summary routes
+│   └── pages/readings.ts       # Shared form interactions
+│
+├── docs/                       # Code review and QA reports
 │
 ├── supabase/
 │   └── migrations/             # Tables, row-level security and functions; apply with `supabase db push`
@@ -284,10 +334,18 @@ No changes needed in the API route, components, or types.
 
 ## What's next (beyond MVP)
 
+Not built yet (open issues in brackets):
+
+- Plain-words explanations on request, for the whole reading and each section (#23)
 - Upcoming transits (next 30 days)
-- Save and revisit your chart
 - Other points in the birth chart (Chiron, Part of Fortune, Vertex)
-- A per-person birth chart route once saved people (#5) exist
+- Solar return chart (#17), compared with the birth chart (#22)
+- Compatibility between two birth charts (synastry) (#21)
+- A glossary page (#20) and a tone of voice aligned with Veyra (#18)
+- Explaining what's less accurate without a birth time (#19)
+- Editing saved people's birth details in My data (#16) and deleting readings from the journal list (#24)
+- A Phase favicon and app icon (#46)
+- More tests: signed-in end-to-end flows (#28), database security rules in CI (#26), API and accessibility gaps (#31), coverage reporting (#30)
 
 ---
 
@@ -301,7 +359,7 @@ Birth chart tests (`lib/natal/`) cover house maths (cusp order, polar fallback, 
 npm test
 ```
 
-Playwright smoke tests (`e2e/`) run the English and Spanish guest flows in Chromium against a dedicated Next.js dev server. Place search and Gemini summary requests are stubbed; birth chart and transit calculations use the real API routes. No account or API keys are needed.
+Playwright smoke tests (`e2e/`) run the English and Spanish guest flows in Chromium against a dedicated Next.js dev server on port 3100: the home page and, on Transits and Birth chart, results, a transits failure with retry, request timeouts and out-of-range birth dates. Place search and Gemini summary requests are stubbed; birth chart and transit calculations use the real API routes. No account or API keys are needed.
 
 ```bash
 npx playwright install --only-shell chromium
