@@ -1,3 +1,5 @@
+import type { BirthDateRangeError } from "@/lib/birth-date";
+
 // All core domain types for Phase
 
 export type Planet =
@@ -95,6 +97,7 @@ export interface TransitResponse {
   data?: TransitResult;
   error?: string;
   field?: TransitInputField;
+  birthDateError?: BirthDateRangeError;
 }
 
 export type TransitInputField = "birthDate" | "birthTime" | "birthPlace";
@@ -195,4 +198,6 @@ export interface ChartView extends ChartSettings {
 export interface ChartResponse {
   data?: NatalChart;
   error?: string;
+  field?: TransitInputField;
+  birthDateError?: BirthDateRangeError;
 }

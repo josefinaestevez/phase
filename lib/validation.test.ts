@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { find } from "geo-tz";
+import { describe, expect, it, vi } from "vitest";
 import { isValidCalendarDate, validateTransitRequest } from "./validation";
+
+vi.mock("geo-tz", { spy: true });
 
 describe("isValidCalendarDate", () => {
   it("accepts real dates, including leap days", () => {
@@ -29,7 +32,49 @@ describe("validateTransitRequest", () => {
 
   it("accepts a full request", () => {
     const body = { ...valid, birthTime: "23:59", lat: -34.6, lon: -58.38 };
-    expect(validateTransitRequest(body)).toEqual({ ok: true, data: body });
+    expect(validateTransitRequest(body)).toEqual({
+      ok: true, data: { ...body, timezone: "America/Argentina/Buenos_Aires" },
+    });
+  });
+
+  it("accepts January 1, 1800 and rejects the previous day", () => {
+    expect(validateTransitRequest({ ...valid, birthDate: "1800-01-01" }).ok).toBe(true);
+    expect(validateTransitRequest({ ...valid, birthDate: "1799-12-31", language: "es" })).toEqual({
+      ok: false,
+      field: "birthDate",
+      birthDateError: "tooEarly",
+      error: "La fecha de nacimiento debe ser el 1 de enero de 1800 o posterior.",
+    });
+  });
+
+  it.each([
+    ["2026-12-05T00:30:00Z", "2026-12-04", "2026-12-05", -34.6, -58.38],
+    ["2026-12-05T23:30:00Z", "2026-12-06", "2026-12-07", 35.68, 139.69],
+    ["2026-12-05T23:30:00Z", "2026-12-05", "2026-12-06", undefined, undefined],
+  ])("uses the birthplace's day at %s, or UTC without coordinates", (instant, today, tomorrow, lat, lon) => {
+    const now = new Date(instant);
+    const body = { ...valid, lat, lon, timezone: "Etc/GMT-14" };
+    expect(validateTransitRequest({ ...body, birthDate: today }, now).ok).toBe(true);
+    expect(validateTransitRequest({ ...body, birthDate: tomorrow }, now)).toMatchObject({
+      ok: false, field: "birthDate", birthDateError: "future",
+    });
+  });
+
+  it("uses UTC for validation and calculation when a resolved zone isn't supported by Intl", () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      vi.mocked(find).mockReturnValueOnce(["Not/AZone"]).mockReturnValueOnce(["Not/AZone"]);
+      const now = new Date("2026-12-05T23:30:00Z");
+      const body = { ...valid, lat: -34.6, lon: -58.38 };
+      expect(validateTransitRequest({ ...body, birthDate: "2026-12-05" }, now)).toEqual({
+        ok: true, data: { ...body, birthDate: "2026-12-05" },
+      });
+      expect(validateTransitRequest({ ...body, birthDate: "2026-12-06" }, now)).toMatchObject({
+        ok: false, birthDateError: "future",
+      });
+    } finally {
+      log.mockRestore();
+    }
   });
 
   it.each([

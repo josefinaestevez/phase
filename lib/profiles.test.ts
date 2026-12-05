@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseProfiles, profileBirthData, profileFields, profileLabel, sameBirthDetails } from "@/lib/profiles";
+import { validateTransitRequest } from "@/lib/validation";
 
 const row = {
   id: "8f8a3c1e-2b1d-4c5e-9f00-1a2b3c4d5e6f",
@@ -46,8 +47,15 @@ describe("saved profiles", () => {
     expect(sameBirthDetails(saved, { ...saved, birthTime: undefined })).toBe(false);
   });
 
-  it("accepts the same earliest year as the transit form", () => {
-    expect(parseProfiles([{ ...row, birth_date: "0100-01-01" }])).toHaveLength(1);
+  it.each(["0100-01-01", "2999-01-01"])("keeps a legacy profile dated %s available for correction", (birth_date) => {
+    const [legacy] = parseProfiles([{ ...row, birth_date }]);
+    const prefilled = profileBirthData(legacy);
+    expect(prefilled.birthDate).toBe(birth_date);
+    expect(validateTransitRequest(prefilled)).toMatchObject({ ok: false, field: "birthDate" });
+
+    const corrected = { ...prefilled, birthDate: "1800-01-01" };
+    expect(validateTransitRequest(corrected).ok).toBe(true);
+    expect(profileFields(corrected, legacy.name)).toMatchObject({ birth_date: "1800-01-01" });
   });
 
   it("shows people by the name they were saved with, marking the reader's own", () => {

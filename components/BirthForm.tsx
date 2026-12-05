@@ -1,27 +1,21 @@
 "use client";
 
-import { useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@josefinaestevez/ui";
+import { EARLIEST_BIRTH_DATE, type BirthDateRangeError } from "@/lib/birth-date";
 import PlaceSearch from "./PlaceSearch";
 import { useLanguage } from "./LanguageProvider";
 import type { BirthData, TransitInputField } from "@/types";
 import type { GeocodeResult } from "@/app/api/geocode/route";
 
-function localIsoDate(): string {
-  const now = new Date();
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()]
-    .map((part) => String(part).padStart(2, "0"))
-    .join("-");
-}
-
-const subscribeNever = () => () => {};
-
 interface BirthFormProps {
   onSubmit: (data: BirthData) => void;
   isLoading: boolean;
   invalidField: TransitInputField | null;
+  birthDateError?: BirthDateRangeError;
+  checkFailed: boolean;
   onEdit: (field: TransitInputField) => void;
-  onInvalid: (field: TransitInputField) => void;
+  onInvalid: (field: TransitInputField, dateError?: BirthDateRangeError) => void;
   /** Prefilled details, e.g. a saved profile. Remount the form (change its key) to apply new ones. */
   initial?: BirthData;
   /** Label of the submit button; defaults to "Show my transits". */
@@ -36,21 +30,21 @@ function initialPlace(data?: BirthData): GeocodeResult | undefined {
 }
 
 export default function BirthForm({
-  onSubmit, isLoading, invalidField, onEdit, onInvalid, initial, submitLabel, children,
+  onSubmit, isLoading, invalidField, birthDateError, checkFailed, onEdit, onInvalid, initial, submitLabel, children,
 }: BirthFormProps) {
   const { copy } = useLanguage();
   const [birthDate, setBirthDate] = useState(initial?.birthDate ?? "");
   const [birthTime, setBirthTime] = useState(initial?.birthTime ?? "");
   const [startPlace] = useState(() => initialPlace(initial));
   const [place, setPlace] = useState<GeocodeResult | null>(startPlace ?? null);
-  const [futureDate, setFutureDate] = useState(false);
-
-  // Read the date on the client to use the user's timezone.
-  const today = useSyncExternalStore(subscribeNever, localIsoDate, () => undefined);
+  const dateInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!isLoading && invalidField === "birthDate") dateInput.current?.focus();
+  }, [invalidField, isLoading]);
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!birthDate || !place) return;
+    if (isLoading || !birthDate || !place) return;
     onSubmit({
       birthDate,
       birthPlace: place.displayName,
@@ -68,32 +62,34 @@ export default function BirthForm({
 
   function fieldError(field: TransitInputField) {
     if (invalidField !== field) return null;
-    const message = field === "birthDate" && futureDate ? copy.futureBirthDate : copy.fieldError[field];
+    const message = field === "birthDate" && birthDateError
+      ? copy.birthDateRange[birthDateError]
+      : copy.fieldError[field];
     return <p id={descriptionId} role="alert" className="mt-1.5 text-sm text-rose-300">{message}</p>;
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} aria-busy={isLoading}>
+      <fieldset disabled={isLoading} className="min-w-0 space-y-5">
       {/* Birth date */}
       <div>
         <label htmlFor="birthDate" className={labelClass}>
           {copy.birthDate}
         </label>
         <input
+          ref={dateInput}
           id="birthDate"
           type="date"
           required
-          max={today}
+          min={EARLIEST_BIRTH_DATE}
           value={birthDate}
           onChange={(event) => {
             setBirthDate(event.target.value);
-            setFutureDate(false);
             onEdit("birthDate");
           }}
           onInvalid={(event) => {
             event.preventDefault();
-            setFutureDate(event.currentTarget.validity.rangeOverflow);
-            onInvalid("birthDate");
+            onInvalid("birthDate", event.currentTarget.validity.rangeUnderflow ? "tooEarly" : undefined);
             event.currentTarget.focus();
           }}
           aria-invalid={invalidField === "birthDate" || undefined}
@@ -154,6 +150,7 @@ export default function BirthForm({
 
       {children}
 
+      {checkFailed && <p role="alert" className="text-sm text-rose-300">{copy.birthDetailsCheckFailed}</p>}
       <Button
         type="submit"
         disabled={isLoading || !birthDate || !place}
@@ -162,6 +159,7 @@ export default function BirthForm({
       >
         {isLoading ? copy.shortCalculating : submitLabel ?? copy.showTransits}
       </Button>
+      </fieldset>
     </form>
   );
 }

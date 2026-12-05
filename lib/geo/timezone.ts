@@ -16,7 +16,11 @@ export function toBirthData(input: TransitRequest): BirthData {
   const { lat, lon } = input;
   if (lat == null || lon == null) return { ...input };
   try {
-    return { ...input, timezone: resolveTimezone(lat, lon) };
+    const timezone = resolveTimezone(lat, lon);
+    // The boundary data can know a zone the runtime's ICU version doesn't.
+    // Check here so validation and calculation both fall back to UTC.
+    new Intl.DateTimeFormat("en", { timeZone: timezone });
+    return { ...input, timezone };
   } catch (err) {
     console.error("[timezone] Lookup failed:", err);
     return { ...input };

@@ -30,8 +30,17 @@ export class ReadingsPage {
     return this.page.getByLabel(formLabels[this.language].date, { exact: true });
   }
 
+  /** Waits until React has hydrated the form, so typed values aren't reset by hydration. */
+  async waitForHydration() {
+    await this.page.waitForFunction(() => {
+      const input = document.getElementById("birthDate");
+      return Boolean(input && Object.keys(input).some((key) => key.startsWith("__reactProps")));
+    });
+  }
+
   async fillBirthDetails(date = "1990-06-15") {
     const labels = formLabels[this.language];
+    await this.waitForHydration();
     await this.birthDate.fill(date);
     await this.page.getByLabel(labels.time, { exact: true }).fill("14:30");
     await this.page.getByRole("combobox", { name: labels.place, exact: true }).fill(placeQuery);
