@@ -2,10 +2,12 @@
 
 import { createContext, useContext, useEffect, useTransition, type ReactNode } from "react";
 import { Footer, LanguageSwitcher } from "@josefinaestevez/ui";
+import Link from "next/link";
 import { saveLanguage } from "@/app/language-action";
 import { isLanguage, LANGUAGE_COOKIE, type Language } from "@/lib/language";
 import { translations } from "@/lib/translations";
 import { pageCopy, names } from "@/lib/page-copy";
+import { glossaryCopy } from "@/lib/glossary-copy";
 
 const LanguageContext = createContext<Language>("en");
 
@@ -50,7 +52,7 @@ export function PhaseFooter() {
   const { language, copy } = useLanguage();
   const [, startTransition] = useTransition();
   return (
-    <Footer>
+    <Footer linkComponent={Link} links={[{ href: "/glossary", label: glossaryCopy[language].link }]}>
       <LanguageSwitcher
         languages={languages}
         value={language}

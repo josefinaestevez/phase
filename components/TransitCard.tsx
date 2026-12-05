@@ -1,6 +1,7 @@
 import { Card, Disclosure } from "@josefinaestevez/ui";
 import type { Transit, TransitIntensity } from "@/types";
 import { define, type GlossaryTerm } from "@/lib/glossary";
+import GlossaryLink from "./GlossaryLink";
 import { useLanguage } from "./LanguageProvider";
 import { spanishTransitDescription } from "@/lib/transits/spanish";
 import { formatTransitDegree } from "@/lib/transits/format";
@@ -73,7 +74,9 @@ export default function TransitCard({ transit }: TransitCardProps) {
         <dl className="space-y-2 border-l border-arcana-accent/15 pl-3 text-xs">
           {[...terms].map(([term, name]) => (
             <div key={term}>
-              <dt className="font-medium capitalize text-arcana-parchment/80">{name}</dt>
+              <dt className="font-medium capitalize text-arcana-parchment/80">
+                <GlossaryLink term={term}>{name}</GlossaryLink>
+              </dt>
               <dd className="leading-relaxed text-arcana-mist">{define(term, language)}</dd>
             </div>
           ))}

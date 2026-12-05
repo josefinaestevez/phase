@@ -6,6 +6,7 @@ import ChartWheel from "@/components/ChartWheel";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import SummaryCard from "@/components/SummaryCard";
 import { define, type GlossaryTerm } from "@/lib/glossary";
+import GlossaryLink from "@/components/GlossaryLink";
 import { SHOW_CHART_SUMMARY } from "@/lib/features";
 import { formatDegree, toZodiacDegree } from "@/lib/natal/format";
 import { houseTheme, ordinal } from "@/lib/natal/interpretations";
@@ -503,7 +504,7 @@ function Terms() {
         {TERMS.map((term) => (
           <div key={term}>
             <dt className="font-medium capitalize text-arcana-parchment/80">
-              {term === "natal" || term === "orb" ? t.terms[term] : names(term)}
+              <GlossaryLink term={term}>{term === "natal" || term === "orb" ? t.terms[term] : names(term)}</GlossaryLink>
             </dt>
             <dd className="leading-relaxed text-arcana-mist">{define(term, language)}</dd>
           </div>
