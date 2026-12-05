@@ -24,7 +24,7 @@ export default function HomePage() {
 
       <div className="relative max-w-lg">
         {/* Wordmark */}
-        <div className="mb-4 font-serif text-arcana-accent/60 tracking-[0.35em] uppercase text-sm">
+        <div className="mb-4 font-serif text-arcana-accent tracking-[0.35em] uppercase text-sm">
           Phase
         </div>
 
@@ -44,13 +44,13 @@ export default function HomePage() {
         <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link
             href="/transits"
-            className={buttonVariants({ shape: "pill", size: null, className: "px-8 py-3.5 text-sm" })}
+            className={buttonVariants({ shape: "pill", className: "px-8 py-3.5" })}
           >
             {copy.heroCta}
           </Link>
           <Link
             href="/chart"
-            className={buttonVariants({ variant: "ghost", shape: "pill", size: null, className: "px-8 py-3.5 text-sm" })}
+            className={buttonVariants({ variant: "ghost", shape: "pill", className: "px-8 py-3.5" })}
           >
             {copy.heroChartCta}
           </Link>

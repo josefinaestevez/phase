@@ -2,7 +2,7 @@
 
 import { confirmLeave, leaveFailed } from "@/lib/leave-guard";
 import { Suspense, useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { Button } from "@josefinaestevez/ui";
+import { Button, Dialog, TextField } from "@josefinaestevez/ui";
 import type { User } from "@supabase/supabase-js";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -68,8 +68,8 @@ function AccountControl() {
   );
 }
 
-const TRIGGER_CLASS = "min-h-11 cursor-pointer rounded-sm px-2 text-xs uppercase tracking-widest text-arcana-mist hover:text-arcana-parchment focus-visible:outline-2 focus-visible:outline-arcana-accent disabled:cursor-default disabled:opacity-0";
-const ITEM_CLASS = "block w-full cursor-pointer rounded-lg px-3 py-2.5 text-left text-sm text-arcana-parchment hover:bg-arcana-accent/10 focus-visible:outline-2 focus-visible:outline-arcana-accent";
+const TRIGGER_CLASS = "min-h-11 cursor-pointer rounded-sm px-2 text-xs uppercase tracking-widest text-arcana-mist hover:text-arcana-parchment focus-ring disabled:cursor-default disabled:opacity-0";
+const ITEM_CLASS = "block w-full cursor-pointer rounded-lg px-3 py-2.5 text-left text-sm text-arcana-parchment hover:bg-arcana-accent/10 focus-ring";
 
 function AccountDropdown({ user }: { user: User }) {
   const { language } = useLanguage();
@@ -157,60 +157,28 @@ function AccountDropdown({ user }: { user: User }) {
               {copy.signOut}
             </button>
           </div>
-          {signOutState === "failed" && <p role="alert" className="px-3 py-1 text-xs text-red-300">{copy.signOutFailed}</p>}
+          {signOutState === "failed" && <p role="alert" className="px-3 py-1 text-xs text-arcana-danger">{copy.signOutFailed}</p>}
         </div>
       )}
     </div>
   );
 }
 
+/** The sign-in window: Google, email and password, or a password reset; signed in, the account. */
 function SignInDialog({ user, callbackFailed, recovering, onClose }: {
   user: User | null | undefined;
   callbackFailed: boolean;
   recovering: boolean;
   onClose: () => void;
 }) {
-  const titleId = useId();
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const { language } = useLanguage();
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (dialog && !dialog.open) dialog.showModal();
-  }, []);
-
-  return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
-      onClose={onClose}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) event.currentTarget.close();
-      }}
-      className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-2xl bg-transparent text-left text-arcana-parchment backdrop:bg-arcana-ink/80 backdrop:backdrop-blur-sm"
-    >
-      <button
-        type="button"
-        aria-label={authCopy[language].close}
-        onClick={() => dialogRef.current?.close()}
-        className="absolute right-2 top-2 flex size-11 cursor-pointer items-center justify-center rounded-md text-arcana-mist hover:text-arcana-parchment focus-visible:outline-2 focus-visible:outline-arcana-accent"
-      >
-        <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 stroke-current" fill="none">
-          <path d="m4 4 8 8m0-8-8 8" strokeLinecap="round" strokeWidth="1.5" />
-        </svg>
-      </button>
-      <AccountPanel titleId={titleId} user={user} callbackFailed={callbackFailed} recovering={recovering} onDone={() => dialogRef.current?.close()} />
-    </dialog>
-  );
-}
-
-function AccountPanel({ titleId, user, callbackFailed, recovering, onDone }: {
-  titleId: string;
-  user: User | null | undefined;
-  callbackFailed: boolean;
-  recovering: boolean;
-  onDone: () => void;
-}) {
+  // Closes once: a sign-in or sign-out finishing after the reader already closed the window
+  // (Escape, backdrop) must not close it a second time.
+  const closed = useRef(false);
+  const close = () => {
+    if (closed.current) return;
+    closed.current = true;
+    onClose();
+  };
   const { language } = useLanguage();
   const copy = authCopy[language];
   const [mode, setMode] = useState<"signIn" | "signUp" | "recover">(recovering ? "recover" : "signIn");
@@ -269,7 +237,7 @@ function AccountPanel({ titleId, user, callbackFailed, recovering, onDone }: {
       } else {
         form.reset();
         if (mode === "signUp" && !result.session) setMessage("checkEmail");
-        if (result.session) onDone();
+        if (result.session) close();
       }
     } catch {
       setMessage(mode === "signUp" ? "signUpFailed" : "signInFailed");
@@ -308,7 +276,7 @@ function AccountPanel({ titleId, user, callbackFailed, recovering, onDone }: {
     try {
       const { error } = await client.auth.signOut({ scope: "local" });
       if (error) throw error;
-      onDone();
+      close();
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign("/");
     } catch {
@@ -319,27 +287,29 @@ function AccountPanel({ titleId, user, callbackFailed, recovering, onDone }: {
     }
   }
 
-  const inputClass = "min-h-11 w-full rounded-xl border border-arcana-accent/20 bg-white/5 px-4 py-2.5 text-base text-arcana-parchment placeholder:text-arcana-mist focus-visible:outline-2 focus-visible:outline-arcana-accent sm:text-sm";
   const showForm = user === null || (isRecovery && user !== undefined);
   const title = !showForm ? copy.account : isRecovery ? copy.resetPassword : mode === "signUp" ? copy.signUp : copy.welcomeBack;
   const intro = isRecovery ? copy.resetIntro : mode === "signUp" ? copy.signUpIntro : copy.signInIntro;
   const messageIsStatus = message === "checkEmail" || message === "resetEmail";
 
   return (
-      <section className="w-full max-w-sm space-y-6 rounded-2xl border border-arcana-accent/20 bg-arcana-ink p-6 shadow-2xl shadow-black/50 sm:p-8">
-        <header className="space-y-1 text-center">
-          <svg aria-hidden="true" viewBox="0 0 16 16" className="mx-auto size-4 fill-current text-arcana-accent">
-            <path d="M8 0c0 4.4 3.6 8 8 8-4.4 0-8 3.6-8 8 0-4.4-3.6-8-8-8 4.4 0 8-3.6 8-8Z" />
-          </svg>
-          <h2 id={titleId} className="font-serif text-3xl text-arcana-parchment">{title}</h2>
-          {showForm && <p className="text-sm text-arcana-mist">{intro}</p>}
-        </header>
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) close();
+      }}
+      title={title}
+      description={showForm ? intro : undefined}
+      closeLabel={copy.close}
+      className="max-w-sm"
+    >
+      <div className="space-y-6">
         {user === undefined && <p role="status" className="text-center text-sm text-arcana-mist">{copy.loading}</p>}
         {showForm && (
           <>
             {!isRecovery && (
               <>
-                <button type="button" className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-3 rounded-xl border border-arcana-accent/20 px-3 text-sm text-arcana-parchment hover:border-arcana-accent/60 focus-visible:outline-2 focus-visible:outline-arcana-accent disabled:cursor-default disabled:opacity-50" disabled={pending} onClick={signInWithGoogle}>
+                <button type="button" className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-3 rounded-xl border border-arcana-accent/20 px-3 text-sm text-arcana-parchment hover:border-arcana-accent/60 focus-ring disabled:cursor-default disabled:opacity-50" disabled={pending} onClick={signInWithGoogle}>
                   <GoogleIcon />
                   {copy.google}
                 </button>
@@ -353,7 +323,7 @@ function AccountPanel({ titleId, user, callbackFailed, recovering, onDone }: {
                       type="button"
                       aria-pressed={mode === option}
                       disabled={pending}
-                      className="min-h-11 cursor-pointer px-2 py-2 text-xs font-medium uppercase tracking-wide text-arcana-mist first:rounded-l-[11px] last:rounded-r-[11px] hover:text-arcana-parchment focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-arcana-accent disabled:cursor-default aria-pressed:bg-arcana-accent/15 aria-pressed:text-arcana-accent"
+                      className="min-h-11 cursor-pointer px-2 py-2 text-xs font-medium uppercase tracking-wide text-arcana-mist first:rounded-l-[11px] last:rounded-r-[11px] hover:text-arcana-parchment focus-ring focus-visible:z-10 disabled:cursor-default aria-pressed:bg-arcana-accent/15 aria-pressed:text-arcana-accent"
                       onClick={() => {
                         if (mode === option) return;
                         setMode(option);
@@ -368,30 +338,27 @@ function AccountPanel({ titleId, user, callbackFailed, recovering, onDone }: {
               </>
             )}
             <form key={mode} method="post" onSubmit={submitEmail} className="space-y-3">
-              <label className="block">
-                <span className="sr-only">{copy.email}</span>
-                <input ref={emailRef} className={inputClass} name="email" type="email" placeholder={copy.email} autoComplete="email" defaultValue={email} required disabled={pending} />
-              </label>
+              {/* The labels are hidden (the placeholders repeat them), and so is their required mark. */}
+              <p className="text-xs text-arcana-muted">{copy.allRequired}</p>
+              <TextField ref={emailRef} label={copy.email} hideLabel name="email" type="email" placeholder={copy.email} autoComplete="email" defaultValue={email} required disabled={pending} />
               {!isRecovery && (
-                <label className="block">
-                  <span className="sr-only">{copy.password}</span>
-                  <input
-                    className={inputClass}
-                    name="password"
-                    type="password"
-                    placeholder={copy.password}
-                    autoComplete={mode === "signUp" ? "new-password" : "current-password"}
-                    required
-                    disabled={pending}
-                  />
-                </label>
+                <TextField
+                  label={copy.password}
+                  hideLabel
+                  name="password"
+                  type="password"
+                  placeholder={copy.password}
+                  autoComplete={mode === "signUp" ? "new-password" : "current-password"}
+                  required
+                  disabled={pending}
+                />
               )}
               <Button className="min-h-11 w-full cursor-pointer" type="submit" isLoading={pending}>{mode === "recover" ? copy.sendResetLink : copy[mode]}</Button>
               {mode !== "signUp" && (
                 <button
                   type="button"
                   disabled={pending}
-                  className="mx-auto block min-h-11 cursor-pointer rounded-sm px-2 text-sm text-arcana-accent underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-arcana-accent disabled:cursor-default"
+                  className="mx-auto block min-h-11 cursor-pointer rounded-sm px-2 text-sm text-arcana-accent underline underline-offset-4 focus-ring disabled:cursor-default"
                   onClick={() => {
                     setEmail(emailRef.current?.value ?? "");
                     focusEmail.current = true;
@@ -413,11 +380,12 @@ function AccountPanel({ titleId, user, callbackFailed, recovering, onDone }: {
           </div>
         )}
         {message && (
-          <p role={messageIsStatus ? "status" : "alert"} className={messageIsStatus ? "text-sm text-arcana-accent" : "text-sm text-red-300"}>
+          <p role={messageIsStatus ? "status" : "alert"} className={messageIsStatus ? "text-sm text-arcana-accent" : "text-sm text-arcana-danger"}>
             {copy[message]}
           </p>
         )}
-      </section>
+      </div>
+    </Dialog>
   );
 }
 

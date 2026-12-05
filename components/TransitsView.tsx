@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Button, Card } from "@josefinaestevez/ui";
+import { Button, Card, Dialog, TextField } from "@josefinaestevez/ui";
 import { usePathname, useRouter } from "next/navigation";
 import BirthForm from "@/components/BirthForm";
 import TransitReading from "@/components/TransitReading";
@@ -553,7 +553,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
           instantly; Change details goes back to the form with these details. */}
       {showResults && submittedData && (
         <div className="border-b border-arcana-accent/10 bg-arcana-ink/60">
-          <div className="mx-auto flex max-w-2xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 font-sans text-sm text-arcana-mist/80">
+          <div className="mx-auto flex max-w-2xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 font-sans text-sm text-arcana-muted">
             {savedPeople.length > 0 ? (
               <PersonSwitcher people={savedPeople} value={linkedProfile} unsavedLabel={submittedName} onChange={(id) => afterConfirm(() => switchPerson(id))} />
             ) : (
@@ -566,7 +566,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
               {submittedData.birthTime && <> · {formatTime(submittedData.birthTime, locale)}</>}
               {" "}· {submittedData.birthPlace}
             </p>
-            <button type="button" onClick={() => afterConfirm(handleReset)} className="ml-auto cursor-pointer text-arcana-accent/80 underline-offset-4 hover:text-arcana-accent hover:underline focus-visible:outline-2 focus-visible:outline-arcana-accent">
+            <button type="button" onClick={() => afterConfirm(handleReset)} className="ml-auto cursor-pointer text-arcana-accent underline-offset-4 hover:underline focus-ring">
               {profilesCopy[language].changeDetails}
             </button>
           </div>
@@ -630,7 +630,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                 )}
               </BirthForm>}
               {profiles === "error" && (
-                <p role="alert" className="mt-4 text-sm text-red-300">{profilesCopy[language].loadFailed}</p>
+                <p role="alert" className="mt-4 text-sm text-arcana-danger">{profilesCopy[language].loadFailed}</p>
               )}
             </Card>
           </div>
@@ -640,7 +640,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
         {pageState === "loading" && !showResults && (
           <div className="text-center">
             <LoadingSpinner label={resultsText.copy.calculating} />
-            <p className="font-sans text-sm text-arcana-mist/80">
+            <p className="font-sans text-sm text-arcana-muted">
               {resultsText.copy.computing}
             </p>
           </div>
@@ -649,8 +649,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
         {/* ERROR */}
         {pageState === "error" && !showResults && (
           <div className="text-center">
-            <div className="mx-auto mb-6 flex h-12 w-12 items-center justify-center rounded-full border border-rose-800/50 bg-rose-950/30">
-              <span className="text-rose-400">!</span>
+            <div className="mx-auto mb-6 flex h-12 w-12 items-center justify-center rounded-full border border-arcana-danger/40 bg-arcana-danger/10">
+              <span className="text-arcana-danger">!</span>
             </div>
             <h2 className="mb-2 font-serif font-light text-xl text-arcana-parchment">
               {copy.errorTitle}
@@ -681,7 +681,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
               {result?.provider === "mock" && view === "transits" && (
                 <p
                   role="status"
-                  className="mt-3 inline-block rounded-lg border border-arcana-accent/30 bg-arcana-accent/5 px-3 py-1.5 font-sans text-xs text-arcana-accent/80"
+                  className="mt-3 inline-block rounded-lg border border-arcana-accent/30 bg-arcana-accent/5 px-3 py-1.5 font-sans text-xs text-arcana-accent"
                 >
                   {resultsText.copy.mock}
                 </p>
@@ -691,7 +691,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
             {/* The outcome of "Keep these birth details" ticked in the form. */}
             {profileSave && profileSave !== "saving" && (
               <p role={profileSave === "saved" ? "status" : "alert"}
-                className={`mb-6 text-center text-sm ${profileSave === "saved" ? "text-arcana-mist" : "text-red-300"}`}>
+                className={`mb-6 text-center text-sm ${profileSave === "saved" ? "text-arcana-mist" : "text-arcana-danger"}`}>
                 {{
                   saved: profilesCopy[language].saved,
                   failed: profilesCopy[language].saveFailed,
@@ -746,7 +746,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
               {savedToday && (
                 <p className="mb-6 text-center text-sm text-arcana-mist">
                   {journalCopy[language].savedToday}{" "}
-                  <Link href={`/journal/${savedToday.id}`} className="text-arcana-accent underline">
+                  <Link href={`/journal/${savedToday.id}`} className="rounded-sm text-arcana-accent underline underline-offset-4 focus-ring">
                     {journalCopy[language].open}
                   </Link>
                 </p>
@@ -834,14 +834,17 @@ function LeaveDialog({ kind, saveDisabled, details, onSave, onClose }: {
   const { language } = useLanguage();
   const copy = journalCopy[language];
   const people = profilesCopy[language];
-  const dialog = useRef<HTMLDialogElement>(null);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  // Answers once: a save finishing after the reader pressed Escape or Cancel doesn't answer again.
+  const answered = useRef(false);
+  const close = (ok: boolean) => {
+    if (answered.current) return;
+    answered.current = true;
+    onClose(ok);
+  };
   const [isMe, setIsMe] = useState(details.canBeMe && details.defaultIsMe);
   const [name, setName] = useState(details.defaultName ?? "");
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
   // A selected saved person whose details changed is updated, so it needs no name.
   const asksName = kind === "chart" && !details.submitted;
   const error = kind === "chart"
@@ -858,21 +861,22 @@ function LeaveDialog({ kind, saveDisabled, details, onSave, onClose }: {
       : undefined;
     const ok = await onSave(choice);
     setSaving(false);
-    if (ok) onClose(true);
+    if (ok) close(true);
     else setFailed(true);
   }
 
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="leave-title"
-      aria-describedby="leave-body"
-      // Escape cancels.
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose(false);
+    <Dialog
+      open
+      // Escape cancels; there's no close button or backdrop click, so typed input isn't lost by accident.
+      onOpenChange={(open) => {
+        if (!open) close(false);
       }}
-      className="m-auto max-w-sm rounded-xl border border-arcana-accent/20 bg-arcana-ink p-6 text-left text-arcana-parchment backdrop:bg-black/60"
+      showCloseButton={false}
+      closeOnBackdropClick={false}
+      title={kind === "chart" ? copy.leaveChartTitle : copy.leaveTitle}
+      description={kind === "chart" ? copy.leaveChartBody : copy.leaveBody}
+      className="max-w-sm"
     >
       <form
         onSubmit={(event) => {
@@ -880,12 +884,6 @@ function LeaveDialog({ kind, saveDisabled, details, onSave, onClose }: {
           void save();
         }}
       >
-        <h2 id="leave-title" className="mb-2 font-serif text-xl font-light">
-          {kind === "chart" ? copy.leaveChartTitle : copy.leaveTitle}
-        </h2>
-        <p id="leave-body" className="mb-5 text-sm text-arcana-mist">
-          {kind === "chart" ? copy.leaveChartBody : copy.leaveBody}
-        </p>
         {asksName && (
           <div className="mb-5 space-y-3">
             {details.canBeMe && (
@@ -894,31 +892,27 @@ function LeaveDialog({ kind, saveDisabled, details, onSave, onClose }: {
                 {people.isMe}
               </label>
             )}
-            <div>
-              <label htmlFor="leave-name" className="mb-1.5 block text-sm text-arcana-mist">{people.name}</label>
-              <input
-                id="leave-name"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                required
-                maxLength={80}
-                pattern=".*\S.*"
-                autoComplete="off"
-                className="w-full rounded-lg border border-arcana-accent/20 bg-arcana-ink px-4 py-2 font-sans text-arcana-parchment focus:border-arcana-accent/60 focus:outline-none focus:ring-1 focus:ring-arcana-accent/30"
-              />
-            </div>
+            <TextField
+              label={people.name}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              required
+              maxLength={80}
+              pattern=".*\S.*"
+              autoComplete="off"
+            />
           </div>
         )}
-        {(failed || kind === "chart") && error && <p role="alert" className="mb-4 text-sm text-red-300">{error}</p>}
+        {(failed || kind === "chart") && error && <p role="alert" className="mb-4 text-sm text-arcana-danger">{error}</p>}
         <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="ghost" size="sm" shape="pill" onClick={() => onClose(false)}>{copy.leaveCancel}</Button>
-          <Button type="button" variant="ghost" size="sm" shape="pill" onClick={() => onClose(true)}>{copy.leaveDiscard}</Button>
+          <Button type="button" variant="ghost" size="sm" shape="pill" onClick={() => close(false)}>{copy.leaveCancel}</Button>
+          <Button type="button" variant="ghost" size="sm" shape="pill" onClick={() => close(true)}>{copy.leaveDiscard}</Button>
           <Button type="submit" size="sm" shape="pill" disabled={saveDisabled} isLoading={saving}>
             {kind === "chart" ? (details.submitted ? (details.submitted.is_self ? people.updateMine : people.update(profileLabel(details.submitted, language))) : people.saveDetails) : copy.save}
           </Button>
         </div>
       </form>
-    </dialog>
+    </Dialog>
   );
 }
 

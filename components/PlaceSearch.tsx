@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useId } from "react";
-import { Button, Spinner } from "@josefinaestevez/ui";
+import { Button, Spinner, inputVariants } from "@josefinaestevez/ui";
 import type { GeocodeResult } from "@/app/api/geocode/route";
 import type { Language } from "@/lib/language";
 import { useLanguage } from "./LanguageProvider";
@@ -11,6 +11,7 @@ interface PlaceSearchProps {
   placeholder?: string;
   invalid?: boolean;
   describedBy?: string;
+  required?: boolean;
   /** A place already chosen, e.g. from a saved profile. Remount to change it. */
   initial?: GeocodeResult;
   onSelect: (result: GeocodeResult) => void;
@@ -35,6 +36,7 @@ export default function PlaceSearch({
   placeholder,
   invalid,
   describedBy,
+  required,
   initial,
   onSelect,
   onClear,
@@ -151,10 +153,6 @@ export default function PlaceSearch({
     }
   }
 
-  const borderClass = isConfirmed
-    ? "border-arcana-accent/60 focus:border-arcana-accent focus:ring-arcana-accent/30"
-    : "border-arcana-accent/20 focus:border-arcana-accent/60 focus:ring-arcana-accent/20";
-
   const statusText = message?.kind === "placeBusy" && Number.isFinite(message.seconds) && message.seconds > 0
     ? copy.placeRetryAfter(message.seconds.toLocaleString(locale, { style: "unit", unit: "second", unitDisplay: "long" }))
     : message && copy[message.kind];
@@ -172,7 +170,10 @@ export default function PlaceSearch({
             onKeyDown={handleKeyDown}
             onFocus={() => suggestions.length > 0 && setIsOpen(true)}
             placeholder={placeholder ?? copy.placePlaceholder}
-            className={`w-full rounded-lg border bg-arcana-ink px-4 py-3 pr-10 font-sans text-arcana-parchment placeholder-arcana-mist/30 focus:outline-none focus:ring-1 ${borderClass}`}
+            // aria-required, not required: the form checks that a place was chosen (not just
+            // typed) and shows its own translated error instead of the browser's.
+            aria-required={required || undefined}
+            className={inputVariants({ className: isConfirmed ? "pr-10 border-arcana-accent" : "pr-10" })}
             role="combobox"
             aria-expanded={isOpen}
             aria-controls={listboxId}
@@ -184,26 +185,25 @@ export default function PlaceSearch({
 
           <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm">
             {isSearching && (
-              <Spinner size={16} aria-hidden="true" className="text-arcana-accent motion-reduce:animate-none" />
+              <Spinner size={16} aria-hidden="true" className="text-arcana-accent" />
             )}
             {!isSearching && isConfirmed && (
-              <span className="text-arcana-accent/70">✓</span>
+              <span className="text-arcana-accent">✓</span>
             )}
           </div>
         </div>
 
         <Button
           variant="ghost"
-          size={null}
           onClick={search}
           disabled={!canSearch}
-          className="px-4 text-sm"
+          className="px-4"
         >
           {copy.search}
         </Button>
       </div>
 
-      <p role="status" className={isSearching ? "sr-only" : "empty:hidden mt-1.5 font-sans text-xs text-arcana-mist/60"}>
+      <p role="status" className={isSearching ? "sr-only" : "empty:hidden mt-1.5 font-sans text-xs text-arcana-muted"}>
         {isSearching ? copy.searching : searchLanguage === language && statusText}
       </p>
 
@@ -230,7 +230,7 @@ export default function PlaceSearch({
             >
               <span className="block font-sans text-sm text-arcana-parchment">{primary}</span>
               {secondary && (
-                <span className="block font-sans text-xs text-arcana-mist/50 truncate">{secondary}</span>
+                <span className="block font-sans text-xs text-arcana-muted truncate">{secondary}</span>
               )}
             </li>
           );

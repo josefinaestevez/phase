@@ -110,7 +110,7 @@ export default function SaveReading({ ref, owner, calculatedFor, reading, saveAt
       {state.status === "saved" ? (
         <p role="status" className="text-sm text-arcana-mist">
           {copy.saved}{" "}
-          <Link href={`/journal/${state.id}`} className="text-arcana-accent underline">
+          <Link href={`/journal/${state.id}`} className="rounded-sm text-arcana-accent underline underline-offset-4 focus-ring">
             {copy.open}
           </Link>
         </p>
@@ -122,9 +122,9 @@ export default function SaveReading({ ref, owner, calculatedFor, reading, saveAt
           <p id={helpId} className="text-xs text-arcana-mist">{saveHelp(language, SHOW_DAY_SUMMARY)}</p>
         </>
       )}
-      {state.status === "failed" && <p role="alert" className="text-sm text-red-300">{copy.saveFailed}</p>}
+      {state.status === "failed" && <p role="alert" className="text-sm text-arcana-danger">{copy.saveFailed}</p>}
       {state.status === "saved" && state.failedVersion === version && (
-        <p role="alert" className="text-sm text-red-300">{copy.syncFailed}</p>
+        <p role="alert" className="text-sm text-arcana-danger">{copy.syncFailed}</p>
       )}
     </div>
   );

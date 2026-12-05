@@ -96,7 +96,7 @@ function LocalizedSummaryCard({
     <div aria-live="polite" aria-busy={summary === "loading"}>
       {summary === "loading" && (
         <Card className="mb-6">
-          <p className="mb-4 font-sans text-xs text-arcana-mist/80">{displayCopy.loading}</p>
+          <p className="mb-4 font-sans text-xs text-arcana-muted">{displayCopy.loading}</p>
           <div className="space-y-2 motion-safe:animate-pulse" aria-hidden>
             <div className="h-3 w-2/3 rounded bg-arcana-mist/10" />
             <div className="h-3 w-full rounded bg-arcana-mist/10" />
@@ -146,12 +146,12 @@ export function Summary({ summary, copy, language }: {
 
       {summary.gentle_suggestion && (
         <p className="mt-4 font-sans text-sm text-arcana-parchment/80">
-          <span className="font-medium text-arcana-accent/80">{t.suggestion}: </span>
+          <span className="font-medium text-arcana-accent">{t.suggestion}: </span>
           <span lang={language}>{summary.gentle_suggestion}</span>
         </p>
       )}
 
-      <p className="mt-4 font-sans text-xs text-arcana-mist/80">
+      <p className="mt-4 font-sans text-xs text-arcana-muted">
         {copy.disclaimer} {t.privacy}
       </p>
     </Card>

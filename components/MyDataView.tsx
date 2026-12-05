@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Button, Card } from "@josefinaestevez/ui";
+import { Button, Card, inputVariants } from "@josefinaestevez/ui";
 import { useLanguage } from "@/components/LanguageProvider";
 import SiteHeader from "@/components/SiteHeader";
 import { profileLabel } from "@/components/ProfileFields";
@@ -88,9 +88,9 @@ function AccountData({ owner, summaryEnabled }: { owner: string; summaryEnabled:
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-sans text-xs font-medium uppercase tracking-widest text-arcana-mist/80">{copy.people}</h2>
+        <h2 className="font-sans text-xs font-medium uppercase tracking-widest text-arcana-muted">{copy.people}</h2>
         {profiles === "loading" && <p role="status" className="text-arcana-mist">{copy.loading}</p>}
-        {profiles === "error" && <p role="alert" className="text-red-300">{copy.loadFailed}</p>}
+        {profiles === "error" && <p role="alert" className="text-arcana-danger">{copy.loadFailed}</p>}
         {Array.isArray(profiles) && profiles.length === 0 && <p className="text-arcana-mist">{copy.noPeople}</p>}
         {Array.isArray(profiles) && profiles.length > 0 && (
           <ul className="space-y-3">
@@ -115,7 +115,7 @@ function AccountData({ owner, summaryEnabled }: { owner: string; summaryEnabled:
                       ) : (
                         <p className="text-arcana-parchment">{name}</p>
                       )}
-                      {message === `failed:${profile.id}` && <p role="alert" className="text-xs text-red-300">{copy.deleteFailed}</p>}
+                      {message === `failed:${profile.id}` && <p role="alert" className="text-xs text-arcana-danger">{copy.deleteFailed}</p>}
                       <p className="text-xs text-arcana-mist">
                         {copy.born}: {born}{profile.birth_time && ` · ${profile.birth_time.slice(0, 5)}`} · {profile.birth_place}
                       </p>
@@ -149,7 +149,7 @@ function AccountData({ owner, summaryEnabled }: { owner: string; summaryEnabled:
         <Button variant="ghost" isLoading={busy === "all"} onClick={deleteAll}>{copy.deleteAll}</Button>
         <p className="text-xs text-arcana-mist">{copy.deleteAllHelp}</p>
         {message === "deletedAll" && <p role="status" className="text-sm text-arcana-mist">{copy.deletedAll}</p>}
-        {message === "failed:all" && <p role="alert" className="text-sm text-red-300">{copy.deleteFailed}</p>}
+        {message === "failed:all" && <p role="alert" className="text-sm text-arcana-danger">{copy.deleteFailed}</p>}
       </section>
     </>
   );
@@ -201,13 +201,13 @@ function RenameForm({ profile, owner, label, onDone, onCancel }: {
           title={copy.nameRequired}
           autoFocus
           autoComplete="off"
-          className="min-h-11 min-w-0 grow basis-full rounded-lg border border-arcana-accent/20 bg-arcana-ink px-3 text-arcana-parchment placeholder-arcana-mist/30 focus:border-arcana-accent/60 focus:outline-none focus:ring-1 focus:ring-arcana-accent/30 sm:basis-32"
+          className={inputVariants({ className: "w-auto min-w-0 grow basis-full px-3 py-2 sm:basis-32" })}
         />
         <Button type="submit" size="sm" className="min-h-11" isLoading={state === "saving"}>{copy.saveName}</Button>
         <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={onCancel}>{copy.cancel}</Button>
       </div>
-      {state === "taken" && <p role="alert" className="text-xs text-red-300">{copy.nameTaken}</p>}
-      {state === "failed" && <p role="alert" className="text-xs text-red-300">{copy.renameFailed}</p>}
+      {state === "taken" && <p role="alert" className="text-xs text-arcana-danger">{copy.nameTaken}</p>}
+      {state === "failed" && <p role="alert" className="text-xs text-arcana-danger">{copy.renameFailed}</p>}
     </form>
   );
 }

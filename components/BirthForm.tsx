@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Button } from "@josefinaestevez/ui";
+import { Button, TextField } from "@josefinaestevez/ui";
 import { EARLIEST_BIRTH_DATE, type BirthDateRangeError } from "@/lib/birth-date";
 import PlaceSearch from "./PlaceSearch";
 import { useLanguage } from "./LanguageProvider";
@@ -54,85 +54,58 @@ export default function BirthForm({
     });
   }
 
-  const inputClass =
-    "w-full rounded-lg border border-arcana-accent/20 bg-arcana-ink px-4 py-3 font-sans text-arcana-parchment placeholder-arcana-mist/30 focus:border-arcana-accent/60 focus:outline-none focus:ring-1 focus:ring-arcana-accent/30";
-
-  const labelClass = "mb-1.5 block font-sans text-sm text-arcana-mist";
   const descriptionId = invalidField ? `${invalidField}-error` : undefined;
 
-  function fieldError(field: TransitInputField) {
-    if (invalidField !== field) return null;
-    const message = field === "birthDate" && birthDateError
+  function errorMessage(field: TransitInputField) {
+    if (invalidField !== field) return undefined;
+    return field === "birthDate" && birthDateError
       ? copy.birthDateRange[birthDateError]
       : copy.fieldError[field];
-    return <p id={descriptionId} role="alert" className="mt-1.5 text-sm text-rose-300">{message}</p>;
   }
 
   return (
     <form onSubmit={handleSubmit} aria-busy={isLoading}>
       <fieldset disabled={isLoading} className="min-w-0 space-y-5">
-      {/* Birth date */}
-      <div>
-        <label htmlFor="birthDate" className={labelClass}>
-          {copy.birthDate}
-        </label>
-        <input
-          ref={dateInput}
-          id="birthDate"
-          type="date"
-          required
-          min={EARLIEST_BIRTH_DATE}
-          value={birthDate}
-          onChange={(event) => {
-            setBirthDate(event.target.value);
-            onEdit("birthDate");
-          }}
-          onInvalid={(event) => {
-            event.preventDefault();
-            onInvalid("birthDate", event.currentTarget.validity.rangeUnderflow ? "tooEarly" : undefined);
-            event.currentTarget.focus();
-          }}
-          aria-invalid={invalidField === "birthDate" || undefined}
-          aria-describedby={invalidField === "birthDate" ? descriptionId : undefined}
-          className={inputClass}
-          style={{ colorScheme: "dark" }}
-        />
-        {fieldError("birthDate")}
-      </div>
+      <TextField
+        ref={dateInput}
+        id="birthDate"
+        type="date"
+        label={copy.birthDate}
+        required
+        min={EARLIEST_BIRTH_DATE}
+        value={birthDate}
+        onChange={(event) => {
+          setBirthDate(event.target.value);
+          onEdit("birthDate");
+        }}
+        onInvalid={(event) => {
+          event.preventDefault();
+          onInvalid("birthDate", event.currentTarget.validity.rangeUnderflow ? "tooEarly" : undefined);
+          event.currentTarget.focus();
+        }}
+        error={invalidField === "birthDate" ? <span role="alert">{errorMessage("birthDate")}</span> : undefined}
+      />
 
-      {/* Birth time (optional) */}
-      <div>
-        <label htmlFor="birthTime" className={labelClass}>
-          {copy.birthTime}{" "}
-          <span className="text-arcana-mist/80">{copy.optional}</span>
-        </label>
-        <input
-          id="birthTime"
-          type="time"
-          value={birthTime}
-          onChange={(event) => { setBirthTime(event.target.value); onEdit("birthTime"); }}
-          onInvalid={(event) => {
-            event.preventDefault();
-            onInvalid("birthTime");
-            event.currentTarget.focus();
-          }}
-          aria-invalid={invalidField === "birthTime" || undefined}
-          aria-describedby={invalidField === "birthTime" ? descriptionId : undefined}
-          className={inputClass}
-          style={{ colorScheme: "dark" }}
-        />
-        {fieldError("birthTime")}
-        {!birthTime && (
-          <p className="mt-1.5 font-sans text-xs text-arcana-mist/80">
-            {copy.birthTimeHint}
-          </p>
-        )}
-      </div>
+      <TextField
+        id="birthTime"
+        type="time"
+        label={<>{copy.birthTime} <span className="text-arcana-muted">{copy.optional}</span></>}
+        value={birthTime}
+        onChange={(event) => { setBirthTime(event.target.value); onEdit("birthTime"); }}
+        onInvalid={(event) => {
+          event.preventDefault();
+          onInvalid("birthTime");
+          event.currentTarget.focus();
+        }}
+        error={invalidField === "birthTime" ? <span role="alert">{errorMessage("birthTime")}</span> : undefined}
+        hint={birthTime ? undefined : copy.birthTimeHint}
+      />
 
       {/* Birth place */}
       <div>
-        <label htmlFor="birthPlace" className={labelClass}>
+        <label htmlFor="birthPlace" className="mb-1.5 block font-sans text-sm text-arcana-mist">
           {copy.birthPlace}
+          <span aria-hidden="true" className="ml-1 text-arcana-accent">*</span>
         </label>
         <PlaceSearch
           id="birthPlace"
@@ -142,15 +115,17 @@ export default function BirthForm({
           invalid={invalidField === "birthPlace"}
           describedBy={invalidField === "birthPlace" ? descriptionId : undefined}
         />
-        {fieldError("birthPlace")}
-        <p className="mt-1.5 font-sans text-xs text-arcana-mist/80">
+        {invalidField === "birthPlace" && (
+          <p id={descriptionId} role="alert" className="mt-1.5 font-sans text-sm text-arcana-danger">{errorMessage("birthPlace")}</p>
+        )}
+        <p className="mt-1.5 font-sans text-xs text-arcana-muted">
           {copy.placeHint}
         </p>
       </div>
 
       {children}
 
-      {checkFailed && <p role="alert" className="text-sm text-rose-300">{copy.birthDetailsCheckFailed}</p>}
+      {checkFailed && <p role="alert" className="text-sm text-arcana-danger">{copy.birthDetailsCheckFailed}</p>}
       <Button
         type="submit"
         disabled={isLoading || !birthDate || !place}
