@@ -26,15 +26,17 @@ const panel = cardVariants({ variant: "muted", className: "px-5 py-4 sm:px-5 sm:
 export default function NatalChartView({
   birthData,
   summaryEnabled,
+  settings,
+  onSettingsChange,
 }: {
   birthData: BirthData;
   summaryEnabled: boolean;
+  settings: ChartSettings;
+  onSettingsChange: (settings: ChartSettings) => void;
 }) {
   const { t: { chart: t } } = usePersonLanguage();
   const [state, setState] = useState<NatalChart | "loading" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
-  // Kept in memory only, like the birth data; every option is already in the response.
-  const [settings, setSettings] = useState<ChartSettings>(DEFAULT_SETTINGS);
   const view = useMemo(
     () => (typeof state === "object" ? chartView(state, settings) : null),
     [state, settings]
@@ -99,7 +101,7 @@ export default function NatalChartView({
         </figcaption>
       </figure>
 
-      <ChartSettingsPanel settings={settings} onChange={setSettings} hasHouses={Boolean(chart.houses)} />
+      <ChartSettingsPanel settings={settings} onChange={onSettingsChange} hasHouses={Boolean(chart.houses)} />
       <ChartNotes chart={chart} />
       <Planets chart={chart} />
       {chart.angles && chart.houses && <AnglesAndHouses chart={chart} />}

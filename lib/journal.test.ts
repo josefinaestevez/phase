@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readingDateSchema, readingSnapshot, readingSnapshotSchema } from "@/lib/journal";
+import { createReadingSaveAttempt, readingDateSchema, readingSnapshot, readingSnapshotSchema } from "@/lib/journal";
 import { getTransits } from "@/lib/transits/ephemeris-provider";
 
 describe("saved transit readings", () => {
@@ -32,5 +32,13 @@ describe("saved transit readings", () => {
     const result = await getTransits(birth, day);
     expect(readingSnapshot({ ...result, provider: "mock" }, false)).toBeNull();
     expect(readingSnapshotSchema.safeParse({ ...readingSnapshot(result, false), version: 2 }).success).toBe(false);
+  });
+
+  it("reuses a journal ID on retries until the save attempt is reset", () => {
+    const attempt = createReadingSaveAttempt();
+    const initialId = attempt.getId();
+    expect(attempt.getId()).toBe(initialId);
+    attempt.reset();
+    expect(attempt.getId()).not.toBe(initialId);
   });
 });
