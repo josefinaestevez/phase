@@ -85,16 +85,22 @@ describe("POST /api/summary", () => {
   });
 
   it.each([
-    ["malformed JSON", "{"],
-    ["a missing birth date", { birthPlace: "Paris" }],
-    ["an impossible date", { ...valid(), birthDate: "1990-02-30" }],
-    ["a bad time", { ...valid(), birthTime: "25:00" }],
-    ["out-of-range coordinates", { ...valid(), lat: 95 }],
-  ])("rejects %s with a generic 400", async (_case, body) => {
+    ["malformed JSON", "{", undefined],
+    ["a missing birth date", { birthPlace: "Paris" }, "birthDate"],
+    ["an impossible date", { ...valid(), birthDate: "1990-02-30" }, "birthDate"],
+    ["a bad time", { ...valid(), birthTime: "25:00" }, "birthTime"],
+    ["out-of-range coordinates", { ...valid(), lat: 95 }, "birthPlace"],
+  ])("rejects %s with the shared validation 400", async (_case, body, field) => {
     const res = await post(body);
     expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Invalid request" });
+    expect(await res.json()).toEqual({ error: expect.any(String), ...(field && { field }) });
     expect(gemini.generateJson).not.toHaveBeenCalled();
+  });
+
+  it("rejects an unsupported language with a generic 400", async () => {
+    const res = await post({ ...valid(), language: "fr" });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Invalid request" });
   });
 
   it("rejects a future birth date before computing or summarizing transits", async () => {

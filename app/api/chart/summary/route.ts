@@ -34,10 +34,10 @@ export async function POST(request: Request): Promise<NextResponse> {
   const body: unknown = await request.json().catch(() => undefined);
   const validation = validateTransitRequest(body);
   const language = summaryLanguage(body);
-  if (!validation.ok && validation.birthDateError) {
+  if (!validation.ok) {
     return NextResponse.json(validationErrorBody(validation), { status: 400 });
   }
-  if (!validation.ok || !language) {
+  if (!language) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
