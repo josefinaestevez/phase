@@ -45,7 +45,7 @@ Phase shows the active transits in your chart today and offers grounded descript
 | "Your day in plain words" and "Your chart in plain words" summaries | **AI-generated, hidden for now** — Gemini (`gemini-3.5-flash-lite`) turns today's transits or the birth chart into a short jargon-free summary; not shown while `SHOW_DAY_SUMMARY` / `SHOW_CHART_SUMMARY` in `lib/features.ts` are off, and never shown when `GEMINI_API_KEY` is unset |
 | Glossary of terms | **Hand-written** — one-sentence explanations of each planet, aspect, "transit", "natal" and "orb", shown in each card and in a "How to read this" section |
 
-The form and calculation APIs accept real calendar birth dates from **January 1, 1800 through today at the birthplace**, inclusive (UTC when the birthplace time zone can't be determined). Birth times and coordinates are also validated at the API boundary. Out-of-range dates return `400` with a `birthDate` field error; send `language: "es"` for a Spanish range message (English is the default). Historical local birth times are best-effort, particularly before 1970, because time-zone data for older dates is incomplete. If the transit ephemeris provider still throws, the app falls back to a mock provider; the result includes `"provider": "mock"` and the UI states that the transits shown are sample data, not the user's chart.
+The form and calculation APIs accept real calendar birth dates from **January 1, 1800 through today at the birthplace**, inclusive (UTC when the birthplace time zone can't be determined). Birth times and coordinates are also validated at the API boundary. Every API error is JSON with a non-2xx status and an `error` message; rejected birth details return `400` with the `field` to highlight (`birthDate`, `birthTime` or `birthPlace`) when there is one, and out-of-range dates add `birthDateError`; send `language: "es"` for a Spanish range message (English is the default). The summary routes validate only after their checks for the feature flag (`404` while summaries are hidden, as today) and the Gemini key (`503` without one), so they return the same `400` only once summaries are shown and configured. Historical local birth times are best-effort, particularly before 1970, because time-zone data for older dates is incomplete. If the transit ephemeris provider still throws, the app falls back to a mock provider; the result includes `"provider": "mock"` and the UI states that the transits shown are sample data, not the user's chart.
 
 ---
 
@@ -106,7 +106,7 @@ Phase supports English and Spanish. The first page uses the browser’s preferre
 
 ### Prerequisites
 
-- Node.js 20.19+ or 22.12+
+- Node.js 22.12+
 - npm
 
 ### Install and run
@@ -349,13 +349,13 @@ Not built yet (open issues in brackets):
 - Explaining what's less accurate without a birth time (#19)
 - Editing saved people's birth details in My data (#16) and deleting readings from the journal list (#24)
 - A Phase favicon and app icon (#46)
-- More tests: signed-in end-to-end flows (#28), database security rules in CI (#26), API and accessibility gaps (#31), coverage reporting (#30)
+- More tests: signed-in end-to-end flows (#28), database security rules in CI (#26)
 
 ---
 
 ## Tests
 
-Unit tests use [Vitest](https://vitest.dev/) and cover the pure logic in `lib/`: aspect math, UTC offsets, local time → UTC conversion across DST transitions, request validation, a known-date ephemeris check (the Sun at 0° at the March 2024 equinox), summary request validation, prompt building, caching, call caps, the overall deadline, transient-error retries, timeouts and quota handling with a stubbed Gemini client, tolerance of the summary output schema and glossary completeness.
+Unit tests use [Vitest](https://vitest.dev/) and cover the pure logic in `lib/`: aspect math, UTC offsets, local time → UTC conversion across DST transitions, request validation, a known-date ephemeris check (the Sun at 0° at the March 2024 equinox), summary request validation, prompt building, caching, call caps, the overall deadline, transient-error retries, timeouts and quota handling with a stubbed Gemini client, tolerance of the summary output schema and glossary completeness. API route tests include a fixed-clock `POST /api/transits` success case, and `app/api/error-format.test.ts` checks the error responses of every route under `app/api/` against the shared format (it fails when a new route isn't listed).
 
 Birth chart tests (`lib/natal/`) cover house maths (cusp order, polar fallback, house lookup), glyph spreading, formatting, retrograde detection and natal aspects, plus four reference charts compared with Swiss Ephemeris 3.00 output from Astrodienst's public [swetest page](https://www.astro.com/swisseph/swetest.htm): Albert Einstein (Astrodatabank AA birth data), a Berlin birth on the 1990 spring-forward day (through the DST-aware timezone conversion), Buenos Aires (southern hemisphere) and Tromsø (69°N, Placidus/Koch fallback). Each is checked for planets, both nodes, the angles and all six house systems. Tolerances are 0.01° for planets and nodes and 0.002° (7″) for angles and cusps; observed differences are at most 11″, 8″ and 0.3″.
 
@@ -366,7 +366,7 @@ npm run test:coverage
 
 `npm run test:coverage` measures `lib/` and `app/api/` with the V8 provider, prints a text report and writes `coverage/coverage-summary.json`. It fails if `lib/` line coverage drops below the minimum in `vitest.config.mts`; raise that minimum over time. `app/api/` is reported only, with no minimum. When coverage was added (December 2026), `lib/` lines were at 88%.
 
-Playwright smoke tests (`e2e/`) run the English and Spanish guest flows in Chromium against a dedicated Next.js dev server on port 3100: the home page and, on Transits and Birth chart, results, a transits failure with retry, request timeouts and out-of-range birth dates. Place search and Gemini summary requests are stubbed; birth chart and transit calculations use the real API routes. No account or API keys are needed.
+Playwright smoke tests (`e2e/`) run the English and Spanish guest flows in Chromium against a dedicated Next.js dev server on port 3100: the home page and, on Transits and Birth chart, results, a transits failure with retry, request timeouts and out-of-range birth dates. `e2e/accessibility.spec.ts` runs [axe](https://github.com/dequelabs/axe-core-npm/tree/develop/packages/playwright) on the home page, the Transits and Birth chart forms and results, My journal and My data (signed out) in both languages, checks each page's localized heading, and fails on serious or critical violations. Place search and Gemini summary requests are stubbed; birth chart and transit calculations use the real API routes. No account or API keys are needed.
 
 ```bash
 npx playwright install --only-shell chromium
