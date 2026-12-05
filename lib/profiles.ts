@@ -106,6 +106,17 @@ export function profileEdit(profile: Profile, data: BirthData, typedName: string
   };
 }
 
+/**
+ * How updating a saved person went, from the update's error and the rows it returned: "taken"
+ * when another saved person already has the name (23505, the unique index), "gone" when no row
+ * matched (deleted meanwhile, e.g. in another tab).
+ */
+export function profileUpdateOutcome(error: { code?: string } | null, rows: unknown): "saved" | "taken" | "gone" | "failed" {
+  if (error) return error.code === "23505" ? "taken" : "failed";
+  if (!Array.isArray(rows)) return "failed";
+  return rows.length > 0 ? "saved" : "gone";
+}
+
 /** The pickers' "Someone else…" option: back to the form for new details. */
 export const NEW_PROFILE = "new";
 

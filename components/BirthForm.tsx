@@ -57,7 +57,9 @@ export default function BirthForm({
 
   const details = formDetails(birthDate, birthTime, place);
   const reportDetails = useEffectEvent(() => onDetailsChange?.(formDetails(birthDate, birthTime, place)));
-  useEffect(() => reportDetails(), [birthDate, birthTime, place]);
+  useEffect(() => {
+    reportDetails();
+  }, [birthDate, birthTime, place]);
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

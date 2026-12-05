@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  NEW_PROFILE, UNSAVED_RESULTS, isDefaultMeName, parseProfiles, personSwitcherState, profileBirthData, profileEdit, profileFields, profileLabel,
+  NEW_PROFILE, UNSAVED_RESULTS, isDefaultMeName, parseProfiles, personSwitcherState, profileBirthData, profileEdit, profileFields, profileLabel, profileUpdateOutcome,
   sameBirthDetails,
 } from "@/lib/profiles";
 import { validateTransitRequest } from "@/lib/validation";
@@ -131,6 +131,15 @@ describe("profileEdit", () => {
     expect(profileEdit(self, same, " ", "Yo")?.changes).toEqual({ name: "Yo" });
     expect(profileEdit({ ...self, name: "Me" }, same, "", "Yo")).toMatchObject({ unchanged: true });
     expect(profileEdit({ ...self, name: "Me" }, same, "Jo", "Yo")?.changes).toEqual({ name: "Jo" });
+  });
+
+  it("tells a saved update from a taken name, a person no longer saved and other failures", () => {
+    expect(profileUpdateOutcome(null, [{ id: alex.id }])).toBe("saved");
+    expect(profileUpdateOutcome({ code: "23505" }, null)).toBe("taken");
+    // No row matched: deleted meanwhile (e.g. in another tab), so nothing was saved.
+    expect(profileUpdateOutcome(null, [])).toBe("gone");
+    expect(profileUpdateOutcome({ code: "42501" }, null)).toBe("failed");
+    expect(profileUpdateOutcome(null, null)).toBe("failed");
   });
 
   it("recognises the default name in either language", () => {

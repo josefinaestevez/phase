@@ -5,7 +5,7 @@ import { Button, Dialog, TextField } from "@josefinaestevez/ui";
 import BirthForm from "@/components/BirthForm";
 import { useLanguage } from "@/components/LanguageProvider";
 import type { BirthDateRangeError } from "@/lib/birth-date";
-import { PROFILES_TABLE, isDefaultMeName, profileBirthData, profileEdit, sameBirthDetails, type Profile } from "@/lib/profiles";
+import { PROFILES_TABLE, isDefaultMeName, profileBirthData, profileEdit, profileUpdateOutcome, sameBirthDetails, type Profile } from "@/lib/profiles";
 import { profilesCopy } from "@/lib/profiles-copy";
 import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
@@ -17,10 +17,13 @@ import type { BirthData, TransitInputField } from "@/types";
  * or closing leave it unchanged. Changing the details unlinks readings saved for the old ones, so
  * a note says so above Save.
  */
-export default function EditPersonDialog({ profile, owner, onSaved, onClose }: {
+export default function EditPersonDialog({ profile, owner, onSaved, onGone, onClose }: {
   profile: Profile;
   owner: string;
-  onSaved: () => void;
+  /** Saved, under this name. */
+  onSaved: (name: string) => void;
+  /** The person was no longer saved (deleted meanwhile, e.g. in another tab). */
+  onGone: () => void;
   onClose: () => void;
 }) {
   const { language, copy: page } = useLanguage();
@@ -35,7 +38,8 @@ export default function EditPersonDialog({ profile, owner, onSaved, onClose }: {
   const [state, setState] = useState<"saving" | "failed" | "taken">();
   const nameInput = useRef<HTMLInputElement>(null);
   const content = useRef<HTMLDivElement>(null);
-  const detailsChanged = !details || !sameBirthDetails(saved, details);
+  // Only complete details that differ: clearing the place to search again isn't a change yet.
+  const detailsChanged = details !== null && !sameBirthDetails(saved, details);
 
   // The form is disabled while saving, so Save loses focus. When a save doesn't go through, focus
   // goes to the field to fix (a taken name, a rejected time or place; BirthForm focuses a rejected
@@ -88,16 +92,14 @@ export default function EditPersonDialog({ profile, owner, onSaved, onClose }: {
     }
 
     try {
-      const { error } = await client.from(PROFILES_TABLE)
+      const { data: rows, error } = await client.from(PROFILES_TABLE)
         .update({ ...edit.changes, updated_at: new Date().toISOString() })
-        .eq("id", profile.id).eq("user_id", owner);
-      // 23505: another saved person already has this name.
-      if (error?.code === "23505") {
-        setState("taken");
-        return;
-      }
-      if (error) throw error;
-      onSaved();
+        .eq("id", profile.id).eq("user_id", owner)
+        .select("id");
+      const outcome = profileUpdateOutcome(error, rows);
+      if (outcome === "saved") return onSaved(edit.changes.name);
+      if (outcome === "gone") return onGone();
+      setState(outcome);
     } catch {
       setState("failed");
     }
@@ -106,9 +108,10 @@ export default function EditPersonDialog({ profile, owner, onSaved, onClose }: {
   return (
     <Dialog
       open
-      // Escape and Cancel close without saving; there's no backdrop click, so edits aren't lost by accident.
+      // Escape and Cancel close without saving; there's no backdrop click, so edits aren't lost by
+      // accident. Not while saving: closing wouldn't stop the save, and its result would go unseen.
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && state !== "saving") onClose();
       }}
       showCloseButton={false}
       closeOnBackdropClick={false}
@@ -165,7 +168,7 @@ export default function EditPersonDialog({ profile, owner, onSaved, onClose }: {
           </div>
           {state === "failed" && <p role="alert" className="text-sm text-arcana-danger">{copy.editFailed}</p>}
         </BirthForm>
-        <Button type="button" variant="ghost" shape="pill" className="mt-3 min-h-11 w-full" onClick={onClose}>
+        <Button type="button" variant="ghost" shape="pill" className="mt-3 min-h-11 w-full" disabled={state === "saving"} onClick={onClose}>
           {copy.cancel}
         </Button>
       </div>

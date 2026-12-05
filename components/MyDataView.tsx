@@ -45,7 +45,9 @@ function AccountData({ owner, summaryEnabled }: { owner: string; summaryEnabled:
   const { profiles, reload } = useProfiles(owner);
   const [busy, setBusy] = useState<string>();
   // "failed:<key>" says which action failed, and "saved:<id>" who was edited, so the message shows next to it.
-  const [message, setMessage] = useState<`failed:${string}` | `saved:${string}` | "deletedAll">();
+  const [message, setMessage] = useState<`failed:${string}` | `saved:${string}` | "editGone" | "deletedAll">();
+  // The name an edit was saved under, for its message (the list shows it once reloaded).
+  const [savedName, setSavedName] = useState("");
   const [editing, setEditing] = useState<string>();
   const editingProfile = Array.isArray(profiles) ? profiles.find((p) => p.id === editing) : undefined;
 
@@ -92,7 +94,8 @@ function AccountData({ owner, summaryEnabled }: { owner: string; summaryEnabled:
       <section className="space-y-3">
         <h2 className="font-sans text-xs font-medium uppercase tracking-widest text-arcana-muted">{copy.people}</h2>
         {profiles === "loading" && <p role="status" className="text-arcana-mist">{copy.loading}</p>}
-        {profiles === "error" && <p role="alert" className="text-arcana-danger">{copy.loadFailed}</p>}
+        {message === "editGone" && <p role="alert" className="text-sm text-arcana-danger">{copy.editGone}</p>}
+        {profiles === "error" &&<p role="alert" className="text-arcana-danger">{copy.loadFailed}</p>}
         {Array.isArray(profiles) && profiles.length === 0 && <p className="text-arcana-mist">{copy.noPeople}</p>}
         {Array.isArray(profiles) && profiles.length > 0 && (
           <ul className="space-y-3">
@@ -110,7 +113,7 @@ function AccountData({ owner, summaryEnabled }: { owner: string; summaryEnabled:
                       </p>
                       {message === `saved:${profile.id}` && (
                         <p role="status" className="text-xs text-arcana-accent">
-                          {profile.is_self ? copy.mineSavedNow : copy.editSaved(profile.name)}
+                          {profile.is_self ? copy.mineSavedNow : copy.editSaved(savedName)}
                         </p>
                       )}
                     </div>
@@ -122,7 +125,8 @@ function AccountData({ owner, summaryEnabled }: { owner: string; summaryEnabled:
                         className="min-h-11"
                         aria-label={profile.is_self ? copy.editMine : copy.editPerson(name)}
                         aria-haspopup="dialog"
-                        disabled={busy === profile.id}
+                        // Not while a delete runs: the person may be about to go.
+                        disabled={Boolean(busy)}
                         onClick={() => {
                           setMessage(undefined);
                           setEditing(profile.id);
@@ -152,9 +156,15 @@ function AccountData({ owner, summaryEnabled }: { owner: string; summaryEnabled:
             key={editingProfile.id}
             profile={editingProfile}
             owner={owner}
-            onSaved={() => {
+            onSaved={(saved) => {
               setEditing(undefined);
+              setSavedName(saved);
               setMessage(`saved:${editingProfile.id}`);
+              reload();
+            }}
+            onGone={() => {
+              setEditing(undefined);
+              setMessage("editGone");
               reload();
             }}
             onClose={() => setEditing(undefined)}

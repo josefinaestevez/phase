@@ -233,10 +233,12 @@ export default function PlaceSearch({
 
         <Button
           variant="ghost"
-          // Search is disabled while it runs, which would drop focus to the page (or, in a dialog,
-          // let Escape close it); the field is where the results are browsed anyway.
-          onClick={() => {
-            inputRef.current?.focus();
+          // Search is disabled while it runs: if it has focus, that would drop focus to the page
+          // (or, in a dialog, let Escape close it), so focus moves to the field, where the results
+          // are browsed. Otherwise (e.g. a tap that doesn't focus the button) focus is left alone,
+          // so touch devices don't pop up the keyboard.
+          onClick={(event) => {
+            if (document.activeElement === event.currentTarget) inputRef.current?.focus();
             void search();
           }}
           disabled={!canSearch}
