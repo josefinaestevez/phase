@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createReadingSaveAttempt, readingDateSchema, readingSnapshot, readingSnapshotSchema } from "@/lib/journal";
 import { getTransits } from "@/lib/transits/ephemeris-provider";
+import { formatTransitDegree } from "@/lib/transits/format";
 
 describe("saved transit readings", () => {
   const birth = { birthDate: "1990-06-15", birthPlace: "Buenos Aires", birthTime: "14:30" };
@@ -32,6 +33,18 @@ describe("saved transit readings", () => {
     const result = await getTransits(birth, day);
     expect(readingSnapshot({ ...result, provider: "mock" }, false)).toBeNull();
     expect(readingSnapshotSchema.safeParse({ ...readingSnapshot(result, false), version: 2 }).success).toBe(false);
+  });
+
+  it("displays 29° when a legacy snapshot rounded a natal position to 30°", () => {
+    const reading = readingSnapshotSchema.parse({
+      version: 1,
+      transits: [],
+      natalPositions: [{ planet: "Sun", longitude: 329.999, sign: "Aquarius", degreeInSign: 30 }],
+      birthTimeKnown: false,
+    });
+    const [sun] = reading.natalPositions;
+    expect(sun).toMatchObject({ sign: "Aquarius", degreeInSign: 30 });
+    expect(formatTransitDegree(sun.degreeInSign, "en")).toBe("29°");
   });
 
   it("reuses a journal ID on retries until the save attempt is reset", () => {
