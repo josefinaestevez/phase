@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button, TextField } from "@josefinaestevez/ui";
 import { EARLIEST_BIRTH_DATE, type BirthDateRangeError } from "@/lib/birth-date";
 import PlaceSearch from "./PlaceSearch";
@@ -20,8 +20,14 @@ interface BirthFormProps {
   initial?: BirthData;
   /** Label of the submit button; defaults to "Show my transits". */
   submitLabel?: string;
+  /** Label of the submit button while `isLoading`; defaults to "Calculating…". */
+  loadingLabel?: string;
+  /** Extra fields shown before the birth date (they take part in the form's validation). */
+  leading?: ReactNode;
   /** Extra fields shown above the submit button (they take part in the form's validation). */
   children?: ReactNode;
+  /** Called with the details as typed (null until a date and a place are chosen), on mount and on every change. */
+  onDetailsChange?: (data: BirthData | null) => void;
 }
 
 function initialPlace(data?: BirthData): GeocodeResult | undefined {
@@ -29,8 +35,15 @@ function initialPlace(data?: BirthData): GeocodeResult | undefined {
   return { placeId: 0, displayName: data.birthPlace, lat: data.lat, lon: data.lon };
 }
 
+/** The details as typed, once a date and a place are chosen. */
+function formDetails(birthDate: string, birthTime: string, place: GeocodeResult | null): BirthData | null {
+  if (!birthDate || !place) return null;
+  return { birthDate, birthPlace: place.displayName, birthTime: birthTime || undefined, lat: place.lat, lon: place.lon };
+}
+
 export default function BirthForm({
-  onSubmit, isLoading, invalidField, birthDateError, checkFailed, onEdit, onInvalid, initial, submitLabel, children,
+  onSubmit, isLoading, invalidField, birthDateError, checkFailed, onEdit, onInvalid, initial, submitLabel, loadingLabel,
+  leading, children, onDetailsChange,
 }: BirthFormProps) {
   const { copy } = useLanguage();
   const [birthDate, setBirthDate] = useState(initial?.birthDate ?? "");
@@ -42,16 +55,16 @@ export default function BirthForm({
     if (!isLoading && invalidField === "birthDate") dateInput.current?.focus();
   }, [invalidField, isLoading]);
 
+  const details = formDetails(birthDate, birthTime, place);
+  const reportDetails = useEffectEvent(() => onDetailsChange?.(formDetails(birthDate, birthTime, place)));
+  useEffect(() => {
+    reportDetails();
+  }, [birthDate, birthTime, place]);
+
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (isLoading || !birthDate || !place) return;
-    onSubmit({
-      birthDate,
-      birthPlace: place.displayName,
-      birthTime: birthTime || undefined,
-      lat: place.lat,
-      lon: place.lon,
-    });
+    if (isLoading || !details) return;
+    onSubmit(details);
   }
 
   const descriptionId = invalidField ? `${invalidField}-error` : undefined;
@@ -66,6 +79,7 @@ export default function BirthForm({
   return (
     <form onSubmit={handleSubmit} aria-busy={isLoading}>
       <fieldset disabled={isLoading} className="min-w-0 space-y-5">
+      {leading}
       <TextField
         ref={dateInput}
         id="birthDate"
@@ -133,7 +147,7 @@ export default function BirthForm({
         shape="pill"
         className="w-full"
       >
-        {isLoading ? copy.shortCalculating : submitLabel ?? copy.showTransits}
+        {isLoading ? loadingLabel ?? copy.shortCalculating : submitLabel ?? copy.showTransits}
       </Button>
       </fieldset>
     </form>
