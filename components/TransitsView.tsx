@@ -115,9 +115,11 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const [formInitial, setFormInitial] = useState<BirthData>();
   // Optional name for someone not saved yet: labels their results and prefills "Save details".
   // The form's opt-in to keep these details; the name also labels the results.
-  const [keepChoice, setKeepChoice] = useState<KeepChoice>({ keep: false, isMe: false, name: "" });
+  const [keepChoice, setKeepChoice] = useState<KeepChoice>({ keep: false, name: "" });
   const canBeMe = !savedPeople.some((p) => p.is_self);
-  const resetKeep = () => setKeepChoice({ keep: false, isMe: false, name: "" });
+  const resetKeep = () => setKeepChoice({ keep: false, name: "" });
+  // "Mine" by default only when nobody is saved yet; the reader can switch it in the form.
+  const keepIsMe = canBeMe && (keepChoice.isMe ?? savedPeople.length === 0);
   const [submittedName, setSubmittedName] = useState<string>();
   /**
    * The saved person these details belong to. A typed name must match too: two people can share
@@ -268,7 +270,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     const name = active ? undefined : keepChoice.name.trim().slice(0, 80) || undefined;
     // Ticked in the form: save (or update) these details alongside the calculation.
     const keep = fromForm && user && keepChoice.keep
-      ? active ? { isSelf: active.is_self, name: active.name } : name ? { isSelf: keepChoice.isMe && canBeMe, name } : null
+      ? active ? { isSelf: active.is_self, name: active.name } : name ? { isSelf: keepIsMe, name } : null
       : null;
     if (fromForm) setKeepChoice((choice) => ({ ...choice, keep: false }));
     setSubmittedName(name);
@@ -451,12 +453,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                 onInvalid={setInvalidField}
               >
                 {user && (
-                  <KeepDetailsFields saved={activeProfile} canBeMe={canBeMe} value={keepChoice}
-                    onChange={(next) => setKeepChoice(next.keep && !keepChoice.keep
-                      // First tick: "these are my details" by default only when nobody is saved yet.
-                      ? { ...next, isMe: canBeMe && savedPeople.length === 0 }
-                      : next)}
-                  />
+                  <KeepDetailsFields saved={activeProfile} canBeMe={canBeMe}
+                    defaultIsMe={savedPeople.length === 0} value={keepChoice} onChange={setKeepChoice} />
                 )}
               </BirthForm>}
               {profiles === "error" && (

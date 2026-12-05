@@ -98,16 +98,19 @@ export function PersonSwitcher({ people, value, unsavedLabel, onChange }: {
 export type DetailsSaveStatus = "saving" | "saved" | "failed" | "duplicate" | "selfExists";
 
 /** The form's choice to keep (or update) the birth details being submitted. */
-export type KeepChoice = { keep: boolean; isMe: boolean; name: string };
+export type KeepChoice = { keep: boolean; isMe?: boolean; name: string };
 
 /**
  * Inside the birth form: the optional name for someone new, and an opt-in checkbox to keep the
  * details (or, for a saved person, to update theirs). Nothing is saved unless it's ticked.
  */
-export function KeepDetailsFields({ saved, canBeMe, value, onChange }: {
+export function KeepDetailsFields({ saved, canBeMe, defaultIsMe, value, onChange }: {
   /** The saved person picked in the form, if any. */
   saved: Profile | null;
+  /** Whether "Mine" can be chosen (the reader's own details aren't saved yet). */
   canBeMe: boolean;
+  /** "Mine" until the reader chooses. */
+  defaultIsMe: boolean;
   value: KeepChoice;
   onChange: (value: KeepChoice) => void;
 }) {
@@ -115,12 +118,27 @@ export function KeepDetailsFields({ saved, canBeMe, value, onChange }: {
   const copy = profilesCopy[language];
   const noteId = useId();
   const nameId = useId();
-  const isMe = value.isMe && canBeMe;
+  const isMe = canBeMe && (value.isMe ?? defaultIsMe);
+  const whoseId = useId();
   const checkbox = "h-4 w-4 accent-arcana-accent";
   const row = "flex items-center gap-2 font-sans text-sm text-arcana-parchment";
 
   return (
     <div className="space-y-3">
+      {!saved && canBeMe && (
+        <fieldset aria-labelledby={whoseId}>
+          <p id={whoseId} className="mb-1.5 font-sans text-sm text-arcana-mist">{copy.whose}</p>
+          <div className="flex flex-wrap gap-x-5 gap-y-2">
+            {([true, false] as const).map((mine) => (
+              <label key={String(mine)} className={row}>
+                <input type="radio" name={whoseId} checked={isMe === mine}
+                  onChange={() => onChange({ ...value, isMe: mine })} className={checkbox} />
+                {mine ? copy.mine : copy.someoneElses}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       {!saved && (
         <div>
           <label htmlFor={nameId} className="mb-1.5 block font-sans text-sm text-arcana-mist">
@@ -146,12 +164,6 @@ export function KeepDetailsFields({ saved, canBeMe, value, onChange }: {
           onChange={(event) => onChange({ ...value, keep: event.target.checked })} className={checkbox} />
         {saved ? (saved.is_self ? copy.updateMine : copy.update(profileLabel(saved, language))) : copy.offer}
       </label>
-      {value.keep && !saved && canBeMe && (
-        <label className={`${row} pl-6`}>
-          <input type="checkbox" checked={value.isMe} onChange={(event) => onChange({ ...value, isMe: event.target.checked })} className={checkbox} />
-          {copy.isMe}
-        </label>
-      )}
       {value.keep && <p id={noteId} className="font-sans text-xs text-arcana-mist/80">{copy.storedNote}</p>}
     </div>
   );
