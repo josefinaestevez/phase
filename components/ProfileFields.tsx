@@ -52,15 +52,13 @@ export function ProfilePicker({ profiles, value, onChange, label }: {
 }
 
 const UNSAVED = "unsaved";
-/** Keys that move through a closed select's options (and fire `change` on Windows and Linux). */
-const BROWSE_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]);
 
 /**
  * The "whose results" dropdown for the results header. Picking a saved person shows their
  * results; "Someone else…" goes back to the form. Results for details that aren't saved show
- * as "Entered details". Browsing with the arrow keys only previews a choice (WCAG 3.2.2): it
- * applies on Enter or when focus leaves; a pick with the mouse, touch or the open list applies
- * right away.
+ * as "Entered details". Changing a closed select with the keyboard (arrows, Home/End, typing a
+ * letter: Windows and Linux change the value right away) only previews a choice (WCAG 3.2.2): Enter
+ * applies it, leaving drops it. A pick with the mouse, touch or the open list applies right away.
  */
 export function PersonSwitcher({ people, value, unsavedLabel, onChange }: {
   people: Profile[];
@@ -75,7 +73,9 @@ export function PersonSwitcher({ people, value, unsavedLabel, onChange }: {
   const current = value && people.some((p) => p.id === value) ? value : UNSAVED;
   // The option browsed to with the keyboard, not applied yet.
   const [draft, setDraft] = useState<string>();
-  const lastKey = useRef<string | null>(null);
+  // True only while a key press is being handled: a `change` then comes from that key, not from a
+  // pick in the open list (which on macOS follows an ArrowDown that only opened the list).
+  const keyChange = useRef(false);
   const apply = (id: string | undefined) => {
     setDraft(undefined);
     if (id && id !== current) onChange(id);
@@ -88,7 +88,11 @@ export function PersonSwitcher({ people, value, unsavedLabel, onChange }: {
         value={draft ?? current}
         onKeyDown={(event) => {
           // Alt+Arrow opens the list; a choice made in it applies like a click.
-          lastKey.current = event.altKey ? null : event.key;
+          if (!event.altKey) {
+            keyChange.current = true;
+            // A key's own change happens during its default action, before this timer runs.
+            setTimeout(() => (keyChange.current = false));
+          }
           if (event.key === "Enter" && draft) {
             // Without this, the same Enter would also press whatever takes focus next (e.g. the
             // first button of the "save before leaving?" window that the switch can open).
@@ -97,14 +101,12 @@ export function PersonSwitcher({ people, value, unsavedLabel, onChange }: {
           }
           if (event.key === "Escape") setDraft(undefined);
         }}
-        onPointerDown={() => (lastKey.current = null)}
         onChange={(event) => {
-          const browsing = lastKey.current !== null && BROWSE_KEYS.has(lastKey.current);
-          lastKey.current = null;
-          if (browsing) setDraft(event.target.value);
+          if (keyChange.current) setDraft(event.target.value);
           else apply(event.target.value);
         }}
-        onBlur={() => apply(draft)}
+        // Leaving drops a preview: clicking Change details after arrowing must not switch first.
+        onBlur={() => setDraft(undefined)}
         // A light, squared border: clearly a dropdown, without a pill's weight in the bar.
         className={inputVariants({ className: "w-auto max-w-full cursor-pointer appearance-none truncate rounded-md py-1.5 pl-2.5 pr-7 text-sm font-medium" })}
       >

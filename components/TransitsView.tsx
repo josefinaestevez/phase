@@ -367,9 +367,9 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       const checked: { field?: TransitInputField; birthDateError?: BirthDateRangeError } = await response.json();
       if (submission.current !== token) return;
       if (response.status === 400 && checked.field) {
+        handleReset();
         // The form stays: BirthForm focuses a rejected date; otherwise focus goes to its heading.
         if (refocus) pendingFocus.current = "form";
-        handleReset();
         setInvalidField(checked.field);
         setBirthDateError(checked.birthDateError);
         return;
@@ -377,8 +377,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       if (!response.ok) throw new Error("Birth details check failed");
     } catch {
       if (submission.current !== token) return;
-      if (refocus) pendingFocus.current = "form";
       handleReset();
+      if (refocus) pendingFocus.current = "form";
       setBirthDetailsCheckFailed(true);
       return;
     }
@@ -501,12 +501,14 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
 
   /** Back to the form with the submitted details, from a control that disappears with the results. */
   function changeDetails() {
-    pendingFocus.current = "form";
     handleReset();
+    pendingFocus.current = "form";
   }
 
+  /** Back to an empty form state. Drops any focus move still waiting; callers that want one set it after. */
   function handleReset() {
     submission.current += 1;
+    pendingFocus.current = null;
     setPageState("form");
     setResult(null);
     setSummary(undefined);
@@ -588,8 +590,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     const person = savedPeople.find((p) => p.id === id);
     // The switcher goes away with the results it belongs to, so focus follows to what replaces them.
     if (person) return void handleFormSubmit(profileBirthData(person), person, false, true);
-    pendingFocus.current = "form";
     handleReset();
+    pendingFocus.current = "form";
     setFormInitial(undefined);
     resetKeep();
     setChosenProfile(NEW_PROFILE);
@@ -704,9 +706,10 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
             <div className="mx-auto mb-6 flex h-12 w-12 items-center justify-center rounded-full border border-arcana-danger/40 bg-arcana-danger/10">
               <span className="text-arcana-danger">!</span>
             </div>
-            <h2 ref={errorHeading} tabIndex={-1} className="mb-2 font-serif font-light text-xl text-arcana-parchment focus:outline-none">
+            {/* The page's only heading in this state, so it's the h1. */}
+            <h1 ref={errorHeading} tabIndex={-1} className="mb-2 font-serif font-light text-xl text-arcana-parchment focus:outline-none">
               {copy.errorTitle}
-            </h2>
+            </h1>
             <p className="mb-6 font-sans text-sm text-arcana-mist">{resultsText.copy.transitError}</p>
             <div className="flex flex-wrap justify-center gap-2">
               <Button variant="ghost" shape="pill" onClick={() => retryTransits("page")}>

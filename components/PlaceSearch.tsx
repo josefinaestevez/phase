@@ -166,7 +166,7 @@ export default function PlaceSearch({
       e.preventDefault();
       setActiveIndex((i) => Math.max(i - 1, 0));
     } else if (e.key === "Escape") {
-      setIsOpen(false);
+      closeList();
     }
   }
 
