@@ -15,9 +15,12 @@ export function LanguageProvider({ children, language, hasPreference }: {
   hasPreference: boolean;
 }) {
   useEffect(() => {
-    if (hasPreference) return;
     // Migrate preferences from before Phase stored the choice in a cookie.
     try {
+      if (hasPreference) {
+        localStorage.removeItem(LANGUAGE_COOKIE);
+        return;
+      }
       const saved = localStorage.getItem(LANGUAGE_COOKIE);
       if (isLanguage(saved)) void saveLanguage(saved).catch(() => {});
     } catch {
