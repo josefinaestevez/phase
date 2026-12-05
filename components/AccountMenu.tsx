@@ -14,7 +14,7 @@ import { supabaseConfig } from "@/lib/supabase/config";
 import { useLanguage } from "./LanguageProvider";
 import { useAuthUser } from "./useAuthUser";
 
-type AuthMessage = "checkEmail" | "signInFailed" | "signUpFailed" | "googleFailed" | "signOutFailed" | "callbackFailed";
+type AuthMessage = "checkEmail" | "signInFailed" | "signUpFailed" | "googleFailed" | "signOutFailed" | "callbackFailed" | "resetEmail" | "resetRequestFailed";
 
 /** "Sign in", or an "Account" menu with the journal, My data and sign-out. Shown on every page. */
 export default function AccountMenu() {
@@ -32,14 +32,16 @@ function AccountControl() {
   const copy = authCopy[language];
   const searchParams = useSearchParams();
   const callbackFailed = searchParams.get("auth_error") === "1";
+  const recovering = searchParams.get("recover") === "1";
   const [requestedOpen, setRequestedOpen] = useState(false);
   const user = useAuthUser();
 
   function closeDialog() {
     setRequestedOpen(false);
-    if (callbackFailed) {
+    if (callbackFailed || recovering) {
       const url = new URL(window.location.href);
       url.searchParams.delete("auth_error");
+      url.searchParams.delete("recover");
       window.history.replaceState(null, "", url);
     }
   }
@@ -59,8 +61,8 @@ function AccountControl() {
           {copy.signIn}
         </button>
       )}
-      {(requestedOpen || callbackFailed) && (
-        <SignInDialog user={user} callbackFailed={callbackFailed} onClose={closeDialog} />
+      {(requestedOpen || callbackFailed || recovering) && (
+        <SignInDialog user={user} callbackFailed={callbackFailed} recovering={recovering} onClose={closeDialog} />
       )}
     </>
   );
@@ -162,9 +164,10 @@ function AccountDropdown({ user }: { user: User }) {
   );
 }
 
-function SignInDialog({ user, callbackFailed, onClose }: {
+function SignInDialog({ user, callbackFailed, recovering, onClose }: {
   user: User | null | undefined;
   callbackFailed: boolean;
+  recovering: boolean;
   onClose: () => void;
 }) {
   const titleId = useId();
@@ -196,30 +199,57 @@ function SignInDialog({ user, callbackFailed, onClose }: {
           <path d="m4 4 8 8m0-8-8 8" strokeLinecap="round" strokeWidth="1.5" />
         </svg>
       </button>
-      <AccountPanel titleId={titleId} user={user} callbackFailed={callbackFailed} onDone={() => dialogRef.current?.close()} />
+      <AccountPanel titleId={titleId} user={user} callbackFailed={callbackFailed} recovering={recovering} onDone={() => dialogRef.current?.close()} />
     </dialog>
   );
 }
 
-function AccountPanel({ titleId, user, callbackFailed, onDone }: {
+function AccountPanel({ titleId, user, callbackFailed, recovering, onDone }: {
   titleId: string;
   user: User | null | undefined;
   callbackFailed: boolean;
+  recovering: boolean;
   onDone: () => void;
 }) {
   const { language } = useLanguage();
   const copy = authCopy[language];
-  const [mode, setMode] = useState<"signIn" | "signUp">("signIn");
+  const [mode, setMode] = useState<"signIn" | "signUp" | "recover">(recovering ? "recover" : "signIn");
   const [message, setMessage] = useState<AuthMessage | null>(callbackFailed ? "callbackFailed" : null);
   const [pending, setPending] = useState(false);
+  const [email, setEmail] = useState("");
+  const emailRef = useRef<HTMLInputElement>(null);
+  const focusEmail = useRef(recovering);
+  const isRecovery = mode === "recover";
+
+  useEffect(() => {
+    if (focusEmail.current && emailRef.current) {
+      emailRef.current.focus();
+      focusEmail.current = false;
+    }
+  }, [mode, user]);
 
   async function submitEmail(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const client = createAuthBrowserClient();
-    if (!client || pending) return;
+    if (pending) return;
 
     const form = event.currentTarget;
     const data = new FormData(form);
+    if (isRecovery) {
+      setPending(true);
+      setMessage(null);
+      try {
+        const response = await fetch("/auth/recovery", { method: "POST", body: data });
+        setMessage(response.status === 202 ? "resetEmail" : "resetRequestFailed");
+      } catch {
+        setMessage("resetRequestFailed");
+      } finally {
+        setPending(false);
+      }
+      return;
+    }
+
+    const client = createAuthBrowserClient();
+    if (!client) return;
     const email = String(data.get("email") ?? "").trim();
     const password = String(data.get("password") ?? "");
     setPending(true);
@@ -290,8 +320,10 @@ function AccountPanel({ titleId, user, callbackFailed, onDone }: {
   }
 
   const inputClass = "min-h-11 w-full rounded-xl border border-arcana-accent/20 bg-white/5 px-4 py-2.5 text-base text-arcana-parchment placeholder:text-arcana-mist focus-visible:outline-2 focus-visible:outline-arcana-accent sm:text-sm";
-  const showForm = user === null;
-  const title = showForm ? (mode === "signUp" ? copy.signUp : copy.welcomeBack) : copy.account;
+  const showForm = user === null || (isRecovery && user !== undefined);
+  const title = !showForm ? copy.account : isRecovery ? copy.resetPassword : mode === "signUp" ? copy.signUp : copy.welcomeBack;
+  const intro = isRecovery ? copy.resetIntro : mode === "signUp" ? copy.signUpIntro : copy.signInIntro;
+  const messageIsStatus = message === "checkEmail" || message === "resetEmail";
 
   return (
       <section className="w-full max-w-sm space-y-6 rounded-2xl border border-arcana-accent/20 bg-arcana-ink p-6 shadow-2xl shadow-black/50 sm:p-8">
@@ -300,58 +332,80 @@ function AccountPanel({ titleId, user, callbackFailed, onDone }: {
             <path d="M8 0c0 4.4 3.6 8 8 8-4.4 0-8 3.6-8 8 0-4.4-3.6-8-8-8 4.4 0 8-3.6 8-8Z" />
           </svg>
           <h2 id={titleId} className="font-serif text-3xl text-arcana-parchment">{title}</h2>
-          {showForm && <p className="text-sm text-arcana-mist">{mode === "signUp" ? copy.signUpIntro : copy.signInIntro}</p>}
+          {showForm && <p className="text-sm text-arcana-mist">{intro}</p>}
         </header>
         {user === undefined && <p role="status" className="text-center text-sm text-arcana-mist">{copy.loading}</p>}
         {showForm && (
           <>
-            <button type="button" className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-3 rounded-xl border border-arcana-accent/20 px-3 text-sm text-arcana-parchment hover:border-arcana-accent/60 focus-visible:outline-2 focus-visible:outline-arcana-accent disabled:cursor-default disabled:opacity-50" disabled={pending} onClick={signInWithGoogle}>
-              <GoogleIcon />
-              {copy.google}
-            </button>
-            <p className="flex items-center gap-3 text-xs text-arcana-mist before:flex-1 before:border-t before:border-arcana-accent/20 after:flex-1 after:border-t after:border-arcana-accent/20">
-              {copy.orEmail}
-            </p>
-            <div className="grid grid-cols-2 rounded-xl border border-arcana-accent/20">
-              {(["signUp", "signIn"] as const).map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  aria-pressed={mode === option}
-                  disabled={pending}
-                  className="min-h-11 cursor-pointer px-2 py-2 text-xs font-medium uppercase tracking-wide text-arcana-mist first:rounded-l-[11px] last:rounded-r-[11px] hover:text-arcana-parchment focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-arcana-accent disabled:cursor-default aria-pressed:bg-arcana-accent/15 aria-pressed:text-arcana-accent"
-                  onClick={() => {
-                    if (mode === option) return;
-                    setMode(option);
-                    setMessage(null);
-                  }}
-                >
-                  {option === "signUp" ? copy.signUpTab : copy.signIn}
+            {!isRecovery && (
+              <>
+                <button type="button" className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-3 rounded-xl border border-arcana-accent/20 px-3 text-sm text-arcana-parchment hover:border-arcana-accent/60 focus-visible:outline-2 focus-visible:outline-arcana-accent disabled:cursor-default disabled:opacity-50" disabled={pending} onClick={signInWithGoogle}>
+                  <GoogleIcon />
+                  {copy.google}
                 </button>
-              ))}
-            </div>
+                <p className="flex items-center gap-3 text-xs text-arcana-mist before:flex-1 before:border-t before:border-arcana-accent/20 after:flex-1 after:border-t after:border-arcana-accent/20">
+                  {copy.orEmail}
+                </p>
+                <div className="grid grid-cols-2 rounded-xl border border-arcana-accent/20">
+                  {(["signUp", "signIn"] as const).map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      aria-pressed={mode === option}
+                      disabled={pending}
+                      className="min-h-11 cursor-pointer px-2 py-2 text-xs font-medium uppercase tracking-wide text-arcana-mist first:rounded-l-[11px] last:rounded-r-[11px] hover:text-arcana-parchment focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-arcana-accent disabled:cursor-default aria-pressed:bg-arcana-accent/15 aria-pressed:text-arcana-accent"
+                      onClick={() => {
+                        if (mode === option) return;
+                        setMode(option);
+                        setMessage(null);
+                        setEmail("");
+                      }}
+                    >
+                      {option === "signUp" ? copy.signUpTab : copy.signIn}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
             <form key={mode} method="post" onSubmit={submitEmail} className="space-y-3">
               <label className="block">
                 <span className="sr-only">{copy.email}</span>
-                <input className={inputClass} name="email" type="email" placeholder={copy.email} autoComplete="email" required disabled={pending} />
+                <input ref={emailRef} className={inputClass} name="email" type="email" placeholder={copy.email} autoComplete="email" defaultValue={email} required disabled={pending} />
               </label>
-              <label className="block">
-                <span className="sr-only">{copy.password}</span>
-                <input
-                  className={inputClass}
-                  name="password"
-                  type="password"
-                  placeholder={copy.password}
-                  autoComplete={mode === "signUp" ? "new-password" : "current-password"}
-                  required
+              {!isRecovery && (
+                <label className="block">
+                  <span className="sr-only">{copy.password}</span>
+                  <input
+                    className={inputClass}
+                    name="password"
+                    type="password"
+                    placeholder={copy.password}
+                    autoComplete={mode === "signUp" ? "new-password" : "current-password"}
+                    required
+                    disabled={pending}
+                  />
+                </label>
+              )}
+              <Button className="min-h-11 w-full cursor-pointer" type="submit" isLoading={pending}>{mode === "recover" ? copy.sendResetLink : copy[mode]}</Button>
+              {mode !== "signUp" && (
+                <button
+                  type="button"
                   disabled={pending}
-                />
-              </label>
-              <Button className="min-h-11 w-full cursor-pointer" type="submit" isLoading={pending}>{copy[mode]}</Button>
+                  className="mx-auto block min-h-11 cursor-pointer rounded-sm px-2 text-sm text-arcana-accent underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-arcana-accent disabled:cursor-default"
+                  onClick={() => {
+                    setEmail(emailRef.current?.value ?? "");
+                    focusEmail.current = true;
+                    setMode(isRecovery ? "signIn" : "recover");
+                    setMessage(null);
+                  }}
+                >
+                  {isRecovery ? copy.backToSignIn : copy.forgotPassword}
+                </button>
+              )}
             </form>
           </>
         )}
-        {user && (
+        {user && !showForm && (
           <div className="space-y-3 text-center text-sm">
             <p>{copy.signedIn}</p>
             {user.email && <p className="break-all text-sm text-arcana-mist">{user.email}</p>}
@@ -359,7 +413,7 @@ function AccountPanel({ titleId, user, callbackFailed, onDone }: {
           </div>
         )}
         {message && (
-          <p role={message === "checkEmail" ? "status" : "alert"} className={message === "checkEmail" ? "text-sm text-arcana-accent" : "text-sm text-red-300"}>
+          <p role={messageIsStatus ? "status" : "alert"} className={messageIsStatus ? "text-sm text-arcana-accent" : "text-sm text-red-300"}>
             {copy[message]}
           </p>
         )}

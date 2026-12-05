@@ -51,7 +51,7 @@ export interface PlanetPosition {
   planet: Planet;
   longitude: number; // ecliptic longitude 0–360
   sign: ZodiacSign;
-  degreeInSign: number; // 0–30
+  degreeInSign: number; // [0, 30) for new calculations; legacy snapshots may contain 30
 }
 
 // An aspect between two planetary positions
