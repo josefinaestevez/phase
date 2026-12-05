@@ -1,0 +1,80 @@
+import { z } from "zod";
+import type { BirthData } from "@/types";
+import type { Language } from "@/lib/language";
+import { profilesCopy } from "@/lib/profiles-copy";
+
+export const PROFILES_TABLE = "phase_profiles";
+export const PROFILE_COLUMNS = "id, name, is_self, birth_date, birth_time, birth_place, lat, lon, updated_at";
+
+/** A row of phase_profiles as the client reads it. */
+export const profileRowSchema = z.object({
+  id: z.uuid(),
+  name: z.string().min(1).max(80),
+  is_self: z.boolean(),
+  birth_date: z.iso.date(),
+  // Postgres returns `time` as HH:MM:SS.
+  birth_time: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/).nullable(),
+  birth_place: z.string().min(1).max(1000),
+  lat: z.number().min(-90).max(90),
+  lon: z.number().min(-180).max(180),
+  updated_at: z.string(),
+});
+
+export type Profile = z.infer<typeof profileRowSchema>;
+
+/** Parses rows, dropping any that don't match, and lists "me" first. */
+export function parseProfiles(rows: unknown): Profile[] {
+  if (!Array.isArray(rows)) return [];
+  return rows
+    .map((row) => profileRowSchema.safeParse(row))
+    .flatMap((parsed) => (parsed.success ? [parsed.data] : []))
+    .sort((a, b) => Number(b.is_self) - Number(a.is_self) || a.name.localeCompare(b.name));
+}
+
+export function profileBirthData(profile: Profile): BirthData {
+  return {
+    birthDate: profile.birth_date,
+    birthTime: profile.birth_time?.slice(0, 5) || undefined,
+    birthPlace: profile.birth_place,
+    lat: profile.lat,
+    lon: profile.lon,
+  };
+}
+
+/** Columns to write for a profile. Only the birth details the form collected, no timezone. */
+export function profileFields(data: BirthData, name: string) {
+  if (data.lat == null || data.lon == null) return null;
+  const trimmed = name.trim();
+  if (!trimmed) return null;
+  return {
+    name: trimmed.slice(0, 80),
+    birth_date: data.birthDate,
+    birth_time: data.birthTime ?? null,
+    birth_place: storedPlace(data.birthPlace),
+    lat: data.lat,
+    lon: data.lon,
+  };
+}
+
+/** The database keeps up to 1000 characters; geocoder names rarely come close. */
+const storedPlace = (place: string) => place.slice(0, 1000);
+
+/** Whether two sets of birth details would give the same calculation (places as stored). */
+export function sameBirthDetails(a: BirthData, b: BirthData) {
+  return a.birthDate === b.birthDate
+    && (a.birthTime || undefined) === (b.birthTime || undefined)
+    && storedPlace(a.birthPlace) === storedPlace(b.birthPlace)
+    && a.lat === b.lat
+    && a.lon === b.lon;
+}
+
+/**
+ * How a saved person is shown: the name they were saved with, plus "(you)" for the reader's own.
+ * Own details saved before names were editable are called "Me" and stay so until renamed.
+ */
+export function profileLabel(profile: Pick<Profile, "name" | "is_self">, language: Language) {
+  const copy = profilesCopy[language];
+  if (!profile.is_self) return profile.name;
+  if (profile.name === profilesCopy.en.me || profile.name === profilesCopy.es.me) return copy.me;
+  return `${profile.name} (${copy.you})`;
+}

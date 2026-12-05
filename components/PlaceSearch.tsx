@@ -10,6 +10,8 @@ interface PlaceSearchProps {
   placeholder?: string;
   invalid?: boolean;
   describedBy?: string;
+  /** A place already chosen, e.g. from a saved profile. Remount to change it. */
+  initial?: GeocodeResult;
   onSelect: (result: GeocodeResult) => void;
   onClear: () => void;
 }
@@ -32,16 +34,17 @@ export default function PlaceSearch({
   placeholder,
   invalid,
   describedBy,
+  initial,
   onSelect,
   onClear,
 }: PlaceSearchProps) {
   const { copy, locale } = useLanguage();
-  const [inputValue, setInputValue] = useState("");
+  const [inputValue, setInputValue] = useState(initial?.displayName ?? "");
   const [suggestions, setSuggestions] = useState<GeocodeResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
-  const [isConfirmed, setIsConfirmed] = useState(false);
+  const [isConfirmed, setIsConfirmed] = useState(Boolean(initial));
   const [message, setMessage] = useState<SearchMessage | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);

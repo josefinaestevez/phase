@@ -1,0 +1,198 @@
+"use client";
+
+import { useId } from "react";
+import { useLanguage } from "@/components/LanguageProvider";
+import { profilesCopy } from "@/lib/profiles-copy";
+import { profileLabel, type Profile } from "@/lib/profiles";
+
+export const NEW_PROFILE = "new";
+
+export { profileLabel } from "@/lib/profiles";
+
+/** Switches the form between saved people. */
+export function ProfilePicker({ profiles, value, onChange, label }: {
+  profiles: Profile[];
+  value: string;
+  onChange: (id: string) => void;
+  /** Defaults to "Whose birth details?". */
+  label?: string;
+}) {
+  const { language } = useLanguage();
+  const copy = profilesCopy[language];
+  const id = useId();
+
+  return (
+    <div className="mb-5">
+      <label htmlFor={id} className="mb-1.5 block font-sans text-sm text-arcana-mist">{label ?? copy.whose}</label>
+      <div className="relative">
+        <select
+          id={id}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          // The native arrow ignores the dark theme, so it's replaced by the chevron below.
+          className="w-full cursor-pointer appearance-none rounded-lg border border-arcana-accent/20 bg-arcana-ink py-3 pl-4 pr-11 font-sans text-arcana-parchment focus:border-arcana-accent/60 focus:outline-none focus:ring-1 focus:ring-arcana-accent/30"
+          style={{ colorScheme: "dark" }}
+        >
+          {profiles.map((profile) => (
+            <option key={profile.id} value={profile.id}>{profileLabel(profile, language)}</option>
+          ))}
+          <option value={NEW_PROFILE}>{copy.someoneElse}</option>
+        </select>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          fill="none"
+          className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 stroke-current text-arcana-mist"
+        >
+          <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+const UNSAVED = "unsaved";
+
+/**
+ * Compact "whose results" dropdown for the results header. Picking a saved person shows their
+ * results; "Someone else…" goes back to the form. Results for details that aren't saved show
+ * as "Entered details".
+ */
+export function PersonSwitcher({ people, value, unsavedLabel, onChange }: {
+  people: Profile[];
+  /** The saved person the results belong to, if any. */
+  value?: string;
+  /** What to call results for details that aren't saved, e.g. the name typed in the form. */
+  unsavedLabel?: string;
+  onChange: (id: string) => void;
+}) {
+  const { language } = useLanguage();
+  const copy = profilesCopy[language];
+  const current = value && people.some((p) => p.id === value) ? value : UNSAVED;
+
+  return (
+    <div className="relative inline-block">
+      <select
+        aria-label={copy.whoseResults}
+        value={current}
+        onChange={(event) => onChange(event.target.value)}
+        // A light, squared border: clearly a dropdown, without a pill's weight in the bar.
+        className="cursor-pointer appearance-none rounded-md border border-arcana-accent/25 bg-arcana-ink py-1 pl-2.5 pr-7 text-sm font-medium text-arcana-parchment hover:border-arcana-accent/60 focus:outline-none focus-visible:border-arcana-accent/60 focus-visible:ring-1 focus-visible:ring-arcana-accent/30"
+        style={{ colorScheme: "dark" }}
+      >
+        {current === UNSAVED && <option value={UNSAVED} disabled>{unsavedLabel || copy.enteredDetails}</option>}
+        {people.map((person) => (
+          <option key={person.id} value={person.id}>{profileLabel(person, language)}</option>
+        ))}
+        <option value={NEW_PROFILE}>{copy.someoneElse}</option>
+      </select>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 16 16"
+        fill="none"
+        className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 stroke-current text-arcana-mist"
+      >
+        <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
+      </svg>
+    </div>
+  );
+}
+
+export type DetailsSaveStatus = "saving" | "saved" | "failed" | "duplicate" | "selfExists";
+
+/** The form's choice to keep (or update) the birth details being submitted. */
+export type KeepChoice = { keep: boolean; isMe?: boolean; name: string };
+
+/**
+ * Inside the birth form, last: whose details these are, the optional name for someone new, and
+ * whether to keep them. The reader's own new details are always kept; someone else's, or changes
+ * to a saved person, only when ticked.
+ */
+export function KeepDetailsFields({ self, others, selected, onSelect, defaultIsMe, value, onChange }: {
+  /** The reader's own saved details, if any. */
+  self?: Profile;
+  /** Other saved people. */
+  others: Profile[];
+  /** The saved person the form shows, if any. */
+  selected: Profile | null;
+  onSelect: (id: string) => void;
+  /** Whether "Mine" starts selected for new details. */
+  defaultIsMe: boolean;
+  value: KeepChoice;
+  onChange: (value: KeepChoice) => void;
+}) {
+  const { language, copy: page } = useLanguage();
+  const copy = profilesCopy[language];
+  const noteId = useId();
+  const nameId = useId();
+  const whoseId = useId();
+  // Whose details these are, from one place: the person picked, if any; otherwise the reader's
+  // choice for new details (only offered until their own are saved).
+  const isMe = selected ? selected.is_self : !self && (value.isMe ?? defaultIsMe);
+  const alwaysKept = !selected && isMe;
+  const nameRequired = value.keep && !alwaysKept;
+  const checkbox = "h-4 w-4 accent-arcana-accent";
+  const row = "flex items-center gap-2 font-sans text-sm text-arcana-parchment";
+
+  return (
+    <div className="space-y-3">
+      {/* Asked only until the reader's own details are saved; after that, new details are someone else's. */}
+      {!self && <fieldset aria-labelledby={whoseId}>
+        <p id={whoseId} className="mb-1.5 font-sans text-sm text-arcana-mist">{copy.whose}</p>
+        <div className="flex flex-wrap gap-x-5 gap-y-2">
+          {([true, false] as const).map((mine) => (
+            <label key={String(mine)} className={row}>
+              <input type="radio" name={whoseId} checked={isMe === mine} className={checkbox}
+                onChange={() => {
+                  // "Mine" leaves a saved person picked below for new details of the reader's own.
+                  if (mine && selected) onSelect(NEW_PROFILE);
+                  onChange({ ...value, isMe: mine });
+                }} />
+              {mine ? copy.mine : copy.someoneElses}
+            </label>
+          ))}
+        </div>
+      </fieldset>}
+      {/* Once the reader's own details are saved, one picker covers everyone: them, others, or new. */}
+      {self ? (
+        <ProfilePicker profiles={[self, ...others]} value={selected?.id ?? NEW_PROFILE} onChange={onSelect} />
+      ) : (
+        !isMe && others.length > 0 && (
+          <ProfilePicker label={copy.savedPerson} profiles={others} value={selected?.id ?? NEW_PROFILE} onChange={onSelect} />
+        )
+      )}
+      {!selected && (
+        <div>
+          <label htmlFor={nameId} className="mb-1.5 block font-sans text-sm text-arcana-mist">
+            {copy.name}{!nameRequired && <> <span className="text-arcana-mist/80">{page.optional}</span></>}
+          </label>
+          <input
+            id={nameId}
+            value={value.name}
+            onChange={(event) => onChange({ ...value, name: event.target.value })}
+            required={nameRequired}
+            maxLength={80}
+            // Must contain a non-space character; `title` is the browser's validation message.
+            pattern=".*\S.*"
+            title={copy.nameRequired}
+            autoComplete="off"
+            placeholder={isMe ? copy.yourNamePlaceholder : copy.whoIsThis}
+            className="w-full rounded-lg border border-arcana-accent/20 bg-arcana-ink px-4 py-3 font-sans text-arcana-parchment placeholder-arcana-mist/30 focus:border-arcana-accent/60 focus:outline-none focus:ring-1 focus:ring-arcana-accent/30"
+          />
+        </div>
+      )}
+      {!alwaysKept && (
+        <label className={row}>
+          <input type="checkbox" checked={value.keep} aria-describedby={value.keep ? noteId : undefined}
+            onChange={(event) => onChange({ ...value, keep: event.target.checked })} className={checkbox} />
+          {selected ? (selected.is_self ? copy.updateMine : copy.update(profileLabel(selected, language))) : copy.offer}
+        </label>
+      )}
+      {(value.keep || alwaysKept) && (
+        <p id={noteId} className="font-sans text-xs text-arcana-mist/80">
+          {alwaysKept && <>{copy.mineSaved} </>}{copy.storedNote}
+        </p>
+      )}
+    </div>
+  );
+}

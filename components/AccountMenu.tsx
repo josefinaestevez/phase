@@ -1,32 +1,39 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { confirmLeave, leaveFailed } from "@/lib/leave-guard";
+import { Suspense, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Button } from "@josefinaestevez/ui";
 import type { User } from "@supabase/supabase-js";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { authCopy } from "@/lib/auth-copy";
+import { journalCopy } from "@/lib/journal-copy";
+import { profilesCopy } from "@/lib/profiles-copy";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
+import { supabaseConfig } from "@/lib/supabase/config";
 import { useLanguage } from "./LanguageProvider";
+import { useAuthUser } from "./useAuthUser";
 
 type AuthMessage = "checkEmail" | "signInFailed" | "signUpFailed" | "googleFailed" | "signOutFailed" | "callbackFailed";
 
-export default function HomeAuth() {
+/** "Sign in", or an "Account" menu with the journal, My data and sign-out. Shown on every page. */
+export default function AccountMenu() {
+  if (!supabaseConfig) return null;
+  // useSearchParams needs a Suspense boundary on statically rendered pages.
+  return (
+    <Suspense>
+      <AccountControl />
+    </Suspense>
+  );
+}
+
+function AccountControl() {
   const { language } = useLanguage();
   const copy = authCopy[language];
   const searchParams = useSearchParams();
   const callbackFailed = searchParams.get("auth_error") === "1";
   const [requestedOpen, setRequestedOpen] = useState(false);
-  const [user, setUser] = useState<User | null | undefined>();
-
-  useEffect(() => {
-    const client = createAuthBrowserClient();
-    if (!client) return;
-    // The session only controls this client-side view. It never authorizes data access.
-    const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-    });
-    return () => subscription.unsubscribe();
-  }, []);
+  const user = useAuthUser();
 
   function closeDialog() {
     setRequestedOpen(false);
@@ -39,18 +46,119 @@ export default function HomeAuth() {
 
   return (
     <>
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        onClick={() => setRequestedOpen(true)}
-        className="absolute right-4 top-2 z-10 min-h-11 cursor-pointer rounded-sm px-2 text-xs uppercase tracking-widest text-arcana-mist hover:text-arcana-parchment focus-visible:outline-2 focus-visible:outline-arcana-accent"
-      >
-        {user ? copy.account : copy.signIn}
-      </button>
+      {user ? (
+        <AccountDropdown user={user} />
+      ) : (
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          disabled={user === undefined}
+          onClick={() => setRequestedOpen(true)}
+          className={TRIGGER_CLASS}
+        >
+          {copy.signIn}
+        </button>
+      )}
       {(requestedOpen || callbackFailed) && (
         <SignInDialog user={user} callbackFailed={callbackFailed} onClose={closeDialog} />
       )}
     </>
+  );
+}
+
+const TRIGGER_CLASS = "min-h-11 cursor-pointer rounded-sm px-2 text-xs uppercase tracking-widest text-arcana-mist hover:text-arcana-parchment focus-visible:outline-2 focus-visible:outline-arcana-accent disabled:cursor-default disabled:opacity-0";
+const ITEM_CLASS = "block w-full cursor-pointer rounded-lg px-3 py-2.5 text-left text-sm text-arcana-parchment hover:bg-arcana-accent/10 focus-visible:outline-2 focus-visible:outline-arcana-accent";
+
+function AccountDropdown({ user }: { user: User }) {
+  const { language } = useLanguage();
+  const copy = authCopy[language];
+  const menuId = useId();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const [signOutState, setSignOutState] = useState<"pending" | "failed">();
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointer(event: PointerEvent) {
+      if (containerRef.current?.contains(event.target as Node)) return;
+      setOpen(false);
+      setSignOutState(undefined);
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      setSignOutState(undefined);
+      triggerRef.current?.focus();
+    }
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  async function signOut() {
+    const client = createAuthBrowserClient();
+    if (!client || signOutState === "pending") return;
+    // A reading on screen that isn't saved yet: ask first.
+    if (!(await confirmLeave())) return;
+    setSignOutState("pending");
+    try {
+      const { error } = await client.auth.signOut({ scope: "local" });
+      if (error) throw error;
+      setOpen(false);
+      setSignOutState(undefined);
+      // A full page load on purpose, so nothing calculated while signed in stays in memory.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign("/");
+    } catch {
+      // Still here: the unsaved reading keeps its protection, and the menu shows the failure
+      // (clicking the leave dialog closed it).
+      leaveFailed();
+      setOpen(true);
+      setSignOutState("failed");
+    }
+  }
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        onClick={() => {
+          setOpen(!open);
+          setSignOutState(undefined);
+        }}
+        className={`${TRIGGER_CLASS} inline-flex items-center gap-1`}
+      >
+        {copy.account}
+        <svg aria-hidden="true" viewBox="0 0 16 16" className={`size-3 stroke-current transition-transform ${open ? "rotate-180" : ""}`} fill="none">
+          <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
+        </svg>
+      </button>
+      {open && (
+        <div
+          id={menuId}
+          className="absolute right-0 top-full z-20 mt-1 w-60 space-y-1 rounded-xl border border-arcana-accent/20 bg-arcana-ink p-2 text-left shadow-2xl shadow-black/50"
+        >
+          {user.email && <p className="break-all px-3 py-2 text-xs text-arcana-mist">{user.email}</p>}
+          <nav aria-label={copy.account} className="space-y-1">
+            <Link href="/journal" className={ITEM_CLASS} onClick={() => setOpen(false)}>{journalCopy[language].title}</Link>
+            <Link href="/my-data" className={ITEM_CLASS} onClick={() => setOpen(false)}>{profilesCopy[language].title}</Link>
+          </nav>
+          <div className="border-t border-arcana-accent/15 pt-1">
+            <button type="button" className={ITEM_CLASS} disabled={signOutState === "pending"} onClick={signOut}>
+              {copy.signOut}
+            </button>
+          </div>
+          {signOutState === "failed" && <p role="alert" className="px-3 py-1 text-xs text-red-300">{copy.signOutFailed}</p>}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -162,14 +270,19 @@ function AccountPanel({ titleId, user, callbackFailed, onDone }: {
   async function signOut() {
     const client = createAuthBrowserClient();
     if (!client || pending) return;
+    // Same flow as the account menu: ask about unsaved work, then reload so nothing stays in memory.
+    if (!(await confirmLeave())) return;
 
     setPending(true);
     setMessage(null);
     try {
       const { error } = await client.auth.signOut({ scope: "local" });
-      if (error) setMessage("signOutFailed");
-      else onDone();
+      if (error) throw error;
+      onDone();
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign("/");
     } catch {
+      leaveFailed();
       setMessage("signOutFailed");
     } finally {
       setPending(false);

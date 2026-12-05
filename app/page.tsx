@@ -2,20 +2,16 @@
 
 import { buttonVariants } from "@josefinaestevez/ui";
 import Link from "next/link";
-import { Suspense } from "react";
-import HomeAuth from "@/components/HomeAuth";
+import AccountMenu from "@/components/AccountMenu";
 import { useLanguage } from "@/components/LanguageProvider";
-import { supabaseConfig } from "@/lib/supabase/config";
 
 export default function HomePage() {
   const { copy } = useLanguage();
   return (
     <main className="relative flex flex-1 flex-col items-center justify-center px-4 py-12 text-center">
-      {supabaseConfig && (
-        <Suspense>
-          <HomeAuth />
-        </Suspense>
-      )}
+      <div className="absolute right-4 top-2 z-10">
+        <AccountMenu />
+      </div>
       {/* Subtle radial glow behind content */}
       <div
         aria-hidden
@@ -44,13 +40,21 @@ export default function HomePage() {
           {copy.heroIntro}
         </p>
 
-        {/* CTA */}
-        <Link
-          href="/transits"
-          className={buttonVariants({ shape: "pill", size: null, className: "px-8 py-3.5 text-sm" })}
-        >
-          {copy.heroCta}
-        </Link>
+        {/* CTAs: today's transits, or the birth chart on its own */}
+        <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <Link
+            href="/transits"
+            className={buttonVariants({ shape: "pill", size: null, className: "px-8 py-3.5 text-sm" })}
+          >
+            {copy.heroCta}
+          </Link>
+          <Link
+            href="/chart"
+            className={buttonVariants({ variant: "ghost", shape: "pill", size: null, className: "px-8 py-3.5 text-sm" })}
+          >
+            {copy.heroChartCta}
+          </Link>
+        </div>
 
         <p className="mt-8 font-sans text-xs text-arcana-mist">
           {copy.privacy}

@@ -6,12 +6,13 @@ import ChartWheel from "@/components/ChartWheel";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import SummaryCard from "@/components/SummaryCard";
 import { define, type GlossaryTerm } from "@/lib/glossary";
+import { SHOW_CHART_SUMMARY } from "@/lib/features";
 import { formatDegree, toZodiacDegree } from "@/lib/natal/format";
 import { houseTheme, ordinal } from "@/lib/natal/interpretations";
 import { ASPECT_COLORS, ASPECT_SYMBOLS, NODE_SYMBOLS, PLANET_SYMBOLS, SIGN_SYMBOLS } from "@/lib/symbols";
 import { chartView, DEFAULT_SETTINGS, HOUSE_SYSTEM_IDS, NODE_TYPES } from "@/lib/natal/view";
 import type { Translations } from "@/lib/translations";
-import { useLanguage } from "./LanguageProvider";
+import { usePersonLanguage } from "@/components/ForSelf";
 import type { BirthData, ChartResponse, ChartSettings, ChartView, NatalChart } from "@/types";
 
 const sectionTitle =
@@ -29,7 +30,7 @@ export default function NatalChartView({
   birthData: BirthData;
   summaryEnabled: boolean;
 }) {
-  const { t: { chart: t } } = useLanguage();
+  const { t: { chart: t } } = usePersonLanguage();
   const [state, setState] = useState<NatalChart | "loading" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
   // Kept in memory only, like the birth data; every option is already in the response.
@@ -82,7 +83,7 @@ export default function NatalChartView({
     <div className="space-y-10">
       <p className="font-sans text-sm leading-relaxed text-arcana-mist">{t.intro}</p>
 
-      {summaryEnabled && (
+      {summaryEnabled && SHOW_CHART_SUMMARY && (
         // A new house system or node type starts over, so the summary always matches the chart shown.
         <ChartSummary
           key={`${settings.houseSystem}-${settings.nodeType}`}
@@ -120,7 +121,7 @@ function ChartSummary({ birthData, settings }: { birthData: BirthData; settings:
   const [attempt, setAttempt] = useState(0);
   const container = useRef<HTMLDivElement>(null);
   const retryButton = useRef<HTMLButtonElement>(null);
-  const { t: { chart: t, chartSummary: copy } } = useLanguage();
+  const { t: { chart: t, chartSummary: copy } } = usePersonLanguage();
   const body = useMemo(() => ({ ...birthData, ...settings }), [birthData, settings]);
 
   useEffect(() => {
@@ -193,7 +194,7 @@ function ChartSettingsPanel({
   onChange: (settings: ChartSettings) => void;
   hasHouses: boolean;
 }) {
-  const { language, t: { chart: t } } = useLanguage();
+  const { language, t: { chart: t } } = usePersonLanguage();
   const option =
     "flex cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 hover:bg-arcana-accent/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-arcana-accent";
   return (
@@ -261,7 +262,7 @@ function ChartSettingsPanel({
 }
 
 function ChartNotes({ chart }: { chart: ChartView }) {
-  const { t: { chart: t } } = useLanguage();
+  const { t: { chart: t } } = usePersonLanguage();
   if (chart.houses) return null;
   return (
     <p
@@ -275,7 +276,7 @@ function ChartNotes({ chart }: { chart: ChartView }) {
 }
 
 function Planets({ chart }: { chart: ChartView }) {
-  const { copy, language, names, t: { chart: t } } = useLanguage();
+  const { copy, language, names, t: { chart: t } } = usePersonLanguage();
   return (
     <section aria-labelledby="chart-planets">
       <h2 id="chart-planets" className={sectionTitle}>
@@ -358,7 +359,7 @@ function Planets({ chart }: { chart: ChartView }) {
 }
 
 function AnglesAndHouses({ chart }: { chart: ChartView }) {
-  const { copy, language, names, t: { chart: t } } = useLanguage();
+  const { copy, language, names, t: { chart: t } } = usePersonLanguage();
   const { angles, houses } = chart;
   if (!angles || !houses) return null;
   const asc = toZodiacDegree(angles.ascendant);
@@ -429,7 +430,7 @@ function AnglesAndHouses({ chart }: { chart: ChartView }) {
 }
 
 function Aspects({ chart }: { chart: ChartView }) {
-  const { locale, names, t: { chart: t, terms } } = useLanguage();
+  const { locale, names, t: { chart: t, terms } } = usePersonLanguage();
   return (
     <section aria-labelledby="chart-aspects">
       <h2 id="chart-aspects" className={sectionTitle}>
@@ -483,7 +484,7 @@ const TERMS = [
 ] as const satisfies readonly GlossaryTerm[];
 
 function Terms() {
-  const { language, names, t } = useLanguage();
+  const { language, names, t } = usePersonLanguage();
   return (
     <Disclosure variant="card" summary={t.terms.toggle}>
       <dl className="space-y-2 border-l border-arcana-accent/15 pl-3 text-xs">

@@ -1,63 +1,342 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent } from "react";
-import { Button, Card, Header } from "@josefinaestevez/ui";
-import Link from "next/link";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { Button, Card } from "@josefinaestevez/ui";
+import { usePathname, useRouter } from "next/navigation";
 import BirthForm from "@/components/BirthForm";
-import TransitCard from "@/components/TransitCard";
-import HowToRead from "@/components/HowToRead";
-import SummaryCard from "@/components/SummaryCard";
+import TransitReading from "@/components/TransitReading";
+import SummaryCard, { Summary } from "@/components/SummaryCard";
+import Link from "next/link";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import NatalChartView from "@/components/NatalChartView";
+import SaveReading, { type SaveReadingHandle } from "@/components/SaveReading";
+import { setLeaveGuard } from "@/lib/leave-guard";
+import { SHOW_DAY_SUMMARY } from "@/lib/features";
+import SiteHeader from "@/components/SiteHeader";
+import { useAuthUser } from "@/components/useAuthUser";
+import { useProfiles } from "@/components/useProfiles";
+import { KeepDetailsFields, NEW_PROFILE, PersonSwitcher, profileLabel, type DetailsSaveStatus, type KeepChoice } from "@/components/ProfileFields";
+import { PROFILES_TABLE, profileBirthData, profileFields, sameBirthDetails, type Profile } from "@/lib/profiles";
+import { profilesCopy } from "@/lib/profiles-copy";
+import { createAuthBrowserClient } from "@/lib/supabase/browser";
+import { readingDateSchema, readingSnapshot, readingSnapshotSchema, type ReadingSnapshot } from "@/lib/journal";
+import { journalCopy } from "@/lib/journal-copy";
 import { useLanguage } from "./LanguageProvider";
+import { ForSelfContext, personLanguage } from "@/components/ForSelf";
 import type { BirthData, TransitInputField, TransitResponse, TransitResult } from "@/types";
 
 type PageState = "form" | "loading" | "results" | "error";
-type ResultTab = "transits" | "chart";
+export type ResultTab = "transits" | "chart";
 
-const RESULT_TABS: ResultTab[] = ["transits", "chart"];
+/** How long the page waits for sign-in and saved people before showing the form without them. */
+const PROFILES_WAIT_MS = 5000;
+/** How long to look for today's saved reading before calculating instead. */
+const SAVED_LOOKUP_MS = 2500;
 
-/** `summaryEnabled` is decided on the server, so no summary is requested when Gemini is off. */
+/**
+ * `summaryEnabled` is decided on the server, so no summary is requested when Gemini is off.
+ * The view comes from the path: /transits or /chart. Both pages share this component through
+ * their layout, so moving between them keeps the results on screen.
+ */
 export default function TransitsView({ summaryEnabled }: { summaryEnabled: boolean }) {
-  const { copy, t, locale, names: name } = useLanguage();
+  const user = useAuthUser();
+  const id = user === undefined ? undefined : (user?.id ?? null);
+  const [session, setSession] = useState<{ id: string | null | undefined; generation: number }>({ id, generation: 0 });
+  if (id !== undefined && id !== session.id) {
+    // A guest who signs in with a password keeps their results (to save them); Google and email
+    // links leave the page, so those start over. Signing out, here or in another tab, or switching
+    // account clears everything entered, so the next person sees none of it.
+    const wasSignedIn = typeof session.id === "string";
+    setSession({ id, generation: wasSignedIn ? session.generation + 1 : session.generation });
+  }
+  return <Readings key={session.generation} summaryEnabled={summaryEnabled} />;
+}
+
+function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
+  const view: ResultTab = usePathname() === "/chart" ? "chart" : "transits";
+  const router = useRouter();
+  const base = useLanguage();
+  const { copy, t, locale, language } = base;
+  const user = useAuthUser();
   const tc = t.chart;
   const [pageState, setPageState] = useState<PageState>("form");
   const [result, setResult] = useState<TransitResult | null>(null);
   const [invalidField, setInvalidField] = useState<TransitInputField | null>(null);
   const [submittedData, setSubmittedData] = useState<BirthData | null>(null);
-  // The chart is fetched the first time its tab opens, then kept mounted.
-  const [tab, setTab] = useState<ResultTab>("transits");
-  const [chartOpened, setChartOpened] = useState(false);
-  const tabRefs = useRef<Record<ResultTab, HTMLButtonElement | null>>({ transits: null, chart: null });
+  const [summary, setSummary] = useState<ReadingSnapshot["summary"]>();
+  // The saved person selected at submit, and the one whose exact details produced this result, if any.
+  const [submittedProfile, setSubmittedProfile] = useState<Profile | null>(null);
+  // Whether the submitted details were the reader's own, for wording ("your" or neutral).
+  const [submittedForSelf, setSubmittedForSelf] = useState(true);
+  const [resultProfile, setResultProfile] = useState<string>();
+  // Transits failed on the chart page: the chart still shows, the transits view offers a retry.
+  // "invalid": the details were rejected (retrying can't help); "error": anything else.
+  const [transitsFailed, setTransitsFailed] = useState<false | "invalid" | "error">(false);
+  // A reading this person already saved today: shown as it was saved, not recalculated.
+  const [savedToday, setSavedToday] = useState<{ id: string; reading: ReadingSnapshot }>();
+  const savedSummary = savedToday?.reading.summary;
+  // Only the summary on screen (in the current language) is saved; a saved reading keeps its
+  // summary when a language switch hides it (see SaveReading). Memoized: SaveReading compares it.
+  const shownSummary = summary?.language === language ? summary : undefined;
+  const birthTimeKnown = Boolean(submittedData?.birthTime);
+  const snapshot = useMemo(
+    () => (user && result && !savedToday ? readingSnapshot(result, birthTimeKnown, shownSummary) : null),
+    [user, result, savedToday, birthTimeKnown, shownSummary],
+  );
 
-  function openTab(next: ResultTab, focus = false) {
-    setTab(next);
-    if (next === "chart") setChartOpened(true);
-    if (focus) tabRefs.current[next]?.focus();
+
+  // Signed-in readers with saved details skip the form: the page opens on their own results. It
+  // waits for sign-in and saved people to decide, at most PROFILES_WAIT_MS; after that the form
+  // shows and nothing replaces it automatically.
+  const { profiles, reload: reloadProfiles } = useProfiles(user?.id);
+  const savedPeople = Array.isArray(profiles) ? profiles : [];
+  const known = user === null || (user !== undefined && profiles !== "loading");
+  const [waitedTooLong, setWaitedTooLong] = useState(false);
+  useEffect(() => {
+    if (known) return;
+    const timer = setTimeout(() => setWaitedTooLong(true), PROFILES_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [known]);
+  // Decided once, on arrival: open someone's results, or show the form.
+  const [arrival, setArrival] = useState<"pending" | "form" | Profile>("pending");
+  if (arrival === "pending" && (known || waitedTooLong)) {
+    const opening = known && user ? savedPeople.find((p) => p.is_self) : undefined;
+    setArrival(opening ?? "form");
   }
 
-  function handleTabKey(event: KeyboardEvent<HTMLButtonElement>) {
-    const index = RESULT_TABS.indexOf(tab);
-    const last = RESULT_TABS.length - 1;
-    const target = {
-      ArrowRight: (index + 1) % RESULT_TABS.length,
-      ArrowLeft: (index + last) % RESULT_TABS.length,
-      Home: 0,
-      End: last,
-    }[event.key];
-    if (target == null) return;
-    event.preventDefault();
-    openTab(RESULT_TABS[target], true);
+  // The form only changes person when the reader picks one, so it never resets under them.
+  // Scoped to the account, so another sign-in in this tab starts fresh.
+  const [chosen, setChosen] = useState<{ owner: string; id: string }>();
+  const chosenProfile = chosen && chosen.owner === user?.id ? chosen.id : undefined;
+  const setChosenProfile = (id: string) => user && setChosen({ owner: user.id, id });
+  const activeProfile = savedPeople.find((p) => p.id === chosenProfile) ?? null;
+  // Details last entered by hand, so "Change details" lets the reader edit them rather than start over.
+  const [formInitial, setFormInitial] = useState<BirthData>();
+  // Optional name for someone not saved yet: labels their results and prefills "Save details".
+  // The form's opt-in to keep these details; the name also labels the results.
+  const [keepChoice, setKeepChoice] = useState<KeepChoice>({ keep: false, name: "" });
+  const canBeMe = !savedPeople.some((p) => p.is_self);
+  // Keeps the reader's "Mine" / "Someone else's" choice: only the name and the opt-in start over.
+  const resetKeep = () => setKeepChoice((choice) => ({ keep: false, name: "", isMe: choice.isMe }));
+  // "Mine" by default until the reader's own details are saved; then new details are someone else's.
+  const keepIsMe = canBeMe && (keepChoice.isMe ?? true);
+  const [submittedName, setSubmittedName] = useState<string>();
+  /**
+   * The saved person these details belong to. A typed name must match too: two people can share
+   * birth details, and "Someone else…" named "Alex" isn't "me" just because the details are equal.
+   */
+  const findSaved = (data: BirthData, name?: string) => savedPeople.find((p) =>
+    sameBirthDetails(profileBirthData(p), data) && (!name || p.name.trim().toLowerCase() === name.toLowerCase()));
+  // Whose saved details produced these results. Also matched once saved people load, for a guest
+  // who signs in after calculating.
+  const linkedProfile = resultProfile ?? (submittedData ? findSaved(submittedData, submittedName)?.id : undefined);
+  const profileId = activeProfile?.id ?? NEW_PROFILE;
+  const [profileSave, setProfileSave] = useState<DetailsSaveStatus>();
+  // Ask before anything replaces or leaves what this page shows and isn't saved: on Transits,
+  // today's transits not in the journal; on Birth chart, birth details not saved (the chart is
+  // drawn from them, so saving them keeps it).
+  const [readingSaved, setReadingSaved] = useState(false);
+  const unsavedKind: "transits" | "chart" | null = view === "transits"
+    ? (snapshot && !readingSaved ? "transits" : null)
+    : (user && submittedData && Array.isArray(profiles) && !linkedProfile && profileSave !== "saved" ? "chart" : null);
+  const unsaved = unsavedKind !== null;
+  const saveReading = useRef<SaveReadingHandle>(null);
+  // The question is fixed when the dialog opens, so its wording and Save can't change under the reader.
+  const [leavePrompt, setLeavePrompt] = useState<{ resolve: (ok: boolean) => void; kind: "transits" | "chart" }>();
+  const askToLeave = () => new Promise<boolean>((resolve) => setLeavePrompt({ resolve, kind: unsavedKind ?? "transits" }));
+  // Set once the reader agrees to leave, so the browser doesn't ask a second time.
+  const leaving = useRef(false);
+  useEffect(() => {
+    if (!unsaved) return;
+    leaving.current = false;
+    // Sign out (account menu) asks through this guard.
+    const removeGuard = setLeaveGuard({
+      ask: () => askToLeave().then((ok) => (leaving.current = ok)),
+      abort: () => (leaving.current = false),
+    });
+    // Any link off this page, to the other readings page included.
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = (event.target as Element | null)?.closest?.("a[href]");
+      if (!(link instanceof HTMLAnchorElement) || link.target === "_blank" || link.hasAttribute("download")) return;
+      const url = new URL(link.href);
+      if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return;
+      // Stops the link navigating; its own click handlers (e.g. closing the menu) still run.
+      event.preventDefault();
+      void askToLeave().then((ok) => ok && router.push(url.pathname + url.search + url.hash));
+    };
+    // Reload, closing the tab or typing another address: the browser's own prompt.
+    const onUnload = (event: BeforeUnloadEvent) => {
+      if (!leaving.current) event.preventDefault();
+    };
+    document.addEventListener("click", onClick, true);
+    window.addEventListener("beforeunload", onUnload);
+    return () => {
+      removeGuard();
+      document.removeEventListener("click", onClick, true);
+      window.removeEventListener("beforeunload", onUnload);
+    };
+    // askToLeave is recreated every render; it only reads unsavedKind, which is listed. Re-running on
+    // each render would also reset `leaving` and bring back the browser's second prompt.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unsaved, unsavedKind, router]);
+  // Saved meanwhile (e.g. a details save finishing in the background): nothing left to ask.
+  if (leavePrompt && !unsaved) {
+    setLeavePrompt(undefined);
+    leavePrompt.resolve(true);
+  }
+  /** Runs `action` once the reader has saved or chosen to drop an unsaved reading. */
+  const afterConfirm = (action: () => void) => {
+    if (!unsaved) return action();
+    void askToLeave().then((ok) => ok && action());
+  };
+  // Increments on every submit and reset, so late profile saves can tell they're stale.
+  const submission = useRef(0);
+  // The submission whose transits were already requested.
+  const transitsRequested = useRef(-1);
+  const resultsHeading = useRef<HTMLHeadingElement>(null);
+  // Each view's content (and its Gemini summary) loads the first time it's shown, then stays mounted.
+  const [opened, setOpened] = useState<Record<ResultTab, boolean>>({ transits: view === "transits", chart: view === "chart" });
+  if (!opened[view]) setOpened({ ...opened, [view]: true });
+
+  /** Saves or updates the details shown in the results, at the reader's request. True once saved. */
+  async function saveProfile(
+    choice: { isSelf: boolean; name: string },
+    data = submittedData,
+    active = submittedProfile,
+  ): Promise<boolean> {
+    const client = createAuthBrowserClient();
+    if (!client || !user || !data || profileSave === "saving") return false;
+    const fields = profileFields(data, choice.name);
+    if (!fields) {
+      setProfileSave("failed");
+      return false;
+    }
+    // A save that finishes after "New calculation" or another submit must not touch that page.
+    const token = submission.current;
+    const current = () => submission.current === token;
+    setProfileSave("saving");
+
+    try {
+      const { data: row, error } = active
+        ? await client.from(PROFILES_TABLE).update({ ...fields, updated_at: new Date().toISOString() })
+          .eq("id", active.id).eq("user_id", user.id).select("id").single()
+        : await client.from(PROFILES_TABLE).insert({ ...fields, is_self: choice.isSelf, user_id: user.id })
+          .select("id").single();
+      if (error) {
+        // 23505: unique violation, i.e. someone with this name (or a second "me") is already saved.
+        if (error.code === "23505" && !active && current()) {
+          setProfileSave(choice.isSelf ? "selfExists" : "duplicate");
+          return false;
+        }
+        throw error;
+      }
+      reloadProfiles();
+      if (!current()) return true;
+      setProfileSave("saved");
+      setResultProfile(row.id);
+      // Change details then edits (and can update) the person just saved, not a blank new one.
+      if (!active) setChosenProfile(row.id);
+      return true;
+    } catch {
+      if (current()) setProfileSave("failed");
+      return false;
+    }
   }
 
-  async function handleFormSubmit(data: BirthData) {
+  /** The person's reading saved earlier today, if any. Failures just mean "recalculate". */
+  async function findSavedToday(profileId: string) {
+    const client = createAuthBrowserClient();
+    if (!client || !user) return null;
+    // Never hold up the calculation: after SAVED_LOOKUP_MS, just calculate.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), SAVED_LOOKUP_MS);
+    try {
+      const { data } = await client.from("phase_saved_readings")
+        .select("id, calculated_for, reading")
+        .eq("user_id", user.id)
+        .eq("profile_id", profileId)
+        .order("calculated_for", { ascending: false })
+        .limit(1)
+        .abortSignal(controller.signal)
+        .maybeSingle();
+      const date = readingDateSchema.safeParse(data?.calculated_for);
+      const reading = readingSnapshotSchema.safeParse(data?.reading);
+      if (!data || !date.success || !reading.success) return null;
+      // "Today" in the reader's own timezone, like the results title.
+      if (new Date(date.data).toDateString() !== new Date().toDateString()) return null;
+      return { id: String(data.id), calculatedFor: date.data, reading: reading.data };
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function handleFormSubmit(data: BirthData, active: Profile | null = activeProfile, fromForm = false) {
+    const token = ++submission.current;
+    // Back on the form (Change details, or the API rejecting a field), it shows these details.
+    if (active) setChosenProfile(active.id);
+    setFormInitial(active && sameBirthDetails(data, profileBirthData(active)) ? undefined : data);
+    const name = active ? undefined : keepChoice.name.trim().slice(0, 80) || undefined;
+    // Ticked in the form: save (or update) these details alongside the calculation.
+    // Saved alongside the calculation: the reader's own new details always ("Mine"); someone
+    // else's, or changes to a saved person, only when ticked in the form.
+    const keep = !fromForm || !user ? null
+      : active ? (keepChoice.keep ? { isSelf: active.is_self, name: active.name } : null)
+      : keepIsMe ? { isSelf: true, name: name ?? profilesCopy[language].me }
+      : keepChoice.keep && name ? { isSelf: false, name }
+      : null;
+    if (fromForm) setKeepChoice((choice) => ({ ...choice, keep: false }));
+    setSubmittedName(name);
+    setProfileSave(undefined);
+    setSubmittedProfile(active);
+    setSubmittedForSelf(!user || (active ? active.is_self : keepIsMe));
+    // Link the reading to a person only if these are someone's saved details (the selected person
+    // first); a successful save links it too.
+    const matching = active && sameBirthDetails(profileBirthData(active), data)
+      ? active
+      : findSaved(data, name);
+    setResultProfile(matching?.id);
+    setSavedToday(undefined);
     setSubmittedData(data);
-    setTab("transits");
-    setChartOpened(false);
-    setPageState("loading");
+    setOpened({ transits: view === "transits", chart: view === "chart" });
+    setTransitsFailed(false);
     setResult(null);
+    setSummary(undefined);
     setInvalidField(null);
+    if (keep) void saveProfile(keep, data, active);
+    // Each page calculates only what it shows: the chart loads on its own, and transits wait until
+    // the Transits page is opened.
+    if (view === "chart") return setPageState("results");
+    setPageState("loading");
+    transitsRequested.current = token;
+    await loadTransits(data, matching?.id, token);
+  }
 
+  /** Today's saved reading for this person if there is one, otherwise newly calculated transits. */
+  async function loadTransits(data: BirthData, profileId: string | undefined, token: number) {
+    // Today's saved reading for this person is shown as saved: same transits, same summary.
+    const saved = profileId ? await findSavedToday(profileId) : null;
+    if (submission.current !== token) return;
+    if (saved) {
+      setSavedToday({ id: saved.id, reading: saved.reading });
+      setResult({
+        transits: saved.reading.transits,
+        natalPositions: saved.reading.natalPositions,
+        currentPositions: [],
+        calculatedFor: saved.calculatedFor,
+        provider: "ephemeris",
+      });
+      setPageState("results");
+      return;
+    }
+
+    await fetchTransits(data, token);
+  }
+
+  /** Calculates transits for `data`; ignored if another submit or reset happened meanwhile. */
+  async function fetchTransits(data: BirthData, token: number) {
     try {
       const res = await fetch("/api/transits", {
         method: "POST",
@@ -65,9 +344,12 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
         body: JSON.stringify(data),
       });
       const json = (await res.json().catch(() => null)) as TransitResponse | null;
+      if (submission.current !== token) return;
       if (res.status === 400 && json?.field) {
         setInvalidField(json.field);
-        setPageState("form");
+        // Chart already shown: keep it, and let the transits view offer to change the details.
+        setTransitsFailed("invalid");
+        setPageState((state) => state === "results" ? "results" : "form");
         return;
       }
       if (!res.ok || !json?.data) {
@@ -76,72 +358,174 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
       setResult(json.data);
       setPageState("results");
     } catch {
-      setPageState("error");
+      if (submission.current !== token) return;
+      // Already showing the chart: keep it, and let the transits view show the failure.
+      setTransitsFailed("error");
+      setPageState((state) => state === "results" ? "results" : "error");
     }
   }
 
+  /** Recalculates only the transits, keeping the chart and anything already shown. */
+  function retryTransits() {
+    if (!submittedData) return handleReset();
+    setTransitsFailed(false);
+    setPageState((state) => state === "error" ? "loading" : state);
+    void fetchTransits(submittedData, submission.current);
+  }
+
   function handleReset() {
+    submission.current += 1;
     setPageState("form");
     setResult(null);
+    setSummary(undefined);
+    setResultProfile(undefined);
+    setSubmittedProfile(null);
+    setSavedToday(undefined);
+    setProfileSave(undefined);
     setInvalidField(null);
     setSubmittedData(null);
-    setTab("transits");
-    setChartOpened(false);
+    setTransitsFailed(false);
+    setOpened({ transits: view === "transits", chart: view === "chart" });
+  }
+
+  // Opens the arrival person's results once. Deferred so it starts outside the effect body; the
+  // cleanup cancels a run that's superseded (e.g. React's development double-run).
+  const autoRan = useRef(false);
+  const openSaved = useEffectEvent((profile: Profile) => {
+    void handleFormSubmit(profileBirthData(profile), profile);
+  });
+  useEffect(() => {
+    if (autoRan.current || typeof arrival !== "object") return;
+    const timer = setTimeout(() => {
+      autoRan.current = true;
+      openSaved(arrival);
+      // From here on, coming back to the form ("Calculate for someone else") shows it as usual.
+      setArrival("form");
+    });
+    return () => clearTimeout(timer);
+  }, [arrival]);
+
+  // Transits for details submitted on the chart page: calculated the first time Transits is opened.
+  const startTransits = useEffectEvent(() => {
+    if (!submittedData || transitsRequested.current === submission.current) return;
+    transitsRequested.current = submission.current;
+    void loadTransits(submittedData, resultProfile, submission.current);
+  });
+  const needsTransits = view === "transits" && pageState === "results" && Boolean(submittedData) && !result && !transitsFailed;
+  useEffect(() => {
+    if (needsTransits) startTransits();
+  }, [needsTransits]);
+
+  // The chart doesn't depend on transits: the chart page shows it while they load or after they fail.
+  const showResults = Boolean(submittedData) && (pageState === "results" || (view === "chart" && (pageState === "loading" || pageState === "error")));
+
+  // "Your"/"my" for the reader's own details, neutral for someone else's: the form follows whose
+  // details are being entered, the results whose they turned out to be.
+  const formForSelf = !user || (activeProfile ? activeProfile.is_self : keepIsMe);
+  const linkedPerson = savedPeople.find((p) => p.id === linkedProfile);
+  const resultsForSelf = !user || (linkedPerson ? linkedPerson.is_self : submittedForSelf);
+  const formText = personLanguage(base, formForSelf);
+  const resultsText = personLanguage(base, resultsForSelf);
+
+  /** From the results' person dropdown: someone saved shows their results, "Someone else" the form. */
+  function switchPerson(id: string) {
+    const person = savedPeople.find((p) => p.id === id);
+    if (person) return void handleFormSubmit(profileBirthData(person), person);
+    handleReset();
+    setFormInitial(undefined);
+    resetKeep();
+    setChosenProfile(NEW_PROFILE);
   }
 
   return (
     <div className="flex-1">
-      <Header
-        brand="Phase"
-        brandLabel={copy.home}
-        linkComponent={Link}
-        navLabel={copy.mainNav}
-        items={[{ href: "/transits", label: copy.transits, active: true }]}
-      />
+      <SiteHeader active={view} />
+
+      {/* Whose readings these are, shared by Transits and Birth chart: saved people switch
+          instantly; Change details goes back to the form with these details. */}
+      {showResults && submittedData && (
+        <div className="border-b border-arcana-accent/10 bg-arcana-ink/60">
+          <div className="mx-auto flex max-w-2xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 font-sans text-sm text-arcana-mist/80">
+            {savedPeople.length > 0 ? (
+              <PersonSwitcher people={savedPeople} value={linkedProfile} unsavedLabel={submittedName} onChange={(id) => afterConfirm(() => switchPerson(id))} />
+            ) : (
+              submittedName && <p className="text-arcana-parchment">{submittedName}</p>
+            )}
+            {/* One line; a long place name is cut off with "…" (full text on hover). */}
+            <p className="min-w-0 flex-1 truncate" title={submittedData.birthPlace}>
+              {formatDate(parseIsoDate(submittedData.birthDate), locale)}
+              {submittedData.birthTime && <> · {formatTime(submittedData.birthTime, locale)}</>}
+              {" "}· {submittedData.birthPlace}
+            </p>
+            <button type="button" onClick={() => afterConfirm(handleReset)} className="cursor-pointer text-arcana-accent/80 underline-offset-4 hover:text-arcana-accent hover:underline focus-visible:outline-2 focus-visible:outline-arcana-accent">
+              {profilesCopy[language].changeDetails}
+            </button>
+          </div>
+        </div>
+      )}
 
       <main className="mx-auto max-w-2xl px-4 py-12">
-        {(pageState === "results" || pageState === "error") && (
-          <div className="mb-6 flex justify-end">
-            <Button variant="ghost" size="sm" shape="pill" onClick={handleReset}>
-              ← {copy.newCalculation}
-            </Button>
-          </div>
-        )}
         {/* FORM */}
         {(pageState === "form" || pageState === "loading") && (
           <div hidden={pageState === "loading"}>
             <div className="mb-8 text-center">
               <h1 className="mb-2 font-serif font-light text-3xl text-arcana-parchment">
-                {copy.title}
+                {view === "chart" ? formText.t.chart.title : formText.copy.title}
               </h1>
               <p className="font-sans text-arcana-mist">
-                {copy.intro}
+                {view === "chart" ? formText.copy.chartIntro : formText.copy.intro}
               </p>
             </div>
             <Card className="p-6 sm:p-8">
-              <BirthForm
-                onSubmit={handleFormSubmit}
+              {arrival !== "form" && <p role="status" className="text-center text-sm text-arcana-mist">{profilesCopy[language].loading}</p>}
+              {arrival === "form" && <BirthForm
+                // Changes only when the reader picks someone, so typed input is never replaced.
+                key={profileId}
+                initial={formInitial ?? (activeProfile ? profileBirthData(activeProfile) : undefined)}
+                submitLabel={view === "chart" ? formText.copy.showChart : formText.copy.showTransits}
+                onSubmit={(data) => void handleFormSubmit(data, activeProfile, true)}
                 isLoading={pageState === "loading"}
                 invalidField={invalidField}
                 onEdit={(field) => setInvalidField((current) => current === field ? null : current)}
                 onInvalid={setInvalidField}
-              />
+              >
+                {/* Who the details are for, and whether to keep them: last, as the least essential. */}
+                {user && (
+                  <KeepDetailsFields
+                    self={savedPeople.find((p) => p.is_self)}
+                    others={savedPeople.filter((p) => !p.is_self)}
+                    selected={activeProfile}
+                    onSelect={(id) => {
+                      setInvalidField(null);
+                      setFormInitial(undefined);
+                      resetKeep();
+                      setChosenProfile(id);
+                    }}
+                    defaultIsMe={canBeMe}
+                    value={keepChoice}
+                    onChange={setKeepChoice}
+                  />
+                )}
+              </BirthForm>}
+              {profiles === "error" && (
+                <p role="alert" className="mt-4 text-sm text-red-300">{profilesCopy[language].loadFailed}</p>
+              )}
             </Card>
           </div>
         )}
 
         {/* LOADING */}
-        {pageState === "loading" && (
+        {pageState === "loading" && !showResults && (
           <div className="text-center">
-            <LoadingSpinner label={copy.calculating} />
+            <LoadingSpinner label={resultsText.copy.calculating} />
             <p className="font-sans text-sm text-arcana-mist/80">
-              {copy.computing}
+              {resultsText.copy.computing}
             </p>
           </div>
         )}
 
         {/* ERROR */}
-        {pageState === "error" && (
+        {pageState === "error" && !showResults && (
           <div className="text-center">
             <div className="mx-auto mb-6 flex h-12 w-12 items-center justify-center rounded-full border border-rose-800/50 bg-rose-950/30">
               <span className="text-rose-400">!</span>
@@ -149,154 +533,260 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
             <h2 className="mb-2 font-serif font-light text-xl text-arcana-parchment">
               {copy.errorTitle}
             </h2>
-            <p className="mb-6 font-sans text-sm text-arcana-mist">{copy.transitError}</p>
-            <Button variant="ghost" shape="pill" onClick={handleReset}>
-              {tc.retry}
-            </Button>
+            <p className="mb-6 font-sans text-sm text-arcana-mist">{resultsText.copy.transitError}</p>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button variant="ghost" shape="pill" onClick={retryTransits}>
+                {tc.retry}
+              </Button>
+              <Button variant="ghost" shape="pill" onClick={handleReset}>
+                {profilesCopy[language].changeDetails}
+              </Button>
+            </div>
           </div>
         )}
 
         {/* RESULTS */}
-        {pageState === "results" && result && (
+        {showResults && submittedData && (
+          <ForSelfContext.Provider value={resultsForSelf}>
           <div>
             {/* Results header */}
             <div className="mb-8 text-center">
-              <h1 className="mb-1 font-serif font-light text-2xl text-arcana-parchment">
-                {tab === "chart"
-                  ? tc.title
-                  : copy.datedTitle(formatDate(new Date(result.calculatedFor), locale))}
+              <h1 ref={resultsHeading} tabIndex={-1} className="mb-1 font-serif font-light text-2xl text-arcana-parchment focus:outline-none">
+                {view === "chart"
+                  ? resultsText.t.chart.title
+                  : result ? resultsText.copy.datedTitle(formatDate(new Date(result.calculatedFor), locale)) : resultsText.copy.title}
               </h1>
-              {submittedData && (
-                <p className="font-sans text-sm text-arcana-mist/80">
-                  {copy.born(
-                    formatDate(parseIsoDate(submittedData.birthDate), locale),
-                    submittedData.birthTime && formatTime(submittedData.birthTime, locale),
-                  )}
-                  {" "}· {submittedData.birthPlace}
-                </p>
-              )}
-              {result.provider === "mock" && tab === "transits" && (
+              {result?.provider === "mock" && view === "transits" && (
                 <p
                   role="status"
                   className="mt-3 inline-block rounded-lg border border-arcana-accent/30 bg-arcana-accent/5 px-3 py-1.5 font-sans text-xs text-arcana-accent/80"
                 >
-                  {copy.mock}
+                  {resultsText.copy.mock}
                 </p>
               )}
             </div>
 
-            <div
-              role="tablist"
-              aria-label={tc.tabsLabel}
-              className="mb-8 flex justify-center gap-1 rounded-full border border-arcana-accent/15 p-1 font-sans text-sm"
-            >
-              {RESULT_TABS.map((id) => (
-                <button
-                  key={id}
-                  ref={(el) => {
-                    tabRefs.current[id] = el;
-                  }}
-                  id={`tab-${id}`}
-                  role="tab"
-                  type="button"
-                  aria-selected={tab === id}
-                  aria-controls={`panel-${id}`}
-                  tabIndex={tab === id ? 0 : -1}
-                  onClick={() => openTab(id)}
-                  onKeyDown={handleTabKey}
-                  className={`flex-1 rounded-full px-4 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-arcana-accent ${
-                    tab === id
-                      ? "bg-arcana-accent/15 text-arcana-parchment"
-                      : "text-arcana-mist/80 hover:text-arcana-mist"
-                  }`}
-                >
-                  {id === "chart" ? tc.chartTab : tc.transitsTab}
-                </button>
-              ))}
-            </div>
+            {/* The outcome of "Keep these birth details" ticked in the form. */}
+            {profileSave && profileSave !== "saving" && (
+              <p role={profileSave === "saved" ? "status" : "alert"}
+                className={`mb-6 text-center text-sm ${profileSave === "saved" ? "text-arcana-mist" : "text-red-300"}`}>
+                {{
+                  saved: profilesCopy[language].saved,
+                  failed: profilesCopy[language].saveFailed,
+                  duplicate: profilesCopy[language].duplicateName,
+                  selfExists: profilesCopy[language].selfExists,
+                }[profileSave]}
+              </p>
+            )}
 
-            <div
-              id="panel-transits"
-              role="tabpanel"
-              aria-labelledby="tab-transits"
-              hidden={tab !== "transits"}
-            >
-              {summaryEnabled &&
+            <div hidden={view !== "transits"}>
+              {!result && (transitsFailed || pageState === "error" ? (
+                <div className="text-center">
+                  <p className="mb-6 font-sans text-sm text-arcana-mist">{resultsText.copy.transitError}</p>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {/* Rejected details fail the same way every time: only changing them helps. */}
+                    {transitsFailed !== "invalid" && (
+                      <Button variant="ghost" shape="pill" onClick={retryTransits}>
+                        {tc.retry}
+                      </Button>
+                    )}
+                    <Button variant="ghost" shape="pill" onClick={() => afterConfirm(() => {
+                      // Back on the form, the rejected field stays marked.
+                      const field = invalidField;
+                      handleReset();
+                      setInvalidField(field);
+                    })}>
+                      {profilesCopy[language].changeDetails}
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <LoadingSpinner label={resultsText.copy.calculating} />
+              ))}
+              {result && <>
+              {/* Today's saved reading shows only the summary it was saved with: a new one would be
+                  written for transits recalculated now. Otherwise ask Gemini, once the view is opened. */}
+              {!SHOW_DAY_SUMMARY ? null : savedToday ? (
+                savedSummary && <Summary summary={savedSummary.data} copy={resultsText.t.summary} language={savedSummary.language} />
+              ) : (
+                opened.transits &&
+                summaryEnabled &&
                 submittedData &&
                 result.provider === "ephemeris" &&
-                result.transits.length > 0 && <SummaryCard birthData={submittedData} />}
-
-              {/* No transits edge case */}
-              {result.transits.length === 0 ? (
-                <Card className="p-8 text-center sm:p-8">
-                  <p className="font-sans text-arcana-mist">
-                    {copy.noTransits}
-                  </p>
-                </Card>
-              ) : (
-                <>
-                  <HowToRead />
-                  <div className="mb-4 flex items-center justify-between">
-                    <p className="font-sans text-xs text-arcana-mist/80">
-                      {copy.transitCount(result.transits.length.toLocaleString(locale), result.transits.length === 1)}
-                    </p>
-                    <p className="font-sans text-xs text-arcana-mist/80">{copy.sort}</p>
-                  </div>
-                  <div className="space-y-3">
-                    {result.transits.map((transit) => (
-                      <TransitCard key={transit.id} transit={transit} />
-                    ))}
-                  </div>
-                </>
+                result.transits.length > 0 && (
+                  <SummaryCard
+                    birthData={submittedData}
+                    onResolved={(data, language) => setSummary({ data, language })}
+                    onUnavailable={() => setSummary(undefined)}
+                  />
+                )
               )}
-
-              {/* Natal positions */}
-              <section className="mt-10">
-                <h2 className="mb-3 font-sans text-xs font-medium uppercase tracking-widest text-arcana-mist/80">
-                  {copy.natalPositions}
-                </h2>
-                <Card variant="muted" className="px-5 py-4 sm:px-5 sm:py-4">
-                  <div className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
-                    {result.natalPositions.map((pos) => (
-                      <div key={pos.planet} className="flex items-baseline gap-1.5">
-                        <span className="w-16 shrink-0 font-sans text-xs text-arcana-mist/80">
-                          {name(pos.planet)}
-                        </span>
-                        <span className="font-sans text-xs font-medium text-arcana-parchment/70">
-                          {name(pos.sign)} {Math.floor(pos.degreeInSign).toLocaleString(locale)}°
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </Card>
-                <button
-                  type="button"
-                  onClick={() => {
-                    openTab("chart", true);
-                    window.scrollTo({ top: 0 });
-                  }}
-                  className="mt-3 font-sans text-sm text-arcana-accent/80 hover:text-arcana-accent focus:outline-none focus-visible:underline"
-                >
-                  {tc.openChart} →
-                </button>
-              </section>
-
-              {result.provider === "ephemeris" && (
-                <p className="mt-8 text-center font-sans text-xs text-arcana-mist/80">
-                  {submittedData?.birthTime ? copy.precise : copy.approximate}
+              {savedToday && (
+                <p className="mb-6 text-center text-sm text-arcana-mist">
+                  {journalCopy[language].savedToday}{" "}
+                  <Link href={`/journal/${savedToday.id}`} className="text-arcana-accent underline">
+                    {journalCopy[language].open}
+                  </Link>
                 </p>
               )}
+              {opened.transits && user && snapshot && (
+                <SaveReading
+                  ref={saveReading}
+                  onSavedChange={setReadingSaved}
+                  key={user.id}
+                  owner={user.id}
+                  calculatedFor={result.calculatedFor}
+                  reading={snapshot}
+                  profileId={linkedProfile}
+                  // Wait for a pending person save, so the reading links to them.
+                  disabled={profileSave === "saving"}
+                />
+              )}
+              <TransitReading
+                transits={result.transits}
+                natalPositions={result.natalPositions}
+                birthTimeKnown={result.provider === "ephemeris" ? Boolean(submittedData?.birthTime) : undefined}
+                onOpenChart={() => afterConfirm(() => {
+                  router.push("/chart", { scroll: false });
+                  window.scrollTo({ top: 0 });
+                  // The button is about to be hidden: move focus to the results heading.
+                  requestAnimationFrame(() => resultsHeading.current?.focus());
+                })}
+              />
+              </>}
             </div>
 
-            <div id="panel-chart" role="tabpanel" aria-labelledby="tab-chart" hidden={tab !== "chart"}>
-              {chartOpened && submittedData && (
+            <div hidden={view !== "chart"}>
+              {opened.chart && (
                 <NatalChartView birthData={submittedData} summaryEnabled={summaryEnabled} />
               )}
             </div>
           </div>
+          </ForSelfContext.Provider>
         )}
       </main>
+      {leavePrompt && (
+        <LeaveDialog
+          kind={leavePrompt.kind}
+          // A details save in progress holds the reading save, so it can link to that person.
+          saveDisabled={profileSave === "saving"}
+          details={{
+            submitted: submittedProfile,
+            canBeMe: !savedPeople.some((p) => p.is_self),
+            // Only details submitted as the reader's own default to "mine".
+            defaultIsMe: canBeMe && submittedForSelf,
+            defaultName: submittedName,
+            status: profileSave,
+          }}
+          onSave={(choice) => unsavedKind === "chart"
+            ? saveProfile(choice ?? { isSelf: false, name: "" })
+            : (saveReading.current?.save() ?? Promise.resolve(false))}
+          onClose={(ok) => {
+            setLeavePrompt(undefined);
+            leavePrompt.resolve(ok);
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+/** Asks whether to save what's on screen (today's transits, or the chart's birth details) first. */
+function LeaveDialog({ kind, saveDisabled, details, onSave, onClose }: {
+  kind: "transits" | "chart";
+  saveDisabled: boolean;
+  details: { submitted: Profile | null; canBeMe: boolean; defaultIsMe: boolean; defaultName?: string; status?: DetailsSaveStatus };
+  onSave: (choice?: { isSelf: boolean; name: string }) => Promise<boolean>;
+  onClose: (ok: boolean) => void;
+}) {
+  const { language } = useLanguage();
+  const copy = journalCopy[language];
+  const people = profilesCopy[language];
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [isMe, setIsMe] = useState(details.canBeMe && details.defaultIsMe);
+  const [name, setName] = useState(details.defaultName ?? "");
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+  // A selected saved person whose details changed is updated, so it needs no name.
+  const asksName = kind === "chart" && !details.submitted;
+  const error = kind === "chart"
+    ? { failed: copy.leaveChartFailed, duplicate: people.duplicateName, selfExists: people.selfExists }[details.status as "failed" | "duplicate" | "selfExists"]
+    : failed ? copy.saveFailed : undefined;
+
+  async function save() {
+    setSaving(true);
+    setFailed(false);
+    const choice = kind === "chart"
+      ? details.submitted
+        ? { isSelf: details.submitted.is_self, name: details.submitted.name }
+        : { isSelf: isMe && details.canBeMe, name }
+      : undefined;
+    const ok = await onSave(choice);
+    setSaving(false);
+    if (ok) onClose(true);
+    else setFailed(true);
+  }
+
+  return (
+    <dialog
+      ref={dialog}
+      aria-labelledby="leave-title"
+      aria-describedby="leave-body"
+      // Escape cancels.
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose(false);
+      }}
+      className="m-auto max-w-sm rounded-xl border border-arcana-accent/20 bg-arcana-ink p-6 text-left text-arcana-parchment backdrop:bg-black/60"
+    >
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
+      >
+        <h2 id="leave-title" className="mb-2 font-serif text-xl font-light">
+          {kind === "chart" ? copy.leaveChartTitle : copy.leaveTitle}
+        </h2>
+        <p id="leave-body" className="mb-5 text-sm text-arcana-mist">
+          {kind === "chart" ? copy.leaveChartBody : copy.leaveBody}
+        </p>
+        {asksName && (
+          <div className="mb-5 space-y-3">
+            {details.canBeMe && (
+              <label className="flex items-center gap-2 text-sm text-arcana-parchment">
+                <input type="checkbox" checked={isMe} onChange={(event) => setIsMe(event.target.checked)} className="h-4 w-4 accent-arcana-accent" />
+                {people.isMe}
+              </label>
+            )}
+            <div>
+              <label htmlFor="leave-name" className="mb-1.5 block text-sm text-arcana-mist">{people.name}</label>
+              <input
+                id="leave-name"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                required
+                maxLength={80}
+                pattern=".*\S.*"
+                autoComplete="off"
+                className="w-full rounded-lg border border-arcana-accent/20 bg-arcana-ink px-4 py-2 font-sans text-arcana-parchment focus:border-arcana-accent/60 focus:outline-none focus:ring-1 focus:ring-arcana-accent/30"
+              />
+            </div>
+          </div>
+        )}
+        {(failed || kind === "chart") && error && <p role="alert" className="mb-4 text-sm text-red-300">{error}</p>}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button type="button" variant="ghost" size="sm" shape="pill" onClick={() => onClose(false)}>{copy.leaveCancel}</Button>
+          <Button type="button" variant="ghost" size="sm" shape="pill" onClick={() => onClose(true)}>{copy.leaveDiscard}</Button>
+          <Button type="submit" size="sm" shape="pill" disabled={saveDisabled} isLoading={saving}>
+            {kind === "chart" ? (details.submitted ? (details.submitted.is_self ? people.updateMine : people.update(profileLabel(details.submitted, language))) : people.saveDetails) : copy.save}
+          </Button>
+        </div>
+      </form>
+    </dialog>
   );
 }
 

@@ -6,7 +6,7 @@ A simple astrology-based reflection app that shows your planetary transits for t
 
 **Live demo:** https://phase-sandy.vercel.app/ — an MVP, built to explore the idea end to end.
 
-Enter your birth date and place, and Phase calculates which planets are currently making aspects to the planets in your natal chart — explained in plain language, without mystical jargon. A second tab shows the full birth chart (carta natal) for the same details.
+Enter your birth date and place, and Phase calculates which planets are currently making aspects to the planets in your natal chart — explained in plain language, without mystical jargon. **Birth chart** in the header shows the full birth chart (carta natal) for the same details.
 
 ---
 
@@ -41,7 +41,7 @@ Requests are validated at the API boundary (real calendar date, `HH:MM` time, co
 
 ## Birth chart
 
-After the transits load, the **Birth chart** tab (or "See your full birth chart" under the natal positions) calls `POST /api/chart` with the same birth details. Both tabs use the same in-page form state, so Phase doesn't need to put the birth details in the URL or browser storage. Server-side summary caching is described below. Once saved people land (#5), a per-person route can reuse the same component.
+Transits and the birth chart are two views of the same page: **Transits** and **Birth chart** in the header (and **See my birth chart** on the home page) go to `/transits` and `/chart`. Both pages share one results component through their layout (`app/(readings)/layout.tsx`), so moving between them keeps the results on screen. Signing out reloads the page and clears them. The first time the chart view is shown (or "See your full birth chart" under the natal positions is clicked), it calls `POST /api/chart` with the same birth details. Each page calculates only what it shows: submitting on `/chart` doesn't calculate transits until Transits is opened, and a transits failure never hides the chart (the Transits view offers a retry). For signed-in readers, what a page shows and isn't saved is protected: on Transits, today's transits not in the journal (**Save reading**); on Birth chart, birth details not saved yet (**Save details**, with a name, since the chart is drawn from them). On either page, changing person, **Change details**, going to any other page (including the other readings page) and **Sign out** first ask whether to save it (save, **Don't save** or **Cancel**), and reloading or closing the tab shows the browser's own warning. Both views share the in-page form state, so Phase doesn't need to put the birth details in the URL or browser storage. Above the results, a bar shared by both pages shows whose they are: the person (a dropdown for signed-in readers with saved people, switching instantly), the birth date, time and place on one line, and **Change details**, which goes back to the form with those details (for a saved person, with **Update … saved details** available). Server-side summary caching is described below.
 
 - **Planets**: Sun to Pluto, from the same apparent geocentric longitudes as the transits (true ecliptic and equinox of date). A planet is flagged retrograde when its longitude decreases over ±6 h around birth.
 - **Lunar nodes**: the North Node and the South Node opposite it, with sign, degree and house, and ☊ ☋ on the wheel. The default is the **true (osculating) node**, the node of the Moon's instantaneous orbit, computed from astronomy-engine's geocentric Moon position and velocity (orbit normal r × v rotated into the true ecliptic of date). The **mean node** is the smoothed node from Meeus' polynomial (Astronomical Algorithms, eq. 47.7) plus nutation in longitude. Against Swiss Ephemeris the mean node agrees within 0.2″ and the true node within 8″ on the reference charts. Nodes take part in aspects only as conjunctions within 5° (conjunct the South Node = opposite the North Node).
@@ -54,19 +54,21 @@ After the transits load, the **Birth chart** tab (or "See your full birth chart"
   - **Equal**: 30° houses from the exact Ascendant; the Midheaven is shown separately and is not the 10th cusp.
   - **Whole Sign**: the rising sign is the 1st house, each following sign the next.
 - **Polar latitudes**: Placidus and Koch are undefined where some degrees never rise or set (|latitude| ≥ 90° − obliquity, about 66.6°), and are also rejected if any cusp fails to converge or the cusps come out of order. The chart then uses Whole Sign houses and says which system was asked for. Regiomontanus, Porphyry, Equal and Whole Sign keep working; beyond the polar circles the Ascendant is taken on the side of the zodiac after the Midheaven (as in Swiss Ephemeris), and Regiomontanus cusps are kept in zodiacal order with the MC on cusp 10 (Swiss Ephemeris lists the same points in reverse there: its cusp n is our cusp 14 − n, so house numbers for Regiomontanus charts beyond the polar circles differ from astro.com's, a planet in its house n being in our house 13 − n). At the poles themselves the Ascendant is undefined, so latitudes are capped at ±89.9° for the angles and houses.
-- **Chart settings**: a collapsed "Chart settings" section on the Birth chart tab lets readers who already work with a particular system pick the house system and node type. `/api/chart` returns every house system and both nodes (about 5 KB in all), so switching is instant and needs no new request; the choice lives in component state only, like the birth data.
+- **Chart settings**: a collapsed "Chart settings" section in the birth chart view lets readers who already work with a particular system pick the house system and node type. `/api/chart` returns every house system and both nodes (about 5 KB in all), so switching is instant and needs no new request; the choice lives in component state only, like the birth data.
 - **No birth time**: houses, Ascendant and Midheaven are hidden with a short explanation; planets are cast for local noon at the birthplace, as for transits, so the Moon may be off by up to about 6–7°. If the birthplace timezone can't be resolved, houses are hidden too.
 - **Aspects**: conjunction, sextile, square, trine and opposition between natal planets, tightest first. Orbs (`lib/natal/orbs.ts`) follow the common natal convention: 10° when the Sun or Moon is involved (7° for sextiles), otherwise 8° (6° for sextiles). Transits keep their own 8° / 6°.
 - **Wheel**: inline SVG with the Ascendant on the left and the zodiac counter-clockwise; crowded planet glyphs are spread apart with leader lines to their true degree. It is a picture with a short text alternative; every value is also in the lists below it, which are what screen readers and small screens rely on.
 - **"Your chart in plain words"**: optional Gemini summary, only requested when the reader presses the button, never on load. `POST /api/chart/summary` builds the prompt from the computed chart only, as shown with the reader's house system and node type. Summary cache entries are reusable for 24 h (500 entries), keyed by birth date, time, coordinates, house system, node type and language. This route shares the per-client limits of `/api/summary` (separate counters) and the same instance-wide Gemini caps, so it adds no extra model budget.
 
-If the summary can't be generated, the tab says so with a "Try again" button (on the transits tab a failed summary is simply left out). Changing a chart setting resets the button, so a summary always matches the chart shown.
+If the summary can't be generated, the chart view says so with a "Try again" button (in the transits view a failed summary is simply left out). Changing a chart setting resets the button, so a summary always matches the chart shown.
 
 Accuracy is checked against Swiss Ephemeris (see [Tests](#tests)): planets agree within about 11″, angles and cusps in every house system within 0.3″ and the nodes within 8″ on the reference charts.
 
 ---
 
 ## Plain-language summary
+
+> **Hidden for now:** neither this summary (on Transits or in saved journal readings, which keep it stored) nor the chart's "Describe my chart in plain words" is shown (`SHOW_DAY_SUMMARY` and `SHOW_CHART_SUMMARY` in `lib/features.ts`). Both are planned to return as on-request buttons with per-section explanations (#23). The API routes below are unchanged.
 
 After the transits render, the results page makes a separate `POST /api/summary` request with the same birth details. The server validates them exactly like `/api/transits`, recomputes the transits itself and builds the prompt only from those computed values, so no free-form client text reaches the model. Gemini replies in JSON (`headline`, `summary`, `themes`, `gentle_suggestion`), which is validated with zod; malformed output is retried once (see below for the shared retry budget). The prompt asks for reflection rather than prediction, warm and grounded language and no astrology jargon, and the card carries a one-line disclaimer saying so.
 
@@ -121,7 +123,35 @@ Add the Supabase project URL and **publishable key** (`sb_publishable_…`) to `
 
 In the configured Supabase project, leave email confirmation enabled and enable the [Google provider](https://supabase.com/docs/guides/auth/social-login/auth-google). In Supabase Auth URL Configuration, allowlist the exact Phase callback URL for each origin that needs sign-in, including previews (for example `http://localhost:3000/auth/callback` and `https://phase-sandy.vercel.app/auth/callback`). For a dedicated project, set the Site URL to the deployed Phase origin. In Google, use the Supabase callback URL shown by the provider configuration. Use the default signup confirmation link, and open it in the browser that created the account so the PKCE verifier cookie is available. If you use Supabase’s built-in email service, check its delivery restrictions before testing with other addresses.
 
-From the home page’s sign-in dialog, verify email sign-up and confirmation, email sign-in, Google sign-in, and sign-out. Google and email confirmation return to the home page. The calculator stays accessible as a guest. Supabase stores email addresses for accounts; accounts currently don’t persist birth details or readings.
+Every page has **Sign in** at the top right; once signed in it becomes an **Account** menu with the reader's email, **My journal**, **My data** and **Sign out**. Verify email sign-up and confirmation, email sign-in, Google sign-in, and sign-out. Google and email confirmation return to the home page. The calculators stay accessible as a guest. Supabase stores email addresses for accounts.
+
+### Enable My journal and My data
+
+Schema changes live in [`supabase/migrations/`](supabase/migrations/) and are applied with the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started), which records which ones have run. Once per machine, in a terminal:
+
+```bash
+supabase login
+supabase link --project-ref <phase-project-ref>   # asks for the database password
+```
+
+Then, before deploying a change that needs new tables:
+
+```bash
+supabase db push --remote --dry-run   # review what would run
+supabase db push --remote
+```
+
+Don't paste migrations into the SQL Editor: the CLI wouldn't know they ran. The current migrations are:
+
+1. `20261204000000_phase_saved_readings.sql` — the `phase_saved_readings` table.
+2. `20261204010000_phase_profiles.sql` — the `phase_profiles` table and the `phase_delete_my_data()` function.
+3. `20261204020000_phase_profiles_integrity.sql` — one saved person per name, longer place names, and unlinking readings when a person's birth details change.
+
+Row-level security restricts every row to the account that owns it. `phase_delete_my_data()` runs as the caller (`security invoker`), so it can only delete the caller's own rows.
+
+Texts are worded for the reader ("your transits", "Show my birth chart") or, for someone else's details, neutrally ("Transits for today", "Show birth chart"); the form follows whose details are being entered, the results and journal readings whose they are (`components/ForSelf.tsx`). In the form, signed-in readers have, after the birth fields, **Whose birth details?** (**Mine**, preselected, or **Someone else's**; asked only until their own details are saved; for **Someone else's**, a **Saved person** picker of the other saved people, if any). Once their own details are saved, a single **Whose birth details?** picker lists them, the other saved people and **Someone else…** (the default), and an optional **Name** for someone new. With **Mine**, the form always saves the details when the form is submitted (as "Me" if no name is given), with a note on what's stored and why. For **Someone else's**, a **Keep these birth details for next time** checkbox shows instead; ticking it shows the same note, makes the name required, and saves the details on submit. With a saved person picked in the form, the checkbox reads **Update … saved details** instead. The result of the save appears as one line above the results. Once their own details are saved, **Transits** and **Birth chart** skip the form and open straight on their own results. If that person already has a reading saved today, it's shown as saved, with the summary it was saved with and a link to it in the journal, instead of being recalculated. A dropdown next to the birth details switches whose results are shown: picking a saved person shows theirs straight away, and **Someone else…** leads to an empty form with an optional **Name** (which labels the results; results are linked to a saved person only if the name matches too, since two people can share birth details). The page waits up to 5 s for sign-in and saved people to decide; after that the form shows, and nothing replaces it automatically. **My data** (Account menu, `/my-data`) lists what's stored, lets them rename or delete a single person, and **Delete my data** removes all saved people and journal readings while keeping the sign-in.
+
+Signed-in readers can choose **Save reading** on their transit results, then reopen or delete the snapshot in **My journal**. It includes the calculated transits, natal positions and the Gemini summary if it was displayed when they saved. A reading doesn't store birth dates, times, places or names, but its natal positions can reveal the birth date (and narrow the time), so deleting a person doesn't remove what their readings imply; deleting the readings, or **Delete my data**, does. When its details match a saved person, it links to that person by id, so the journal shows their name; deleting the person, or changing their birth details, removes the link. Reopening a reading does not recalculate it or call Gemini.
 
 ---
 
@@ -131,10 +161,18 @@ From the home page’s sign-in dialog, verify email sign-up and confirmation, em
 phase/
 ├── app/
 │   ├── layout.tsx              # Root layout, metadata, global styles
-│   ├── page.tsx                # Home page — hero + CTA
+│   ├── page.tsx                # Home page — hero, "See my transits" / "See my birth chart"
 │   ├── globals.css             # Tailwind, shared UI theme and Phase-specific styles
-│   ├── transits/
-│   │   └── page.tsx            # Server page: checks whether the summary is enabled, renders TransitsView
+│   ├── (readings)/
+│   │   ├── layout.tsx          # Keeps TransitsView mounted across /transits and /chart; checks Gemini
+│   │   ├── transits/page.tsx   # Today's transits (view chosen from the path)
+│   │   └── chart/page.tsx      # Birth chart
+│   ├── journal/
+│   │   ├── page.tsx            # My journal: saved readings, newest first
+│   │   └── [id]/page.tsx       # One saved reading, as it was saved
+│   ├── my-data/
+│   │   └── page.tsx            # My data: what's stored, saved people, Delete my data
+│   ├── auth/callback/          # Supabase sign-in callback (Google and email confirmation)
 │   └── api/
 │       ├── chart/
 │       │   ├── route.ts        # POST /api/chart — natal chart for the submitted birth details
@@ -148,8 +186,17 @@ phase/
 │           └── route.ts        # POST /api/transits — validates input, calls transit service
 │
 ├── components/
-│   ├── TransitsView.tsx        # Transit form + results with "Today's transits" / "Birth chart" tabs
-│   ├── NatalChartView.tsx      # Birth chart tab: wheel, planets, angles, houses, aspects
+│   ├── TransitsView.tsx        # Form + results for /transits and /chart; cleared on sign-out
+│   ├── TransitReading.tsx      # Transit list and natal positions, shared with saved readings
+│   ├── SiteHeader.tsx          # Inner pages' header: Transits, Birth chart, account menu
+│   ├── AccountMenu.tsx         # Sign in dialog, or Account menu (journal, My data, sign out)
+│   ├── ProfileFields.tsx       # Saved-people picker, results' person dropdown, Save details card
+│   ├── SaveReading.tsx         # "Save reading" to the journal, kept in step after saving
+│   ├── JournalView.tsx         # My journal list and saved reading view
+│   ├── MyDataView.tsx          # My data: stored data, rename/delete people, Delete my data
+│   ├── useAuthUser.ts          # Signed-in user, for display only (RLS authorizes data)
+│   ├── useProfiles.ts          # The signed-in user's saved people
+│   ├── NatalChartView.tsx      # Birth chart view: wheel, planets, angles, houses, aspects
 │   ├── ChartWheel.tsx          # Decorative SVG chart wheel
 │   ├── BirthForm.tsx           # Birth date, optional time and place
 │   ├── PlaceSearch.tsx         # Place search with an accessible result listbox
@@ -169,6 +216,10 @@ phase/
 │   ├── summary-http.ts         # Error responses shared by the two summary routes
 │   ├── symbols.ts              # Planet, sign and aspect glyphs and colours
 │   ├── zodiac.ts               # Sign order (client-safe)
+│   ├── profiles.ts             # Saved people: row schema, form ↔ row mapping, matching, labels
+│   ├── journal.ts              # Saved reading snapshot schema (no raw birth details)
+│   ├── uuid.ts                 # v4 UUIDs that work outside secure contexts
+│   ├── supabase/               # Supabase config and browser client
 │   ├── natal/
 │   │   ├── chart.ts              # Natal chart: planets, retrograde, houses, aspects
 │   │   ├── houses.ts             # Sidereal time, ASC/MC and cusps for every house system
@@ -188,6 +239,9 @@ phase/
 │       ├── mock-provider.ts      # Static fallback data
 │       └── interpretations.ts    # Text generator for transit descriptions
 │
+├── supabase/
+│   └── migrations/             # Tables, row-level security and functions; apply with `supabase db push`
+│
 └── types/
     └── index.ts                # Shared TypeScript types (BirthData, Transit, etc.)
 ```
@@ -197,7 +251,7 @@ phase/
 - **Transit service is isolated**: the `lib/transits/` layer has a clean interface (`fetchTransits(birthData)`) that the API route calls. Swapping in a different provider (e.g. an external API) requires changing only `lib/transits/index.ts`.
 - **Shared UI with Veyra**: `@josefinaestevez/ui` provides the `arcana` tokens and reusable components. `next/font` still supplies Cormorant and Inter through the font variables in `app/layout.tsx`.
 - **Server-side calculation**: the ephemeris runs in the API route, not in the browser bundle. This keeps client JS small and makes the calculation layer easy to replace.
-- **Optional accounts**: Supabase can authenticate users, but Phase does not save birth details, profiles or readings to their accounts. The in-memory summary caches described above are independent of sign-in.
+- **Optional accounts**: signed-in users can explicitly save their own birth details, other people's, and transit readings. Nothing is saved without ticking or pressing save, and **Delete my data** removes all of it. The in-memory summary caches described above are independent of the journal.
 - **Fallback provider**: if the real calculation fails, a mock result is returned with `provider: "mock"` and clearly labeled as sample data.
 - **Consistent ephemeris frame**: every body's longitude is apparent geocentric, relative to the true ecliptic and equinox of date.
 - **Nominatim etiquette**: place lookup is an explicit search (no search-as-you-type), results are cached for 24 h, upstream calls are spaced at least 1 s apart and each client is limited to 10 searches per minute. Limits are in-memory, so they are best-effort per server instance.

@@ -20,3 +20,6 @@ dist/
 # Local tooling
 .claude/
 *.tsbuildinfo
+
+# Supabase CLI local state
+supabase/.temp/
