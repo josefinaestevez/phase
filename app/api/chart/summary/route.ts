@@ -10,7 +10,7 @@ import {
 } from "@/lib/natal/summary";
 import { TtlCache, WindowRateLimiter, rateLimit } from "@/lib/rate-limit";
 import type { SummaryResponse } from "@/lib/schemas";
-import { summaryErrorResponse, summaryUnavailable } from "@/lib/summary-http";
+import { hiddenSummaryResponse, summaryErrorResponse, summaryUnavailable } from "@/lib/summary-http";
 import { validateTransitRequest, validationErrorBody } from "@/lib/validation";
 
 const MAX_CACHED_SUMMARIES = 500;
@@ -27,6 +27,8 @@ const inFlight = new Map<string, Promise<SummaryResponse>>();
  * requested when the reader asks for it, never on page load.
  */
 export async function POST(request: Request): Promise<NextResponse> {
+  const hidden = hiddenSummaryResponse("chart");
+  if (hidden) return hidden;
   if (!isGeminiConfigured()) return summaryUnavailable();
 
   const body: unknown = await request.json().catch(() => undefined);

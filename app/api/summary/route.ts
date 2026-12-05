@@ -4,7 +4,7 @@ import { summaryLanguage } from "@/lib/language";
 import { TtlCache, WindowRateLimiter, rateLimit } from "@/lib/rate-limit";
 import type { SummaryResponse } from "@/lib/schemas";
 import { generateSummary, summaryCacheKey, summaryCacheTtlMs } from "@/lib/summary";
-import { summaryErrorResponse, summaryUnavailable as unavailable } from "@/lib/summary-http";
+import { hiddenSummaryResponse, summaryErrorResponse, summaryUnavailable as unavailable } from "@/lib/summary-http";
 import { fetchTransits } from "@/lib/transits";
 import { validateTransitRequest, validationErrorBody } from "@/lib/validation";
 
@@ -17,6 +17,8 @@ const cache = new TtlCache<SummaryResponse>(MAX_CACHED_SUMMARIES, 86_400_000);
 const inFlight = new Map<string, Promise<SummaryResponse>>();
 
 export async function POST(request: Request): Promise<NextResponse> {
+  const hidden = hiddenSummaryResponse("day");
+  if (hidden) return hidden;
   if (!isGeminiConfigured()) return unavailable();
 
   const body: unknown = await request.json().catch(() => undefined);
