@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { TextField, inputVariants } from "@josefinaestevez/ui";
 import { useLanguage } from "@/components/LanguageProvider";
 import { profilesCopy } from "@/lib/profiles-copy";
 import { profileLabel, type Profile } from "@/lib/profiles";
@@ -30,8 +31,7 @@ export function ProfilePicker({ profiles, value, onChange, label }: {
           value={value}
           onChange={(event) => onChange(event.target.value)}
           // The native arrow ignores the dark theme, so it's replaced by the chevron below.
-          className="w-full cursor-pointer appearance-none rounded-lg border border-arcana-accent/20 bg-arcana-ink py-3 pl-4 pr-11 font-sans text-arcana-parchment focus:border-arcana-accent/60 focus:outline-none focus:ring-1 focus:ring-arcana-accent/30"
-          style={{ colorScheme: "dark" }}
+          className={inputVariants({ className: "cursor-pointer appearance-none pr-11" })}
         >
           {profiles.map((profile) => (
             <option key={profile.id} value={profile.id}>{profileLabel(profile, language)}</option>
@@ -77,8 +77,7 @@ export function PersonSwitcher({ people, value, unsavedLabel, onChange }: {
         value={current}
         onChange={(event) => onChange(event.target.value)}
         // A light, squared border: clearly a dropdown, without a pill's weight in the bar.
-        className="max-w-full cursor-pointer appearance-none truncate rounded-md border border-arcana-accent/25 bg-arcana-ink py-1 pl-2.5 pr-7 text-sm font-medium text-arcana-parchment hover:border-arcana-accent/60 focus:outline-none focus-visible:border-arcana-accent/60 focus-visible:ring-1 focus-visible:ring-arcana-accent/30"
-        style={{ colorScheme: "dark" }}
+        className={inputVariants({ className: "max-w-full cursor-pointer appearance-none truncate rounded-md py-1.5 pl-2.5 pr-7 text-sm font-medium" })}
       >
         {current === UNSAVED && <option value={UNSAVED} disabled>{unsavedLabel || copy.enteredDetails}</option>}
         {people.map((person) => (
@@ -124,7 +123,6 @@ export function KeepDetailsFields({ self, others, selected, onSelect, defaultIsM
   const { language, copy: page } = useLanguage();
   const copy = profilesCopy[language];
   const noteId = useId();
-  const nameId = useId();
   const whoseId = useId();
   // Whose details these are, from one place: the person picked, if any; otherwise the reader's
   // choice for new details (only offered until their own are saved).
@@ -162,24 +160,18 @@ export function KeepDetailsFields({ self, others, selected, onSelect, defaultIsM
         )
       )}
       {!selected && (
-        <div>
-          <label htmlFor={nameId} className="mb-1.5 block font-sans text-sm text-arcana-mist">
-            {copy.name}{!nameRequired && <> <span className="text-arcana-mist/80">{page.optional}</span></>}
-          </label>
-          <input
-            id={nameId}
-            value={value.name}
-            onChange={(event) => onChange({ ...value, name: event.target.value })}
-            required={nameRequired}
-            maxLength={80}
-            // Must contain a non-space character; `title` is the browser's validation message.
-            pattern=".*\S.*"
-            title={copy.nameRequired}
-            autoComplete="off"
-            placeholder={isMe ? copy.yourNamePlaceholder : copy.whoIsThis}
-            className="w-full rounded-lg border border-arcana-accent/20 bg-arcana-ink px-4 py-3 font-sans text-arcana-parchment placeholder-arcana-mist/30 focus:border-arcana-accent/60 focus:outline-none focus:ring-1 focus:ring-arcana-accent/30"
-          />
-        </div>
+        <TextField
+          label={<>{copy.name}{!nameRequired && <> <span className="text-arcana-muted">{page.optional}</span></>}</>}
+          value={value.name}
+          onChange={(event) => onChange({ ...value, name: event.target.value })}
+          required={nameRequired}
+          maxLength={80}
+          // Must contain a non-space character; `title` is the browser's validation message.
+          pattern=".*\S.*"
+          title={copy.nameRequired}
+          autoComplete="off"
+          placeholder={isMe ? copy.yourNamePlaceholder : copy.whoIsThis}
+        />
       )}
       {!alwaysKept && (
         <label className={row}>
@@ -191,7 +183,7 @@ export function KeepDetailsFields({ self, others, selected, onSelect, defaultIsM
         </label>
       )}
       {(value.keep || alwaysKept) && (
-        <p id={noteId} className="font-sans text-xs text-arcana-mist/80">
+        <p id={noteId} className="font-sans text-xs text-arcana-muted">
           {alwaysKept && <>{copy.mineSaved} </>}{copy.storedNote}
         </p>
       )}
