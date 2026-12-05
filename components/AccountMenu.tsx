@@ -186,6 +186,7 @@ function SignInDialog({ user, callbackFailed, recovering, onClose }: {
   const [pending, setPending] = useState(false);
   const [email, setEmail] = useState("");
   const emailRef = useRef<HTMLInputElement>(null);
+  const signedUpEmail = useRef("");
   const focusEmail = useRef(recovering);
   const isRecovery = mode === "recover";
 
@@ -237,8 +238,8 @@ function SignInDialog({ user, callbackFailed, recovering, onClose }: {
       } else {
         form.reset();
         if (mode === "signUp" && !result.session) {
-          // Keep the email so "Sign in instead" can prefill it.
-          setEmail(email);
+          // Remember the address for "Sign in with this email"; the form itself stays cleared.
+          signedUpEmail.current = email;
           setMessage("checkEmail");
         }
         if (result.session) close();
@@ -394,6 +395,8 @@ function SignInDialog({ user, callbackFailed, recovering, onClose }: {
             type="button"
             className="mx-auto block min-h-11 cursor-pointer rounded-sm px-2 text-sm text-arcana-accent underline underline-offset-4 focus-ring"
             onClick={() => {
+              // Prefer what's in the field now, in case the address was corrected after signing up.
+              setEmail(emailRef.current?.value || signedUpEmail.current);
               focusEmail.current = true;
               setMode("signIn");
               setMessage(null);

@@ -20,7 +20,7 @@ const en = {
   checkEmail: "Check your inbox for a confirmation link. Open it in the same browser to finish signing up.",
   // Shown with checkEmail after every sign-up that needs confirmation: Supabase sends nothing for an
   // email that already has an account, and the same message for both keeps accounts private (#63).
-  alreadyHaveAccount: "No email after a few minutes? You may already have an account.",
+  alreadyHaveAccount: "No email after a few minutes? You may already have an account: sign in with your password, or with Google if you used it before.",
   signInInstead: "Sign in with this email",
   signInFailed: "Couldn’t sign in. Check your email and password, and confirm your email if you just signed up.",
   signUpFailed: "Couldn’t create an account. Check your email and try a stronger password.",
@@ -65,7 +65,7 @@ export const authCopy: Record<Language, typeof en> = {
     loading: "Comprobando tu sesión…",
     signedIn: "Iniciaste sesión.",
     checkEmail: "Busca el enlace de confirmación en tu correo. Ábrelo en el mismo navegador para terminar de crear tu cuenta.",
-    alreadyHaveAccount: "¿No te llegó el correo en unos minutos? Puede que ya tengas una cuenta.",
+    alreadyHaveAccount: "¿No te llegó el correo en unos minutos? Puede que ya tengas una cuenta: inicia sesión con tu contraseña, o con Google si lo usaste antes.",
     signInInstead: "Iniciar sesión con este correo",
     signInFailed: "No pudimos iniciar sesión. Revisa tu correo y contraseña. Si te acabas de registrar, confirma tu correo.",
     signUpFailed: "No pudimos crear tu cuenta. Revisa tu correo e inténtalo con una contraseña más segura.",
