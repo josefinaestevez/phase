@@ -101,17 +101,19 @@ export type DetailsSaveStatus = "saving" | "saved" | "failed" | "duplicate" | "s
 export type KeepChoice = { keep: boolean; isMe?: boolean; name: string };
 
 /**
- * Inside the birth form: the optional name for someone new, and an opt-in checkbox to keep the
- * details (or, for a saved person, to update theirs). Nothing is saved unless it's ticked.
+ * Inside the birth form, last: whose details these are, the optional name for someone new, and
+ * whether to keep them. The reader's own new details are always kept; someone else's, or changes
+ * to a saved person, only when ticked.
  */
-export function KeepDetailsFields({ formId, saved, canBeMe, defaultIsMe, value, onChange }: {
-  /** The birth form these fields belong to; they sit above it, next to the person picker. */
-  formId: string;
-  /** The saved person picked in the form, if any. */
-  saved: Profile | null;
-  /** Whether "These are my details" can be ticked (the reader's own details aren't saved yet). */
-  canBeMe: boolean;
-  /** Ticked until the reader chooses. */
+export function KeepDetailsFields({ self, others, selected, onSelect, defaultIsMe, value, onChange }: {
+  /** The reader's own saved details, if any. */
+  self?: Profile;
+  /** Other saved people. */
+  others: Profile[];
+  /** The saved person the form shows, if any. */
+  selected: Profile | null;
+  onSelect: (id: string) => void;
+  /** Whether "These are my details" starts ticked for new details. */
   defaultIsMe: boolean;
   value: KeepChoice;
   onChange: (value: KeepChoice) => void;
@@ -120,29 +122,30 @@ export function KeepDetailsFields({ formId, saved, canBeMe, defaultIsMe, value, 
   const copy = profilesCopy[language];
   const noteId = useId();
   const nameId = useId();
-  const isMe = canBeMe && (value.isMe ?? defaultIsMe);
-  // The reader's own new details are always kept; someone else's only if ticked.
-  const alwaysKept = !saved && isMe;
+  // With their own details saved, "mine" means showing those; otherwise it's about the new details.
+  const isMe = self ? selected?.id === self.id : (value.isMe ?? defaultIsMe);
+  const alwaysKept = !selected && isMe;
   const nameRequired = value.keep && !alwaysKept;
   const checkbox = "h-4 w-4 accent-arcana-accent";
   const row = "flex items-center gap-2 font-sans text-sm text-arcana-parchment";
 
   return (
     <div className="space-y-3">
-      {!saved && canBeMe && (
-        <label className={row}>
-          <input type="checkbox" checked={isMe} onChange={(event) => onChange({ ...value, isMe: event.target.checked })} className={checkbox} />
-          {copy.isMe}
-        </label>
+      <label className={row}>
+        <input type="checkbox" checked={isMe} className={checkbox}
+          onChange={(event) => self ? onSelect(event.target.checked ? self.id : NEW_PROFILE) : onChange({ ...value, isMe: event.target.checked })} />
+        {copy.isMe}
+      </label>
+      {!isMe && others.length > 0 && (
+        <ProfilePicker profiles={others} value={selected && !selected.is_self ? selected.id : NEW_PROFILE} onChange={onSelect} />
       )}
-      {!saved && (
+      {!selected && (
         <div>
           <label htmlFor={nameId} className="mb-1.5 block font-sans text-sm text-arcana-mist">
             {copy.name}{!nameRequired && <> <span className="text-arcana-mist/80">{page.optional}</span></>}
           </label>
           <input
             id={nameId}
-            form={formId}
             value={value.name}
             onChange={(event) => onChange({ ...value, name: event.target.value })}
             required={nameRequired}
@@ -160,7 +163,7 @@ export function KeepDetailsFields({ formId, saved, canBeMe, defaultIsMe, value, 
         <label className={row}>
           <input type="checkbox" checked={value.keep} aria-describedby={value.keep ? noteId : undefined}
             onChange={(event) => onChange({ ...value, keep: event.target.checked })} className={checkbox} />
-          {saved ? (saved.is_self ? copy.updateMine : copy.update(profileLabel(saved, language))) : copy.offer}
+          {selected ? (selected.is_self ? copy.updateMine : copy.update(profileLabel(selected, language))) : copy.offer}
         </label>
       )}
       {(value.keep || alwaysKept) && (

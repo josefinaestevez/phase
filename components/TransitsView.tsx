@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Button, Card } from "@josefinaestevez/ui";
 import { usePathname, useRouter } from "next/navigation";
 import BirthForm from "@/components/BirthForm";
@@ -14,7 +14,7 @@ import { setLeaveGuard } from "@/lib/leave-guard";
 import SiteHeader from "@/components/SiteHeader";
 import { useAuthUser } from "@/components/useAuthUser";
 import { useProfiles } from "@/components/useProfiles";
-import { KeepDetailsFields, NEW_PROFILE, PersonSwitcher, ProfilePicker, profileLabel, type DetailsSaveStatus, type KeepChoice } from "@/components/ProfileFields";
+import { KeepDetailsFields, NEW_PROFILE, PersonSwitcher, profileLabel, type DetailsSaveStatus, type KeepChoice } from "@/components/ProfileFields";
 import { PROFILES_TABLE, profileBirthData, profileFields, sameBirthDetails, type Profile } from "@/lib/profiles";
 import { profilesCopy } from "@/lib/profiles-copy";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
@@ -179,7 +179,6 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   // The submission whose transits were already requested.
   const transitsRequested = useRef(-1);
   const resultsHeading = useRef<HTMLHeadingElement>(null);
-  const birthFormId = useId();
   // Each view's content (and its Gemini summary) loads the first time it's shown, then stays mounted.
   const [opened, setOpened] = useState<Record<ResultTab, boolean>>({ transits: view === "transits", chart: view === "chart" });
   if (!opened[view]) setOpened({ ...opened, [view]: true });
@@ -428,27 +427,10 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
               </p>
             </div>
             <Card className="p-6 sm:p-8">
-              {user && arrival === "form" && savedPeople.length > 0 && (
-                <ProfilePicker profiles={savedPeople} value={profileId}
-                  onChange={(id) => {
-                    setInvalidField(null);
-                    setFormInitial(undefined);
-                    resetKeep();
-                    setChosenProfile(id);
-                  }}
-                />
-              )}
-              {user && arrival === "form" && (
-                <div className="mb-5">
-                  <KeepDetailsFields formId={birthFormId} saved={activeProfile}
-                    canBeMe={canBeMe} defaultIsMe={savedPeople.length === 0} value={keepChoice} onChange={setKeepChoice} />
-                </div>
-              )}
               {arrival !== "form" && <p role="status" className="text-center text-sm text-arcana-mist">{profilesCopy[language].loading}</p>}
               {arrival === "form" && <BirthForm
                 // Changes only when the reader picks someone, so typed input is never replaced.
                 key={profileId}
-                id={birthFormId}
                 initial={formInitial ?? (activeProfile ? profileBirthData(activeProfile) : undefined)}
                 submitLabel={view === "chart" ? copy.showChart : copy.showTransits}
                 onSubmit={(data) => void handleFormSubmit(data, activeProfile, true)}
@@ -456,7 +438,25 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                 invalidField={invalidField}
                 onEdit={(field) => setInvalidField((current) => current === field ? null : current)}
                 onInvalid={setInvalidField}
-              />}
+              >
+                {/* Who the details are for, and whether to keep them: last, as the least essential. */}
+                {user && (
+                  <KeepDetailsFields
+                    self={savedPeople.find((p) => p.is_self)}
+                    others={savedPeople.filter((p) => !p.is_self)}
+                    selected={activeProfile}
+                    onSelect={(id) => {
+                      setInvalidField(null);
+                      setFormInitial(undefined);
+                      resetKeep();
+                      setChosenProfile(id);
+                    }}
+                    defaultIsMe={savedPeople.length === 0}
+                    value={keepChoice}
+                    onChange={setKeepChoice}
+                  />
+                )}
+              </BirthForm>}
               {profiles === "error" && (
                 <p role="alert" className="mt-4 text-sm text-red-300">{profilesCopy[language].loadFailed}</p>
               )}
