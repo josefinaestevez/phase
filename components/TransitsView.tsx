@@ -229,6 +229,11 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       return;
     }
 
+    await fetchTransits(data, token);
+  }
+
+  /** Calculates transits for `data`; ignored if another submit or reset happened meanwhile. */
+  async function fetchTransits(data: BirthData, token: number) {
     try {
       const res = await fetch("/api/transits", {
         method: "POST",
@@ -253,6 +258,14 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       setTransitsFailed(true);
       setPageState((state) => state === "results" ? "results" : "error");
     }
+  }
+
+  /** Recalculates only the transits, keeping the chart and anything already shown. */
+  function retryTransits() {
+    if (!submittedData) return handleReset();
+    setTransitsFailed(false);
+    setPageState((state) => state === "error" ? "loading" : state);
+    void fetchTransits(submittedData, submission.current);
   }
 
   function handleReset() {
@@ -286,6 +299,9 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     });
     return () => clearTimeout(timer);
   }, [arrival]);
+
+  // The chart doesn't depend on transits: the chart page shows it while they load or after they fail.
+  const showResults = Boolean(submittedData) && (pageState === "results" || (view === "chart" && (pageState === "loading" || pageState === "error")));
 
   /** From the results' person dropdown: someone saved shows their results, "Someone else" the form. */
   function switchPerson(id: string) {
@@ -361,7 +377,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
         )}
 
         {/* LOADING */}
-        {pageState === "loading" && (
+        {pageState === "loading" && !showResults && (
           <div className="text-center">
             <LoadingSpinner label={copy.calculating} />
             <p className="font-sans text-sm text-arcana-mist/80">
@@ -371,7 +387,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
         )}
 
         {/* ERROR */}
-        {pageState === "error" && (
+        {pageState === "error" && !showResults && (
           <div className="text-center">
             <div className="mx-auto mb-6 flex h-12 w-12 items-center justify-center rounded-full border border-rose-800/50 bg-rose-950/30">
               <span className="text-rose-400">!</span>
@@ -380,14 +396,14 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
               {copy.errorTitle}
             </h2>
             <p className="mb-6 font-sans text-sm text-arcana-mist">{copy.transitError}</p>
-            <Button variant="ghost" shape="pill" onClick={handleReset}>
+            <Button variant="ghost" shape="pill" onClick={retryTransits}>
               {tc.retry}
             </Button>
           </div>
         )}
 
         {/* RESULTS */}
-        {pageState === "results" && submittedData && (
+        {showResults && submittedData && (
           <div>
             {/* Results header */}
             <div className="mb-8 text-center">
@@ -446,10 +462,10 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
             )}
 
             <div hidden={view !== "transits"}>
-              {!result && (transitsFailed ? (
+              {!result && (transitsFailed || pageState === "error" ? (
                 <div className="text-center">
                   <p className="mb-6 font-sans text-sm text-arcana-mist">{copy.transitError}</p>
-                  <Button variant="ghost" shape="pill" onClick={() => void handleFormSubmit(submittedData, submittedProfile)}>
+                  <Button variant="ghost" shape="pill" onClick={retryTransits}>
                     {tc.retry}
                   </Button>
                 </div>
