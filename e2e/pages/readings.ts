@@ -1,0 +1,45 @@
+import type { Page } from "@playwright/test";
+import type { Language } from "@/lib/language";
+import { placeQuery } from "../fixtures/providers";
+
+const formLabels = {
+  en: {
+    date: "Birth date",
+    time: "Birth time (optional)",
+    place: "Birth place",
+    option: "Paris Île-de-France, France",
+    search: "Search",
+    transits: "Show my transits",
+    chart: "Show my birth chart",
+  },
+  es: {
+    date: "Fecha de nacimiento",
+    time: "Hora de nacimiento (opcional)",
+    place: "Lugar de nacimiento",
+    option: "París Isla de Francia, Francia",
+    search: "Buscar",
+    transits: "Mostrar mis tránsitos",
+    chart: "Mostrar mi carta natal",
+  },
+} as const;
+
+export class ReadingsPage {
+  constructor(private readonly page: Page, private readonly language: Language) {}
+
+  get birthDate() {
+    return this.page.getByLabel(formLabels[this.language].date, { exact: true });
+  }
+
+  async fillBirthDetails(date = "1990-06-15") {
+    const labels = formLabels[this.language];
+    await this.birthDate.fill(date);
+    await this.page.getByLabel(labels.time, { exact: true }).fill("14:30");
+    await this.page.getByRole("combobox", { name: labels.place, exact: true }).fill(placeQuery);
+    await this.page.getByRole("button", { name: labels.search, exact: true }).click();
+    await this.page.getByRole("option", { name: labels.option, exact: true }).click();
+  }
+
+  async submit(view: "transits" | "chart") {
+    await this.page.getByRole("button", { name: formLabels[this.language][view], exact: true }).click();
+  }
+}
