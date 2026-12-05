@@ -259,7 +259,7 @@ phase/
 - **Server-side calculation**: the ephemeris runs in the API route, not in the browser bundle. This keeps client JS small and makes the calculation layer easy to replace.
 - **Optional accounts**: signed-in users can explicitly save their own birth details, other people's, and transit readings. Nothing is saved without ticking or pressing save, and **Delete my data** removes all of it. The in-memory summary caches described above are independent of the journal.
 - **Fallback provider**: if the real calculation fails, a mock result is returned with `provider: "mock"` and clearly labeled as sample data.
-- **Consistent ephemeris frame**: every body's longitude is apparent geocentric, relative to the true ecliptic and equinox of date.
+- **Consistent ephemeris frame**: every body's longitude is apparent geocentric, relative to the true ecliptic and equinox of date. Transit readings show whole degrees within each sign (0°–29°), including when reopened from the journal.
 - **Nominatim etiquette**: place lookup is an explicit search (no search-as-you-type), results are cached for 24 h, upstream calls are spaced at least 1 s apart and each client is limited to 10 searches per minute. Limits are in-memory, so they are best-effort per server instance.
 
 ---

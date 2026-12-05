@@ -72,7 +72,7 @@ export function longitudeToPosition(planet: Planet, longitude: number): PlanetPo
     planet,
     longitude,
     sign: ZODIAC_SIGNS[signIndex],
-    degreeInSign: Math.round(degreeInSign * 10) / 10,
+    degreeInSign,
   };
 }
 

@@ -4,6 +4,7 @@ import { Card } from "@josefinaestevez/ui";
 import HowToRead from "@/components/HowToRead";
 import TransitCard from "@/components/TransitCard";
 import { usePersonLanguage } from "@/components/ForSelf";
+import { formatTransitDegree } from "@/lib/transits/format";
 import type { PlanetPosition, Transit } from "@/types";
 
 export default function TransitReading({ transits, natalPositions, birthTimeKnown, onOpenChart }: {
@@ -47,7 +48,7 @@ export default function TransitReading({ transits, natalPositions, birthTimeKnow
                   {names(position.planet)}
                 </span>
                 <span className="font-sans text-xs font-medium text-arcana-parchment/70">
-                  {names(position.sign)} {Math.floor(position.degreeInSign).toLocaleString(locale)}°
+                  {names(position.sign)} {formatTransitDegree(position.degreeInSign, locale)}
                 </span>
               </div>
             ))}

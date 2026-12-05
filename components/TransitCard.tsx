@@ -3,6 +3,7 @@ import type { Transit, TransitIntensity } from "@/types";
 import { define, type GlossaryTerm } from "@/lib/glossary";
 import { useLanguage } from "./LanguageProvider";
 import { spanishTransitDescription } from "@/lib/transits/spanish";
+import { formatTransitDegree } from "@/lib/transits/format";
 import { ASPECT_COLORS, ASPECT_SYMBOLS, PLANET_SYMBOLS } from "@/lib/symbols";
 
 
@@ -87,9 +88,9 @@ export default function TransitCard({ transit }: TransitCardProps) {
           <span>{aspect.orb.toLocaleString(locale)}° {t.terms.orb}</span>
         </span>
         <span>
-          {names(transit.transitPosition.sign)} {Math.floor(transit.transitPosition.degreeInSign).toLocaleString(locale)}°
+          {names(transit.transitPosition.sign)} {formatTransitDegree(transit.transitPosition.degreeInSign, locale)}
           {" → "}
-          {names(transit.natalPosition.sign)} {Math.floor(transit.natalPosition.degreeInSign).toLocaleString(locale)}°
+          {names(transit.natalPosition.sign)} {formatTransitDegree(transit.natalPosition.degreeInSign, locale)}
         </span>
       </div>
     </Card>
