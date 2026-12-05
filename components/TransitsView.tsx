@@ -34,7 +34,6 @@ import { ForSelfContext, personLanguage } from "@/components/ForSelf";
 import type { BirthData, TransitInputField, TransitResponse, TransitResult } from "@/types";
 
 type PageState = "form" | "loading" | "results" | "error";
-export type ResultTab = "transits" | "chart";
 
 /** How long the page waits for sign-in and saved people before showing the form without them. */
 const PROFILES_WAIT_MS = 5000;
@@ -62,7 +61,7 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
 }
 
 function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
-  const view: ResultTab = usePathname() === "/chart" ? "chart" : "transits";
+  const view: ReadingsView = usePathname() === "/chart" ? "chart" : "transits";
   const router = useRouter();
   const base = useLanguage();
   const { copy, t, locale, language } = base;
@@ -263,7 +262,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const pendingFocus = useRef<"results" | "transits" | "form" | null>(null);
   const transitsSection = useRef<HTMLDivElement>(null);
   // Each view's content (and its Gemini summary) loads the first time it's shown, then stays mounted.
-  const [opened, setOpened] = useState<Record<ResultTab, boolean>>({ transits: view === "transits", chart: view === "chart" });
+  const [opened, setOpened] = useState<Record<ReadingsView, boolean>>({ transits: view === "transits", chart: view === "chart" });
   if (!opened[view]) setOpened({ ...opened, [view]: true });
 
   /** Saves or updates the details shown in the results, at the reader's request. True once saved. */

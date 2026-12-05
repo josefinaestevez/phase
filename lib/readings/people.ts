@@ -18,7 +18,7 @@ export function offersMine(people: Profile[]): boolean {
  * Whether new details in the form are the reader's own: "Mine" by default until their own details
  * are saved; after that, new details are someone else's.
  */
-export function choosesMine(canBeMe: boolean, choice: Pick<KeepChoice, "isMe">, defaultIsMe = true): boolean {
+export function choosesMine(canBeMe: boolean, choice: Partial<KeepChoice>, defaultIsMe = true): boolean {
   return canBeMe && (choice.isMe ?? defaultIsMe);
 }
 

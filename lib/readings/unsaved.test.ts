@@ -24,8 +24,8 @@ describe("what's unsaved", () => {
     expect(unsavedOnPage("transits", { ...page, readingSaved: true })).toBeNull();
     // No reading to save: a guest, today's saved reading, or no transits yet.
     expect(unsavedOnPage("transits", { ...page, hasReading: false })).toBeNull();
-    // Details aren't asked about on Transits.
-    expect(unsavedOnPage("transits", { ...page, hasReading: false, linkedPersonId: undefined })).toBeNull();
+    // Unsaved details alone aren't asked about on Transits.
+    expect(unsavedOnPage("transits", { ...page, readingSaved: true, detailsSave: "failed" })).toBeNull();
   });
 
   it("on Birth chart, birth details until they're saved or turn out to be someone's", () => {
