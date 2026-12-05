@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button, Card } from "@josefinaestevez/ui";
 import { usePathname, useRouter } from "next/navigation";
 import BirthForm from "@/components/BirthForm";
@@ -11,7 +11,9 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import NatalChartView from "@/components/NatalChartView";
 import SaveReading, { type SaveReadingHandle } from "@/components/SaveReading";
 import { setLeaveGuard } from "@/lib/leave-guard";
+import { forgetReadingEntry, markReadingEntry, readRememberedReading, rememberReading } from "@/lib/reading-history";
 import { SHOW_DAY_SUMMARY } from "@/lib/features";
+import { DEFAULT_SETTINGS } from "@/lib/natal/view";
 import SiteHeader from "@/components/SiteHeader";
 import { useAuthUser } from "@/components/useAuthUser";
 import { useProfiles } from "@/components/useProfiles";
@@ -32,6 +34,7 @@ export type ResultTab = "transits" | "chart";
 const PROFILES_WAIT_MS = 5000;
 /** How long to look for today's saved reading before calculating instead. */
 const SAVED_LOOKUP_MS = 2500;
+const subscribeNever = () => () => {};
 
 /**
  * `summaryEnabled` is decided on the server, so no summary is requested when Gemini is off.
@@ -58,12 +61,14 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const base = useLanguage();
   const { copy, t, locale, language } = base;
   const user = useAuthUser();
+  const owner = user?.id;
   const tc = t.chart;
   const [pageState, setPageState] = useState<PageState>("form");
   const [result, setResult] = useState<TransitResult | null>(null);
   const [invalidField, setInvalidField] = useState<TransitInputField | null>(null);
   const [submittedData, setSubmittedData] = useState<BirthData | null>(null);
   const [summary, setSummary] = useState<ReadingSnapshot["summary"]>();
+  const [chartSettings, setChartSettings] = useState(DEFAULT_SETTINGS);
   // The saved person selected at submit, and the one whose exact details produced this result, if any.
   const [submittedProfile, setSubmittedProfile] = useState<Profile | null>(null);
   // Whether the submitted details were the reader's own, for wording ("your" or neutral).
@@ -97,12 +102,13 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     const timer = setTimeout(() => setWaitedTooLong(true), PROFILES_WAIT_MS);
     return () => clearTimeout(timer);
   }, [known]);
-  // Decided once, on arrival: open someone's results, or show the form.
+  // Decided once, on arrival: restore a history entry, open someone's results, or show the form.
   const [arrival, setArrival] = useState<"pending" | "form" | Profile>("pending");
-  if (arrival === "pending" && (known || waitedTooLong)) {
-    const opening = known && user ? savedPeople.find((p) => p.is_self) : undefined;
-    setArrival(opening ?? "form");
-  }
+  const draft = useSyncExternalStore(
+    subscribeNever,
+    () => arrival === "pending" && owner ? readRememberedReading(owner) : undefined,
+    () => undefined,
+  );
 
   // The form only changes person when the reader picks one, so it never resets under them.
   // Scoped to the account, so another sign-in in this tab starts fresh.
@@ -132,6 +138,27 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const linkedProfile = resultProfile ?? (submittedData ? findSaved(submittedData, submittedName)?.id : undefined);
   const profileId = activeProfile?.id ?? NEW_PROFILE;
   const [profileSave, setProfileSave] = useState<DetailsSaveStatus>();
+  if (arrival === "pending" && (known || waitedTooLong)) {
+    if (draft) {
+      setArrival("form");
+      setPageState("results");
+      setSubmittedData(draft.birthData);
+      setSubmittedName(draft.name);
+      setSubmittedForSelf(draft.forSelf);
+      setSubmittedProfile(draft.submittedProfile);
+      setResultProfile(draft.resultProfile);
+      setFormInitial(draft.birthData);
+      setChartSettings(draft.chartSettings);
+      if (draft.submittedProfile) setChosen({ owner: draft.owner, id: draft.submittedProfile.id });
+      if (draft.transits) {
+        setResult(draft.transits.result);
+        setSummary(draft.transits.summary);
+      }
+    } else {
+      const opening = known && user ? savedPeople.find((p) => p.is_self) : undefined;
+      setArrival(opening ?? "form");
+    }
+  }
   // Ask before anything replaces or leaves what this page shows and isn't saved: on Transits,
   // today's transits not in the journal; on Birth chart, birth details not saved (the chart is
   // drawn from them, so saving them keeps it).
@@ -140,6 +167,30 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     ? (snapshot && !readingSaved ? "transits" : null)
     : (user && submittedData && Array.isArray(profiles) && !linkedProfile && profileSave !== "saved" ? "chart" : null);
   const unsaved = unsavedKind !== null;
+  const storedEntry = useRef<string>(undefined);
+  const discardedEntry = useRef<string>(undefined);
+  useEffect(() => {
+    if (!unsaved || !owner || !submittedData) {
+      if (storedEntry.current) forgetReadingEntry(storedEntry.current);
+      storedEntry.current = undefined;
+      return;
+    }
+    // Keep a copy while the view is mounted: the router can unmount it before a popstate
+    // listener sees Back/Forward. A fresh link navigation gets a different history entry.
+    const key = markReadingEntry();
+    if (key === discardedEntry.current) return;
+    storedEntry.current = key;
+    rememberReading(key, {
+      owner,
+      birthData: submittedData,
+      name: submittedName,
+      forSelf: submittedForSelf,
+      submittedProfile,
+      resultProfile,
+      chartSettings,
+      transits: unsavedKind === "transits" && result ? { result, summary } : undefined,
+    });
+  }, [chartSettings, owner, result, resultProfile, submittedData, submittedForSelf, submittedName, submittedProfile, summary, unsaved, unsavedKind]);
   const saveReading = useRef<SaveReadingHandle>(null);
   // The question is fixed when the dialog opens, so its wording and Save can't change under the reader.
   const [leavePrompt, setLeavePrompt] = useState<{ resolve: (ok: boolean) => void; kind: "transits" | "chart" }>();
@@ -274,6 +325,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   }
 
   async function handleFormSubmit(data: BirthData, active: Profile | null = activeProfile, fromForm = false) {
+    discardedEntry.current = undefined;
     const token = ++submission.current;
     // Back on the form (Change details, or the API rejecting a field), it shows these details.
     if (active) setChosenProfile(active.id);
@@ -301,6 +353,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     setSavedToday(undefined);
     setSubmittedData(data);
     setOpened({ transits: view === "transits", chart: view === "chart" });
+    if (view === "transits") setChartSettings(DEFAULT_SETTINGS);
     setTransitsFailed(false);
     setResult(null);
     setSummary(undefined);
@@ -384,6 +437,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     setProfileSave(undefined);
     setInvalidField(null);
     setSubmittedData(null);
+    setChartSettings(DEFAULT_SETTINGS);
     setTransitsFailed(false);
     setOpened({ transits: view === "transits", chart: view === "chart" });
   }
@@ -659,7 +713,12 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
 
             <div hidden={view !== "chart"}>
               {opened.chart && (
-                <NatalChartView birthData={submittedData} summaryEnabled={summaryEnabled} />
+                <NatalChartView
+                  birthData={submittedData}
+                  summaryEnabled={summaryEnabled}
+                  settings={chartSettings}
+                  onSettingsChange={setChartSettings}
+                />
               )}
             </div>
           </div>
@@ -683,6 +742,10 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
             ? saveProfile(choice ?? { isSelf: false, name: "" })
             : (saveReading.current?.save() ?? Promise.resolve(false))}
           onClose={(ok) => {
+            if (ok && storedEntry.current) {
+              discardedEntry.current = storedEntry.current;
+              forgetReadingEntry(storedEntry.current);
+            }
             setLeavePrompt(undefined);
             leavePrompt.resolve(ok);
           }}
