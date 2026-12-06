@@ -21,12 +21,7 @@ const DAYS_PER_CENTURY = 36_525;
 export function meanNode(date: Date): number {
   const time = Astronomy.MakeTime(date);
   const t = time.tt / DAYS_PER_CENTURY;
-  const omega =
-    125.0445479 -
-    1934.1362891 * t +
-    0.0020754 * t ** 2 +
-    t ** 3 / 467_441 -
-    t ** 4 / 60_616_000;
+  const omega = 125.0445479 - 1934.1362891 * t + 0.0020754 * t ** 2 + t ** 3 / 467_441 - t ** 4 / 60_616_000;
   const nutationInLongitude = Astronomy.e_tilt(time).dpsi / 3600; // arcseconds → degrees
   return normalizeDegrees(omega + nutationInLongitude);
 }

@@ -22,7 +22,12 @@ export default defineConfig({
   },
   projects: [
     { name: "warmup", testMatch: "warmup.setup.ts" },
-    { name: "signed-in", testMatch: "signed-in/**/*.spec.ts", use: { ...devices["Desktop Chrome"] }, dependencies: ["warmup"] },
+    {
+      name: "signed-in",
+      testMatch: "signed-in/**/*.spec.ts",
+      use: { ...devices["Desktop Chrome"] },
+      dependencies: ["warmup"],
+    },
   ],
   webServer: {
     command: `npm run dev -- --hostname 127.0.0.1 --port ${port}`,

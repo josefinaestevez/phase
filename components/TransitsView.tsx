@@ -16,7 +16,13 @@ import { withExplanation, type Explanations } from "@/lib/explanations";
 import type { Language } from "@/lib/language";
 import { setLeaveGuard } from "@/lib/leave-guard";
 import type { BirthDateRangeError } from "@/lib/birth-date";
-import { forgetReadingEntry, markReadingEntry, readRememberedReading, rememberReading, type DaySummaries } from "@/lib/reading-history";
+import {
+  forgetReadingEntry,
+  markReadingEntry,
+  readRememberedReading,
+  rememberReading,
+  type DaySummaries,
+} from "@/lib/reading-history";
 import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
 import { DEFAULT_SETTINGS } from "@/lib/natal/view";
 import SiteHeader from "@/components/SiteHeader";
@@ -26,13 +32,43 @@ import { useProfiles } from "@/components/useProfiles";
 import { KeepDetailsFields, NEW_PROFILE, PersonSwitcher, profileLabel } from "@/components/ProfileFields";
 import { PROFILES_TABLE, profileBirthData, profileFields, sameBirthDetails, type Profile } from "@/lib/profiles";
 import { profilesCopy } from "@/lib/profiles-copy";
-import { choosesMine, linkedPersonId, matchingPerson, offersMine, ownDetails, resetKeepChoice, typedName, type KeepChoice } from "@/lib/readings/people";
-import { addedTimePlan, addedTimeToKeep, addingTimeAsks, savedReadingFits, withBirthTime } from "@/lib/readings/birth-time";
+import {
+  choosesMine,
+  linkedPersonId,
+  matchingPerson,
+  offersMine,
+  ownDetails,
+  resetKeepChoice,
+  typedName,
+  type KeepChoice,
+} from "@/lib/readings/people";
+import {
+  addedTimePlan,
+  addedTimeToKeep,
+  addingTimeAsks,
+  savedReadingFits,
+  withBirthTime,
+} from "@/lib/readings/birth-time";
 import { detailsToKeep, type DetailsChoice, type DetailsSaveStatus } from "@/lib/readings/save";
-import { leaveAsksName, leaveDetailsDefaults, leaveError, leaveQuestion, leaveSaveAction, leaveSaveChoice, unsavedOnPage, type ReadingsView } from "@/lib/readings/unsaved";
+import {
+  leaveAsksName,
+  leaveDetailsDefaults,
+  leaveError,
+  leaveQuestion,
+  leaveSaveAction,
+  leaveSaveChoice,
+  unsavedOnPage,
+  type ReadingsView,
+} from "@/lib/readings/unsaved";
 import { detailsForSelf, ownResults } from "@/lib/readings/wording";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
-import { createReadingSaveAttempt, readingDateSchema, readingSnapshot, readingSnapshotSchema, type ReadingSnapshot } from "@/lib/journal";
+import {
+  createReadingSaveAttempt,
+  readingDateSchema,
+  readingSnapshot,
+  readingSnapshotSchema,
+  type ReadingSnapshot,
+} from "@/lib/journal";
 import { journalCopy } from "@/lib/journal-copy";
 import { useLanguage } from "./LanguageProvider";
 import { ForSelfContext, personLanguage } from "@/components/ForSelf";
@@ -88,7 +124,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const keepExplanation = useCallback(
     (key: string, explanationLanguage: Language, text: string) =>
       setExplanations((all) => withExplanation(all, key, explanationLanguage, text)),
-    [],
+    []
   );
   const [readingSaveAttempt, setReadingSaveAttempt] = useState(createReadingSaveAttempt);
   const [chartSettings, setChartSettings] = useState(DEFAULT_SETTINGS);
@@ -108,10 +144,12 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const shownData = summaries[language];
   const shownSummary = useMemo(() => (shownData ? { data: shownData, language } : undefined), [shownData, language]);
   const snapshot = useMemo(
-    () => (user && result && submittedData && !savedToday ? readingSnapshot(result, submittedData, shownSummary, explanations) : null),
-    [user, result, submittedData, savedToday, shownSummary, explanations],
+    () =>
+      user && result && submittedData && !savedToday
+        ? readingSnapshot(result, submittedData, shownSummary, explanations)
+        : null,
+    [user, result, submittedData, savedToday, shownSummary, explanations]
   );
-
 
   // Signed-in readers with saved details skip the form: the page opens on their own results. It
   // waits for sign-in and saved people to decide, at most PROFILES_WAIT_MS; after that the form
@@ -129,8 +167,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const [arrival, setArrival] = useState<"pending" | "form" | Profile>("pending");
   const draft = useSyncExternalStore(
     subscribeNever,
-    () => arrival === "pending" && owner ? readRememberedReading(owner) : undefined,
-    () => undefined,
+    () => (arrival === "pending" && owner ? readRememberedReading(owner) : undefined),
+    () => undefined
   );
 
   // The form only changes person when the reader picks one, so it never resets under them.
@@ -213,13 +251,31 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       submittedProfile,
       resultProfile,
       chartSettings,
-      transits: unsavedKind === "transits" && result ? { result, summaries, explanations, saveAttempt: readingSaveAttempt } : undefined,
+      transits:
+        unsavedKind === "transits" && result
+          ? { result, summaries, explanations, saveAttempt: readingSaveAttempt }
+          : undefined,
     });
-  }, [chartSettings, explanations, owner, readingSaveAttempt, result, resultProfile, submittedData, submittedForSelf, submittedName, submittedProfile, summaries, unsaved, unsavedKind]);
+  }, [
+    chartSettings,
+    explanations,
+    owner,
+    readingSaveAttempt,
+    result,
+    resultProfile,
+    submittedData,
+    submittedForSelf,
+    submittedName,
+    submittedProfile,
+    summaries,
+    unsaved,
+    unsavedKind,
+  ]);
   const saveReading = useRef<SaveReadingHandle>(null);
   // The question is fixed when the dialog opens, so its wording and Save can't change under the reader.
   const [leavePrompt, setLeavePrompt] = useState<{ resolve: (ok: boolean) => void; kind: ReadingsView }>();
-  const askToLeave = (kind = leaveQuestion(unsavedKind)) => new Promise<boolean>((resolve) => setLeavePrompt({ resolve, kind }));
+  const askToLeave = (kind = leaveQuestion(unsavedKind)) =>
+    new Promise<boolean>((resolve) => setLeavePrompt({ resolve, kind }));
   // Set once the reader agrees to leave, so the browser doesn't ask a second time.
   const leaving = useRef(false);
   useEffect(() => {
@@ -232,7 +288,15 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     });
     // Any link off this page, to the other readings page included.
     const onClick = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
       const link = (event.target as Element | null)?.closest?.("a[href]");
       if (!(link instanceof HTMLAnchorElement) || link.target === "_blank" || link.hasAttribute("download")) return;
       const url = new URL(link.href);
@@ -269,7 +333,12 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   };
   // Increments on every submit and reset, so late profile saves can tell they're stale.
   const submission = useRef(0);
-  useEffect(() => () => { submission.current += 1; }, []);
+  useEffect(
+    () => () => {
+      submission.current += 1;
+    },
+    []
+  );
   // The submission whose transits were already requested.
   const transitsRequested = useRef(-1);
   const resultsHeading = useRef<HTMLHeadingElement>(null);
@@ -280,14 +349,17 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const pendingFocus = useRef<"results" | "transits" | "form" | null>(null);
   const transitsSection = useRef<HTMLDivElement>(null);
   // Each view's content (and its Gemini summary) loads the first time it's shown, then stays mounted.
-  const [opened, setOpened] = useState<Record<ReadingsView, boolean>>({ transits: view === "transits", chart: view === "chart" });
+  const [opened, setOpened] = useState<Record<ReadingsView, boolean>>({
+    transits: view === "transits",
+    chart: view === "chart",
+  });
   if (!opened[view]) setOpened({ ...opened, [view]: true });
 
   /** Saves or updates the details shown in the results, at the reader's request. True once saved. */
   async function saveProfile(
     choice: { isSelf: boolean; name: string },
     data = submittedData,
-    active = submittedProfile,
+    active = submittedProfile
   ): Promise<boolean> {
     const client = createAuthBrowserClient();
     if (!client || !user || !data || profileSave === "saving") return false;
@@ -303,10 +375,18 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
 
     try {
       const { data: row, error } = active
-        ? await client.from(PROFILES_TABLE).update({ ...fields, updated_at: new Date().toISOString() })
-          .eq("id", active.id).eq("user_id", user.id).select("id").single()
-        : await client.from(PROFILES_TABLE).insert({ ...fields, is_self: choice.isSelf, user_id: user.id })
-          .select("id").single();
+        ? await client
+            .from(PROFILES_TABLE)
+            .update({ ...fields, updated_at: new Date().toISOString() })
+            .eq("id", active.id)
+            .eq("user_id", user.id)
+            .select("id")
+            .single()
+        : await client
+            .from(PROFILES_TABLE)
+            .insert({ ...fields, is_self: choice.isSelf, user_id: user.id })
+            .select("id")
+            .single();
       if (error) {
         // 23505: unique violation, i.e. someone with this name (or a second "me") is already saved.
         if (error.code === "23505" && !active && current()) {
@@ -336,7 +416,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), SAVED_LOOKUP_MS);
     try {
-      const { data } = await client.from("phase_saved_readings")
+      const { data } = await client
+        .from("phase_saved_readings")
         .select("id, calculated_for, reading")
         .eq("user_id", user.id)
         .eq("profile_id", profileId)
@@ -370,7 +451,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     active: Profile | null = activeProfile,
     fromForm = false,
     refocus = fromForm,
-    same?: { keep: DetailsChoice | null },
+    same?: { keep: DetailsChoice | null }
   ) {
     discardedEntry.current = undefined;
     // A new submission replaces any focus move still waiting from an earlier one.
@@ -422,9 +503,17 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     const name = same ? submittedName : typedName(active, keepChoice.name);
     // Saved alongside the calculation: the reader's own new details always ("Mine"); someone
     // else's, or changes to a saved person, only when ticked in the form.
-    const keep = same ? same.keep : detailsToKeep({
-      fromForm, signedIn: Boolean(user), picked: active, choice: keepChoice, isMe: keepIsMe, name, meName: profilesCopy[language].me,
-    });
+    const keep = same
+      ? same.keep
+      : detailsToKeep({
+          fromForm,
+          signedIn: Boolean(user),
+          picked: active,
+          choice: keepChoice,
+          isMe: keepIsMe,
+          name,
+          meName: profilesCopy[language].me,
+        });
     if (fromForm) setKeepChoice((choice) => ({ ...choice, keep: false }));
     setSubmittedName(name);
     setProfileSave(undefined);
@@ -494,7 +583,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
         setInvalidField(json.field);
         // Chart already shown: keep it, and let the transits view offer to change the details.
         setTransitsFailed("invalid");
-        setPageState((state) => state === "results" ? "results" : "form");
+        setPageState((state) => (state === "results" ? "results" : "form"));
         return;
       }
       if (!res.ok || !json?.data) {
@@ -506,7 +595,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       if (submission.current !== token) return;
       // Already showing the chart: keep it, and let the transits view show the failure.
       setTransitsFailed("error");
-      setPageState((state) => state === "results" ? "results" : "error");
+      setPageState((state) => (state === "results" ? "results" : "error"));
     } finally {
       clearTimeout(timer);
     }
@@ -522,7 +611,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     if (!submittedData) return changeDetails();
     pendingFocus.current = from === "page" ? "results" : "transits";
     setTransitsFailed(false);
-    setPageState((state) => state === "error" ? "loading" : state);
+    setPageState((state) => (state === "error" ? "loading" : state));
     void fetchTransits(submittedData, submission.current);
   }
 
@@ -577,7 +666,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     transitsRequested.current = submission.current;
     void loadTransits(submittedData, resultProfile, submission.current);
   });
-  const needsTransits = view === "transits" && pageState === "results" && Boolean(submittedData) && !result && !transitsFailed;
+  const needsTransits =
+    view === "transits" && pageState === "results" && Boolean(submittedData) && !result && !transitsFailed;
   useEffect(() => {
     if (needsTransits) startTransits();
   }, [needsTransits]);
@@ -588,11 +678,18 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   useEffect(() => {
     const target = pendingFocus.current;
     if (!target) return;
-    const heading = target === "transits" ? (showResults ? transitsSection.current : null)
-      : showResults ? resultsHeading.current
-      : pageState === "error" ? errorHeading.current
-      : pageState === "form" && !checkingBirthDetails ? formHeading.current
-      : null;
+    const heading =
+      target === "transits"
+        ? showResults
+          ? transitsSection.current
+          : null
+        : showResults
+          ? resultsHeading.current
+          : pageState === "error"
+            ? errorHeading.current
+            : pageState === "form" && !checkingBirthDetails
+              ? formHeading.current
+              : null;
     if (!heading) return;
     pendingFocus.current = null;
     // Lost: on the body, or on a control that was removed or hidden in this same commit (the
@@ -603,7 +700,9 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   });
 
   // The chart doesn't depend on transits: the chart page shows it while they load or after they fail.
-  const showResults = Boolean(submittedData) && (pageState === "results" || (view === "chart" && (pageState === "loading" || pageState === "error")));
+  const showResults =
+    Boolean(submittedData) &&
+    (pageState === "results" || (view === "chart" && (pageState === "loading" || pageState === "error")));
 
   // "Your"/"my" for the reader's own details, neutral for someone else's: the form follows whose
   // details are being entered, the results whose they turned out to be.
@@ -631,9 +730,10 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   function addBirthTime(time: string, saveToPerson: boolean) {
     const data = submittedData && withBirthTime(submittedData, time);
     if (!data) return;
-    const recalculate = () => void handleFormSubmit(data, timePlan.person, false, true, {
-      keep: addedTimeToKeep(timePlan.saveTarget, saveToPerson),
-    });
+    const recalculate = () =>
+      void handleFormSubmit(data, timePlan.person, false, true, {
+        keep: addedTimeToKeep(timePlan.saveTarget, saveToPerson),
+      });
     if (timeQuestion) void askToLeave(timeQuestion).then((ok) => ok && recalculate());
     else recalculate();
   }
@@ -655,280 +755,346 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       <SiteHeader active={view} />
 
       <main>
-      {/* Whose readings these are, shared by Transits and Birth chart: pick a saved person and
+        {/* Whose readings these are, shared by Transits and Birth chart: pick a saved person and
           press Show; Change details goes back to the form with these details. Inside main, so it is
           in a landmark. */}
-      {showResults && submittedData && (
-        <div className="border-b border-arcana-accent/10 bg-arcana-ink/60">
-          <div className="mx-auto flex max-w-2xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 font-sans text-sm text-arcana-muted">
-            {savedPeople.length > 0 ? (
-              <PersonSwitcher people={savedPeople} value={linkedProfile} unsavedLabel={submittedName} onChange={(id) => afterConfirm(() => switchPerson(id))} />
-            ) : (
-              submittedName && <p className="max-w-1/2 wrap-anywhere text-arcana-parchment">{submittedName}</p>
-            )}
-            <p className="order-last min-w-0 basis-full wrap-anywhere sm:order-none sm:flex-[1_1_14rem]">
-              <time dateTime={submittedData.birthDate} className="whitespace-nowrap">
-                {formatDate(parseIsoDate(submittedData.birthDate), locale)}
-              </time>
-              {submittedData.birthTime && <> · {formatTime(submittedData.birthTime, locale)}</>}
-              {" "}· {submittedData.birthPlace}
-            </p>
-            <button type="button" onClick={() => afterConfirm(changeDetails)} className="ml-auto inline-flex min-h-11 cursor-pointer items-center rounded-sm text-arcana-accent underline-offset-4 hover:underline focus-ring">
-              {profilesCopy[language].changeDetails}
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div className="mx-auto max-w-2xl px-4 py-12">
-        {/* FORM */}
-        {(pageState === "form" || pageState === "loading") && (
-          <div hidden={pageState === "loading"}>
-            <div className="mb-8 text-center">
-              <h1 ref={formHeading} tabIndex={-1} className="mb-2 font-serif font-light text-3xl text-arcana-parchment focus:outline-none">
-                {view === "chart" ? formText.t.chart.title : formText.copy.title}
-              </h1>
-              <p className="font-sans text-arcana-mist">
-                {view === "chart" ? formText.copy.chartIntro : formText.copy.intro}
+        {showResults && submittedData && (
+          <div className="border-b border-arcana-accent/10 bg-arcana-ink/60">
+            <div className="mx-auto flex max-w-2xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 font-sans text-sm text-arcana-muted">
+              {savedPeople.length > 0 ? (
+                <PersonSwitcher
+                  people={savedPeople}
+                  value={linkedProfile}
+                  unsavedLabel={submittedName}
+                  onChange={(id) => afterConfirm(() => switchPerson(id))}
+                />
+              ) : (
+                submittedName && <p className="max-w-1/2 wrap-anywhere text-arcana-parchment">{submittedName}</p>
+              )}
+              <p className="order-last min-w-0 basis-full wrap-anywhere sm:order-none sm:flex-[1_1_14rem]">
+                <time dateTime={submittedData.birthDate} className="whitespace-nowrap">
+                  {formatDate(parseIsoDate(submittedData.birthDate), locale)}
+                </time>
+                {submittedData.birthTime && <> · {formatTime(submittedData.birthTime, locale)}</>} ·{" "}
+                {submittedData.birthPlace}
               </p>
-            </div>
-            <Card className="p-6 sm:p-8">
-              {arrival !== "form" && <p role="status" className="text-center text-sm text-arcana-mist">{profilesCopy[language].loading}</p>}
-              {arrival === "form" && <BirthForm
-                // Changes only when the reader picks someone, so typed input is never replaced.
-                key={profileId}
-                initial={formInitial ?? (activeProfile ? profileBirthData(activeProfile) : undefined)}
-                submitLabel={view === "chart" ? formText.copy.showChart : formText.copy.showTransits}
-                onSubmit={(data) => void handleFormSubmit(data, activeProfile, true)}
-                isLoading={checkingBirthDetails || pageState === "loading"}
-                invalidField={invalidField}
-                birthDateError={birthDateError}
-                checkFailed={birthDetailsCheckFailed}
-                onEdit={(field) => {
-                  setBirthDetailsCheckFailed(false);
-                  const changedDate = field === "birthDate" || (field === "birthPlace" && birthDateError === "future");
-                  if (changedDate) setBirthDateError(undefined);
-                  if (invalidField === field || (changedDate && invalidField === "birthDate")) setInvalidField(null);
-                }}
-                onInvalid={(field, dateError) => {
-                  setBirthDetailsCheckFailed(false);
-                  setInvalidField(field);
-                  setBirthDateError(dateError);
-                }}
+              <button
+                type="button"
+                onClick={() => afterConfirm(changeDetails)}
+                className="ml-auto inline-flex min-h-11 cursor-pointer items-center rounded-sm text-arcana-accent underline-offset-4 hover:underline focus-ring"
               >
-                {/* Who the details are for, and whether to keep them: last, as the least essential. */}
-                {user && (
-                  <KeepDetailsFields
-                    self={ownDetails(savedPeople)}
-                    others={savedPeople.filter((p) => !p.is_self)}
-                    selected={activeProfile}
-                    onSelect={(id) => {
-                      setInvalidField(null);
-                      setBirthDateError(undefined);
+                {profilesCopy[language].changeDetails}
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="mx-auto max-w-2xl px-4 py-12">
+          {/* FORM */}
+          {(pageState === "form" || pageState === "loading") && (
+            <div hidden={pageState === "loading"}>
+              <div className="mb-8 text-center">
+                <h1
+                  ref={formHeading}
+                  tabIndex={-1}
+                  className="mb-2 font-serif font-light text-3xl text-arcana-parchment focus:outline-none"
+                >
+                  {view === "chart" ? formText.t.chart.title : formText.copy.title}
+                </h1>
+                <p className="font-sans text-arcana-mist">
+                  {view === "chart" ? formText.copy.chartIntro : formText.copy.intro}
+                </p>
+              </div>
+              <Card className="p-6 sm:p-8">
+                {arrival !== "form" && (
+                  <p role="status" className="text-center text-sm text-arcana-mist">
+                    {profilesCopy[language].loading}
+                  </p>
+                )}
+                {arrival === "form" && (
+                  <BirthForm
+                    // Changes only when the reader picks someone, so typed input is never replaced.
+                    key={profileId}
+                    initial={formInitial ?? (activeProfile ? profileBirthData(activeProfile) : undefined)}
+                    submitLabel={view === "chart" ? formText.copy.showChart : formText.copy.showTransits}
+                    onSubmit={(data) => void handleFormSubmit(data, activeProfile, true)}
+                    isLoading={checkingBirthDetails || pageState === "loading"}
+                    invalidField={invalidField}
+                    birthDateError={birthDateError}
+                    checkFailed={birthDetailsCheckFailed}
+                    onEdit={(field) => {
                       setBirthDetailsCheckFailed(false);
-                      setFormInitial(undefined);
-                      resetKeep();
-                      setChosenProfile(id);
+                      const changedDate =
+                        field === "birthDate" || (field === "birthPlace" && birthDateError === "future");
+                      if (changedDate) setBirthDateError(undefined);
+                      if (invalidField === field || (changedDate && invalidField === "birthDate"))
+                        setInvalidField(null);
                     }}
-                    defaultIsMe={canBeMe}
-                    value={keepChoice}
-                    onChange={setKeepChoice}
+                    onInvalid={(field, dateError) => {
+                      setBirthDetailsCheckFailed(false);
+                      setInvalidField(field);
+                      setBirthDateError(dateError);
+                    }}
+                  >
+                    {/* Who the details are for, and whether to keep them: last, as the least essential. */}
+                    {user && (
+                      <KeepDetailsFields
+                        self={ownDetails(savedPeople)}
+                        others={savedPeople.filter((p) => !p.is_self)}
+                        selected={activeProfile}
+                        onSelect={(id) => {
+                          setInvalidField(null);
+                          setBirthDateError(undefined);
+                          setBirthDetailsCheckFailed(false);
+                          setFormInitial(undefined);
+                          resetKeep();
+                          setChosenProfile(id);
+                        }}
+                        defaultIsMe={canBeMe}
+                        value={keepChoice}
+                        onChange={setKeepChoice}
+                      />
+                    )}
+                  </BirthForm>
+                )}
+                {profiles === "error" && (
+                  <p role="alert" className="mt-4 text-sm text-arcana-danger">
+                    {profilesCopy[language].loadFailed}
+                  </p>
+                )}
+              </Card>
+            </div>
+          )}
+
+          {/* LOADING */}
+          {pageState === "loading" && !showResults && (
+            <div className="text-center">
+              <LoadingSpinner label={resultsText.copy.calculating} />
+              <p className="font-sans text-sm text-arcana-muted">{resultsText.copy.computing}</p>
+            </div>
+          )}
+
+          {/* ERROR */}
+          {pageState === "error" && !showResults && (
+            <div className="text-center">
+              <div className="mx-auto mb-6 flex h-12 w-12 items-center justify-center rounded-full border border-arcana-danger/40 bg-arcana-danger/10">
+                <span className="text-arcana-danger">!</span>
+              </div>
+              {/* The page's only heading in this state, so it's the h1. */}
+              <h1
+                ref={errorHeading}
+                tabIndex={-1}
+                className="mb-2 font-serif font-light text-xl text-arcana-parchment focus:outline-none"
+              >
+                {copy.errorTitle}
+              </h1>
+              <p className="mb-6 font-sans text-sm text-arcana-mist">{resultsText.copy.transitError}</p>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button variant="ghost" shape="pill" onClick={() => retryTransits("page")}>
+                  {tc.retry}
+                </Button>
+                <Button variant="ghost" shape="pill" onClick={changeDetails}>
+                  {profilesCopy[language].changeDetails}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* RESULTS */}
+          {showResults && submittedData && (
+            <ForSelfContext.Provider value={resultsForSelf}>
+              <div>
+                {/* Results header */}
+                <div className="mb-8 text-center">
+                  <h1
+                    ref={resultsHeading}
+                    tabIndex={-1}
+                    className="mb-1 font-serif font-light text-2xl text-arcana-parchment focus:outline-none"
+                  >
+                    {view === "chart"
+                      ? resultsText.t.chart.title
+                      : result
+                        ? resultsText.copy.datedTitle(formatDate(new Date(result.calculatedFor), locale))
+                        : resultsText.copy.title}
+                  </h1>
+                  {result?.provider === "mock" && view === "transits" && (
+                    <p
+                      role="status"
+                      className="mt-3 inline-block rounded-lg border border-arcana-accent/30 bg-arcana-accent/5 px-3 py-1.5 font-sans text-xs text-arcana-accent"
+                    >
+                      {resultsText.copy.mock}
+                    </p>
+                  )}
+                </div>
+
+                {/* The outcome of "Keep these birth details" ticked in the form. */}
+                {profileSave && profileSave !== "saving" && (
+                  <p
+                    role={profileSave === "saved" ? "status" : "alert"}
+                    className={`mb-6 text-center text-sm ${profileSave === "saved" ? "text-arcana-mist" : "text-arcana-danger"}`}
+                  >
+                    {
+                      {
+                        saved: profilesCopy[language].saved,
+                        failed: profilesCopy[language].saveFailed,
+                        duplicate: profilesCopy[language].duplicateName,
+                        selfExists: profilesCopy[language].selfExists,
+                      }[profileSave]
+                    }
+                  </p>
+                )}
+
+                {birthTimeMissing && (
+                  <BirthTimeNotice
+                    // Other details (e.g. another person picked) start with the time field closed.
+                    key={JSON.stringify(submittedData)}
+                    busy={checkingBirthDetails}
+                    view={view}
+                    marked={view === "chart" || result?.provider !== "mock"}
+                    signedIn={Boolean(user)}
+                    saveTarget={timePlan.saveTarget}
+                    onAdd={addBirthTime}
                   />
                 )}
-              </BirthForm>}
-              {profiles === "error" && (
-                <p role="alert" className="mt-4 text-sm text-arcana-danger">{profilesCopy[language].loadFailed}</p>
-              )}
-            </Card>
-          </div>
-        )}
 
-        {/* LOADING */}
-        {pageState === "loading" && !showResults && (
-          <div className="text-center">
-            <LoadingSpinner label={resultsText.copy.calculating} />
-            <p className="font-sans text-sm text-arcana-muted">
-              {resultsText.copy.computing}
-            </p>
-          </div>
-        )}
-
-        {/* ERROR */}
-        {pageState === "error" && !showResults && (
-          <div className="text-center">
-            <div className="mx-auto mb-6 flex h-12 w-12 items-center justify-center rounded-full border border-arcana-danger/40 bg-arcana-danger/10">
-              <span className="text-arcana-danger">!</span>
-            </div>
-            {/* The page's only heading in this state, so it's the h1. */}
-            <h1 ref={errorHeading} tabIndex={-1} className="mb-2 font-serif font-light text-xl text-arcana-parchment focus:outline-none">
-              {copy.errorTitle}
-            </h1>
-            <p className="mb-6 font-sans text-sm text-arcana-mist">{resultsText.copy.transitError}</p>
-            <div className="flex flex-wrap justify-center gap-2">
-              <Button variant="ghost" shape="pill" onClick={() => retryTransits("page")}>
-                {tc.retry}
-              </Button>
-              <Button variant="ghost" shape="pill" onClick={changeDetails}>
-                {profilesCopy[language].changeDetails}
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {/* RESULTS */}
-        {showResults && submittedData && (
-          <ForSelfContext.Provider value={resultsForSelf}>
-          <div>
-            {/* Results header */}
-            <div className="mb-8 text-center">
-              <h1 ref={resultsHeading} tabIndex={-1} className="mb-1 font-serif font-light text-2xl text-arcana-parchment focus:outline-none">
-                {view === "chart"
-                  ? resultsText.t.chart.title
-                  : result ? resultsText.copy.datedTitle(formatDate(new Date(result.calculatedFor), locale)) : resultsText.copy.title}
-              </h1>
-              {result?.provider === "mock" && view === "transits" && (
-                <p
-                  role="status"
-                  className="mt-3 inline-block rounded-lg border border-arcana-accent/30 bg-arcana-accent/5 px-3 py-1.5 font-sans text-xs text-arcana-accent"
+                <div
+                  ref={transitsSection}
+                  tabIndex={-1}
+                  role="region"
+                  aria-label={copy.transits}
+                  hidden={view !== "transits"}
+                  className="focus:outline-none"
                 >
-                  {resultsText.copy.mock}
-                </p>
-              )}
-            </div>
-
-            {/* The outcome of "Keep these birth details" ticked in the form. */}
-            {profileSave && profileSave !== "saving" && (
-              <p role={profileSave === "saved" ? "status" : "alert"}
-                className={`mb-6 text-center text-sm ${profileSave === "saved" ? "text-arcana-mist" : "text-arcana-danger"}`}>
-                {{
-                  saved: profilesCopy[language].saved,
-                  failed: profilesCopy[language].saveFailed,
-                  duplicate: profilesCopy[language].duplicateName,
-                  selfExists: profilesCopy[language].selfExists,
-                }[profileSave]}
-              </p>
-            )}
-
-            {birthTimeMissing && (
-              <BirthTimeNotice
-                // Other details (e.g. another person picked) start with the time field closed.
-                key={JSON.stringify(submittedData)}
-                busy={checkingBirthDetails}
-                view={view}
-                marked={view === "chart" || result?.provider !== "mock"}
-                signedIn={Boolean(user)}
-                saveTarget={timePlan.saveTarget}
-                onAdd={addBirthTime}
-              />
-            )}
-
-            <div ref={transitsSection} tabIndex={-1} role="region" aria-label={copy.transits} hidden={view !== "transits"} className="focus:outline-none">
-              {!result && (transitsFailed || pageState === "error" ? (
-                <div className="text-center">
-                  <p className="mb-6 font-sans text-sm text-arcana-mist">{resultsText.copy.transitError}</p>
-                  <div className="flex flex-wrap justify-center gap-2">
-                    {/* Rejected details fail the same way every time: only changing them helps. */}
-                    {transitsFailed !== "invalid" && (
-                      <Button variant="ghost" shape="pill" onClick={() => retryTransits("section")}>
-                        {tc.retry}
-                      </Button>
-                    )}
-                    <Button variant="ghost" shape="pill" onClick={() => afterConfirm(() => {
-                      // Back on the form, the rejected field stays marked.
-                      const field = invalidField;
-                      changeDetails();
-                      setInvalidField(field);
-                    })}>
-                      {profilesCopy[language].changeDetails}
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <LoadingSpinner label={resultsText.copy.calculating} />
-              ))}
-              {result && <>
-              {/* Today's saved reading shows only the summary it was saved with: a new one would be
+                  {!result &&
+                    (transitsFailed || pageState === "error" ? (
+                      <div className="text-center">
+                        <p className="mb-6 font-sans text-sm text-arcana-mist">{resultsText.copy.transitError}</p>
+                        <div className="flex flex-wrap justify-center gap-2">
+                          {/* Rejected details fail the same way every time: only changing them helps. */}
+                          {transitsFailed !== "invalid" && (
+                            <Button variant="ghost" shape="pill" onClick={() => retryTransits("section")}>
+                              {tc.retry}
+                            </Button>
+                          )}
+                          <Button
+                            variant="ghost"
+                            shape="pill"
+                            onClick={() =>
+                              afterConfirm(() => {
+                                // Back on the form, the rejected field stays marked.
+                                const field = invalidField;
+                                changeDetails();
+                                setInvalidField(field);
+                              })
+                            }
+                          >
+                            {profilesCopy[language].changeDetails}
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <LoadingSpinner label={resultsText.copy.calculating} />
+                    ))}
+                  {result && (
+                    <>
+                      {/* Today's saved reading shows only the summary it was saved with: a new one would be
                   written for transits recalculated now. Otherwise the reader can ask Gemini for one. */}
-              {savedToday ? (
-                savedSummary && <Summary summary={savedSummary.data} copy={resultsText.t.summary} language={savedSummary.language} />
-              ) : (
-                opened.transits &&
-                summaryEnabled &&
-                submittedData &&
-                result.provider === "ephemeris" &&
-                result.transits.length > 0 && (
-                  <SummaryOnRequest
-                    birthData={submittedData}
-                    copy={resultsText.t.summary}
-                    shown={shownSummary?.data}
-                    onResolved={(data, summaryLanguage) => setSummaries((all) => ({ ...all, [summaryLanguage]: data }))}
-                    // Only this language's summary failed; one in the other language stays.
-                    onUnavailable={() => setSummaries((all) => {
-                      const rest = { ...all };
-                      delete rest[language];
-                      return rest;
-                    })}
-                  />
-                )
-              )}
-              {savedToday && (
-                <p className="mb-6 text-center text-sm text-arcana-mist">
-                  {journalCopy[language].savedToday}{" "}
-                  <Link href={`/journal/${savedToday.id}`} className="rounded-sm text-arcana-accent underline underline-offset-4 focus-ring">
-                    {journalCopy[language].open}
-                  </Link>
-                </p>
-              )}
-              {opened.transits && user && snapshot && (
-                <SaveReading
-                  summaryEnabled={summaryEnabled}
-                  ref={saveReading}
-                  onSavedChange={setReadingSaved}
-                  key={user.id}
-                  owner={user.id}
-                  calculatedFor={result.calculatedFor}
-                  reading={snapshot}
-                  saveAttempt={readingSaveAttempt}
-                  profileId={linkedProfile}
-                  // Wait for a pending person save, so the reading links to them.
-                  disabled={profileSave === "saving"}
-                />
-              )}
-              <ExplanationsProvider
-                body={explainBody}
-                texts={savedToday ? savedToday.reading.explanations ?? {} : explanations}
-                onResolved={keepExplanation}
-              >
-              <TransitReading
-                transits={result.transits}
-                natalPositions={result.natalPositions}
-                birthTimeKnown={result.provider === "ephemeris" ? Boolean(submittedData?.birthTime) : undefined}
-                timeNoticeShown={birthTimeMissing}
-                onOpenChart={() => afterConfirm(() => {
-                  router.push("/chart", { scroll: false });
-                  window.scrollTo({ top: 0 });
-                  // The button is about to be hidden: move focus to the results heading.
-                  requestAnimationFrame(() => resultsHeading.current?.focus());
-                })}
-              />
-              </ExplanationsProvider>
-              </>}
-            </div>
+                      {savedToday
+                        ? savedSummary && (
+                            <Summary
+                              summary={savedSummary.data}
+                              copy={resultsText.t.summary}
+                              language={savedSummary.language}
+                            />
+                          )
+                        : opened.transits &&
+                          summaryEnabled &&
+                          submittedData &&
+                          result.provider === "ephemeris" &&
+                          result.transits.length > 0 && (
+                            <SummaryOnRequest
+                              birthData={submittedData}
+                              copy={resultsText.t.summary}
+                              shown={shownSummary?.data}
+                              onResolved={(data, summaryLanguage) =>
+                                setSummaries((all) => ({ ...all, [summaryLanguage]: data }))
+                              }
+                              // Only this language's summary failed; one in the other language stays.
+                              onUnavailable={() =>
+                                setSummaries((all) => {
+                                  const rest = { ...all };
+                                  delete rest[language];
+                                  return rest;
+                                })
+                              }
+                            />
+                          )}
+                      {savedToday && (
+                        <p className="mb-6 text-center text-sm text-arcana-mist">
+                          {journalCopy[language].savedToday}{" "}
+                          <Link
+                            href={`/journal/${savedToday.id}`}
+                            className="rounded-sm text-arcana-accent underline underline-offset-4 focus-ring"
+                          >
+                            {journalCopy[language].open}
+                          </Link>
+                        </p>
+                      )}
+                      {opened.transits && user && snapshot && (
+                        <SaveReading
+                          summaryEnabled={summaryEnabled}
+                          ref={saveReading}
+                          onSavedChange={setReadingSaved}
+                          key={user.id}
+                          owner={user.id}
+                          calculatedFor={result.calculatedFor}
+                          reading={snapshot}
+                          saveAttempt={readingSaveAttempt}
+                          profileId={linkedProfile}
+                          // Wait for a pending person save, so the reading links to them.
+                          disabled={profileSave === "saving"}
+                        />
+                      )}
+                      <ExplanationsProvider
+                        body={explainBody}
+                        texts={savedToday ? (savedToday.reading.explanations ?? {}) : explanations}
+                        onResolved={keepExplanation}
+                      >
+                        <TransitReading
+                          transits={result.transits}
+                          natalPositions={result.natalPositions}
+                          birthTimeKnown={
+                            result.provider === "ephemeris" ? Boolean(submittedData?.birthTime) : undefined
+                          }
+                          timeNoticeShown={birthTimeMissing}
+                          onOpenChart={() =>
+                            afterConfirm(() => {
+                              router.push("/chart", { scroll: false });
+                              window.scrollTo({ top: 0 });
+                              // The button is about to be hidden: move focus to the results heading.
+                              requestAnimationFrame(() => resultsHeading.current?.focus());
+                            })
+                          }
+                        />
+                      </ExplanationsProvider>
+                    </>
+                  )}
+                </div>
 
-            <div hidden={view !== "chart"}>
-              {opened.chart && (
-                <NatalChartView
-                  birthData={submittedData}
-                  summaryEnabled={summaryEnabled}
-                  settings={chartSettings}
-                  onSettingsChange={setChartSettings}
-                />
-              )}
-            </div>
-          </div>
-          </ForSelfContext.Provider>
-        )}
-      </div>
+                <div hidden={view !== "chart"}>
+                  {opened.chart && (
+                    <NatalChartView
+                      birthData={submittedData}
+                      summaryEnabled={summaryEnabled}
+                      settings={chartSettings}
+                      onSettingsChange={setChartSettings}
+                    />
+                  )}
+                </div>
+              </div>
+            </ForSelfContext.Provider>
+          )}
+        </div>
       </main>
       {leavePrompt && (
         <LeaveDialog
@@ -941,9 +1107,11 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
             ...leaveDetailsDefaults(savedPeople, submittedForSelf, submittedName),
             status: profileSave,
           }}
-          onSave={(choice) => leavePrompt.kind === "chart"
-            ? saveProfile(choice ?? { isSelf: false, name: "" })
-            : (saveReading.current?.save() ?? Promise.resolve(false))}
+          onSave={(choice) =>
+            leavePrompt.kind === "chart"
+              ? saveProfile(choice ?? { isSelf: false, name: "" })
+              : (saveReading.current?.save() ?? Promise.resolve(false))
+          }
           onClose={(ok) => {
             if (ok && storedEntry.current) {
               discardedEntry.current = storedEntry.current;
@@ -959,10 +1127,22 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
 }
 
 /** Asks whether to save what's on screen (today's transits, or the chart's birth details) first. */
-function LeaveDialog({ kind, saveDisabled, details, onSave, onClose }: {
+function LeaveDialog({
+  kind,
+  saveDisabled,
+  details,
+  onSave,
+  onClose,
+}: {
   kind: ReadingsView;
   saveDisabled: boolean;
-  details: { submitted: Profile | null; canBeMe: boolean; defaultIsMe: boolean; defaultName?: string; status?: DetailsSaveStatus };
+  details: {
+    submitted: Profile | null;
+    canBeMe: boolean;
+    defaultIsMe: boolean;
+    defaultName?: string;
+    status?: DetailsSaveStatus;
+  };
   onSave: (choice?: { isSelf: boolean; name: string }) => Promise<boolean>;
   onClose: (ok: boolean) => void;
 }) {
@@ -983,9 +1163,14 @@ function LeaveDialog({ kind, saveDisabled, details, onSave, onClose }: {
   // A selected saved person whose details changed is updated, so it needs no name.
   const asksName = leaveAsksName(kind, details.submitted);
   const errorKey = leaveError(kind, details.status, failed);
-  const error = errorKey && {
-    leaveChartFailed: copy.leaveChartFailed, duplicate: people.duplicateName, selfExists: people.selfExists, saveFailed: copy.saveFailed,
-  }[errorKey];
+  const error =
+    errorKey &&
+    {
+      leaveChartFailed: copy.leaveChartFailed,
+      duplicate: people.duplicateName,
+      selfExists: people.selfExists,
+      saveFailed: copy.saveFailed,
+    }[errorKey];
   const saveLabel = {
     saveReading: copy.save,
     saveDetails: people.saveDetails,
@@ -1026,7 +1211,12 @@ function LeaveDialog({ kind, saveDisabled, details, onSave, onClose }: {
           <div className="mb-5 space-y-3">
             {details.canBeMe && (
               <label className="flex min-h-11 items-center gap-2 text-sm text-arcana-parchment">
-                <input type="checkbox" checked={isMe} onChange={(event) => setIsMe(event.target.checked)} className="h-4 w-4 accent-arcana-accent" />
+                <input
+                  type="checkbox"
+                  checked={isMe}
+                  onChange={(event) => setIsMe(event.target.checked)}
+                  className="h-4 w-4 accent-arcana-accent"
+                />
                 {people.isMe}
               </label>
             )}
@@ -1041,10 +1231,25 @@ function LeaveDialog({ kind, saveDisabled, details, onSave, onClose }: {
             />
           </div>
         )}
-        {(failed || kind === "chart") && error && <p role="alert" className="mb-4 text-sm text-arcana-danger">{error}</p>}
+        {(failed || kind === "chart") && error && (
+          <p role="alert" className="mb-4 text-sm text-arcana-danger">
+            {error}
+          </p>
+        )}
         <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="ghost" size="sm" shape="pill" className="min-h-11" onClick={() => close(false)}>{copy.leaveCancel}</Button>
-          <Button type="button" variant="ghost" size="sm" shape="pill" className="min-h-11" onClick={() => close(true)}>{copy.leaveDiscard}</Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            shape="pill"
+            className="min-h-11"
+            onClick={() => close(false)}
+          >
+            {copy.leaveCancel}
+          </Button>
+          <Button type="button" variant="ghost" size="sm" shape="pill" className="min-h-11" onClick={() => close(true)}>
+            {copy.leaveDiscard}
+          </Button>
           <Button type="submit" size="sm" shape="pill" className="min-h-11" disabled={saveDisabled} isLoading={saving}>
             {saveLabel}
           </Button>
@@ -1070,6 +1275,8 @@ function formatDate(date: Date, locale: string): string {
 function formatTime(time: string, locale: string): string {
   const [hours, minutes] = time.split(":").map(Number);
   return new Date(Date.UTC(2000, 0, 1, hours, minutes)).toLocaleTimeString(locale, {
-    hour: "numeric", minute: "2-digit", timeZone: "UTC",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "UTC",
   });
 }

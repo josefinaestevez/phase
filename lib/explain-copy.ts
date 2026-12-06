@@ -78,7 +78,14 @@ const en = {
   },
   /** Names the wheel's "Explain this" for screen readers. */
   wheelName: "chart wheel",
-  roles: { today: "today", natal: "natal", aspect: "the aspect", planet: "the planet", sign: "the sign", house: "the house" },
+  roles: {
+    today: "today",
+    natal: "natal",
+    aspect: "the aspect",
+    planet: "the planet",
+    sign: "the sign",
+    house: "the house",
+  },
   /** "the [Sun](Sun)", "[Mars](Mars)": the Sun and Moon take an article. */
   thePlanet: (planet: Planet, linked: string) => (planet === "Sun" || planet === "Moon" ? `the ${linked}` : linked),
   /** "a [square](square)", "an [opposition](opposition)". */
@@ -110,12 +117,16 @@ const en = {
   }),
 
   wheel: (hasHouses: boolean, self: boolean): ExplanationText => ({
-    what: `The wheel is a map of the sky at the moment ${self ? "you were born, seen from your birthplace" : "this person was born, seen from their birthplace"}. The outer ring holds the twelve zodiac signs, the symbols inside are the planets and [lunar nodes](lunar nodes), and the lines across the middle are [aspects](aspect) between planets.${hasHouses
-      ? " The inner numbers are the twelve [houses](house), and AC and MC mark the [Ascendant](ascendant) and the [Midheaven](midheaven)."
-      : " Without houses, the wheel shows only the signs, planets and aspects."}`,
-    how: `${hasHouses
-      ? "The horizontal line is the horizon: the Ascendant, on the left, is where the sky met the eastern horizon, planets above the line were above the horizon and planets below it were below. The houses count counter-clockwise from the Ascendant."
-      : "The signs run counter-clockwise, with 0° [Aries](Aries) on the left. Planets close together were close in the sky, and the colored lines join planets that form an aspect."} You don’t need to read it all at once: the lists below give the same details in words.`,
+    what: `The wheel is a map of the sky at the moment ${self ? "you were born, seen from your birthplace" : "this person was born, seen from their birthplace"}. The outer ring holds the twelve zodiac signs, the symbols inside are the planets and [lunar nodes](lunar nodes), and the lines across the middle are [aspects](aspect) between planets.${
+      hasHouses
+        ? " The inner numbers are the twelve [houses](house), and AC and MC mark the [Ascendant](ascendant) and the [Midheaven](midheaven)."
+        : " Without houses, the wheel shows only the signs, planets and aspects."
+    }`,
+    how: `${
+      hasHouses
+        ? "The horizontal line is the horizon: the Ascendant, on the left, is where the sky met the eastern horizon, planets above the line were above the horizon and planets below it were below. The houses count counter-clockwise from the Ascendant."
+        : "The signs run counter-clockwise, with 0° [Aries](Aries) on the left. Planets close together were close in the sky, and the colored lines join planets that form an aspect."
+    } You don’t need to read it all at once: the lists below give the same details in words.`,
     why: `It’s ${self ? "your" : "the"} whole chart at a glance: clusters of planets show where energy gathers, and the lines show which parts of ${self ? "you" : "the chart"} talk to each other.`,
   }),
 
@@ -168,7 +179,14 @@ const es: ExplainCopy = {
     note: "Escrito por una IA, inspirado en esta carta. Una invitación a reflexionar, no una predicción. Se genera con Google Gemini.",
   },
   wheelName: "rueda de la carta",
-  roles: { today: "hoy", natal: "natal", aspect: "el aspecto", planet: "el planeta", sign: "el signo", house: "la casa" },
+  roles: {
+    today: "hoy",
+    natal: "natal",
+    aspect: "el aspecto",
+    planet: "el planeta",
+    sign: "el signo",
+    house: "la casa",
+  },
   thePlanet: (planet, linked) => (planet === "Sun" ? `el ${linked}` : planet === "Moon" ? `la ${linked}` : linked),
   anAspect: (aspect, linked) => `${aspect === "trine" || aspect === "sextile" ? "un" : "una"} ${linked}`,
   houseName: (house) => `casa ${house}`,
@@ -196,12 +214,16 @@ const es: ExplainCopy = {
   }),
 
   wheel: (hasHouses, self) => ({
-    what: `La rueda es un mapa del cielo en el momento en que ${self ? "naciste, visto desde tu lugar de nacimiento" : "nació esta persona, visto desde su lugar de nacimiento"}. El anillo exterior contiene los doce signos del zodíaco, los símbolos de adentro son los planetas y los [nodos lunares](lunar nodes), y las líneas que cruzan el centro son los [aspectos](aspect) entre planetas.${hasHouses
-      ? " Los números interiores son las doce [casas](house), y AC y MC marcan el [Ascendente](ascendant) y el [Medio Cielo](midheaven)."
-      : " Sin casas, la rueda muestra solo los signos, los planetas y los aspectos."}`,
-    how: `${hasHouses
-      ? "La línea horizontal es el horizonte: el Ascendente, a la izquierda, es el punto del horizonte oriental; los planetas por encima de la línea estaban sobre el horizonte y los de abajo, por debajo. Las casas se cuentan en sentido antihorario desde el Ascendente."
-      : "Los signos avanzan en sentido antihorario, con 0° de [Aries](Aries) a la izquierda. Los planetas cercanos entre sí estaban cerca en el cielo, y las líneas de colores unen los planetas que forman un aspecto."} No hace falta leerla toda de una vez: las listas de abajo dan los mismos datos en palabras.`,
+    what: `La rueda es un mapa del cielo en el momento en que ${self ? "naciste, visto desde tu lugar de nacimiento" : "nació esta persona, visto desde su lugar de nacimiento"}. El anillo exterior contiene los doce signos del zodíaco, los símbolos de adentro son los planetas y los [nodos lunares](lunar nodes), y las líneas que cruzan el centro son los [aspectos](aspect) entre planetas.${
+      hasHouses
+        ? " Los números interiores son las doce [casas](house), y AC y MC marcan el [Ascendente](ascendant) y el [Medio Cielo](midheaven)."
+        : " Sin casas, la rueda muestra solo los signos, los planetas y los aspectos."
+    }`,
+    how: `${
+      hasHouses
+        ? "La línea horizontal es el horizonte: el Ascendente, a la izquierda, es el punto del horizonte oriental; los planetas por encima de la línea estaban sobre el horizonte y los de abajo, por debajo. Las casas se cuentan en sentido antihorario desde el Ascendente."
+        : "Los signos avanzan en sentido antihorario, con 0° de [Aries](Aries) a la izquierda. Los planetas cercanos entre sí estaban cerca en el cielo, y las líneas de colores unen los planetas que forman un aspecto."
+    } No hace falta leerla toda de una vez: las listas de abajo dan los mismos datos en palabras.`,
     why: `Es ${self ? "toda tu carta" : "toda la carta"} de un vistazo: los grupos de planetas muestran dónde se concentra la energía y las líneas, qué partes ${self ? "de ti" : "de la carta"} dialogan entre sí.`,
   }),
 

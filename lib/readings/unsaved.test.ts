@@ -3,7 +3,13 @@ import type { Profile } from "@/lib/profiles";
 import { choosesMine, linkedPersonId, matchingPerson, offersMine, typedName } from "@/lib/readings/people";
 import { detailsToKeep, type DetailsSaveStatus } from "@/lib/readings/save";
 import {
-  leaveAsksName, leaveDetailsDefaults, leaveError, leaveQuestion, leaveSaveAction, leaveSaveChoice, unsavedOnPage,
+  leaveAsksName,
+  leaveDetailsDefaults,
+  leaveError,
+  leaveQuestion,
+  leaveSaveAction,
+  leaveSaveChoice,
+  unsavedOnPage,
   type ReadingsView,
 } from "@/lib/readings/unsaved";
 import { detailsForSelf, ownResults } from "@/lib/readings/wording";
@@ -58,10 +64,18 @@ describe("the leave dialog", () => {
     expect(leaveQuestion(null)).toBe("transits");
   });
 
-  it("defaults \"mine\" only for details submitted as the reader's own (#14)", () => {
+  it('defaults "mine" only for details submitted as the reader\'s own (#14)', () => {
     expect(leaveDetailsDefaults([], true, "Jo")).toEqual({ canBeMe: true, defaultIsMe: true, defaultName: "Jo" });
-    expect(leaveDetailsDefaults([alex], false, "Sam")).toEqual({ canBeMe: true, defaultIsMe: false, defaultName: "Sam" });
-    expect(leaveDetailsDefaults([me], true, undefined)).toEqual({ canBeMe: false, defaultIsMe: false, defaultName: undefined });
+    expect(leaveDetailsDefaults([alex], false, "Sam")).toEqual({
+      canBeMe: true,
+      defaultIsMe: false,
+      defaultName: "Sam",
+    });
+    expect(leaveDetailsDefaults([me], true, undefined)).toEqual({
+      canBeMe: false,
+      defaultIsMe: false,
+      defaultName: undefined,
+    });
   });
 
   it("asks for a name only for new details on Birth chart", () => {
@@ -92,7 +106,8 @@ describe("the leave dialog", () => {
     expect(leaveError("chart", "failed", false)).toBe("leaveChartFailed");
     expect(leaveError("chart", "duplicate", false)).toBe("duplicate");
     expect(leaveError("chart", "selfExists", false)).toBe("selfExists");
-    for (const status of [undefined, "saving", "saved"] as const) expect(leaveError("chart", status, true)).toBeUndefined();
+    for (const status of [undefined, "saving", "saved"] as const)
+      expect(leaveError("chart", status, true)).toBeUndefined();
     expect(leaveError("transits", "failed", false)).toBeUndefined();
     expect(leaveError("transits", undefined, true)).toBe("saveFailed");
   });
@@ -117,29 +132,98 @@ describe("a form submit, by combination", () => {
   };
   const rows: Row[] = [
     // Own details not saved: new details are "Mine" by default and always saved.
-    { ownSaved: false, picked: false, typed: false, keep: { isSelf: true, name: "Me" }, forSelf: true, chartUnsaved: true,
-      leave: { canBeMe: true, defaultIsMe: true }, chartSave: "saveDetails" },
-    { ownSaved: false, picked: false, typed: true, keep: { isSelf: true, name: "Sam" }, forSelf: true, chartUnsaved: true,
-      leave: { canBeMe: true, defaultIsMe: true, defaultName: "Sam" }, chartSave: "saveDetails" },
-    { ownSaved: false, picked: true, typed: false, keep: null, forSelf: false, linked: alex.id, chartUnsaved: false,
-      leave: { canBeMe: true, defaultIsMe: false }, chartSave: "updatePerson" },
-    { ownSaved: false, picked: true, typed: true, keep: null, forSelf: false, linked: alex.id, chartUnsaved: false,
-      leave: { canBeMe: true, defaultIsMe: false }, chartSave: "updatePerson" },
+    {
+      ownSaved: false,
+      picked: false,
+      typed: false,
+      keep: { isSelf: true, name: "Me" },
+      forSelf: true,
+      chartUnsaved: true,
+      leave: { canBeMe: true, defaultIsMe: true },
+      chartSave: "saveDetails",
+    },
+    {
+      ownSaved: false,
+      picked: false,
+      typed: true,
+      keep: { isSelf: true, name: "Sam" },
+      forSelf: true,
+      chartUnsaved: true,
+      leave: { canBeMe: true, defaultIsMe: true, defaultName: "Sam" },
+      chartSave: "saveDetails",
+    },
+    {
+      ownSaved: false,
+      picked: true,
+      typed: false,
+      keep: null,
+      forSelf: false,
+      linked: alex.id,
+      chartUnsaved: false,
+      leave: { canBeMe: true, defaultIsMe: false },
+      chartSave: "updatePerson",
+    },
+    {
+      ownSaved: false,
+      picked: true,
+      typed: true,
+      keep: null,
+      forSelf: false,
+      linked: alex.id,
+      chartUnsaved: false,
+      leave: { canBeMe: true, defaultIsMe: false },
+      chartSave: "updatePerson",
+    },
     // Own details saved: new details are someone else's, saved only when ticked.
-    { ownSaved: true, picked: false, typed: false, keep: null, forSelf: false, chartUnsaved: true,
-      leave: { canBeMe: false, defaultIsMe: false }, chartSave: "saveDetails" },
-    { ownSaved: true, picked: false, typed: true, keep: null, forSelf: false, chartUnsaved: true,
-      leave: { canBeMe: false, defaultIsMe: false, defaultName: "Sam" }, chartSave: "saveDetails" },
-    { ownSaved: true, picked: true, typed: false, keep: null, forSelf: false, linked: alex.id, chartUnsaved: false,
-      leave: { canBeMe: false, defaultIsMe: false }, chartSave: "updatePerson" },
-    { ownSaved: true, picked: true, typed: true, keep: null, forSelf: false, linked: alex.id, chartUnsaved: false,
-      leave: { canBeMe: false, defaultIsMe: false }, chartSave: "updatePerson" },
+    {
+      ownSaved: true,
+      picked: false,
+      typed: false,
+      keep: null,
+      forSelf: false,
+      chartUnsaved: true,
+      leave: { canBeMe: false, defaultIsMe: false },
+      chartSave: "saveDetails",
+    },
+    {
+      ownSaved: true,
+      picked: false,
+      typed: true,
+      keep: null,
+      forSelf: false,
+      chartUnsaved: true,
+      leave: { canBeMe: false, defaultIsMe: false, defaultName: "Sam" },
+      chartSave: "saveDetails",
+    },
+    {
+      ownSaved: true,
+      picked: true,
+      typed: false,
+      keep: null,
+      forSelf: false,
+      linked: alex.id,
+      chartUnsaved: false,
+      leave: { canBeMe: false, defaultIsMe: false },
+      chartSave: "updatePerson",
+    },
+    {
+      ownSaved: true,
+      picked: true,
+      typed: true,
+      keep: null,
+      forSelf: false,
+      linked: alex.id,
+      chartUnsaved: false,
+      leave: { canBeMe: false, defaultIsMe: false },
+      chartSave: "updatePerson",
+    },
   ];
 
   for (const row of rows) {
     for (const view of ["transits", "chart"] as ReadingsView[]) {
-      const title = `own details ${row.ownSaved ? "saved" : "not saved"}, ${row.picked ? "Alex picked" : "no one picked"}, `
-        + `${row.typed ? "a name typed" : "no name"}, on ${view === "chart" ? "Birth chart" : "Transits"}`;
+      const title =
+        `own details ${row.ownSaved ? "saved" : "not saved"}, ${row.picked ? "Alex picked" : "no one picked"}, ` +
+        `${row.typed ? "a name typed" : "no name"}, on ${view === "chart" ? "Birth chart" : "Transits"}`;
       it(title, () => {
         const people: Profile[] = row.ownSaved ? [me, alex] : [alex];
         const picked = row.picked ? alex : null;
@@ -155,7 +239,13 @@ describe("a form submit, by combination", () => {
         const resultProfile = matchingPerson(people, data, picked, name)?.id;
         const linked = linkedPersonId(people, { resultProfile, submittedData: data, submittedName: name });
         expect(linked).toBe(row.linked);
-        expect(ownResults(true, people.find((p) => p.id === linked), forSelf)).toBe(row.forSelf);
+        expect(
+          ownResults(
+            true,
+            people.find((p) => p.id === linked),
+            forSelf
+          )
+        ).toBe(row.forSelf);
 
         const detailsSave: DetailsSaveStatus | undefined = keep ? "saving" : undefined;
         const unsaved = unsavedOnPage(view, { ...page, linkedPersonId: linked, detailsSave });
@@ -163,7 +253,9 @@ describe("a form submit, by combination", () => {
 
         const question = leaveQuestion(unsaved);
         expect(leaveDetailsDefaults(people, forSelf, name)).toEqual({ defaultName: undefined, ...row.leave });
-        expect(leaveSaveAction(question, picked)).toBe(view === "chart" && row.chartUnsaved ? row.chartSave : "saveReading");
+        expect(leaveSaveAction(question, picked)).toBe(
+          view === "chart" && row.chartUnsaved ? row.chartSave : "saveReading"
+        );
         // What Save would do for these details on Birth chart (e.g. once the picked person's are changed).
         expect(leaveSaveAction("chart", picked)).toBe(row.chartSave);
       });
@@ -172,7 +264,11 @@ describe("a form submit, by combination", () => {
 
   it("treats details that only match a saved person by birth data as theirs when no name is typed", () => {
     const people = [me, alex];
-    expect(linkedPersonId(people, { resultProfile: matchingPerson(people, alexDetails, null)?.id, submittedData: alexDetails }))
-      .toBe(alex.id);
+    expect(
+      linkedPersonId(people, {
+        resultProfile: matchingPerson(people, alexDetails, null)?.id,
+        submittedData: alexDetails,
+      })
+    ).toBe(alex.id);
   });
 });

@@ -5,7 +5,12 @@ import { alex, me } from "@/lib/readings/test-fixtures";
 import type { Profile } from "@/lib/profiles";
 
 /** Runs the submit rules as TransitsView does. */
-function keepOnSubmit(people: Profile[], picked: Profile | null, choice: KeepChoice, { fromForm = true, signedIn = true } = {}) {
+function keepOnSubmit(
+  people: Profile[],
+  picked: Profile | null,
+  choice: KeepChoice,
+  { fromForm = true, signedIn = true } = {}
+) {
   return detailsToKeep({
     fromForm,
     signedIn,
@@ -25,7 +30,7 @@ describe("what to save on submit", () => {
   });
 
   describe("own details not saved", () => {
-    it("always saves the reader's own new details (\"Mine\"), named \"Me\" unless a name was typed", () => {
+    it('always saves the reader\'s own new details ("Mine"), named "Me" unless a name was typed', () => {
       expect(keepOnSubmit([], null, { keep: false, name: "" })).toEqual({ isSelf: true, name: "Me" });
       expect(keepOnSubmit([], null, { keep: false, name: "  Jo " })).toEqual({ isSelf: true, name: "Jo" });
       expect(keepOnSubmit([alex], null, { keep: false, isMe: true, name: "" })).toEqual({ isSelf: true, name: "Me" });
@@ -38,7 +43,10 @@ describe("what to save on submit", () => {
     });
 
     it("updates a picked person only when ticked, under their saved name", () => {
-      expect(keepOnSubmit([alex], alex, { keep: true, isMe: false, name: "typed" })).toEqual({ isSelf: false, name: "Alex" });
+      expect(keepOnSubmit([alex], alex, { keep: true, isMe: false, name: "typed" })).toEqual({
+        isSelf: false,
+        name: "Alex",
+      });
       expect(keepOnSubmit([alex], alex, { keep: false, isMe: false, name: "" })).toBeNull();
     });
   });
@@ -61,21 +69,41 @@ describe("what to save on submit", () => {
 
 describe("the form's keep fields", () => {
   it("follows the picked person, whatever the earlier choice", () => {
-    expect(keepFieldsState({ picked: alex, hasOwnDetails: false, choice: { keep: true, isMe: true, name: "" }, defaultIsMe: true }))
-      .toEqual({ isMe: false, alwaysKept: false, nameRequired: true });
-    expect(keepFieldsState({ picked: me, hasOwnDetails: true, choice: { keep: false, name: "" }, defaultIsMe: false }))
-      .toEqual({ isMe: true, alwaysKept: false, nameRequired: false });
+    expect(
+      keepFieldsState({
+        picked: alex,
+        hasOwnDetails: false,
+        choice: { keep: true, isMe: true, name: "" },
+        defaultIsMe: true,
+      })
+    ).toEqual({ isMe: false, alwaysKept: false, nameRequired: true });
+    expect(
+      keepFieldsState({ picked: me, hasOwnDetails: true, choice: { keep: false, name: "" }, defaultIsMe: false })
+    ).toEqual({ isMe: true, alwaysKept: false, nameRequired: false });
   });
 
   it("always keeps the reader's own new details, so no name or tick is needed", () => {
-    expect(keepFieldsState({ picked: null, hasOwnDetails: false, choice: { keep: true, name: "" }, defaultIsMe: true }))
-      .toEqual({ isMe: true, alwaysKept: true, nameRequired: false });
+    expect(
+      keepFieldsState({ picked: null, hasOwnDetails: false, choice: { keep: true, name: "" }, defaultIsMe: true })
+    ).toEqual({ isMe: true, alwaysKept: true, nameRequired: false });
   });
 
   it("requires a name for someone else's details only when ticked", () => {
-    expect(keepFieldsState({ picked: null, hasOwnDetails: false, choice: { keep: true, isMe: false, name: "" }, defaultIsMe: true }))
-      .toEqual({ isMe: false, alwaysKept: false, nameRequired: true });
-    expect(keepFieldsState({ picked: null, hasOwnDetails: true, choice: { keep: false, isMe: true, name: "" }, defaultIsMe: false }))
-      .toEqual({ isMe: false, alwaysKept: false, nameRequired: false });
+    expect(
+      keepFieldsState({
+        picked: null,
+        hasOwnDetails: false,
+        choice: { keep: true, isMe: false, name: "" },
+        defaultIsMe: true,
+      })
+    ).toEqual({ isMe: false, alwaysKept: false, nameRequired: true });
+    expect(
+      keepFieldsState({
+        picked: null,
+        hasOwnDetails: true,
+        choice: { keep: false, isMe: true, name: "" },
+        defaultIsMe: false,
+      })
+    ).toEqual({ isMe: false, alwaysKept: false, nameRequired: false });
   });
 });

@@ -24,7 +24,7 @@ Plain-words overviews written by Gemini (**Explain my day in plain words** on Tr
 
 ## What is a transit?
 
-A **transit** occurs when a currently-moving planet forms a significant angular relationship (an *aspect*) to one of the planets in your natal chart. Transits are used in astrology as a tool for reflection — not prediction.
+A **transit** occurs when a currently-moving planet forms a significant angular relationship (an _aspect_) to one of the planets in your natal chart. Transits are used in astrology as a tool for reflection — not prediction.
 
 Phase shows the active transits in your chart today and offers grounded descriptions of what each one might mean.
 
@@ -32,21 +32,21 @@ Phase shows the active transits in your chart today and offers grounded descript
 
 ## What is real vs mocked
 
-| Feature | Status |
-|---|---|
-| Planetary position calculations | **Real** — uses [astronomy-engine](https://github.com/cosinekitty/astronomy-engine), a pure TypeScript ephemeris library |
-| Natal chart from birth date | **Real** — accurate ecliptic longitudes for Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn; without a birth time, local noon at the birth place is assumed (Moon within ~±7.5°) |
-| Today's transit positions | **Real** — same library, computed for current date |
-| Aspect calculations | **Real** — conjunction, sextile, square, trine, opposition; transits use fixed orbs of 8° (6° for sextiles); the birth chart widens them for the Sun and Moon (see [Birth chart](#birth-chart)) |
-| Transit interpretations / descriptions | **Hand-written** — ~15 specific high-impact transits + a generic generator for all other combos |
-| Geocoding (birth place → coordinates) | **Implemented** — explicit place search via Nominatim (OSM), cached and rate-limited server-side; returns lat/lon used for timezone resolution |
-| Birth time input | **Implemented** — optional HH:MM field; timezone resolved automatically from birth place coordinates via `geo-tz` and converted to UTC with the DST rules in effect at birth; Moon accurate to <1° when provided |
-| Birth chart (carta natal) | **Real** — Sun to Pluto with sign, degree, retrograde flag and house; lunar nodes; Ascendant, Midheaven and 12 house cusps; aspects between natal planets; SVG wheel plus readable lists. See [Birth chart](#birth-chart) |
-| House systems | **Real** — Placidus (default), Koch, Whole Sign, Equal, Porphyry and Regiomontanus, chosen under "Chart settings"; Placidus and Koch fall back to Whole Sign beyond the polar circles; needs a birth time |
-| Lunar nodes | **Real** — true (osculating, default) or mean node, chosen under "Chart settings" |
-| "Your day in plain words" and "Your chart in plain words" summaries | **AI-generated, on request** — Gemini (`gemini-3.5-flash-lite`) turns today's transits or the birth chart into a short jargon-free summary, only after the reader presses its button; not offered when `GEMINI_API_KEY` is unset |
-| "Explain this" per section | **Hand-written, static** — framing in `lib/explain-copy.ts`, combined with the glossary\'s definitions and the reading\'s data (planet, sign, house, aspect, orb) in `lib/explain.ts`; plus an **AI-generated, on open** paragraph per section (Gemini, `lib/explain-ai.ts`), not offered when `GEMINI_API_KEY` is unset |
-| Glossary of terms | **Hand-written** — one definition per term in `lib/glossary.ts`, shown inline in each card, in "How to read this" and in the chart's terms, and in full (with why it matters and where it appears) on `/glossary` |
+| Feature                                                             | Status                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Planetary position calculations                                     | **Real** — uses [astronomy-engine](https://github.com/cosinekitty/astronomy-engine), a pure TypeScript ephemeris library                                                                                                                                                                                               |
+| Natal chart from birth date                                         | **Real** — accurate ecliptic longitudes for Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn; without a birth time, local noon at the birth place is assumed (Moon within ~±7.5°)                                                                                                                                      |
+| Today's transit positions                                           | **Real** — same library, computed for current date                                                                                                                                                                                                                                                                     |
+| Aspect calculations                                                 | **Real** — conjunction, sextile, square, trine, opposition; transits use fixed orbs of 8° (6° for sextiles); the birth chart widens them for the Sun and Moon (see [Birth chart](#birth-chart))                                                                                                                        |
+| Transit interpretations / descriptions                              | **Hand-written** — ~15 specific high-impact transits + a generic generator for all other combos                                                                                                                                                                                                                        |
+| Geocoding (birth place → coordinates)                               | **Implemented** — explicit place search via Nominatim (OSM), cached and rate-limited server-side; returns lat/lon used for timezone resolution                                                                                                                                                                         |
+| Birth time input                                                    | **Implemented** — optional HH:MM field; timezone resolved automatically from birth place coordinates via `geo-tz` and converted to UTC with the DST rules in effect at birth; Moon accurate to <1° when provided                                                                                                       |
+| Birth chart (carta natal)                                           | **Real** — Sun to Pluto with sign, degree, retrograde flag and house; lunar nodes; Ascendant, Midheaven and 12 house cusps; aspects between natal planets; SVG wheel plus readable lists. See [Birth chart](#birth-chart)                                                                                              |
+| House systems                                                       | **Real** — Placidus (default), Koch, Whole Sign, Equal, Porphyry and Regiomontanus, chosen under "Chart settings"; Placidus and Koch fall back to Whole Sign beyond the polar circles; needs a birth time                                                                                                              |
+| Lunar nodes                                                         | **Real** — true (osculating, default) or mean node, chosen under "Chart settings"                                                                                                                                                                                                                                      |
+| "Your day in plain words" and "Your chart in plain words" summaries | **AI-generated, on request** — Gemini (`gemini-3.5-flash-lite`) turns today's transits or the birth chart into a short jargon-free summary, only after the reader presses its button; not offered when `GEMINI_API_KEY` is unset                                                                                       |
+| "Explain this" per section                                          | **Hand-written, static** — framing in `lib/explain-copy.ts`, combined with the glossary's definitions and the reading's data (planet, sign, house, aspect, orb) in `lib/explain.ts`; plus an **AI-generated, on open** paragraph per section (Gemini, `lib/explain-ai.ts`), not offered when `GEMINI_API_KEY` is unset |
+| Glossary of terms                                                   | **Hand-written** — one definition per term in `lib/glossary.ts`, shown inline in each card, in "How to read this" and in the chart's terms, and in full (with why it matters and where it appears) on `/glossary`                                                                                                      |
 
 The form and calculation APIs accept real calendar birth dates from **January 1, 1800 through today at the birthplace**, inclusive (UTC when the birthplace time zone can't be determined). Birth times and coordinates are also validated at the API boundary. Every API error is JSON with a non-2xx status and an `error` message; rejected birth details return `400` with the `field` to highlight (`birthDate`, `birthTime` or `birthPlace`) when there is one, and out-of-range dates add `birthDateError`; send `language: "es"` for a Spanish range message (English is the default). The summary routes validate only after checking for a Gemini key (`503` without one), so they return the same `400` only when Gemini is configured. Historical local birth times are best-effort, particularly before 1970, because time-zone data for older dates is incomplete. If the transit ephemeris provider still throws, the app falls back to a mock provider; the result includes `"provider": "mock"` and the UI states that the transits shown are sample data, not the user's chart.
 
@@ -101,7 +101,6 @@ Each model call is capped at 15 s (`GEMINI_TIMEOUT_MS`), and one summary gets 18
 
 **Privacy**: today's transit list (planets, aspects and orbs, never names, places or birth details) is sent to Google Gemini, and the card says so. Google may use free-tier prompts to improve its products, so use a paid tier if that matters for your deployment.
 
-
 ## Plain-words explanations
 
 Each section of a reading has an **Explain this** disclosure (`components/ExplainThis.tsx`): on Transits, each transit card and the natal positions; on Birth chart, the wheel, each planet (sign and house), the lunar nodes (one for both), the Ascendant and Midheaven, the houses and the aspects. Opening it shows, at once and without any request, what the section is, how to read it and why it matters, for readers new to astrology, with terms linked to their glossary entries (`GlossaryLink`, inline).
@@ -135,11 +134,11 @@ Phase supports English and Spanish. The first page uses the browser’s preferre
 
 2. Optionally copy `.env.example` to `.env.local` and fill it in:
 
-   | Variable | Required | Purpose |
-   | --- | --- | --- |
-   | `GEMINI_API_KEY` | no | Plain-words summaries (see above); without it their buttons aren't offered |
-   | `NEXT_PUBLIC_SUPABASE_URL` | no | Supabase project URL, for accounts, My journal and My data (see below) |
-   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | no | Supabase publishable key (`sb_publishable_…`), with the URL above |
+   | Variable                               | Required | Purpose                                                                    |
+   | -------------------------------------- | -------- | -------------------------------------------------------------------------- |
+   | `GEMINI_API_KEY`                       | no       | Plain-words summaries (see above); without it their buttons aren't offered |
+   | `NEXT_PUBLIC_SUPABASE_URL`             | no       | Supabase project URL, for accounts, My journal and My data (see below)     |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | no       | Supabase publishable key (`sb_publishable_…`), with the URL above          |
 
    | `RESEND_API_KEY` | no | [Resend](https://resend.com) API key for the feedback form (`/feedback`), used with `FEEDBACK_TO_EMAIL` |
    | `FEEDBACK_TO_EMAIL` | no | Inbox that receives the feedback emails (subject `[Phase] <type>`); without it or the key, the form answers `503` |
@@ -368,7 +367,7 @@ To replace the ephemeris provider with an external API:
 
 1. Create a new file in `lib/transits/`, e.g. `api-provider.ts`, implementing the same signature:
    ```ts
-   export async function getTransitsFromAPI(birthData: BirthData, today: Date): Promise<TransitResult>
+   export async function getTransitsFromAPI(birthData: BirthData, today: Date): Promise<TransitResult>;
    ```
 2. Update `lib/transits/index.ts` to call your new provider instead of `getTransits`.
 

@@ -27,8 +27,11 @@ function post(pathname: string, fields: Record<string, string>, cookie = "", fro
 }
 
 function cookieHeader(response: NextResponse) {
-  return response.cookies.getAll().filter(({ value }) => value)
-    .map(({ name, value }) => `${name}=${value}`).join("; ");
+  return response.cookies
+    .getAll()
+    .filter(({ value }) => value)
+    .map(({ name, value }) => `${name}=${value}`)
+    .join("; ");
 }
 
 function callback(query: string, cookie = normalSession) {
@@ -45,7 +48,9 @@ describe("password recovery", () => {
   it("returns the same response for delivery and provider refusal", async () => {
     provider
       .mockResolvedValueOnce(Response.json({}))
-      .mockResolvedValueOnce(Response.json({ error_code: "user_not_found", message: "private details" }, { status: 404 }));
+      .mockResolvedValueOnce(
+        Response.json({ error_code: "user_not_found", message: "private details" }, { status: 404 })
+      );
 
     for (const [index, email] of ["known@example.com", "unknown@example.com"].entries()) {
       const request = post(path, { email });
@@ -55,7 +60,11 @@ describe("password recovery", () => {
       expect(await response.text()).toBe("");
       expect(response.headers.get("cache-control")).toBe("private, no-store");
       expect(response.cookies.get(verifierCookie)).toMatchObject({
-        path, httpOnly: true, secure: true, sameSite: "lax", maxAge: 3600,
+        path,
+        httpOnly: true,
+        secure: true,
+        sameSite: "lax",
+        maxAge: 3600,
       });
       const [url, init] = provider.mock.calls[index];
       expect(url).toBe(`https://project.supabase.co/auth/v1/recover?redirect_to=${encodeURIComponent(origin + path)}`);
@@ -78,8 +87,11 @@ describe("password recovery", () => {
         expect(body.auth_code).toBe("fixture-code");
         expect(createHash("sha256").update(body.code_verifier).digest("base64url")).toBe(challenge);
         return Response.json({
-          access_token: "recovery-access-token", refresh_token: "fixture-refresh-token",
-          expires_in: 3600, token_type: "bearer", user,
+          access_token: "recovery-access-token",
+          refresh_token: "fixture-refresh-token",
+          expires_in: 3600,
+          token_type: "bearer",
+          user,
         });
       }
       expect(url).toBe("https://project.supabase.co/auth/v1/user");
@@ -96,20 +108,29 @@ describe("password recovery", () => {
     expect(exchanged.headers.get("referrer-policy")).toBe("no-referrer");
     const formId = recoveryFormId(exchanged.cookies.getAll())!;
     expect(exchanged.cookies.get(sessionCookie)).toMatchObject({
-      path, httpOnly: true, maxAge: 900,
+      path,
+      httpOnly: true,
+      maxAge: 900,
     });
 
     const fields = { formId, password: "A new fixture password!", confirmation: "A new fixture password!" };
     const cookies = `${normalSession}; ${cookieHeader(exchanged)}`;
     expect((await updatePassword(post(`${path}/update`, fields, `${sessionCookie}=another-session`))).status).toBe(401);
-    expect((await updatePassword(post(`${path}/update`, { ...fields, confirmation: "different" }, cookies))).status).toBe(400);
+    expect(
+      (await updatePassword(post(`${path}/update`, { ...fields, confirmation: "different" }, cookies))).status
+    ).toBe(400);
     expect(provider).toHaveBeenCalledTimes(2);
 
-    provider.mockResolvedValueOnce(Response.json({
-      error_code: "weak_password",
-      weak_password: { reasons: ["length"] },
-      message: "provider-specific details",
-    }, { status: 422 }));
+    provider.mockResolvedValueOnce(
+      Response.json(
+        {
+          error_code: "weak_password",
+          weak_password: { reasons: ["length"] },
+          message: "provider-specific details",
+        },
+        { status: 422 }
+      )
+    );
     const weak = await updatePassword(post(`${path}/update`, fields, cookies));
     expect(weak.status).toBe(422);
     expect(await weak.text()).toBe("");

@@ -3,16 +3,7 @@ import type { BirthDateRangeError } from "@/lib/birth-date";
 // All core domain types for Phase
 
 export type Planet =
-  | "Sun"
-  | "Moon"
-  | "Mercury"
-  | "Venus"
-  | "Mars"
-  | "Jupiter"
-  | "Saturn"
-  | "Uranus"
-  | "Neptune"
-  | "Pluto";
+  "Sun" | "Moon" | "Mercury" | "Venus" | "Mars" | "Jupiter" | "Saturn" | "Uranus" | "Neptune" | "Pluto";
 
 export type ZodiacSign =
   | "Aries"
@@ -28,21 +19,16 @@ export type ZodiacSign =
   | "Aquarius"
   | "Pisces";
 
-export type AspectType =
-  | "conjunction"
-  | "sextile"
-  | "square"
-  | "trine"
-  | "opposition";
+export type AspectType = "conjunction" | "sextile" | "square" | "trine" | "opposition";
 
 export type TransitIntensity = "mild" | "moderate" | "strong";
 
 // Input from the user
 export interface BirthData {
-  birthDate: string;    // ISO date string, e.g. "1990-06-15"
-  birthPlace: string;   // display name, e.g. "New York City, New York, United States"
-  birthTime?: string;   // optional, HH:MM format, e.g. "14:30"
-  lat?: number;         // from place autocomplete; used to resolve timezone server-side
+  birthDate: string; // ISO date string, e.g. "1990-06-15"
+  birthPlace: string; // display name, e.g. "New York City, New York, United States"
+  birthTime?: string; // optional, HH:MM format, e.g. "14:30"
+  lat?: number; // from place autocomplete; used to resolve timezone server-side
   lon?: number;
   // Internal — IANA zone resolved from lat/lon by the API route, never sent by the client
   timezone?: string;
@@ -105,13 +91,7 @@ export type TransitInputField = "birthDate" | "birthTime" | "birthPlace";
 // ── Natal chart ──────────────────────────────────────────────────────────────
 
 /** House systems the reader can choose; Placidus is the default. */
-export type HouseSystem =
-  | "placidus"
-  | "koch"
-  | "whole-sign"
-  | "equal"
-  | "porphyry"
-  | "regiomontanus";
+export type HouseSystem = "placidus" | "koch" | "whole-sign" | "equal" | "porphyry" | "regiomontanus";
 
 /** True (osculating, the default) or mean lunar node. */
 export type NodeType = "true" | "mean";

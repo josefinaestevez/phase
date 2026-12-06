@@ -18,7 +18,7 @@ export function isSafeReplyTo(email: string): boolean {
 export async function sendFeedbackEmail(
   emails: Pick<Resend["emails"], "send">,
   to: string,
-  { type, message, email }: FeedbackRequest,
+  { type, message, email }: FeedbackRequest
 ): Promise<void> {
   const payload = {
     from: "Phase Feedback <onboarding@resend.dev>",

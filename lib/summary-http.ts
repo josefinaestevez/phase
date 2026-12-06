@@ -6,8 +6,7 @@
 import { NextResponse } from "next/server";
 import { isQuotaError, isTimeoutError, quotaRetryAfterMs } from "@/lib/gemini";
 
-export const summaryUnavailable = () =>
-  NextResponse.json({ error: "Summary unavailable" }, { status: 503 });
+export const summaryUnavailable = () => NextResponse.json({ error: "Summary unavailable" }, { status: 503 });
 
 /** The model's quota is spent; the client hides the card and may ask again later. */
 function resting(retryAfterMs: number): NextResponse {

@@ -24,8 +24,7 @@ import type { Language } from "@/lib/language";
 import type { SummaryResponse } from "@/lib/schemas";
 import type { BirthData, ChartResponse, ChartSettings, ChartView, NatalChart } from "@/types";
 
-const sectionTitle =
-  "mb-3 font-sans text-xs font-medium uppercase tracking-widest text-arcana-muted";
+const sectionTitle = "mb-3 font-sans text-xs font-medium uppercase tracking-widest text-arcana-muted";
 const panel = cardVariants({ variant: "muted", className: "px-5 py-4 sm:px-5 sm:py-4" });
 
 /**
@@ -43,7 +42,10 @@ export default function NatalChartView({
   settings: ChartSettings;
   onSettingsChange: (settings: ChartSettings) => void;
 }) {
-  const { language, t: { chart: t } } = usePersonLanguage();
+  const {
+    language,
+    t: { chart: t },
+  } = usePersonLanguage();
   const forSelf = useContext(ForSelfContext);
   const [state, setState] = useState<NatalChart | "loading" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
@@ -61,18 +63,15 @@ export default function NatalChartView({
     setExplanations({});
   }
   const settingsKey = `${settings.houseSystem}-${settings.nodeType}`;
-  const view = useMemo(
-    () => (typeof state === "object" ? chartView(state, settings) : null),
-    [state, settings]
-  );
+  const view = useMemo(() => (typeof state === "object" ? chartView(state, settings) : null), [state, settings]);
   const explainBody = useMemo(
     () => (summaryEnabled ? { ...birthData, ...settings } : null),
-    [summaryEnabled, birthData, settings],
+    [summaryEnabled, birthData, settings]
   );
   const keepExplanation = useCallback(
     (key: string, explanationLanguage: Language, text: string) =>
       setExplanations((all) => withExplanation(all, key, explanationLanguage, text)),
-    [],
+    []
   );
 
   useEffect(() => {
@@ -130,52 +129,73 @@ export default function NatalChartView({
       // Houses and wording change the paragraphs, so each settings and wording has its own.
       scope={`${settingsKey}|${forSelf ? "self" : "other"}`}
     >
-    <div className="space-y-10">
-      <p className="font-sans text-sm leading-relaxed text-arcana-mist">{t.intro}</p>
+      <div className="space-y-10">
+        <p className="font-sans text-sm leading-relaxed text-arcana-mist">{t.intro}</p>
 
-      {summaryEnabled && (
-        // A new house system or node type starts over, so the summary always matches the chart shown.
-        <ChartSummary
-          key={settingsKey}
-          birthData={birthData}
-          settings={settings}
-          shown={summaries[`${language}-${settingsKey}`]}
-          onResolved={(data, summaryLanguage) => setSummaries((all) => ({ ...all, [`${summaryLanguage}-${settingsKey}`]: data }))}
-        />
-      )}
+        {summaryEnabled && (
+          // A new house system or node type starts over, so the summary always matches the chart shown.
+          <ChartSummary
+            key={settingsKey}
+            birthData={birthData}
+            settings={settings}
+            shown={summaries[`${language}-${settingsKey}`]}
+            onResolved={(data, summaryLanguage) =>
+              setSummaries((all) => ({ ...all, [`${summaryLanguage}-${settingsKey}`]: data }))
+            }
+          />
+        )}
 
-      <div>
-        <figure>
-          <ChartWheel chart={chart} label={chart.houses ? t.wheelLabel : t.wheelLabelNoHouses} />
-          <figcaption className="mt-3 text-center font-sans text-xs text-arcana-muted">
-            {chart.angles ? t.wheelLegend : t.wheelLegendNoHouses}
-          </figcaption>
-        </figure>
-        <ChartExplain chart={chart} className="mt-2" context={explainCopy[language].wheelName} target={{ kind: "wheel" }} />
+        <div>
+          <figure>
+            <ChartWheel chart={chart} label={chart.houses ? t.wheelLabel : t.wheelLabelNoHouses} />
+            <figcaption className="mt-3 text-center font-sans text-xs text-arcana-muted">
+              {chart.angles ? t.wheelLegend : t.wheelLegendNoHouses}
+            </figcaption>
+          </figure>
+          <ChartExplain
+            chart={chart}
+            className="mt-2"
+            context={explainCopy[language].wheelName}
+            target={{ kind: "wheel" }}
+          />
+        </div>
+
+        <ChartSettingsPanel settings={settings} onChange={onSettingsChange} hasHouses={Boolean(chart.houses)} />
+        <ChartNotes chart={chart} />
+        <Planets chart={chart} />
+        {chart.angles && chart.houses && <AnglesAndHouses chart={chart} />}
+        <Aspects chart={chart} />
+        <Terms />
       </div>
-
-      <ChartSettingsPanel settings={settings} onChange={onSettingsChange} hasHouses={Boolean(chart.houses)} />
-      <ChartNotes chart={chart} />
-      <Planets chart={chart} />
-      {chart.angles && chart.houses && <AnglesAndHouses chart={chart} />}
-      <Aspects chart={chart} />
-      <Terms />
-    </div>
     </ExplanationsProvider>
   );
 }
 
 /** "Describe my chart in plain words": asked for by the reader, for the settings shown. */
-function ChartSummary({ birthData, settings, shown, onResolved }: {
+function ChartSummary({
+  birthData,
+  settings,
+  shown,
+  onResolved,
+}: {
   birthData: BirthData;
   settings: ChartSettings;
   shown?: SummaryResponse;
   onResolved: (data: SummaryResponse, language: Language) => void;
 }) {
-  const { t: { chartSummary: copy } } = usePersonLanguage();
+  const {
+    t: { chartSummary: copy },
+  } = usePersonLanguage();
   const body = useMemo(() => ({ ...birthData, ...settings }), [birthData, settings]);
   return (
-    <SummaryOnRequest birthData={birthData} body={body} endpoint="/api/chart/summary" copy={copy} shown={shown} onResolved={onResolved} />
+    <SummaryOnRequest
+      birthData={birthData}
+      body={body}
+      endpoint="/api/chart/summary"
+      copy={copy}
+      shown={shown}
+      onResolved={onResolved}
+    />
   );
 }
 
@@ -184,9 +204,7 @@ function houseSystemNote(chart: ChartView, t: Translations["chart"]): string {
   if (!houses) return "";
   const { label } = t.houseSystems[houses.requested];
   if (houses.fallback) return t.fallbackNote.replace("{system}", label);
-  return t.houseNote
-    .replace("{system}", label)
-    .replace("{description}", t.houseSystems[houses.system].description);
+  return t.houseNote.replace("{system}", label).replace("{description}", t.houseSystems[houses.system].description);
 }
 
 /**
@@ -202,17 +220,17 @@ function ChartSettingsPanel({
   onChange: (settings: ChartSettings) => void;
   hasHouses: boolean;
 }) {
-  const { language, t: { chart: t } } = usePersonLanguage();
+  const {
+    language,
+    t: { chart: t },
+  } = usePersonLanguage();
   const option =
     "flex min-h-11 cursor-pointer items-start gap-2 rounded-lg px-2 py-2.5 hover:bg-arcana-accent/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-arcana-accent";
   return (
     <Disclosure variant="card" summary={t.settings.title}>
       <p className="text-xs leading-relaxed text-arcana-muted">{t.settings.hint}</p>
       <div className="mt-4 grid gap-5 sm:grid-cols-2">
-        <fieldset
-          disabled={!hasHouses}
-          aria-describedby={hasHouses ? undefined : "house-system-hint"}
-        >
+        <fieldset disabled={!hasHouses} aria-describedby={hasHouses ? undefined : "house-system-hint"}>
           <legend className="mb-2 text-xs font-medium uppercase tracking-widest text-arcana-muted">
             {t.settings.houseSystem}
           </legend>
@@ -236,7 +254,8 @@ function ChartSettingsPanel({
                 {t.houseSystems[id].label}
                 {id === DEFAULT_SETTINGS.houseSystem && (
                   <span className="text-xs text-arcana-muted">
-                    {" "}{language === "es" ? "(predeterminado)" : "(default)"}
+                    {" "}
+                    {language === "es" ? "(predeterminado)" : "(default)"}
                   </span>
                 )}
               </span>
@@ -271,7 +290,9 @@ function ChartSettingsPanel({
 
 /** A known time without houses means the birthplace timezone was not found. A missing time is explained by BirthTimeNotice. */
 function ChartNotes({ chart }: { chart: ChartView }) {
-  const { t: { chart: t } } = usePersonLanguage();
+  const {
+    t: { chart: t },
+  } = usePersonLanguage();
   if (chart.houses || !chart.birthTimeKnown) return null;
   return (
     <p
@@ -284,7 +305,12 @@ function ChartNotes({ chart }: { chart: ChartView }) {
 }
 
 /** "Explain this" for a part of the chart, with the section built from the chart shown (lib/explain-sections.ts). */
-function ChartExplain({ chart, target, context, className }: {
+function ChartExplain({
+  chart,
+  target,
+  context,
+  className,
+}: {
   chart: ChartView;
   target: ExplainTarget;
   context: string;
@@ -295,13 +321,23 @@ function ChartExplain({ chart, target, context, className }: {
 }
 
 function Planets({ chart }: { chart: ChartView }) {
-  const { copy, language, names, t: { chart: t } } = usePersonLanguage();
+  const {
+    copy,
+    language,
+    names,
+    t: { chart: t },
+  } = usePersonLanguage();
   return (
     <section aria-labelledby="chart-planets">
       <h2 id="chart-planets" className={sectionTitle}>
         {t.planets}
       </h2>
-      <ul className={cardVariants({ variant: "muted", className: "divide-y divide-arcana-accent/10 px-5 py-1 sm:px-5 sm:py-1" })}>
+      <ul
+        className={cardVariants({
+          variant: "muted",
+          className: "divide-y divide-arcana-accent/10 px-5 py-1 sm:px-5 sm:py-1",
+        })}
+      >
         {chart.planets.map((planet) => {
           const position = toZodiacDegree(planet.longitude);
           return (
@@ -320,9 +356,7 @@ function Planets({ chart }: { chart: ChartView }) {
                   {names(position.sign)} {formatDegree(position)}
                 </span>
                 {planet.house && (
-                  <span className="text-arcana-mist">
-                    · {copy.houseLabel(ordinal(planet.house, language))}
-                  </span>
+                  <span className="text-arcana-mist">· {copy.houseLabel(ordinal(planet.house, language))}</span>
                 )}
                 {planet.retrograde && (
                   <span className="rounded-full border border-arcana-mist/20 px-2 text-xs text-arcana-mist">
@@ -334,9 +368,14 @@ function Planets({ chart }: { chart: ChartView }) {
               </div>
               <p className="mt-1 font-sans text-xs leading-relaxed text-arcana-muted">
                 {define(planet.planet, language)}
-                {planet.house && ` ${copy.inHouse(ordinal(planet.house, language), houseTheme(planet.house, language))}`}
+                {planet.house &&
+                  ` ${copy.inHouse(ordinal(planet.house, language), houseTheme(planet.house, language))}`}
               </p>
-              <ChartExplain chart={chart} context={names(planet.planet)} target={{ kind: "planet", planet: planet.planet }} />
+              <ChartExplain
+                chart={chart}
+                context={names(planet.planet)}
+                target={{ kind: "planet", planet: planet.planet }}
+              />
             </li>
           );
         })}
@@ -357,14 +396,8 @@ function Planets({ chart }: { chart: ChartView }) {
                   </span>
                   {names(position.sign)} {formatDegree(position)}
                 </span>
-                {house && (
-                  <span className="text-arcana-mist">
-                    · {copy.houseLabel(ordinal(house, language))}
-                  </span>
-                )}
-                <span className="text-xs text-arcana-muted">
-                  ({t.nodeTypes[chart.nodeType].label.toLowerCase()})
-                </span>
+                {house && <span className="text-arcana-mist">· {copy.houseLabel(ordinal(house, language))}</span>}
+                <span className="text-xs text-arcana-muted">({t.nodeTypes[chart.nodeType].label.toLowerCase()})</span>
               </div>
               {node === "North Node" && (
                 <p className="mt-1 font-sans text-xs leading-relaxed text-arcana-muted">
@@ -384,7 +417,12 @@ function Planets({ chart }: { chart: ChartView }) {
 }
 
 function AnglesAndHouses({ chart }: { chart: ChartView }) {
-  const { copy, language, names, t: { chart: t } } = usePersonLanguage();
+  const {
+    copy,
+    language,
+    names,
+    t: { chart: t },
+  } = usePersonLanguage();
   const { angles, houses } = chart;
   if (!angles || !houses) return null;
   const asc = toZodiacDegree(angles.ascendant);
@@ -425,12 +463,16 @@ function AnglesAndHouses({ chart }: { chart: ChartView }) {
         <div className={panel}>
           <table className="w-full font-sans text-sm">
             <caption className="mb-3 text-left text-xs leading-relaxed text-arcana-muted">
-          {houseSystemNote(chart, t)}
+              {houseSystemNote(chart, t)}
             </caption>
             <thead className="sr-only">
               <tr>
-                <th scope="col" className="capitalize">{t.house}</th>
-                <th scope="col" className="capitalize">{t.cusp}</th>
+                <th scope="col" className="capitalize">
+                  {t.house}
+                </th>
+                <th scope="col" className="capitalize">
+                  {t.cusp}
+                </th>
                 <th scope="col">{copy.areaOfLife}</th>
               </tr>
             </thead>
@@ -459,7 +501,11 @@ function AnglesAndHouses({ chart }: { chart: ChartView }) {
 }
 
 function Aspects({ chart }: { chart: ChartView }) {
-  const { locale, names, t: { chart: t, terms } } = usePersonLanguage();
+  const {
+    locale,
+    names,
+    t: { chart: t, terms },
+  } = usePersonLanguage();
   return (
     <section aria-labelledby="chart-aspects">
       <h2 id="chart-aspects" className={sectionTitle}>
@@ -479,9 +525,16 @@ function Aspects({ chart }: { chart: ChartView }) {
                     {names(aspect.type)}
                   </span>{" "}
                   {names(planetB)}
-                  {approximate(chart, planetA, planetB) && <> <ApproximateMark /></>}
+                  {approximate(chart, planetA, planetB) && (
+                    <>
+                      {" "}
+                      <ApproximateMark />
+                    </>
+                  )}
                 </span>
-                <span className="text-xs text-arcana-muted">{aspect.orb.toLocaleString(locale)}° {terms.orb}</span>
+                <span className="text-xs text-arcana-muted">
+                  {aspect.orb.toLocaleString(locale)}° {terms.orb}
+                </span>
               </li>
             ))}
             {chart.nodes.contacts.map(({ id, planet, node, orb }) => (
@@ -493,9 +546,16 @@ function Aspects({ chart }: { chart: ChartView }) {
                     {names("conjunction")}
                   </span>{" "}
                   {names(node)}
-                  {approximate(chart, planet) && <> <ApproximateMark /></>}
+                  {approximate(chart, planet) && (
+                    <>
+                      {" "}
+                      <ApproximateMark />
+                    </>
+                  )}
                 </span>
-                <span className="text-xs text-arcana-muted">{orb.toLocaleString(locale)}° {terms.orb}</span>
+                <span className="text-xs text-arcana-muted">
+                  {orb.toLocaleString(locale)}° {terms.orb}
+                </span>
               </li>
             ))}
           </ul>
@@ -510,9 +570,20 @@ function Aspects({ chart }: { chart: ChartView }) {
 }
 
 const TERMS = [
-  "natal", "ascendant", "midheaven", "house", "retrograde", "orb",
-  "lunar nodes", "true node", "mean node",
-  "conjunction", "sextile", "square", "trine", "opposition",
+  "natal",
+  "ascendant",
+  "midheaven",
+  "house",
+  "retrograde",
+  "orb",
+  "lunar nodes",
+  "true node",
+  "mean node",
+  "conjunction",
+  "sextile",
+  "square",
+  "trine",
+  "opposition",
 ] as const satisfies readonly GlossaryTerm[];
 
 function Terms() {
@@ -523,7 +594,9 @@ function Terms() {
         {TERMS.map((term) => (
           <div key={term}>
             <dt className="font-medium capitalize text-arcana-parchment/80">
-              <GlossaryLink term={term} inline>{term === "natal" || term === "orb" ? t.terms[term] : names(term)}</GlossaryLink>
+              <GlossaryLink term={term} inline>
+                {term === "natal" || term === "orb" ? t.terms[term] : names(term)}
+              </GlossaryLink>
             </dt>
             <dd className="leading-relaxed text-arcana-mist">{define(term, language)}</dd>
           </div>

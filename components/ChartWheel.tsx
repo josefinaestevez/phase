@@ -165,13 +165,7 @@ export default function ChartWheel({ chart, label }: { chart: ChartView; label: 
         return (
           <g key={body.key}>
             <line {...line(body.longitude, R_SIGNS - 6, R_SIGNS)} className="stroke-arcana-parchment/80" />
-            <line
-              x1={leader.x}
-              y1={leader.y}
-              x2={leader.to.x}
-              y2={leader.to.y}
-              className="stroke-arcana-accent/20"
-            />
+            <line x1={leader.x} y1={leader.y} x2={leader.to.x} y2={leader.to.y} className="stroke-arcana-accent/20" />
             {/* Backdrop so cusp and axis lines don't run through the glyph */}
             <circle cx={glyph.x} cy={glyph.y} r={10} className="fill-arcana-ink" />
             <text
@@ -185,13 +179,7 @@ export default function ChartWheel({ chart, label }: { chart: ChartView; label: 
               {body.symbol}
             </text>
             {body.retrograde && (
-              <text
-                x={glyph.x + 9}
-                y={glyph.y + 8}
-                fontSize={8}
-                textAnchor="middle"
-                className="fill-arcana-mist/70"
-              >
+              <text x={glyph.x + 9} y={glyph.y + 8} fontSize={8} textAnchor="middle" className="fill-arcana-mist/70">
                 ℞
               </text>
             )}

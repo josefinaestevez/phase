@@ -4,14 +4,26 @@ import { useId, useState } from "react";
 import { Button, TextField, inputVariants } from "@josefinaestevez/ui";
 import { useLanguage } from "@/components/LanguageProvider";
 import { profilesCopy } from "@/lib/profiles-copy";
-import { NEW_PROFILE, UNSAVED_RESULTS, personSwitcherState, profileLabel, type PersonPick, type Profile } from "@/lib/profiles";
+import {
+  NEW_PROFILE,
+  UNSAVED_RESULTS,
+  personSwitcherState,
+  profileLabel,
+  type PersonPick,
+  type Profile,
+} from "@/lib/profiles";
 import type { KeepChoice } from "@/lib/readings/people";
 import { keepFieldsState } from "@/lib/readings/save";
 
 export { NEW_PROFILE, profileLabel } from "@/lib/profiles";
 
 /** Switches the form between saved people. */
-export function ProfilePicker({ profiles, value, onChange, label }: {
+export function ProfilePicker({
+  profiles,
+  value,
+  onChange,
+  label,
+}: {
   profiles: Profile[];
   value: string;
   onChange: (id: string) => void;
@@ -24,7 +36,9 @@ export function ProfilePicker({ profiles, value, onChange, label }: {
 
   return (
     <div className="mb-5">
-      <label htmlFor={id} className="mb-1.5 block font-sans text-sm text-arcana-mist">{label ?? copy.whose}</label>
+      <label htmlFor={id} className="mb-1.5 block font-sans text-sm text-arcana-mist">
+        {label ?? copy.whose}
+      </label>
       <div className="relative">
         <select
           id={id}
@@ -34,7 +48,9 @@ export function ProfilePicker({ profiles, value, onChange, label }: {
           className={inputVariants({ className: "cursor-pointer appearance-none pr-11" })}
         >
           {profiles.map((profile) => (
-            <option key={profile.id} value={profile.id}>{profileLabel(profile, language)}</option>
+            <option key={profile.id} value={profile.id}>
+              {profileLabel(profile, language)}
+            </option>
           ))}
           <option value={NEW_PROFILE}>{copy.someoneElse}</option>
         </select>
@@ -57,7 +73,12 @@ export function ProfilePicker({ profiles, value, onChange, label }: {
  * "Someone else…" goes back to the form. Results for details that aren't saved show as
  * "Entered details".
  */
-export function PersonSwitcher({ people, value, unsavedLabel, onChange }: {
+export function PersonSwitcher({
+  people,
+  value,
+  unsavedLabel,
+  onChange,
+}: {
   people: Profile[];
   /** The saved person the results belong to, if any. */
   value?: string;
@@ -68,7 +89,11 @@ export function PersonSwitcher({ people, value, unsavedLabel, onChange }: {
   const { language } = useLanguage();
   const copy = profilesCopy[language];
   const [pick, setPick] = useState<PersonPick>();
-  const { current, selected, canShow } = personSwitcherState(people.map((p) => p.id), value, pick);
+  const { current, selected, canShow } = personSwitcherState(
+    people.map((p) => p.id),
+    value,
+    pick
+  );
 
   return (
     <div className="flex min-w-0 max-w-full items-center gap-2">
@@ -78,11 +103,20 @@ export function PersonSwitcher({ people, value, unsavedLabel, onChange }: {
           value={selected}
           onChange={(event) => setPick({ on: current, id: event.target.value })}
           // A light, squared border: clearly a dropdown, without a pill's weight in the bar.
-          className={inputVariants({ className: "min-h-11 w-auto max-w-full cursor-pointer appearance-none truncate rounded-md py-1.5 pl-2.5 pr-7 text-sm font-medium" })}
+          className={inputVariants({
+            className:
+              "min-h-11 w-auto max-w-full cursor-pointer appearance-none truncate rounded-md py-1.5 pl-2.5 pr-7 text-sm font-medium",
+          })}
         >
-          {current === UNSAVED_RESULTS && <option value={UNSAVED_RESULTS} disabled>{unsavedLabel || copy.enteredDetails}</option>}
+          {current === UNSAVED_RESULTS && (
+            <option value={UNSAVED_RESULTS} disabled>
+              {unsavedLabel || copy.enteredDetails}
+            </option>
+          )}
           {people.map((person) => (
-            <option key={person.id} value={person.id}>{profileLabel(person, language)}</option>
+            <option key={person.id} value={person.id}>
+              {profileLabel(person, language)}
+            </option>
           ))}
           <option value={NEW_PROFILE}>{copy.someoneElse}</option>
         </select>
@@ -118,7 +152,15 @@ export function PersonSwitcher({ people, value, unsavedLabel, onChange }: {
  * whether to keep them. The reader's own new details are always kept; someone else's, or changes
  * to a saved person, only when ticked.
  */
-export function KeepDetailsFields({ self, others, selected, onSelect, defaultIsMe, value, onChange }: {
+export function KeepDetailsFields({
+  self,
+  others,
+  selected,
+  onSelect,
+  defaultIsMe,
+  value,
+  onChange,
+}: {
   /** The reader's own saved details, if any. */
   self?: Profile;
   /** Other saved people. */
@@ -137,40 +179,70 @@ export function KeepDetailsFields({ self, others, selected, onSelect, defaultIsM
   const whoseId = useId();
   // Whose details these are, from one place: the person picked, if any; otherwise the reader's
   // choice for new details (only offered until their own are saved).
-  const { isMe, alwaysKept, nameRequired } = keepFieldsState({ picked: selected, hasOwnDetails: Boolean(self), choice: value, defaultIsMe });
+  const { isMe, alwaysKept, nameRequired } = keepFieldsState({
+    picked: selected,
+    hasOwnDetails: Boolean(self),
+    choice: value,
+    defaultIsMe,
+  });
   const checkbox = "h-4 w-4 accent-arcana-accent";
   const row = "flex min-h-11 items-center gap-2 font-sans text-sm text-arcana-parchment";
 
   return (
     <div className="space-y-3">
       {/* Asked only until the reader's own details are saved; after that, new details are someone else's. */}
-      {!self && <fieldset aria-labelledby={whoseId}>
-        <p id={whoseId} className="mb-1.5 font-sans text-sm text-arcana-mist">{copy.whose}</p>
-        <div className="flex flex-wrap gap-x-5">
-          {([true, false] as const).map((mine) => (
-            <label key={String(mine)} className={row}>
-              <input type="radio" name={whoseId} checked={isMe === mine} className={checkbox}
-                onChange={() => {
-                  // "Mine" leaves a saved person picked below for new details of the reader's own.
-                  if (mine && selected) onSelect(NEW_PROFILE);
-                  onChange({ ...value, isMe: mine });
-                }} />
-              {mine ? copy.mine : copy.someoneElses}
-            </label>
-          ))}
-        </div>
-      </fieldset>}
+      {!self && (
+        <fieldset aria-labelledby={whoseId}>
+          <p id={whoseId} className="mb-1.5 font-sans text-sm text-arcana-mist">
+            {copy.whose}
+          </p>
+          <div className="flex flex-wrap gap-x-5">
+            {([true, false] as const).map((mine) => (
+              <label key={String(mine)} className={row}>
+                <input
+                  type="radio"
+                  name={whoseId}
+                  checked={isMe === mine}
+                  className={checkbox}
+                  onChange={() => {
+                    // "Mine" leaves a saved person picked below for new details of the reader's own.
+                    if (mine && selected) onSelect(NEW_PROFILE);
+                    onChange({ ...value, isMe: mine });
+                  }}
+                />
+                {mine ? copy.mine : copy.someoneElses}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       {/* Once the reader's own details are saved, one picker covers everyone: them, others, or new. */}
       {self ? (
         <ProfilePicker profiles={[self, ...others]} value={selected?.id ?? NEW_PROFILE} onChange={onSelect} />
       ) : (
-        !isMe && others.length > 0 && (
-          <ProfilePicker label={copy.savedPerson} profiles={others} value={selected?.id ?? NEW_PROFILE} onChange={onSelect} />
+        !isMe &&
+        others.length > 0 && (
+          <ProfilePicker
+            label={copy.savedPerson}
+            profiles={others}
+            value={selected?.id ?? NEW_PROFILE}
+            onChange={onSelect}
+          />
         )
       )}
       {!selected && (
         <TextField
-          label={<>{copy.name}{!nameRequired && <> <span className="text-arcana-muted">{page.optional}</span></>}</>}
+          label={
+            <>
+              {copy.name}
+              {!nameRequired && (
+                <>
+                  {" "}
+                  <span className="text-arcana-muted">{page.optional}</span>
+                </>
+              )}
+            </>
+          }
           value={value.name}
           onChange={(event) => onChange({ ...value, name: event.target.value })}
           required={nameRequired}
@@ -184,16 +256,26 @@ export function KeepDetailsFields({ self, others, selected, onSelect, defaultIsM
       )}
       {!alwaysKept && (
         <label className={row}>
-          <input type="checkbox" checked={value.keep} aria-describedby={value.keep ? noteId : undefined}
-            onChange={(event) => onChange({ ...value, keep: event.target.checked })} className={`${checkbox} shrink-0`} />
+          <input
+            type="checkbox"
+            checked={value.keep}
+            aria-describedby={value.keep ? noteId : undefined}
+            onChange={(event) => onChange({ ...value, keep: event.target.checked })}
+            className={`${checkbox} shrink-0`}
+          />
           <span className="wrap-anywhere">
-            {selected ? (selected.is_self ? copy.updateMine : copy.update(profileLabel(selected, language))) : copy.offer}
+            {selected
+              ? selected.is_self
+                ? copy.updateMine
+                : copy.update(profileLabel(selected, language))
+              : copy.offer}
           </span>
         </label>
       )}
       {(value.keep || alwaysKept) && (
         <p id={noteId} className="font-sans text-xs text-arcana-muted">
-          {alwaysKept && <>{copy.mineSaved} </>}{copy.storedNote}
+          {alwaysKept && <>{copy.mineSaved} </>}
+          {copy.storedNote}
         </p>
       )}
     </div>

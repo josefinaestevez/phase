@@ -9,10 +9,7 @@ export async function POST(req: NextRequest) {
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json<TransitResponse>(
-      { error: "Invalid request body." },
-      { status: 400 }
-    );
+    return NextResponse.json<TransitResponse>({ error: "Invalid request body." }, { status: 400 });
   }
 
   const validation = validateTransitRequest(body);

@@ -20,13 +20,15 @@ const en = {
   checkEmail: "Check your inbox for a confirmation link. Open it in the same browser to finish signing up.",
   // Shown with checkEmail after every sign-up that needs confirmation: Supabase sends nothing for an
   // email that already has an account, and the same message for both keeps accounts private (#63).
-  alreadyHaveAccount: "No email after a few minutes? You may already have an account: sign in with your password, or with Google if you used it before.",
+  alreadyHaveAccount:
+    "No email after a few minutes? You may already have an account: sign in with your password, or with Google if you used it before.",
   signInInstead: "Sign in with this email",
   signInFailed: "Couldn’t sign in. Check your email and password, and confirm your email if you just signed up.",
   signUpFailed: "Couldn’t create an account. Check your email and try a stronger password.",
   googleFailed: "Couldn’t start Google sign-in. Please try again.",
   signOutFailed: "Couldn’t sign out. Please try again.",
-  callbackFailed: "Couldn’t finish signing in. The link may have expired or been opened in another browser. Please try again.",
+  callbackFailed:
+    "Couldn’t finish signing in. The link may have expired or been opened in another browser. Please try again.",
   forgotPassword: "Forgot password?",
   resetPassword: "Reset your password",
   resetIntro: "Enter the email address you use to sign in to Phase.",
@@ -34,7 +36,8 @@ const en = {
   backToSignIn: "Back to sign in",
   resetEmail: "If an account exists for that email, you’ll receive a reset link. Open it in this same browser.",
   resetRequestFailed: "Couldn’t request a reset link. Please try again.",
-  invalidResetLink: "This reset link can’t be used. It may have expired, already been used, or been opened in another browser. Request a new link to try again.",
+  invalidResetLink:
+    "This reset link can’t be used. It may have expired, already been used, or been opened in another browser. Request a new link to try again.",
   requestAnotherLink: "Request a new link",
   newPassword: "New password",
   confirmPassword: "Confirm new password",
@@ -64,22 +67,28 @@ export const authCopy: Record<Language, typeof en> = {
     allRequired: "Todos los campos son obligatorios.",
     loading: "Comprobando tu sesión…",
     signedIn: "Iniciaste sesión.",
-    checkEmail: "Busca el enlace de confirmación en tu correo. Ábrelo en el mismo navegador para terminar de crear tu cuenta.",
-    alreadyHaveAccount: "¿No te llegó el correo en unos minutos? Puede que ya tengas una cuenta: inicia sesión con tu contraseña, o con Google si lo usaste antes.",
+    checkEmail:
+      "Busca el enlace de confirmación en tu correo. Ábrelo en el mismo navegador para terminar de crear tu cuenta.",
+    alreadyHaveAccount:
+      "¿No te llegó el correo en unos minutos? Puede que ya tengas una cuenta: inicia sesión con tu contraseña, o con Google si lo usaste antes.",
     signInInstead: "Iniciar sesión con este correo",
-    signInFailed: "No pudimos iniciar sesión. Revisa tu correo y contraseña. Si te acabas de registrar, confirma tu correo.",
+    signInFailed:
+      "No pudimos iniciar sesión. Revisa tu correo y contraseña. Si te acabas de registrar, confirma tu correo.",
     signUpFailed: "No pudimos crear tu cuenta. Revisa tu correo e inténtalo con una contraseña más segura.",
     googleFailed: "No pudimos iniciar sesión con Google. Vuelve a intentar.",
     signOutFailed: "No pudimos cerrar sesión. Vuelve a intentar.",
-    callbackFailed: "No pudimos completar el inicio de sesión. El enlace puede haber caducado o haberse abierto en otro navegador. Vuelve a intentar.",
+    callbackFailed:
+      "No pudimos completar el inicio de sesión. El enlace puede haber caducado o haberse abierto en otro navegador. Vuelve a intentar.",
     forgotPassword: "¿Olvidaste tu contraseña?",
     resetPassword: "Restablece tu contraseña",
     resetIntro: "Escribe el correo electrónico que usas para iniciar sesión en Phase.",
     sendResetLink: "Enviar enlace",
     backToSignIn: "Volver al inicio de sesión",
-    resetEmail: "Si existe una cuenta con ese correo, recibirás un enlace para restablecer tu contraseña. Ábrelo en este mismo navegador.",
+    resetEmail:
+      "Si existe una cuenta con ese correo, recibirás un enlace para restablecer tu contraseña. Ábrelo en este mismo navegador.",
     resetRequestFailed: "No pudimos solicitar el enlace. Vuelve a intentar.",
-    invalidResetLink: "No se puede usar este enlace. Puede haber caducado, haberse usado ya o haberse abierto en otro navegador. Solicita un enlace nuevo para volver a intentar.",
+    invalidResetLink:
+      "No se puede usar este enlace. Puede haber caducado, haberse usado ya o haberse abierto en otro navegador. Solicita un enlace nuevo para volver a intentar.",
     requestAnotherLink: "Solicitar un enlace nuevo",
     newPassword: "Nueva contraseña",
     confirmPassword: "Confirma la nueva contraseña",

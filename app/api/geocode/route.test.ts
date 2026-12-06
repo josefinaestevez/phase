@@ -24,9 +24,7 @@ describe("GET /api/geocode", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     for (const res of responses) {
       expect(res.status).toBe(200);
-      expect(await res.json()).toEqual([
-        { placeId: 1, displayName: "Buenos Aires", lat: -34.6, lon: -58.4 },
-      ]);
+      expect(await res.json()).toEqual([{ placeId: 1, displayName: "Buenos Aires", lat: -34.6, lon: -58.4 }]);
     }
   });
 
@@ -40,10 +38,12 @@ describe("GET /api/geocode", () => {
       return Response.json([{ place_id: 2, display_name, lat: "51.5", lon: "-0.1" }]);
     });
     vi.stubGlobal("fetch", fetchMock);
-    const london = (language: string) =>
-      new NextRequest(`http://localhost/api/geocode?q=London&language=${language}`);
+    const london = (language: string) => new NextRequest(`http://localhost/api/geocode?q=London&language=${language}`);
 
-    for (const [language, displayName] of [["en", "London"], ["es", "Londres"]]) {
+    for (const [language, displayName] of [
+      ["en", "London"],
+      ["es", "Londres"],
+    ]) {
       const pending = GET(london(language));
       await vi.advanceTimersByTimeAsync(1_000);
       expect(await (await pending).json()).toEqual([{ placeId: 2, displayName, lat: 51.5, lon: -0.1 }]);

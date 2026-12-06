@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  choosesMine, findSavedPerson, linkedPersonId, matchingPerson, offersMine, ownDetails, resetKeepChoice, typedName,
+  choosesMine,
+  findSavedPerson,
+  linkedPersonId,
+  matchingPerson,
+  offersMine,
+  ownDetails,
+  resetKeepChoice,
+  typedName,
 } from "@/lib/readings/people";
 import { alex, alexDetails, me, myDetails, newDetails } from "@/lib/readings/test-fixtures";
 
@@ -13,7 +20,7 @@ describe("own details", () => {
     expect(offersMine([])).toBe(true);
   });
 
-  it("defaults new details to \"Mine\" until the reader's own are saved", () => {
+  it('defaults new details to "Mine" until the reader\'s own are saved', () => {
     expect(choosesMine(true, {})).toBe(true);
     expect(choosesMine(true, { isMe: false })).toBe(false);
     expect(choosesMine(true, {}, false)).toBe(false);
@@ -22,7 +29,7 @@ describe("own details", () => {
     expect(choosesMine(false, {})).toBe(false);
   });
 
-  it("keeps the \"Mine\" / \"Someone else's\" choice when the keep fields start over (#14: it reset to Mine)", () => {
+  it('keeps the "Mine" / "Someone else\'s" choice when the keep fields start over (#14: it reset to Mine)', () => {
     expect(resetKeepChoice({ keep: true, isMe: false, name: "Sam" })).toEqual({ keep: false, isMe: false, name: "" });
     expect(choosesMine(true, resetKeepChoice({ keep: true, isMe: false, name: "Sam" }))).toBe(false);
     expect(resetKeepChoice({ keep: true, name: "Sam" })).toEqual({ keep: false, isMe: undefined, name: "" });

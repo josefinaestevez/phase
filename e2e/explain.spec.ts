@@ -110,7 +110,9 @@ for (const example of [
 
       await stubSummary(page, "/api/chart/summary");
       await retry.click();
-      await expect(page.getByRole("region", { name: example.chartTitle, exact: true })).toContainText(STUB_SUMMARY.headline);
+      await expect(page.getByRole("region", { name: example.chartTitle, exact: true })).toContainText(
+        STUB_SUMMARY.headline
+      );
     });
 
     test("opens and closes Explain this on transit cards and the natal positions", async ({ page }) => {
@@ -135,7 +137,9 @@ for (const example of [
       const cards = await page.getByRole("article").count();
       await expect(page.locator("article summary").filter({ hasText: example.explain })).toHaveCount(cards);
 
-      const positions = page.locator("section").filter({ has: page.getByRole("heading", { name: example.natalPositions, exact: true }) });
+      const positions = page
+        .locator("section")
+        .filter({ has: page.getByRole("heading", { name: example.natalPositions, exact: true }) });
       await positions.locator("summary").filter({ hasText: example.explain }).click();
       await expect(positions.locator("details[open]")).toContainText(example.what);
     });
@@ -147,7 +151,9 @@ for (const example of [
       const toggles = page.locator("summary").filter({ hasText: example.explain });
       await expect(toggles).toHaveCount(15);
 
-      const planets = page.locator("section").filter({ has: page.getByRole("heading", { name: example.planets, exact: true }) });
+      const planets = page
+        .locator("section")
+        .filter({ has: page.getByRole("heading", { name: example.planets, exact: true }) });
       const sun = planets.getByRole("listitem").first();
       await sun.locator("summary").filter({ hasText: example.explain }).click();
       await expect(sun.getByText(example.planetText)).toBeVisible();
@@ -161,7 +167,9 @@ for (const example of [
 
     test("marks explanations that depend on a missing birth time", async ({ page }) => {
       await showResults(page, "chart", "");
-      const planets = page.locator("section").filter({ has: page.getByRole("heading", { name: example.planets, exact: true }) });
+      const planets = page
+        .locator("section")
+        .filter({ has: page.getByRole("heading", { name: example.planets, exact: true }) });
       const moon = planets.getByRole("listitem").nth(1);
       await moon.locator("summary").filter({ hasText: example.explain }).click();
       await expect(moon.getByText(example.approximate)).toBeVisible();
@@ -187,7 +195,12 @@ for (const example of [
       await expect(panel.getByText(example.personal)).toBeVisible();
       expect(requests.bodies).toHaveLength(1);
       const [body] = requests.bodies;
-      expect(body).toMatchObject({ birthDate: "1990-06-15", language: example.language, forSelf: true, section: { kind: "transit" } });
+      expect(body).toMatchObject({
+        birthDate: "1990-06-15",
+        language: example.language,
+        forSelf: true,
+        section: { kind: "transit" },
+      });
       await expect(panel.getByText(stubExplanationText(body), { exact: true })).toBeVisible();
 
       // Closing and reopening shows the same paragraph without asking again.
@@ -198,9 +211,15 @@ for (const example of [
       expect(requests.bodies).toHaveLength(1);
 
       // Each section asks for its own.
-      const positions = page.locator("section").filter({ has: page.getByRole("heading", { name: example.natalPositions, exact: true }) });
+      const positions = page
+        .locator("section")
+        .filter({ has: page.getByRole("heading", { name: example.natalPositions, exact: true }) });
       await positions.locator("summary").filter({ hasText: example.explain }).click();
-      await expect(positions.getByText(stubExplanationText({ section: { kind: "natalPositions" }, language: example.language }), { exact: true })).toBeVisible();
+      await expect(
+        positions.getByText(stubExplanationText({ section: { kind: "natalPositions" }, language: example.language }), {
+          exact: true,
+        })
+      ).toBeVisible();
       expect(requests.bodies).toHaveLength(2);
     });
 
@@ -213,7 +232,9 @@ for (const example of [
       const section = { kind: "planet", planet: "Sun" };
       const own = stubExplanationText({ section, language: example.language });
       await expect(sun.getByText(own, { exact: true })).toBeVisible();
-      expect(requests.bodies).toEqual([expect.objectContaining({ section, language: example.language, houseSystem: "placidus" })]);
+      expect(requests.bodies).toEqual([
+        expect.objectContaining({ section, language: example.language, houseSystem: "placidus" }),
+      ]);
 
       // The section is still open after switching: its paragraph comes in the new language. By
       // keyboard: in development the Next.js dev tools button can cover the footer's first button.
@@ -235,7 +256,10 @@ for (const example of [
       const requests = await stubExplanations(page, () => failing);
       await showResults(page, "chart");
       // The wheel's comes first.
-      const wheel = page.locator("details").filter({ has: page.locator("summary", { hasText: example.explain }) }).first();
+      const wheel = page
+        .locator("details")
+        .filter({ has: page.locator("summary", { hasText: example.explain }) })
+        .first();
       await wheel.locator("summary").click();
       await expect(wheel.getByText(example.personalUnavailable, { exact: true })).toBeVisible();
       // The static explanation is still there.
@@ -246,7 +270,11 @@ for (const example of [
 
       failing = false;
       await wheel.getByRole("button", { name: example.retry, exact: true }).click();
-      await expect(wheel.getByText(stubExplanationText({ section: { kind: "wheel" }, language: example.language }), { exact: true })).toBeVisible();
+      await expect(
+        wheel.getByText(stubExplanationText({ section: { kind: "wheel" }, language: example.language }), {
+          exact: true,
+        })
+      ).toBeVisible();
       expect(requests.bodies).toHaveLength(2);
     });
   });

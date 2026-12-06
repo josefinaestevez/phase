@@ -4,10 +4,12 @@ import { POST } from "./route";
 afterEach(() => vi.useRealTimers());
 
 function checkBirthDetails(birthDate: string, place: { birthPlace: string; lat: number; lon: number }) {
-  return POST(new Request("http://localhost/api/birth-details", {
-    method: "POST",
-    body: JSON.stringify({ ...place, birthDate }),
-  }));
+  return POST(
+    new Request("http://localhost/api/birth-details", {
+      method: "POST",
+      body: JSON.stringify({ ...place, birthDate }),
+    })
+  );
 }
 
 it("accepts today in Tokyo and rejects the same calendar date in Buenos Aires", async () => {

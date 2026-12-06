@@ -12,10 +12,7 @@ import type { BirthData, TransitResult } from "@/types";
 import { getTransits } from "./ephemeris-provider";
 import { getMockTransits } from "./mock-provider";
 
-export async function fetchTransits(
-  birthData: BirthData,
-  today: Date = new Date()
-): Promise<TransitResult> {
+export async function fetchTransits(birthData: BirthData, today: Date = new Date()): Promise<TransitResult> {
   try {
     return await getTransits(birthData, today);
   } catch (err) {

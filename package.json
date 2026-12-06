@@ -15,7 +15,10 @@
     "test:e2e": "playwright test",
     "test:e2e:auth": "playwright test --config playwright.auth.config.ts",
     "test:db": "supabase test db",
-    "supabase:start": "supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor"
+    "supabase:start": "supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@google/genai": "^1.52.0",
@@ -41,6 +44,7 @@
     "eslint": "^10",
     "eslint-config-next": "~16.5.0",
     "postcss": "^8",
+    "prettier": "3.10.2",
     "tailwindcss": "^4.2.2",
     "typescript": "^5",
     "vitest": "5.1.2"

@@ -14,7 +14,9 @@ export function useAuthUser() {
     const client = createAuthBrowserClient();
     if (!client) return;
 
-    const { data: { subscription } } = client.auth.onAuthStateChange((event, session) => {
+    const {
+      data: { subscription },
+    } = client.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") clearRememberedReadings();
       setUser(session?.user ?? null);
     });

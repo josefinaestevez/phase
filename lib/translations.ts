@@ -95,8 +95,7 @@ export const translations: Record<Language, Translations> = {
       },
       themes: "Themes",
       suggestion: "A gentle suggestion",
-      disclaimer:
-        "Written by an AI, inspired by today's transits. A prompt for reflection, not a prediction.",
+      disclaimer: "Written by an AI, inspired by today's transits. A prompt for reflection, not a prediction.",
       privacy: "The summary is generated with Google Gemini.",
     },
     howToRead: {
@@ -105,8 +104,7 @@ export const translations: Record<Language, Translations> = {
         "Each card is a transit: a planet in today's sky forming an angle to a planet in your birth (natal) chart. Each planet stands for an area of life, and the angle describes how the two interact.",
       aspects: "The angles, called aspects:",
       orb: "The orb is how close the angle is to exact. Smaller orbs are felt more strongly.",
-      intensity:
-        "Strong, moderate and mild reflect the orb. Treat them as cues for what to notice, not as forecasts.",
+      intensity: "Strong, moderate and mild reflect the orb. Treat them as cues for what to notice, not as forecasts.",
     },
     terms: {
       toggle: "What do these terms mean?",
@@ -121,14 +119,13 @@ export const translations: Record<Language, Translations> = {
       other: {
         title: "Birth chart",
         loading: "Casting the birth chart...",
-        intro: "A birth (natal) chart is a map of the sky at the moment someone was born. Each planet stands for an area of life, its sign for the style it is expressed in, and its house for where in life it tends to show up.",
+        intro:
+          "A birth (natal) chart is a map of the sky at the moment someone was born. Each planet stands for an area of life, its sign for the style it is expressed in, and its house for where in life it tends to show up.",
       },
       error: "We couldn't calculate your birth chart right now.",
       retry: "Try again",
-      wheelLabel:
-        "Chart wheel of your planets, signs, houses and aspects. The same details are listed below.",
-      wheelLabelNoHouses:
-        "Chart wheel of your planets, signs and aspects. The same details are listed below.",
+      wheelLabel: "Chart wheel of your planets, signs, houses and aspects. The same details are listed below.",
+      wheelLabelNoHouses: "Chart wheel of your planets, signs and aspects. The same details are listed below.",
       wheelLegend:
         "AC is the Ascendant, MC the Midheaven, ☊ ☋ the North and South Nodes, ℞ a retrograde planet; the inner numbers are the houses.",
       wheelLegendNoHouses: "0° Aries is on the left; ☊ ☋ are the North and South Nodes, ℞ a retrograde planet.",
@@ -141,8 +138,7 @@ export const translations: Record<Language, Translations> = {
       cusp: "starts at",
       aspects: "Aspects between your planets",
       noAspects: "None of your planets form a major aspect within the orbs used here.",
-      orbsNote:
-        "Orbs: 10° when the Sun or Moon is involved (7° for sextiles), otherwise 8° (6° for sextiles).",
+      orbsNote: "Orbs: 10° when the Sun or Moon is involved (7° for sextiles), otherwise 8° (6° for sextiles).",
       retrograde: "retrograde",
       noTimezone:
         "We couldn't work out the timezone of your birthplace, so houses and angles are hidden and the time is read as UTC.",
@@ -161,7 +157,8 @@ export const translations: Record<Language, Translations> = {
       houseSystems: {
         placidus: {
           label: "Placidus",
-          description: "the most common choice in modern Western astrology, dividing the time each degree takes to rise.",
+          description:
+            "the most common choice in modern Western astrology, dividing the time each degree takes to rise.",
         },
         koch: {
           label: "Koch",
@@ -198,7 +195,8 @@ export const translations: Record<Language, Translations> = {
         unavailable: "Couldn't put this chart into words right now. Try again in a minute.",
         title: "This chart in plain words",
         loading: "Putting this chart into words…",
-        disclaimer: "Written by an AI, inspired by this birth chart. A prompt for reflection, not a verdict on who someone must be.",
+        disclaimer:
+          "Written by an AI, inspired by this birth chart. A prompt for reflection, not a verdict on who someone must be.",
       },
       unavailable: "Couldn't put your chart into words right now. Try again in a minute.",
       title: "Your chart in plain words",
@@ -221,15 +219,18 @@ export const translations: Record<Language, Translations> = {
       },
       themes: "Temas",
       suggestion: "Una sugerencia",
-      disclaimer: "Escrito por una IA, inspirado en los tránsitos de hoy. Una invitación a reflexionar, no una predicción.",
+      disclaimer:
+        "Escrito por una IA, inspirado en los tránsitos de hoy. Una invitación a reflexionar, no una predicción.",
       privacy: "El resumen se genera con Google Gemini.",
     },
     howToRead: {
       title: "Cómo leer esto",
-      intro: "Cada tarjeta muestra un tránsito: un planeta en el cielo de hoy forma un ángulo con uno de tu carta natal. Cada planeta representa un área de la vida y el ángulo indica cómo se relacionan.",
+      intro:
+        "Cada tarjeta muestra un tránsito: un planeta en el cielo de hoy forma un ángulo con uno de tu carta natal. Cada planeta representa un área de la vida y el ángulo indica cómo se relacionan.",
       aspects: "Estos ángulos se llaman aspectos:",
       orb: "El orbe indica cuánto le falta al ángulo para ser exacto. Los orbes más pequeños suelen sentirse con más fuerza.",
-      intensity: "Fuerte, moderado y leve describen el orbe. Tómalos como pistas para reflexionar, no como pronósticos.",
+      intensity:
+        "Fuerte, moderado y leve describen el orbe. Tómalos como pistas para reflexionar, no como pronósticos.",
     },
     terms: { toggle: "¿Qué significan estos términos?", natal: "natal", orb: "orbe" },
     transitList: { title: "Tránsitos activos" },
@@ -240,14 +241,17 @@ export const translations: Record<Language, Translations> = {
       other: {
         title: "Carta natal",
         loading: "Calculando la carta natal…",
-        intro: "Una carta natal es un mapa del cielo en el momento en que nació una persona. Cada planeta representa un área de la vida, su signo indica cómo se expresa y su casa, en qué parte de la vida suele manifestarse.",
+        intro:
+          "Una carta natal es un mapa del cielo en el momento en que nació una persona. Cada planeta representa un área de la vida, su signo indica cómo se expresa y su casa, en qué parte de la vida suele manifestarse.",
       },
       error: "No pudimos calcular tu carta natal en este momento.",
       retry: "Volver a intentar",
       wheelLabel: "Rueda con tus planetas, signos, casas y aspectos. Debajo se detallan los mismos datos.",
       wheelLabelNoHouses: "Rueda con tus planetas, signos y aspectos. Debajo se detallan los mismos datos.",
-      wheelLegend: "AC es el Ascendente, MC el Medio Cielo, ☊ ☋ los nodos norte y sur, y ℞ indica un planeta retrógrado. Los números interiores son las casas.",
-      wheelLegendNoHouses: "A la izquierda está 0° de Aries. ☊ ☋ son los nodos norte y sur, y ℞ indica un planeta retrógrado.",
+      wheelLegend:
+        "AC es el Ascendente, MC el Medio Cielo, ☊ ☋ los nodos norte y sur, y ℞ indica un planeta retrógrado. Los números interiores son las casas.",
+      wheelLegendNoHouses:
+        "A la izquierda está 0° de Aries. ☊ ☋ son los nodos norte y sur, y ℞ indica un planeta retrógrado.",
       planets: "Planetas y nodos",
       angles: "Ascendente y Medio Cielo",
       ascendant: "Ascendente",
@@ -257,13 +261,18 @@ export const translations: Record<Language, Translations> = {
       cusp: "Empieza en",
       aspects: "Aspectos entre tus planetas",
       noAspects: "Ninguno de tus planetas forma un aspecto mayor dentro de los orbes usados aquí.",
-      orbsNote: "Orbes: 10° si interviene el Sol o la Luna (7° para sextiles); en los demás casos, 8° (6° para sextiles).",
+      orbsNote:
+        "Orbes: 10° si interviene el Sol o la Luna (7° para sextiles); en los demás casos, 8° (6° para sextiles).",
       retrograde: "retrógrado",
-      noTimezone: "No pudimos determinar la zona horaria de tu lugar de nacimiento. Ocultamos las casas y los ángulos e interpretamos la hora como UTC.",
+      noTimezone:
+        "No pudimos determinar la zona horaria de tu lugar de nacimiento. Ocultamos las casas y los ángulos e interpretamos la hora como UTC.",
       houseNote: "Las casas usan el sistema {system}: {description}",
-      fallbackNote: "No se pueden calcular casas con el sistema {system} tan cerca de los polos, donde algunos grados del zodíaco nunca salen ni se ponen. Usamos signos enteros: cada signo ocupa una casa, a partir de tu Ascendente.",
-      intro: "Tu carta natal es un mapa del cielo en el momento en que naciste. Cada planeta representa un área de la vida, su signo indica cómo se expresa y su casa, en qué parte de tu vida suele manifestarse.",
-      nodesNote: "También se muestran las conjunciones con el nodo lunar {node} (dentro de 5°). Un planeta junto al nodo sur está en oposición al nodo norte.",
+      fallbackNote:
+        "No se pueden calcular casas con el sistema {system} tan cerca de los polos, donde algunos grados del zodíaco nunca salen ni se ponen. Usamos signos enteros: cada signo ocupa una casa, a partir de tu Ascendente.",
+      intro:
+        "Tu carta natal es un mapa del cielo en el momento en que naciste. Cada planeta representa un área de la vida, su signo indica cómo se expresa y su casa, en qué parte de tu vida suele manifestarse.",
+      nodesNote:
+        "También se muestran las conjunciones con el nodo lunar {node} (dentro de 5°). Un planeta junto al nodo sur está en oposición al nodo norte.",
       settings: {
         title: "Configuración de la carta",
         hint: "Para quienes ya usan un sistema de casas o un nodo en particular. Las opciones predeterminadas sirven para la mayoría de las personas.",
@@ -272,12 +281,32 @@ export const translations: Record<Language, Translations> = {
         needsBirthTime: "Requiere una hora de nacimiento.",
       },
       houseSystems: {
-        placidus: { label: "Placidus", description: "el más común en la astrología occidental moderna. Divide el tiempo que tarda cada grado en ascender." },
-        koch: { label: "Koch", description: "un sistema basado en el tiempo, como Placidus, que toma como referencia tu lugar de nacimiento y el Medio Cielo." },
-        "whole-sign": { label: "Signos enteros", description: "cada signo ocupa una casa, empezando por tu Ascendente. Es el sistema más antiguo." },
-        equal: { label: "Casas iguales", description: "doce casas de 30° a partir del Ascendente exacto, con el Medio Cielo independiente." },
-        porphyry: { label: "Porfirio", description: "divide en tres partes iguales cada cuadrante entre el Ascendente y el Medio Cielo." },
-        regiomontanus: { label: "Regiomontano", description: "divide el ecuador celeste en partes iguales y las proyecta sobre el zodíaco." },
+        placidus: {
+          label: "Placidus",
+          description:
+            "el más común en la astrología occidental moderna. Divide el tiempo que tarda cada grado en ascender.",
+        },
+        koch: {
+          label: "Koch",
+          description:
+            "un sistema basado en el tiempo, como Placidus, que toma como referencia tu lugar de nacimiento y el Medio Cielo.",
+        },
+        "whole-sign": {
+          label: "Signos enteros",
+          description: "cada signo ocupa una casa, empezando por tu Ascendente. Es el sistema más antiguo.",
+        },
+        equal: {
+          label: "Casas iguales",
+          description: "doce casas de 30° a partir del Ascendente exacto, con el Medio Cielo independiente.",
+        },
+        porphyry: {
+          label: "Porfirio",
+          description: "divide en tres partes iguales cada cuadrante entre el Ascendente y el Medio Cielo.",
+        },
+        regiomontanus: {
+          label: "Regiomontano",
+          description: "divide el ecuador celeste en partes iguales y las proyecta sobre el zodíaco.",
+        },
       },
       nodeTypes: {
         true: { label: "Verdadero", description: "la posición exacta del nodo al nacer (opción predeterminada)" },
@@ -291,12 +320,14 @@ export const translations: Record<Language, Translations> = {
         unavailable: "No pudimos poner esta carta en palabras. Vuelve a intentar en un minuto.",
         title: "Esta carta en palabras sencillas",
         loading: "Poniendo esta carta en palabras…",
-        disclaimer: "Escrito por una IA, inspirado en esta carta natal. Una invitación a reflexionar, no un veredicto sobre quién tiene que ser nadie.",
+        disclaimer:
+          "Escrito por una IA, inspirado en esta carta natal. Una invitación a reflexionar, no un veredicto sobre quién tiene que ser nadie.",
       },
       unavailable: "No pudimos poner tu carta en palabras. Vuelve a intentar en un minuto.",
       title: "Tu carta en palabras sencillas",
       loading: "Poniendo tu carta en palabras…",
-      disclaimer: "Escrito por una IA, inspirado en tu carta natal. Una invitación a reflexionar, no un veredicto sobre quién tienes que ser.",
+      disclaimer:
+        "Escrito por una IA, inspirado en tu carta natal. Una invitación a reflexionar, no un veredicto sobre quién tienes que ser.",
     },
   },
 };

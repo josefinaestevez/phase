@@ -6,7 +6,7 @@ describe("safeRedirectPath", () => {
     "keeps the same-origin path %s",
     (path) => {
       expect(safeRedirectPath(path)).toBe(path);
-    },
+    }
   );
 
   it("normalizes dot segments that stay on the site", () => {
@@ -40,7 +40,9 @@ describe("safeRedirectPath", () => {
 
 describe("returnPath", () => {
   it("keeps the path and query of the page", () => {
-    expect(returnPath({ pathname: "/chart", search: "?date=2026-01-01&lang=es" })).toBe("/chart?date=2026-01-01&lang=es");
+    expect(returnPath({ pathname: "/chart", search: "?date=2026-01-01&lang=es" })).toBe(
+      "/chart?date=2026-01-01&lang=es"
+    );
     expect(returnPath({ pathname: "/transits", search: "" })).toBe("/transits");
   });
 

@@ -8,7 +8,12 @@ import { journalCopy } from "@/lib/journal-copy";
  * Asks before deleting a saved reading, from the journal list or the reading's own page. It stays
  * open while the delete runs; the parent closes it when the delete ends.
  */
-export default function DeleteReadingDialog({ reading, deleting, onConfirm, onCancel }: {
+export default function DeleteReadingDialog({
+  reading,
+  deleting,
+  onConfirm,
+  onCancel,
+}: {
   /** The reading's date (and person), as the journal shows it. */
   reading: string;
   deleting: boolean;
@@ -31,10 +36,26 @@ export default function DeleteReadingDialog({ reading, deleting, onConfirm, onCa
       className="max-w-sm"
     >
       <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="ghost" size="sm" shape="pill" className="min-h-11" disabled={deleting} onClick={onCancel}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          shape="pill"
+          className="min-h-11"
+          disabled={deleting}
+          onClick={onCancel}
+        >
           {copy.deleteCancel}
         </Button>
-        <Button type="button" variant="danger" size="sm" shape="pill" className="min-h-11" isLoading={deleting} onClick={onConfirm}>
+        <Button
+          type="button"
+          variant="danger"
+          size="sm"
+          shape="pill"
+          className="min-h-11"
+          isLoading={deleting}
+          onClick={onConfirm}
+        >
           {copy.delete}
         </Button>
       </div>

@@ -9,19 +9,8 @@
  * With birth time + birthplace timezone: Moon is accurate to < 1°.
  */
 import * as Astronomy from "astronomy-engine";
-import type {
-  Planet,
-  PlanetPosition,
-  AspectType,
-  Transit,
-  TransitResult,
-  BirthData,
-} from "@/types";
-import {
-  generateTransitDescription,
-  generateTransitLabel,
-  getIntensity,
-} from "./interpretations";
+import type { Planet, PlanetPosition, AspectType, Transit, TransitResult, BirthData } from "@/types";
+import { generateTransitDescription, generateTransitLabel, getIntensity } from "./interpretations";
 import { zonedTimeToUtc } from "@/lib/geo/timezone";
 import { ZODIAC_SIGNS } from "@/lib/zodiac";
 
@@ -40,14 +29,20 @@ export const PLANET_TO_BODY: Record<Planet, Astronomy.Body> = {
 };
 
 // Planets to calculate natal positions for (traditional + modern personal planets)
-export const NATAL_PLANETS: Planet[] = [
-  "Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn",
-];
+export const NATAL_PLANETS: Planet[] = ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"];
 
 // All planets to use as transiting (includes outer/generational planets)
 export const TRANSIT_PLANETS: Planet[] = [
-  "Sun", "Moon", "Mercury", "Venus", "Mars",
-  "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto",
+  "Sun",
+  "Moon",
+  "Mercury",
+  "Venus",
+  "Mars",
+  "Jupiter",
+  "Saturn",
+  "Uranus",
+  "Neptune",
+  "Pluto",
 ];
 
 // Aspect definitions: angle in degrees and maximum orb
@@ -102,10 +97,7 @@ export function buildBirthDate({ birthDate, birthTime = "12:00", timezone = "UTC
   return zonedTimeToUtc(birthDate, birthTime, timezone);
 }
 
-export async function getTransits(
-  birthData: BirthData,
-  today: Date = new Date()
-): Promise<TransitResult> {
+export async function getTransits(birthData: BirthData, today: Date = new Date()): Promise<TransitResult> {
   const birthDate = buildBirthDate(birthData);
 
   // Calculate natal planetary positions (from birth date)
@@ -136,11 +128,7 @@ export async function getTransits(
         aspect,
         intensity: getIntensity(aspect.orb),
         label: generateTransitLabel(current.planet, aspect.type, natal.planet),
-        description: generateTransitDescription(
-          current.planet,
-          natal.planet,
-          aspect.type
-        ),
+        description: generateTransitDescription(current.planet, natal.planet, aspect.type),
         transitPosition: current,
         natalPosition: natal,
       });
@@ -149,8 +137,16 @@ export async function getTransits(
 
   // Sort: stronger (tighter orb) first, then by importance (outer planets first)
   const PLANET_WEIGHT: Record<Planet, number> = {
-    Pluto: 10, Neptune: 9, Uranus: 8, Saturn: 7, Jupiter: 6,
-    Mars: 5, Venus: 4, Mercury: 3, Sun: 2, Moon: 1,
+    Pluto: 10,
+    Neptune: 9,
+    Uranus: 8,
+    Saturn: 7,
+    Jupiter: 6,
+    Mars: 5,
+    Venus: 4,
+    Mercury: 3,
+    Sun: 2,
+    Moon: 1,
   };
 
   transits.sort((a, b) => {

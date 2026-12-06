@@ -20,7 +20,8 @@ export function useProfiles(owner: string | null | undefined) {
 
     const load = async () => {
       try {
-        const { data, error } = await client.from(PROFILES_TABLE)
+        const { data, error } = await client
+          .from(PROFILES_TABLE)
           .select(PROFILE_COLUMNS)
           .eq("user_id", owner)
           .abortSignal(controller.signal);

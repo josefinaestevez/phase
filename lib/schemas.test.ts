@@ -70,7 +70,7 @@ describe("feedbackRequestSchema", () => {
   it("strips line breaks from the email and drops it when blank", () => {
     const base = { type: "bug", message: "Broken" } as const;
     expect(feedbackRequestSchema.parse({ ...base, email: "me@example.com\r\nBcc: x@y.com" }).email).toBe(
-      "me@example.com Bcc: x@y.com",
+      "me@example.com Bcc: x@y.com"
     );
     expect(feedbackRequestSchema.parse({ ...base, email: "  " }).email).toBeUndefined();
   });

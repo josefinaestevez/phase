@@ -7,7 +7,10 @@ import { MAX_EXPLANATION_LENGTH } from "@/lib/explanations";
 // deduplicated ignoring case, so the UI can key list items by theme text.
 const MAX_TEXT_LENGTH = 1000;
 const MAX_THEMES = 3;
-const text = z.string().trim().transform((value) => value.slice(0, MAX_TEXT_LENGTH));
+const text = z
+  .string()
+  .trim()
+  .transform((value) => value.slice(0, MAX_TEXT_LENGTH));
 
 export const summaryResponseSchema = z.object({
   headline: text.default(""),
@@ -33,7 +36,11 @@ export type SummaryResponse = z.infer<typeof summaryResponseSchema>;
 
 /** An "Explain this" paragraph (#23): trimmed like the summary fields, cut at MAX_EXPLANATION_LENGTH. */
 export const explanationResponseSchema = z.object({
-  paragraph: z.string().trim().transform((value) => value.slice(0, MAX_EXPLANATION_LENGTH)).pipe(z.string().min(1)),
+  paragraph: z
+    .string()
+    .trim()
+    .transform((value) => value.slice(0, MAX_EXPLANATION_LENGTH))
+    .pipe(z.string().min(1)),
 });
 
 export type ExplanationResponse = z.infer<typeof explanationResponseSchema>;

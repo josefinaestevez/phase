@@ -36,7 +36,11 @@ export function withBirthTime(data: BirthData, time: string): BirthData | null {
  * dialog offers to update them rather than save a duplicate), otherwise whoever's saved details
  * produced the results. Signed-out readers, and details nobody saved, get no box.
  */
-export function addedTimePlan(signedIn: boolean, submitted: Profile | null, linked: Profile | undefined): {
+export function addedTimePlan(
+  signedIn: boolean,
+  submitted: Profile | null,
+  linked: Profile | undefined
+): {
   person: Profile | null;
   saveTarget?: Profile;
 } {

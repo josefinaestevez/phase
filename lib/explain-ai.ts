@@ -41,13 +41,12 @@ Return JSON only — no markdown, no code fences, no explanation.`;
 /** Whose details these are, so the paragraph is worded like the rest of the page (lib/readings/wording.ts). */
 export const wordingInstruction = (forSelf: boolean) =>
   forSelf
-    ? "These are the reader's own details: address them as \"you\" (in Spanish, \"tú\")."
-    : "These are someone else's details, not the reader's: refer to \"this person\" (in Spanish, \"esta persona\") and never address the reader as \"you\".";
+    ? 'These are the reader\'s own details: address them as "you" (in Spanish, "tú").'
+    : 'These are someone else\'s details, not the reader\'s: refer to "this person" (in Spanish, "esta persona") and never address the reader as "you".';
 
 /** Where a section's data comes from: today's transits, or the birth chart with the reader's settings. */
 export type ExplainSource =
-  | { kind: "transits"; result: TransitResult; birthTimeKnown: boolean }
-  | { kind: "chart"; chart: ChartView };
+  { kind: "transits"; result: TransitResult; birthTimeKnown: boolean } | { kind: "chart"; chart: ChartView };
 
 export interface ResolvedExplanation {
   section: ExplainSection;
@@ -58,7 +57,8 @@ export interface ResolvedExplanation {
 const transitLine = ({ transitPlanet, aspect, natalPlanet, intensity }: Transit) =>
   `- Today's ${transitPlanet} ${aspect.type} natal ${natalPlanet} (orb ${aspect.orb}°, ${intensity})`;
 
-const BIRTH_TIME_UNKNOWN = "Birth time unknown: the Moon's sign may be uncertain, and there are no houses or ascendant.";
+const BIRTH_TIME_UNKNOWN =
+  "Birth time unknown: the Moon's sign may be uncertain, and there are no houses or ascendant.";
 
 /**
  * The section named by `target` and the facts about it, both computed from `source`; undefined
@@ -73,7 +73,8 @@ export function resolveExplanation(target: ExplainTarget, source: ExplainSource)
       if (!transit) return undefined;
       return {
         section: transitSection(transit, birthTimeKnown),
-        facts: `${transitLine(transit)}\n- Today's ${transit.transitPlanet} is in ${transit.transitPosition.sign}; ` +
+        facts:
+          `${transitLine(transit)}\n- Today's ${transit.transitPlanet} is in ${transit.transitPosition.sign}; ` +
           `natal ${transit.natalPlanet} is in ${transit.natalPosition.sign}.${timeNote}`,
       };
     }
@@ -97,7 +98,9 @@ export function resolveExplanation(target: ExplainTarget, source: ExplainSource)
 function chartFacts(chart: ChartView, target: ExplainTarget): string {
   const sign = (longitude: number) => toZodiacDegree(longitude).sign;
   const house = (n?: number) => (n ? `, house ${n}` : "");
-  const contacts = chart.nodes.contacts.map(({ planet, node, orb }) => `- ${planet} conjunct the ${node} (orb ${orb}°)`);
+  const contacts = chart.nodes.contacts.map(
+    ({ planet, node, orb }) => `- ${planet} conjunct the ${node} (orb ${orb}°)`
+  );
   const timeNote = chart.birthTimeKnown ? "" : `\n${BIRTH_TIME_UNKNOWN}`;
   switch (target.kind) {
     case "planet": {
@@ -106,22 +109,33 @@ function chartFacts(chart: ChartView, target: ExplainTarget): string {
         .filter(({ planetA, planetB }) => planetA === planet.planet || planetB === planet.planet)
         .slice(0, MAX_LISTED)
         .map(({ planetA, planetB, aspect }) => `- ${planetA} ${aspect.type} ${planetB} (orb ${aspect.orb}°)`);
-      const touching = chart.nodes.contacts.filter((c) => c.planet === planet.planet)
+      const touching = chart.nodes.contacts
+        .filter((c) => c.planet === planet.planet)
         .map(({ planet: p, node, orb }) => `- ${p} conjunct the ${node} (orb ${orb}°)`);
-      return `- ${planet.planet} in ${sign(planet.longitude)}${house(planet.house)}${planet.retrograde ? ", retrograde" : ""}` +
-        `\n\nIts aspects:\n${[...aspects, ...touching].join("\n") || "- none"}${timeNote}`;
+      return (
+        `- ${planet.planet} in ${sign(planet.longitude)}${house(planet.house)}${planet.retrograde ? ", retrograde" : ""}` +
+        `\n\nIts aspects:\n${[...aspects, ...touching].join("\n") || "- none"}${timeNote}`
+      );
     }
     case "nodes": {
       const { north, south } = chart.nodes;
       const type = chart.nodeType === "mean" ? "Mean" : "True";
-      return `- ${type} North Node in ${sign(north.longitude)}${house(north.house)}` +
+      return (
+        `- ${type} North Node in ${sign(north.longitude)}${house(north.house)}` +
         `\n- ${type} South Node in ${sign(south.longitude)}${house(south.house)}` +
-        `\n\nPlanets touching the nodes:\n${contacts.join("\n") || "- none"}`;
+        `\n\nPlanets touching the nodes:\n${contacts.join("\n") || "- none"}`
+      );
     }
     case "angles": {
-      const inHouse = (n: number) => chart.planets.filter((p) => p.house === n).map((p) => p.planet).join(", ") || "none";
-      return `- Ascendant in ${sign(chart.angles!.ascendant)}\n- Midheaven in ${sign(chart.angles!.midheaven)}` +
-        `\n- Planets in house 1: ${inHouse(1)}\n- Planets in house 10: ${inHouse(10)}`;
+      const inHouse = (n: number) =>
+        chart.planets
+          .filter((p) => p.house === n)
+          .map((p) => p.planet)
+          .join(", ") || "none";
+      return (
+        `- Ascendant in ${sign(chart.angles!.ascendant)}\n- Midheaven in ${sign(chart.angles!.midheaven)}` +
+        `\n- Planets in house 1: ${inHouse(1)}\n- Planets in house 10: ${inHouse(10)}`
+      );
     }
     case "houses": {
       const byHouse = Array.from({ length: 12 }, (_, i) => i + 1)
@@ -131,7 +145,8 @@ function chartFacts(chart: ChartView, target: ExplainTarget): string {
       return `House system: ${chart.houses!.system}.\n\nPlanets by house:\n${byHouse.join("\n")}`;
     }
     case "aspects": {
-      const aspects = chart.aspects.slice(0, MAX_LISTED)
+      const aspects = chart.aspects
+        .slice(0, MAX_LISTED)
         .map(({ planetA, planetB, aspect }) => `- ${planetA} ${aspect.type} ${planetB} (orb ${aspect.orb}°)`);
       return `Tightest aspects:\n${[...aspects, ...contacts].join("\n") || "- none"}${timeNote}`;
     }
@@ -149,11 +164,15 @@ export function staticExplanationText(section: ExplainSection, language: Languag
 }
 
 export function buildExplanationPrompt(
-  { section, facts }: ResolvedExplanation, language: Language, forSelf: boolean,
+  { section, facts }: ResolvedExplanation,
+  language: Language,
+  forSelf: boolean
 ): string {
-  return `Part of the reading: ${section.kind}.\n\nFacts:\n${facts}` +
+  return (
+    `Part of the reading: ${section.kind}.\n\nFacts:\n${facts}` +
     `\n\nThe general explanation the reader has just read:\n${staticExplanationText(section, language, forSelf)}` +
-    `\n\nPlease write the paragraph on what this part may mean for this person.`;
+    `\n\nPlease write the paragraph on what this part may mean for this person.`
+  );
 }
 
 /**
@@ -166,13 +185,14 @@ export function explanationCacheKey(
   target: ExplainTarget,
   { section }: ResolvedExplanation,
   source: ExplainSource,
-  { language, forSelf, now }: { language: Language; forSelf: boolean; now: Date },
+  { language, forSelf, now }: { language: Language; forSelf: boolean; now: Date }
 ): string {
   const coordinate = (value: number | undefined) => (value == null ? "" : value.toFixed(4));
   const data = section.kind === "transit" ? { ...section, orb: undefined } : section;
-  const scope = source.kind === "transits"
-    ? now.toISOString().slice(0, 10)
-    : `${source.chart.houses?.system ?? "none"}|${source.chart.nodeType}`;
+  const scope =
+    source.kind === "transits"
+      ? now.toISOString().slice(0, 10)
+      : `${source.chart.houses?.system ?? "none"}|${source.chart.nodeType}`;
   return [
     "explain",
     language,
@@ -195,7 +215,7 @@ export function explanationCacheTtlMs(source: ExplainSource, now: Date): number 
 export async function generateExplanation(
   resolved: ResolvedExplanation,
   { language, forSelf }: { language: Language; forSelf: boolean },
-  deadline = geminiDeadline(),
+  deadline = geminiDeadline()
 ): Promise<ExplanationResponse> {
   return generateJson({
     prompt: buildExplanationPrompt(resolved, language, forSelf),

@@ -40,15 +40,21 @@ export function typedName(picked: Profile | null, typed: string): string | undef
  * birth details, and "Someone else…" named "Alex" isn't "me" just because the details are equal.
  */
 export function findSavedPerson(people: Profile[], data: BirthData, name?: string): Profile | undefined {
-  return people.find((p) =>
-    sameBirthDetails(profileBirthData(p), data) && (!name || p.name.trim().toLowerCase() === name.toLowerCase()));
+  return people.find(
+    (p) => sameBirthDetails(profileBirthData(p), data) && (!name || p.name.trim().toLowerCase() === name.toLowerCase())
+  );
 }
 
 /**
  * The person a submitted reading is linked to: the picked person if the details are still theirs,
  * otherwise whoever's saved details (and name, if typed) match.
  */
-export function matchingPerson(people: Profile[], data: BirthData, picked: Profile | null, name?: string): Profile | undefined {
+export function matchingPerson(
+  people: Profile[],
+  data: BirthData,
+  picked: Profile | null,
+  name?: string
+): Profile | undefined {
   return picked && sameBirthDetails(profileBirthData(picked), data) ? picked : findSavedPerson(people, data, name);
 }
 
@@ -56,11 +62,14 @@ export function matchingPerson(people: Profile[], data: BirthData, picked: Profi
  * Whose saved details produced the results on screen: the person linked at submit or by a save,
  * otherwise matched against saved people (for a guest who signs in after calculating).
  */
-export function linkedPersonId(people: Profile[], results: {
-  resultProfile?: string;
-  submittedData: BirthData | null;
-  submittedName?: string;
-}): string | undefined {
+export function linkedPersonId(
+  people: Profile[],
+  results: {
+    resultProfile?: string;
+    submittedData: BirthData | null;
+    submittedName?: string;
+  }
+): string | undefined {
   const { resultProfile, submittedData, submittedName } = results;
   return resultProfile ?? (submittedData ? findSavedPerson(people, submittedData, submittedName)?.id : undefined);
 }

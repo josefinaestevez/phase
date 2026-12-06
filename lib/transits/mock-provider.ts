@@ -7,10 +7,7 @@
  */
 import type { TransitResult, BirthData } from "@/types";
 
-export async function getMockTransits(
-  _birthData: BirthData,
-  today: Date = new Date()
-): Promise<TransitResult> {
+export async function getMockTransits(_birthData: BirthData, today: Date = new Date()): Promise<TransitResult> {
   return {
     provider: "mock",
     calculatedFor: today.toISOString(),

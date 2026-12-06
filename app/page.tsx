@@ -24,9 +24,7 @@ export default function HomePage() {
 
       <div className="relative max-w-lg">
         {/* Wordmark */}
-        <div className="mb-4 font-serif text-arcana-accent tracking-[0.35em] uppercase text-sm">
-          Phase
-        </div>
+        <div className="mb-4 font-serif text-arcana-accent tracking-[0.35em] uppercase text-sm">Phase</div>
 
         {/* Headline */}
         <h1 className="mb-5 font-serif font-light text-5xl sm:text-6xl leading-tight text-arcana-parchment">
@@ -36,29 +34,19 @@ export default function HomePage() {
         </h1>
 
         {/* Subtitle */}
-        <p className="mb-10 font-sans text-lg text-arcana-mist leading-relaxed">
-          {copy.heroIntro}
-        </p>
+        <p className="mb-10 font-sans text-lg text-arcana-mist leading-relaxed">{copy.heroIntro}</p>
 
         {/* CTAs: today's transits, or the birth chart on its own */}
         <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <Link
-            href="/transits"
-            className={buttonVariants({ shape: "pill", className: "px-8 py-3.5" })}
-          >
+          <Link href="/transits" className={buttonVariants({ shape: "pill", className: "px-8 py-3.5" })}>
             {copy.heroCta}
           </Link>
-          <Link
-            href="/chart"
-            className={buttonVariants({ variant: "ghost", shape: "pill", className: "px-8 py-3.5" })}
-          >
+          <Link href="/chart" className={buttonVariants({ variant: "ghost", shape: "pill", className: "px-8 py-3.5" })}>
             {copy.heroChartCta}
           </Link>
         </div>
 
-        <p className="mt-8 font-sans text-xs text-arcana-mist">
-          {copy.privacy}
-        </p>
+        <p className="mt-8 font-sans text-xs text-arcana-mist">{copy.privacy}</p>
       </div>
     </main>
   );

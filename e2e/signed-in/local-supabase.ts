@@ -20,11 +20,13 @@ function phaseApiPort(): string {
 function readStatus(): LocalSupabase {
   let status: Record<string, string>;
   try {
-    status = JSON.parse(execFileSync("supabase", ["status", "-o", "json"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }));
+    status = JSON.parse(
+      execFileSync("supabase", ["status", "-o", "json"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
+    );
   } catch (error) {
     throw new Error(
       "The signed-in tests need the local Supabase stack. Start it with `npm run supabase:start` (Docker and the Supabase CLI required).",
-      { cause: error },
+      { cause: error }
     );
   }
   return { url: status.API_URL, publishableKey: status.PUBLISHABLE_KEY, serviceRoleKey: status.SERVICE_ROLE_KEY };
@@ -47,7 +49,9 @@ export function localSupabase(): LocalSupabase {
     // Reported below.
   }
   if (!url || !LOOPBACK.has(url.hostname) || url.port !== phaseApiPort()) {
-    throw new Error(`Refusing to run the signed-in tests against ${config.url || "an empty URL"}: only Phase's local Supabase (port ${phaseApiPort()}) is allowed.`);
+    throw new Error(
+      `Refusing to run the signed-in tests against ${config.url || "an empty URL"}: only Phase's local Supabase (port ${phaseApiPort()}) is allowed.`
+    );
   }
   if (!config.publishableKey || !config.serviceRoleKey) throw new Error("`supabase status` returned no API keys.");
   process.env[ENV] = JSON.stringify(config);

@@ -3,11 +3,7 @@ import { isGeminiConfigured } from "@/lib/gemini";
 import { summaryLanguage } from "@/lib/language";
 import { computeNatalChart } from "@/lib/natal/chart";
 import { chartView, parseChartSettings } from "@/lib/natal/view";
-import {
-  NATAL_SUMMARY_CACHE_TTL_MS,
-  generateNatalSummary,
-  natalSummaryCacheKey,
-} from "@/lib/natal/summary";
+import { NATAL_SUMMARY_CACHE_TTL_MS, generateNatalSummary, natalSummaryCacheKey } from "@/lib/natal/summary";
 import { TtlCache, WindowRateLimiter, rateLimit } from "@/lib/rate-limit";
 import type { SummaryResponse } from "@/lib/schemas";
 import { summaryErrorResponse, summaryUnavailable } from "@/lib/summary-http";

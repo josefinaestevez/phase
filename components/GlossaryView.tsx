@@ -5,13 +5,21 @@ import { Button, TextField } from "@josefinaestevez/ui";
 import { useLanguage } from "@/components/LanguageProvider";
 import SiteHeader from "@/components/SiteHeader";
 import {
-  GLOSSARY, GLOSSARY_GROUPS, GLOSSARY_TERMS, glossaryAnchor, searchGlossary, type GlossaryTerm,
+  GLOSSARY,
+  GLOSSARY_GROUPS,
+  GLOSSARY_TERMS,
+  glossaryAnchor,
+  searchGlossary,
+  type GlossaryTerm,
 } from "@/lib/glossary";
 import { glossaryCopy } from "@/lib/glossary-copy";
 import { ASPECT_SYMBOLS, PLANET_SYMBOLS, SIGN_SYMBOLS } from "@/lib/symbols";
 
 const SYMBOLS: Partial<Record<GlossaryTerm, string>> = {
-  ...PLANET_SYMBOLS, ...SIGN_SYMBOLS, ...ASPECT_SYMBOLS, retrograde: "℞",
+  ...PLANET_SYMBOLS,
+  ...SIGN_SYMBOLS,
+  ...ASPECT_SYMBOLS,
+  retrograde: "℞",
 };
 
 export default function GlossaryView() {
@@ -21,9 +29,10 @@ export default function GlossaryView() {
   const input = useRef<HTMLInputElement>(null);
   const matches = new Set(searchGlossary(query, language));
   const searching = query.trim() !== "";
-  const groups = GLOSSARY_GROUPS
-    .map((group) => ({ group, terms: GLOSSARY_TERMS.filter((term) => GLOSSARY[term].group === group && matches.has(term)) }))
-    .filter(({ terms }) => terms.length > 0);
+  const groups = GLOSSARY_GROUPS.map((group) => ({
+    group,
+    terms: GLOSSARY_TERMS.filter((term) => GLOSSARY[term].group === group && matches.has(term)),
+  })).filter(({ terms }) => terms.length > 0);
 
   return (
     <div className="flex-1">
@@ -100,7 +109,11 @@ export default function GlossaryView() {
                       className="scroll-mt-6 rounded-lg py-5 target:bg-arcana-accent/5 target:px-4"
                     >
                       <h3 id={`${anchor}-name`} className="font-serif text-xl text-arcana-parchment">
-                        {SYMBOLS[term] && <span className="mr-2 text-arcana-accent" aria-hidden>{SYMBOLS[term]}</span>}
+                        {SYMBOLS[term] && (
+                          <span className="mr-2 text-arcana-accent" aria-hidden>
+                            {SYMBOLS[term]}
+                          </span>
+                        )}
                         {text.name}
                       </h3>
                       <p className="mt-2 font-sans text-arcana-parchment/90">{text.definition}</p>

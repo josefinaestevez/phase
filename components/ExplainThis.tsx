@@ -17,7 +17,13 @@ import { explain, type ExplainSection, type RichText } from "@/lib/explain";
  * and close; ExplainSection uses them to load the personalised paragraph the first time the reader
  * opens the section. The panel stays mounted while closed, so anything loaded into it is kept.
  */
-export default function ExplainThis({ section, context, onToggle, children, className }: {
+export default function ExplainThis({
+  section,
+  context,
+  onToggle,
+  children,
+  className,
+}: {
   section: ExplainSection;
   /** Names the section for screen readers, e.g. the transit or planet, so each toggle is distinct. */
   context: string;
@@ -31,25 +37,44 @@ export default function ExplainThis({ section, context, onToggle, children, clas
   const explanation = explain(section, { language, forSelf });
 
   return (
-    <details
-      className={cn("group", className)}
-      onToggle={(event) => onToggle?.(event.currentTarget.open)}
-    >
+    <details className={cn("group", className)} onToggle={(event) => onToggle?.(event.currentTarget.open)}>
       <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-sm font-sans text-sm text-arcana-accent hover:text-arcana-parchment focus-ring [&::-webkit-details-marker]:hidden">
-        <span aria-hidden className="inline-block transition-transform group-open:rotate-90 motion-reduce:transition-none">›</span>
+        <span
+          aria-hidden
+          className="inline-block transition-transform group-open:rotate-90 motion-reduce:transition-none"
+        >
+          ›
+        </span>
         {copy.toggle}
         <span className="sr-only"> ({context})</span>
       </summary>
       <div className="mt-1 space-y-2 border-l border-arcana-accent/15 pl-3 font-sans text-xs leading-relaxed text-arcana-mist">
-        <p><Label>{copy.what}</Label><Rich text={explanation.what} /></p>
-        <p><Label>{copy.how}</Label><Rich text={explanation.how} /></p>
+        <p>
+          <Label>{copy.what}</Label>
+          <Rich text={explanation.what} />
+        </p>
+        <p>
+          <Label>{copy.how}</Label>
+          <Rich text={explanation.how} />
+        </p>
         {explanation.points.length > 0 && (
           <ul className="list-disc space-y-1 pl-4 marker:text-arcana-accent/60">
-            {explanation.points.map((text, i) => <li key={i}><Rich text={text} /></li>)}
+            {explanation.points.map((text, i) => (
+              <li key={i}>
+                <Rich text={text} />
+              </li>
+            ))}
           </ul>
         )}
-        <p><Label>{copy.why}</Label><Rich text={explanation.why} /></p>
-        {explanation.approximate && <p><Rich text={explanation.approximate} /></p>}
+        <p>
+          <Label>{copy.why}</Label>
+          <Rich text={explanation.why} />
+        </p>
+        {explanation.approximate && (
+          <p>
+            <Rich text={explanation.approximate} />
+          </p>
+        )}
         {children}
       </div>
     </details>
@@ -62,8 +87,12 @@ function Label({ children }: { children: string }) {
 
 function Rich({ text }: { text: RichText }) {
   return text.map((segment, i) =>
-    typeof segment === "string"
-      ? <span key={i}>{segment}</span>
-      : <GlossaryLink key={i} term={segment.term} inline>{segment.text}</GlossaryLink>
+    typeof segment === "string" ? (
+      <span key={i}>{segment}</span>
+    ) : (
+      <GlossaryLink key={i} term={segment.term} inline>
+        {segment.text}
+      </GlossaryLink>
+    )
   );
 }

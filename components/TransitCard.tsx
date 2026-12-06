@@ -10,7 +10,6 @@ import ExplainSection from "@/components/ExplainSection";
 import { transitSection } from "@/lib/explain-sections";
 import { ASPECT_COLORS, ASPECT_SYMBOLS, PLANET_SYMBOLS } from "@/lib/symbols";
 
-
 interface TransitCardProps {
   transit: Transit;
   /** Depends on a birth time that wasn't given (a transit to the natal Moon). */
@@ -18,20 +17,20 @@ interface TransitCardProps {
 }
 
 const INTENSITY_BADGES: Record<TransitIntensity, { label: string; class: string }> = {
-  strong:   { label: "Strong",   class: "bg-arcana-accent/10 text-arcana-accent border border-arcana-accent/30" },
+  strong: { label: "Strong", class: "bg-arcana-accent/10 text-arcana-accent border border-arcana-accent/30" },
   moderate: { label: "Moderate", class: "bg-arcana-mist/10 text-arcana-mist border border-arcana-mist/20" },
-  mild:     { label: "Mild",     class: "text-arcana-mist border border-arcana-mist/10" },
+  mild: { label: "Mild", class: "text-arcana-mist border border-arcana-mist/10" },
 };
 
 export default function TransitCard({ transit, approximate = false }: TransitCardProps) {
   const { t, language, locale, names } = useLanguage();
   const { transitPlanet, natalPlanet, aspect, intensity } = transit;
-  const label = language === "es"
-    ? `${names(transitPlanet)} en ${names(aspect.type)} con ${names(natalPlanet)} natal`
-    : transit.label;
-  const description = language === "es"
-    ? spanishTransitDescription(transitPlanet, aspect.type, natalPlanet)
-    : transit.description;
+  const label =
+    language === "es"
+      ? `${names(transitPlanet)} en ${names(aspect.type)} con ${names(natalPlanet)} natal`
+      : transit.label;
+  const description =
+    language === "es" ? spanishTransitDescription(transitPlanet, aspect.type, natalPlanet) : transit.description;
   const aspectColor = ASPECT_COLORS[aspect.type];
   const badge = INTENSITY_BADGES[intensity];
   const terms = new Map<GlossaryTerm, string>([
@@ -48,7 +47,9 @@ export default function TransitCard({ transit, approximate = false }: TransitCar
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="flex items-center gap-1.5 font-sans font-medium text-arcana-parchment">
-            <span className="text-arcana-accent" aria-hidden>{PLANET_SYMBOLS[transitPlanet]}</span>
+            <span className="text-arcana-accent" aria-hidden>
+              {PLANET_SYMBOLS[transitPlanet]}
+            </span>
             {names(transitPlanet)}
           </span>
           <span className={`text-base ${aspectColor}`} aria-hidden>
@@ -68,9 +69,7 @@ export default function TransitCard({ transit, approximate = false }: TransitCar
       </div>
 
       {/* Label */}
-      <h3 className="mb-2 font-serif text-base font-medium text-arcana-parchment">
-        {label}
-      </h3>
+      <h3 className="mb-2 font-serif text-base font-medium text-arcana-parchment">{label}</h3>
 
       {/* Description */}
       <p className="font-sans text-sm leading-relaxed text-arcana-mist">{description}</p>
@@ -85,13 +84,20 @@ export default function TransitCard({ transit, approximate = false }: TransitCar
 
       <Disclosure
         className="mt-1"
-        summary={<>{t.terms.toggle}<span className="sr-only"> ({label})</span></>}
+        summary={
+          <>
+            {t.terms.toggle}
+            <span className="sr-only"> ({label})</span>
+          </>
+        }
       >
         <dl className="space-y-2 border-l border-arcana-accent/15 pl-3 text-xs">
           {[...terms].map(([term, name]) => (
             <div key={term}>
               <dt className="font-medium capitalize text-arcana-parchment/80">
-                <GlossaryLink term={term} inline>{name}</GlossaryLink>
+                <GlossaryLink term={term} inline>
+                  {name}
+                </GlossaryLink>
               </dt>
               <dd className="leading-relaxed text-arcana-mist">{define(term, language)}</dd>
             </div>
@@ -104,7 +110,9 @@ export default function TransitCard({ transit, approximate = false }: TransitCar
         <span className="inline-flex items-baseline gap-2">
           <span className={`capitalize font-medium ${aspectColor}`}>{names(aspect.type)}</span>
           <span aria-hidden>·</span>
-          <span>{aspect.orb.toLocaleString(locale)}° {t.terms.orb}</span>
+          <span>
+            {aspect.orb.toLocaleString(locale)}° {t.terms.orb}
+          </span>
         </span>
         <span>
           {names(transit.transitPosition.sign)} {formatTransitDegree(transit.transitPosition.degreeInSign, locale)}

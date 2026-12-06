@@ -17,8 +17,10 @@ describe("natalOrb", () => {
   });
 
   it("never lets two aspect windows overlap", () => {
-    const windows = (Object.entries(NATAL_ORBS) as [string, { luminary: number }][])
-      .map(([type, orb]) => ({ type, orb: orb.luminary }));
+    const windows = (Object.entries(NATAL_ORBS) as [string, { luminary: number }][]).map(([type, orb]) => ({
+      type,
+      orb: orb.luminary,
+    }));
     const angles: Record<string, number> = { conjunction: 0, sextile: 60, square: 90, trine: 120, opposition: 180 };
     const sorted = windows.sort((a, b) => angles[a.type] - angles[b.type]);
     for (let i = 1; i < sorted.length; i++) {

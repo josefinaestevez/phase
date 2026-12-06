@@ -16,15 +16,18 @@ export const journalCopy = {
     saved: "Reading saved.",
     open: "Open saved reading",
     // saveHelp without Gemini (no summaries can be asked for), saveHelpWithSummary with it; see saveHelp().
-    saveHelp: "Saves these transits to your journal, with today’s date. It includes the planet positions at birth, which can reveal the birth date, so delete the reading too if you no longer want it kept.",
-    saveHelpWithSummary: "Saves these transits, and any summary and explanations shown, to your journal, with today’s date. It includes the planet positions at birth, which can reveal the birth date, so delete the reading too if you no longer want it kept.",
+    saveHelp:
+      "Saves these transits to your journal, with today’s date. It includes the planet positions at birth, which can reveal the birth date, so delete the reading too if you no longer want it kept.",
+    saveHelpWithSummary:
+      "Saves these transits, and any summary and explanations shown, to your journal, with today’s date. It includes the planet positions at birth, which can reveal the birth date, so delete the reading too if you no longer want it kept.",
     saveFailed: "Couldn’t save this reading. Try again.",
     readFailed: "Couldn’t open this reading.",
     delete: "Delete reading",
     // `reading` is the reading's date (and person) as the journal shows it.
     deleteRow: (reading: string) => `Delete reading from ${reading}`,
     confirmDeleteTitle: "Delete this reading?",
-    confirmDeleteBody: (reading: string) => `The reading from ${reading} will be deleted permanently. This can’t be undone.`,
+    confirmDeleteBody: (reading: string) =>
+      `The reading from ${reading} will be deleted permanently. This can’t be undone.`,
     deleteCancel: "Cancel",
     deleted: "Reading deleted.",
     deleteFailed: "Couldn’t delete this reading. Try again.",
@@ -32,9 +35,11 @@ export const journalCopy = {
     previous: "Previous readings",
     next: "More readings",
     leaveTitle: "Save today’s transits first?",
-    leaveBody: "Today’s transits aren’t in your journal yet. If you continue without saving, you’ll lose them. Your saved birth details aren’t affected.",
+    leaveBody:
+      "Today’s transits aren’t in your journal yet. If you continue without saving, you’ll lose them. Your saved birth details aren’t affected.",
     leaveChartTitle: "Save these birth details first?",
-    leaveChartBody: "This chart’s birth details aren’t saved. If you continue without saving, you’ll have to enter them again to see this chart.",
+    leaveChartBody:
+      "This chart’s birth details aren’t saved. If you continue without saving, you’ll have to enter them again to see this chart.",
     leaveChartFailed: "Couldn’t save these details. Try again.",
     leaveDiscard: "Don’t save",
     leaveCancel: "Cancel",
@@ -53,14 +58,17 @@ export const journalCopy = {
     save: "Guardar lectura",
     saved: "Lectura guardada.",
     open: "Abrir lectura guardada",
-    saveHelp: "Guarda estos tránsitos en tu diario, con la fecha de hoy. Incluye las posiciones de los planetas al nacer, que pueden revelar la fecha de nacimiento: elimina también la lectura si ya no quieres guardarla.",
-    saveHelpWithSummary: "Guarda estos tránsitos, y el resumen y las explicaciones que aparezcan, en tu diario, con la fecha de hoy. Incluye las posiciones de los planetas al nacer, que pueden revelar la fecha de nacimiento: elimina también la lectura si ya no quieres guardarla.",
+    saveHelp:
+      "Guarda estos tránsitos en tu diario, con la fecha de hoy. Incluye las posiciones de los planetas al nacer, que pueden revelar la fecha de nacimiento: elimina también la lectura si ya no quieres guardarla.",
+    saveHelpWithSummary:
+      "Guarda estos tránsitos, y el resumen y las explicaciones que aparezcan, en tu diario, con la fecha de hoy. Incluye las posiciones de los planetas al nacer, que pueden revelar la fecha de nacimiento: elimina también la lectura si ya no quieres guardarla.",
     saveFailed: "No pudimos guardar esta lectura. Vuelve a intentarlo.",
     readFailed: "No pudimos abrir esta lectura.",
     delete: "Eliminar lectura",
     deleteRow: (reading: string) => `Eliminar la lectura del ${reading}`,
     confirmDeleteTitle: "¿Eliminar esta lectura?",
-    confirmDeleteBody: (reading: string) => `La lectura del ${reading} se eliminará permanentemente. No se puede deshacer.`,
+    confirmDeleteBody: (reading: string) =>
+      `La lectura del ${reading} se eliminará permanentemente. No se puede deshacer.`,
     deleteCancel: "Cancelar",
     deleted: "Lectura eliminada.",
     deleteFailed: "No pudimos eliminar esta lectura. Vuelve a intentarlo.",
@@ -68,15 +76,16 @@ export const journalCopy = {
     previous: "Lecturas anteriores",
     next: "Más lecturas",
     leaveTitle: "¿Guardar antes los tránsitos de hoy?",
-    leaveBody: "Los tránsitos de hoy todavía no están en tu diario. Si sigues sin guardarlos, los perderás. Tus datos de nacimiento guardados no cambian.",
+    leaveBody:
+      "Los tránsitos de hoy todavía no están en tu diario. Si sigues sin guardarlos, los perderás. Tus datos de nacimiento guardados no cambian.",
     leaveChartTitle: "¿Guardar antes estos datos de nacimiento?",
-    leaveChartBody: "Los datos de nacimiento de esta carta no están guardados. Si sigues sin guardarlos, tendrás que volver a ingresarlos para ver esta carta.",
+    leaveChartBody:
+      "Los datos de nacimiento de esta carta no están guardados. Si sigues sin guardarlos, tendrás que volver a ingresarlos para ver esta carta.",
     leaveChartFailed: "No pudimos guardar estos datos. Vuelve a intentarlo.",
     leaveDiscard: "No guardar",
     leaveCancel: "Cancelar",
   },
 } as const;
-
 
 /** Help under "Save reading": it mentions the summary only when summaries can be asked for (Gemini configured). */
 export function saveHelp(language: Language, summaryEnabled: boolean): string {

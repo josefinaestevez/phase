@@ -23,10 +23,14 @@ export type ReadingRow = { id: string; profile_id: string | null; calculated_for
 
 /** Reads and seeds the test accounts' rows with the service role, which bypasses row-level security. */
 export class Database {
-  constructor(private readonly admin: SupabaseClient, private readonly owner: string) {}
+  constructor(
+    private readonly admin: SupabaseClient,
+    private readonly owner: string
+  ) {}
 
   async profiles(owner = this.owner): Promise<ProfileRow[]> {
-    const { data, error } = await this.admin.from("phase_profiles")
+    const { data, error } = await this.admin
+      .from("phase_profiles")
       .select("id, name, is_self, birth_date, birth_time, birth_place, lat, lon")
       .eq("user_id", owner)
       .order("name");
@@ -35,7 +39,8 @@ export class Database {
   }
 
   async readings(owner = this.owner): Promise<ReadingRow[]> {
-    const { data, error } = await this.admin.from("phase_saved_readings")
+    const { data, error } = await this.admin
+      .from("phase_saved_readings")
       .select("id, profile_id, calculated_for")
       .eq("user_id", owner)
       .order("calculated_for");
@@ -58,8 +63,12 @@ export class Database {
   }
 
   /** Saves a person as the app would, in Paris at 14:30 unless given otherwise. */
-  async addProfile(profile: { name: string; is_self?: boolean; birth_date: string; birth_time?: string | null }, owner = this.owner) {
-    const { data, error } = await this.admin.from("phase_profiles")
+  async addProfile(
+    profile: { name: string; is_self?: boolean; birth_date: string; birth_time?: string | null },
+    owner = this.owner
+  ) {
+    const { data, error } = await this.admin
+      .from("phase_profiles")
       .insert({ birth_time: "14:30", is_self: false, ...PARIS, ...profile, user_id: owner })
       .select("id")
       .single();
@@ -69,8 +78,15 @@ export class Database {
 
   /** A journal row; the tests that use it only look at the row, never render its reading. */
   async addReading(profileId: string | null, owner = this.owner) {
-    const { data, error } = await this.admin.from("phase_saved_readings")
-      .insert({ id: crypto.randomUUID(), user_id: owner, profile_id: profileId, calculated_for: new Date().toISOString(), reading: {} })
+    const { data, error } = await this.admin
+      .from("phase_saved_readings")
+      .insert({
+        id: crypto.randomUUID(),
+        user_id: owner,
+        profile_id: profileId,
+        calculated_for: new Date().toISOString(),
+        reading: {},
+      })
       .select("id")
       .single();
     if (error) throw error;
@@ -107,47 +123,60 @@ async function deleteAccount(admin: SupabaseClient, account: Account) {
   if (error) throw error;
 }
 
-export const test = base.extend<
-  { db: Database },
-  { admin: SupabaseClient; account: Account; otherAccount: Account }
->({
-  admin: [async ({}, use) => {
-    const { url, serviceRoleKey } = localSupabase();
-    await use(createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } }));
-  }, { scope: "worker" }],
+export const test = base.extend<{ db: Database }, { admin: SupabaseClient; account: Account; otherAccount: Account }>({
+  admin: [
+    async ({}, use) => {
+      const { url, serviceRoleKey } = localSupabase();
+      await use(createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } }));
+    },
+    { scope: "worker" },
+  ],
   // One account per worker signs in; the other only owns rows that must survive its actions.
   // Both are deleted (with their rows) afterwards, leaving the local database as the pgTAP tests
   // (`npm run test:db`) expect it.
-  account: [async ({ admin }, use, workerInfo) => {
-    const account = await ensureAccount(admin, `e2e-${workerInfo.workerIndex}@phase.test`);
-    await use(account);
-    await deleteAccount(admin, account);
-  }, { scope: "worker" }],
-  otherAccount: [async ({ admin }, use, workerInfo) => {
-    const account = await ensureAccount(admin, `e2e-other-${workerInfo.workerIndex}@phase.test`);
-    await use(account);
-    await deleteAccount(admin, account);
-  }, { scope: "worker" }],
+  account: [
+    async ({ admin }, use, workerInfo) => {
+      const account = await ensureAccount(admin, `e2e-${workerInfo.workerIndex}@phase.test`);
+      await use(account);
+      await deleteAccount(admin, account);
+    },
+    { scope: "worker" },
+  ],
+  otherAccount: [
+    async ({ admin }, use, workerInfo) => {
+      const account = await ensureAccount(admin, `e2e-other-${workerInfo.workerIndex}@phase.test`);
+      await use(account);
+      await deleteAccount(admin, account);
+    },
+    { scope: "worker" },
+  ],
   // Every test starts with no saved people or readings for either account.
-  db: [async ({ admin, account, otherAccount }, use) => {
-    const db = new Database(admin, account.id);
-    await db.clear(account.id);
-    await db.clear(otherAccount.id);
-    await use(db);
-  }, { auto: true }],
+  db: [
+    async ({ admin, account, otherAccount }, use) => {
+      const db = new Database(admin, account.id);
+      await db.clear(account.id);
+      await db.clear(otherAccount.id);
+      await use(db);
+    },
+    { auto: true },
+  ],
 });
 
 /**
  * Asserts that `read` keeps returning `expected` for a while, so a save still in flight when the
  * screen settles (e.g. one started by the submit) can't slip past a "nothing was written" check.
  */
-export async function expectUnchanged<T>(read: () => Promise<T>, expected: T, { for: duration = 1500, every = 250 } = {}) {
+export async function expectUnchanged<T>(
+  read: () => Promise<T>,
+  expected: T,
+  { for: duration = 1500, every = 250 } = {}
+) {
   const end = Date.now() + duration;
   do {
-    expect(await read() as unknown).toEqual(expected);
+    expect((await read()) as unknown).toEqual(expected);
     await new Promise((resolve) => setTimeout(resolve, every));
   } while (Date.now() < end);
-  expect(await read() as unknown).toEqual(expected);
+  expect((await read()) as unknown).toEqual(expected);
 }
 
 export { expect };

@@ -15,7 +15,10 @@ import { shownExplanation, type ExplainTarget } from "@/lib/explanations";
  * language), through the nearest ExplanationsProvider. Without a live provider (a saved reading, or
  * Gemini off), only a paragraph saved earlier is shown.
  */
-export default function ExplainSection({ target, ...props }: Omit<ComponentProps<typeof ExplainThis>, "onToggle" | "children"> & {
+export default function ExplainSection({
+  target,
+  ...props
+}: Omit<ComponentProps<typeof ExplainThis>, "onToggle" | "children"> & {
   target: ExplainTarget;
 }) {
   const [open, setOpen] = useState(false);
@@ -65,7 +68,13 @@ function PersonalExplanation({ target, open }: { target: ExplainTarget; open: bo
       ) : status === "failed" ? (
         <div>
           <p className="mb-1">{copy.unavailable}</p>
-          <Button variant="ghost" size="sm" shape="pill" className="min-h-11" onClick={() => load(target, language, forSelf)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            shape="pill"
+            className="min-h-11"
+            onClick={() => load(target, language, forSelf)}
+          >
             {t.chart.retry}
           </Button>
         </div>

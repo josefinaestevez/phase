@@ -3,7 +3,8 @@ import type { GlossaryGroup } from "@/lib/glossary";
 
 const en = {
   title: "Glossary",
-  intro: "The astrology words Phase uses, in plain language: what each one means, why it matters and where you’ll see it.",
+  intro:
+    "The astrology words Phase uses, in plain language: what each one means, why it matters and where you’ll see it.",
   search: "Search the glossary",
   searchHint: "Filter by name or meaning, for example “orb” or “rising sign”.",
   clear: "Clear search",
@@ -33,14 +34,17 @@ export const glossaryCopy: Record<Language, typeof en> = {
   en,
   es: {
     title: "Glosario",
-    intro: "Las palabras de astrología que usa Phase, explicadas con claridad: qué significa cada una, por qué importa y dónde la vas a ver.",
+    intro:
+      "Las palabras de astrología que usa Phase, explicadas con claridad: qué significa cada una, por qué importa y dónde la vas a ver.",
     search: "Buscar en el glosario",
     searchHint: "Filtra por nombre o significado, por ejemplo «orbe» o «ascendente».",
     clear: "Borrar búsqueda",
     sections: "Secciones",
     total: (total: number) => `${total} términos`,
-    matches: (shown: number, total: number) => `${shown} de ${total} términos ${shown === 1 ? "coincide" : "coinciden"}`,
-    noResults: (query: string) => `Ningún término coincide con «${query}». Prueba con otra palabra o borra la búsqueda.`,
+    matches: (shown: number, total: number) =>
+      `${shown} de ${total} términos ${shown === 1 ? "coincide" : "coinciden"}`,
+    noResults: (query: string) =>
+      `Ningún término coincide con «${query}». Prueba con otra palabra o borra la búsqueda.`,
     why: "Por qué importa",
     where: "En Phase",
     groups: {

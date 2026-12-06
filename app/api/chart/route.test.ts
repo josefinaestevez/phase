@@ -26,13 +26,14 @@ describe("POST /api/chart", () => {
     expect((await post({ ...valid, birthDate: "1990-02-30" })).status).toBe(400);
   });
 
-  it.each([["1799-12-31", "tooEarly"], ["2999-01-01", "future"]])(
-    "rejects the out-of-range date %s", async (birthDate, birthDateError) => {
-      const res = await post({ ...valid, birthDate });
-      expect(res.status).toBe(400);
-      expect(await res.json()).toMatchObject({ field: "birthDate", birthDateError });
-    }
-  );
+  it.each([
+    ["1799-12-31", "tooEarly"],
+    ["2999-01-01", "future"],
+  ])("rejects the out-of-range date %s", async (birthDate, birthDateError) => {
+    const res = await post({ ...valid, birthDate });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ field: "birthDate", birthDateError });
+  });
 
   it("calculates a chart for the inclusive lower bound", async () => {
     const res = await post({ ...valid, birthDate: "1800-01-01" });

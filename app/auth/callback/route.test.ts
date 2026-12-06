@@ -8,7 +8,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/supabase/config", () => ({
-  get supabaseConfig() { return mocks.config.value; },
+  get supabaseConfig() {
+    return mocks.config.value;
+  },
 }));
 vi.mock("@supabase/ssr", () => ({ createServerClient: mocks.createServerClient }));
 
@@ -24,7 +26,8 @@ describe("auth callback", () => {
   beforeEach(async () => {
     vi.resetAllMocks();
     mocks.config.value = { url: "https://phase-project.example", publishableKey: "test-key" };
-    const { createServerClient: realCreateServerClient } = await vi.importActual<typeof import("@supabase/ssr")>("@supabase/ssr");
+    const { createServerClient: realCreateServerClient } =
+      await vi.importActual<typeof import("@supabase/ssr")>("@supabase/ssr");
     mocks.createServerClient.mockImplementation(realCreateServerClient);
   });
 
@@ -35,7 +38,10 @@ describe("auth callback", () => {
       auth: {
         async exchangeCodeForSession(code: string) {
           expect(code).toBe("test-code");
-          expect(cookies.getAll()).toContainEqual({ name: "sb-phase-project-auth-token-code-verifier", value: '"verifier"' });
+          expect(cookies.getAll()).toContainEqual({
+            name: "sb-phase-project-auth-token-code-verifier",
+            value: '"verifier"',
+          });
           cookies.setAll([{ name: "sb-test-auth-token", value: "session", options: { path: "/" } }], {});
           return { error: null };
         },
@@ -143,7 +149,13 @@ describe("auth callback", () => {
     mocks.config.value = { url: "https://test.supabase.co", publishableKey: "sb_publishable_fixture" };
     mocks.createServerClient.mockImplementation((_url, _key, options) => {
       capturedCookieOptions = options.cookieOptions;
-      return { auth: { async exchangeCodeForSession() { return { error: null }; } } };
+      return {
+        auth: {
+          async exchangeCodeForSession() {
+            return { error: null };
+          },
+        },
+      };
     });
 
     const response = await GET(request("?code=test-code"));
@@ -157,7 +169,13 @@ describe("auth callback", () => {
     mocks.config.value = { url: "http://localhost:3000", publishableKey: "sb_publishable_fixture" };
     mocks.createServerClient.mockImplementation((_url, _key, options) => {
       capturedCookieOptions = options.cookieOptions;
-      return { auth: { async exchangeCodeForSession() { return { error: null }; } } };
+      return {
+        auth: {
+          async exchangeCodeForSession() {
+            return { error: null };
+          },
+        },
+      };
     });
 
     const localRequest = new NextRequest("http://localhost:3000/auth/callback?code=test-code", {

@@ -24,7 +24,10 @@ const formLabels = {
 } as const;
 
 export class ReadingsPage {
-  constructor(private readonly page: Page, private readonly language: Language) {}
+  constructor(
+    private readonly page: Page,
+    private readonly language: Language
+  ) {}
 
   get birthDate() {
     return this.page.getByRole("textbox", { name: formLabels[this.language].date, exact: true });

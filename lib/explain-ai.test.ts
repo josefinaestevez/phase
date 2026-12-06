@@ -14,7 +14,13 @@ import { chartView, DEFAULT_SETTINGS } from "@/lib/natal/view";
 import { toBirthData } from "@/lib/geo/timezone";
 import { getTransits } from "@/lib/transits/ephemeris-provider";
 
-const birth = toBirthData({ birthDate: "1990-06-15", birthPlace: "Paris", birthTime: "14:30", lat: 48.8566, lon: 2.3522 });
+const birth = toBirthData({
+  birthDate: "1990-06-15",
+  birthPlace: "Paris",
+  birthTime: "14:30",
+  lat: 48.8566,
+  lon: 2.3522,
+});
 const day = new Date("2026-12-04T21:15:00Z");
 const chart: ExplainSource = { kind: "chart", chart: chartView(computeNatalChart(birth), DEFAULT_SETTINGS) };
 
@@ -27,7 +33,11 @@ describe("resolving a section", () => {
     const source = await transitsSource();
     const [transit] = source.result.transits;
     const resolved = resolveExplanation({ kind: "transit", id: transit.id }, source)!;
-    expect(resolved.section).toMatchObject({ kind: "transit", transitPlanet: transit.transitPlanet, natalPlanet: transit.natalPlanet });
+    expect(resolved.section).toMatchObject({
+      kind: "transit",
+      transitPlanet: transit.transitPlanet,
+      natalPlanet: transit.natalPlanet,
+    });
     expect(resolved.facts).toContain(`natal ${transit.natalPlanet} is in ${transit.natalPosition.sign}`);
     expect(resolveExplanation({ kind: "transit", id: "Earth-trine-Sun" }, source)).toBeUndefined();
     // Chart sections aren't part of today's reading.
@@ -52,10 +62,17 @@ describe("resolving a section", () => {
   });
 
   it("has no angles or houses without a birth time", () => {
-    const noTime: ExplainSource = { kind: "chart", chart: chartView(computeNatalChart({ ...birth, birthTime: undefined }), DEFAULT_SETTINGS) };
+    const noTime: ExplainSource = {
+      kind: "chart",
+      chart: chartView(computeNatalChart({ ...birth, birthTime: undefined }), DEFAULT_SETTINGS),
+    };
     expect(resolveExplanation({ kind: "angles" }, noTime)).toBeUndefined();
     expect(resolveExplanation({ kind: "houses" }, noTime)).toBeUndefined();
-    expect(resolveExplanation({ kind: "wheel" }, noTime)!.section).toMatchObject({ kind: "wheel", hasHouses: false, approximate: true });
+    expect(resolveExplanation({ kind: "wheel" }, noTime)!.section).toMatchObject({
+      kind: "wheel",
+      hasHouses: false,
+      approximate: true,
+    });
   });
 });
 
@@ -67,7 +84,9 @@ describe("the prompt", () => {
     expect(english).toContain(staticExplanationText(resolved.section, "en", true));
     // The glossary's definition of the Sun, as the static text quotes it.
     expect(staticExplanationText(resolved.section, "en", true)).toMatch(/Sun/);
-    expect(buildExplanationPrompt(resolved, "es", false)).toContain(staticExplanationText(resolved.section, "es", false));
+    expect(buildExplanationPrompt(resolved, "es", false)).toContain(
+      staticExplanationText(resolved.section, "es", false)
+    );
     expect(wordingInstruction(true)).toContain('"you"');
     expect(wordingInstruction(false)).toContain('"this person"');
   });
@@ -92,9 +111,13 @@ describe("explanation cache keys", () => {
 
   it("key chart sections on the settings used, and today's on the UTC day but not the orb", async () => {
     const target = { kind: "aspects" } as const;
-    const wholeSign: ExplainSource = { kind: "chart", chart: chartView(computeNatalChart(birth), { houseSystem: "whole-sign", nodeType: "true" }) };
-    expect(explanationCacheKey(birth, target, resolveExplanation(target, wholeSign)!, wholeSign, options))
-      .not.toBe(explanationCacheKey(birth, target, resolveExplanation(target, chart)!, chart, options));
+    const wholeSign: ExplainSource = {
+      kind: "chart",
+      chart: chartView(computeNatalChart(birth), { houseSystem: "whole-sign", nodeType: "true" }),
+    };
+    expect(explanationCacheKey(birth, target, resolveExplanation(target, wholeSign)!, wholeSign, options)).not.toBe(
+      explanationCacheKey(birth, target, resolveExplanation(target, chart)!, chart, options)
+    );
 
     const source = await transitsSource();
     const transit = { kind: "transit", id: source.result.transits[0].id } as const;

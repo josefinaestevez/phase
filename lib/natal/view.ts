@@ -9,9 +9,7 @@ import { houseOf } from "./angles";
 
 export const DEFAULT_SETTINGS: ChartSettings = { houseSystem: "placidus", nodeType: "true" };
 
-export const HOUSE_SYSTEM_IDS: HouseSystem[] = [
-  "placidus", "koch", "whole-sign", "equal", "porphyry", "regiomontanus",
-];
+export const HOUSE_SYSTEM_IDS: HouseSystem[] = ["placidus", "koch", "whole-sign", "equal", "porphyry", "regiomontanus"];
 export const NODE_TYPES: NodeType[] = ["true", "mean"];
 
 /**

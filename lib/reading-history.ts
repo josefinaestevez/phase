@@ -17,7 +17,12 @@ type ReadingDraft = {
   resultProfile?: string;
   chartSettings: ChartSettings;
   /** Day summaries the reader asked for, per language, and the "Explain this" paragraphs loaded. */
-  transits?: { result: TransitResult; summaries: DaySummaries; explanations: Explanations; saveAttempt: ReadingSaveAttempt };
+  transits?: {
+    result: TransitResult;
+    summaries: DaySummaries;
+    explanations: Explanations;
+    saveAttempt: ReadingSaveAttempt;
+  };
 };
 
 const HISTORY_KEY = "phaseReadingEntry";

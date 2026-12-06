@@ -70,7 +70,10 @@ test("results calculated before signing out aren't visible after signing back in
   await calculateForEve(page, "transits");
   const menu = new AccountMenu(page);
   await menu.choose("Sign out");
-  await new SignedInReadings(page).leaveDialog("transits").getByRole("button", { name: labels.dontSave, exact: true }).click();
+  await new SignedInReadings(page)
+    .leaveDialog("transits")
+    .getByRole("button", { name: labels.dontSave, exact: true })
+    .click();
   await expect(menu.signInButton).toBeVisible();
 
   await menu.signIn(account);
@@ -86,7 +89,11 @@ test("results calculated before signing out aren't visible after signing back in
   await expectUnchanged(() => db.readings(), []);
 });
 
-test("signing out in another tab clears the page, and signing back in doesn't restore it", async ({ page, db, account }) => {
+test("signing out in another tab clears the page, and signing back in doesn't restore it", async ({
+  page,
+  db,
+  account,
+}) => {
   await calculateForEve(page, "chart");
 
   const other = await page.context().newPage();

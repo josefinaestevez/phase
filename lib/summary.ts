@@ -54,7 +54,10 @@ function promptTransits(transits: Transit[]): Transit[] {
  * strength during the day therefore yields a fresh summary.
  */
 export function summaryCacheKey(
-  input: TransitRequest, transits: Transit[], now: Date, language: Language = "en",
+  input: TransitRequest,
+  transits: Transit[],
+  now: Date,
+  language: Language = "en"
 ): string {
   const coordinate = (value: number | undefined) => (value == null ? "" : value.toFixed(4));
   const transitSet = promptTransits(transits)
@@ -103,7 +106,7 @@ export function buildSummaryPrompt(transits: Transit[]): string {
 export async function generateSummary(
   transits: Transit[],
   deadline = geminiDeadline(),
-  language: Language = "en",
+  language: Language = "en"
 ): Promise<SummaryResponse> {
   return generateJson({
     prompt: buildSummaryPrompt(transits),

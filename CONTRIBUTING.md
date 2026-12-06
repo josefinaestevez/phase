@@ -16,7 +16,8 @@ Without `GEMINI_API_KEY` the on-request summaries are hidden; without the Supaba
 
 ```bash
 npm run lint
-npx tsc --noEmit
+npm run typecheck
+npm run format:check  # Prettier; npm run format fixes
 npm test
 npm run build
 ```
