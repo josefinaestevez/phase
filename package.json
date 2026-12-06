@@ -36,13 +36,13 @@
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@vitest/coverage-v8": "4.1.12",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "^9",
     "eslint-config-next": "~16.5.0",
     "postcss": "^8",
     "tailwindcss": "^4.2.2",
     "typescript": "^5",
-    "vitest": "4.1.12"
+    "vitest": "5.1.2"
   },
   "license": "MIT"
 }
