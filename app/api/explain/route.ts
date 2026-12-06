@@ -1,0 +1,87 @@
+import { NextResponse } from "next/server";
+import { isGeminiConfigured } from "@/lib/gemini";
+import {
+  explanationCacheKey,
+  explanationCacheTtlMs,
+  generateExplanation,
+  resolveExplanation,
+  type ExplainSource,
+} from "@/lib/explain-ai";
+import { explainRequestSchema, isTransitTarget } from "@/lib/explanations";
+import { computeNatalChart } from "@/lib/natal/chart";
+import { chartView, parseChartSettings } from "@/lib/natal/view";
+import { TtlCache, WindowRateLimiter, rateLimit } from "@/lib/rate-limit";
+import type { ExplanationResponse } from "@/lib/schemas";
+import { summaryErrorResponse, summaryUnavailable } from "@/lib/summary-http";
+import { fetchTransits } from "@/lib/transits";
+import { validateTransitRequest, validationErrorBody } from "@/lib/validation";
+
+const MAX_CACHED_EXPLANATIONS = 2000;
+
+// Same per-client limits as the summary routes. The instance-wide Gemini caps in lib/gemini.ts are
+// shared by all three, so this adds no extra model budget.
+const limiter = new WindowRateLimiter(10, 60_000);
+const unidentifiedLimiter = new WindowRateLimiter(5, 60_000);
+// Entries carry their own lifetime (explanationCacheTtlMs); this is only the longest.
+const cache = new TtlCache<ExplanationResponse>(MAX_CACHED_EXPLANATIONS, 86_400_000);
+const inFlight = new Map<string, Promise<ExplanationResponse>>();
+
+/**
+ * POST /api/explain — the personalised paragraph for one "Explain this" section (#23). Requested the
+ * first time the reader opens that section, never on page load. The body names the section; its data
+ * is recalculated here from the birth details, so the prompt holds only computed facts.
+ */
+export async function POST(request: Request): Promise<NextResponse> {
+  if (!isGeminiConfigured()) return summaryUnavailable();
+
+  const body: unknown = await request.json().catch(() => undefined);
+  const now = new Date();
+  const validation = validateTransitRequest(body, now);
+  if (!validation.ok) {
+    return NextResponse.json(validationErrorBody(validation), { status: 400 });
+  }
+  const parsed = explainRequestSchema.safeParse(body);
+  const settings = parseChartSettings(body);
+  if (!parsed.success || !settings) {
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
+  const { section: target, language, forSelf } = parsed.data;
+
+  let source: ExplainSource;
+  if (isTransitTarget(target)) {
+    // Sample data is never explained, like the day summary.
+    const result = await fetchTransits(validation.data, now);
+    if (result.provider !== "ephemeris") return summaryUnavailable();
+    source = { kind: "transits", result, birthTimeKnown: Boolean(validation.data.birthTime) };
+  } else {
+    source = { kind: "chart", chart: chartView(computeNatalChart(validation.data), settings) };
+  }
+  const resolved = resolveExplanation(target, source);
+  if (!resolved) return NextResponse.json({ error: "Section not found" }, { status: 404 });
+
+  // Reopening a section, or another reader with the same details, is served from the cache or
+  // joined to the pending call, so it costs no model quota.
+  const key = explanationCacheKey(validation.data, target, resolved, source, { language, forSelf, now });
+  const cached = cache.get(key);
+  if (cached) return NextResponse.json(cached);
+
+  let pending = inFlight.get(key);
+  if (!pending) {
+    const limited = rateLimit(request, limiter, unidentifiedLimiter);
+    if (limited) return limited;
+
+    pending = generateExplanation(resolved, { language, forSelf })
+      .then((explanation) => {
+        cache.set(key, explanation, now.getTime(), explanationCacheTtlMs(source, now));
+        return explanation;
+      })
+      .finally(() => inFlight.delete(key));
+    inFlight.set(key, pending);
+  }
+
+  try {
+    return NextResponse.json(await pending);
+  } catch (err) {
+    return summaryErrorResponse(err, "Explanation");
+  }
+}

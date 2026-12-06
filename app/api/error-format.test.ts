@@ -43,6 +43,7 @@ const API_ROUTES = [
   "birth-details",
   "chart",
   "chart/summary",
+  "explain",
   "geocode",
   "summary",
   "transits",
@@ -96,6 +97,7 @@ const routeModules: Record<PostRoute, () => Promise<{ POST: (req: NextRequest) =
   "birth-details": () => import("./birth-details/route"),
   chart: () => import("./chart/route"),
   "chart/summary": () => import("./chart/summary/route"),
+  explain: () => import("./explain/route"),
   summary: () => import("./summary/route"),
   transits: () => import("./transits/route"),
 };
@@ -143,7 +145,7 @@ it("covers every route under app/api", () => {
   expect(routes).toEqual([...API_ROUTES].sort());
 });
 
-describe.each(["birth-details", "chart", "transits", "summary", "chart/summary"] as const)(
+describe.each(["birth-details", "chart", "transits", "summary", "chart/summary", "explain"] as const)(
   "POST /api/%s validation errors",
   (route) => {
     it.each(INVALID_BIRTH_DETAILS)("rejects %s with 400", async (_case, body, field) => {
@@ -180,14 +182,17 @@ describe("POST /api/chart", () => {
   });
 });
 
-describe.each(["summary", "chart/summary"] as const)("POST /api/%s", (route) => {
+describe.each(["summary", "chart/summary", "explain"] as const)("POST /api/%s", (route) => {
+  // The explain route also needs the section to explain.
+  const base = route === "explain" ? { ...valid, section: { kind: "wheel" } } : valid;
+
   it("answers 503 without a Gemini key", async () => {
     gemini.isGeminiConfigured.mockReturnValue(false);
-    await expectApiError(await post(route, valid), 503);
+    await expectApiError(await post(route, base), 503);
   });
 
   it("rejects an unsupported language with 400 and no field", async () => {
-    const json = await expectApiError(await post(route, { ...valid, language: "fr" }), 400);
+    const json = await expectApiError(await post(route, { ...base, language: "fr" }), 400);
     expect(json.field).toBeUndefined();
   });
 
@@ -195,19 +200,32 @@ describe.each(["summary", "chart/summary"] as const)("POST /api/%s", (route) => 
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
     gemini.generateJson.mockRejectedValueOnce(new Error("upstream detail"));
-    await expectApiError(await post(route, { ...valid, lat: -34.61 }), 500);
+    await expectApiError(await post(route, { ...base, lat: -34.61 }), 500);
     gemini.generateJson.mockRejectedValueOnce(Object.assign(new Error("Too Many Requests"), { status: 429 }));
-    await expectApiError(await post(route, { ...valid, lat: -34.62 }), 503);
+    await expectApiError(await post(route, { ...base, lat: -34.62 }), 503);
     gemini.generateJson.mockRejectedValueOnce(new DOMException("aborted", "AbortError"));
-    await expectApiError(await post(route, { ...valid, lat: -34.63 }), 504);
+    await expectApiError(await post(route, { ...base, lat: -34.63 }), 504);
   });
 
   it("answers 429 with Retry-After once a client is over its limit", async () => {
-    const headers = { "x-real-ip": `192.0.2.${route === "summary" ? 50 : 51}` };
+    const headers = { "x-real-ip": `192.0.2.${{ summary: 50, "chart/summary": 51, explain: 52 }[route]}` };
     let res: Response | undefined;
-    for (let i = 0; i < 11; i++) res = await post(route, { ...valid, lat: 10 + i / 100 }, headers);
+    for (let i = 0; i < 11; i++) res = await post(route, { ...base, lat: 10 + i / 100 }, headers);
     await expectApiError(res!, 429);
     expect(res!.headers.get("Retry-After")).toBeTruthy();
+  });
+});
+
+describe("POST /api/explain sections", () => {
+  it("rejects a missing or unknown section with 400 and no field", async () => {
+    for (const section of [undefined, { kind: "moon-phase" }, { kind: "planet", planet: "Vulcan" }]) {
+      const json = await expectApiError(await post("explain", { ...valid, section }), 400);
+      expect(json.field).toBeUndefined();
+    }
+  });
+
+  it("answers a section the reading doesn't have with 404", async () => {
+    await expectApiError(await post("explain", { ...valid, section: { kind: "transit", id: "Earth-trine-Sun" } }), 404);
   });
 });
 
