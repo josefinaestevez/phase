@@ -1,15 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Button, Card, Disclosure, cardVariants } from "@josefinaestevez/ui";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Button, Disclosure, cardVariants } from "@josefinaestevez/ui";
 import ApproximateMark from "@/components/ApproximateMark";
 import ChartWheel from "@/components/ChartWheel";
+import ExplainThis from "@/components/ExplainThis";
 import { dependsOnBirthTime } from "@/lib/readings/birth-time";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import SummaryCard from "@/components/SummaryCard";
+import SummaryOnRequest from "@/components/SummaryOnRequest";
 import { define, type GlossaryTerm } from "@/lib/glossary";
 import GlossaryLink from "@/components/GlossaryLink";
-import { SHOW_CHART_SUMMARY } from "@/lib/features";
 import { formatDegree, toZodiacDegree } from "@/lib/natal/format";
 import { houseTheme, ordinal } from "@/lib/natal/interpretations";
 import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
@@ -103,7 +103,7 @@ export default function NatalChartView({
     <div className="space-y-10">
       <p className="font-sans text-sm leading-relaxed text-arcana-mist">{t.intro}</p>
 
-      {summaryEnabled && SHOW_CHART_SUMMARY && (
+      {summaryEnabled && (
         // A new house system or node type starts over, so the summary always matches the chart shown.
         <ChartSummary
           key={`${settings.houseSystem}-${settings.nodeType}`}
@@ -117,6 +117,11 @@ export default function NatalChartView({
         <figcaption className="mt-3 text-center font-sans text-xs text-arcana-muted">
           {chart.angles ? t.wheelLegend : t.wheelLegendNoHouses}
         </figcaption>
+        <ExplainThis
+          className="mt-2"
+          context={chart.houses ? t.wheelLabel : t.wheelLabelNoHouses}
+          section={{ kind: "wheel", hasHouses: Boolean(chart.houses), approximate: !chart.birthTimeKnown }}
+        />
       </figure>
 
       <ChartSettingsPanel settings={settings} onChange={onSettingsChange} hasHouses={Boolean(chart.houses)} />
@@ -129,67 +134,11 @@ export default function NatalChartView({
   );
 }
 
-type SummaryState = "idle" | "requested" | "failed";
-
-/**
- * On-demand Gemini summary. Pressing the button replaces it with the card, so
- * focus moves to the container while it loads; a failure is announced and
- * focus moves to its "Try again" button.
- */
+/** "Describe my chart in plain words": asked for by the reader, for the settings shown. */
 function ChartSummary({ birthData, settings }: { birthData: BirthData; settings: ChartSettings }) {
-  const [state, setState] = useState<SummaryState>("idle");
-  const [attempt, setAttempt] = useState(0);
-  const container = useRef<HTMLDivElement>(null);
-  const retryButton = useRef<HTMLButtonElement>(null);
-  const { t: { chart: t, chartSummary: copy } } = usePersonLanguage();
+  const { t: { chartSummary: copy } } = usePersonLanguage();
   const body = useMemo(() => ({ ...birthData, ...settings }), [birthData, settings]);
-
-  useEffect(() => {
-    if (state === "requested") container.current?.focus();
-    if (state === "failed") retryButton.current?.focus();
-  }, [state]);
-
-  return (
-    <div ref={container} tabIndex={-1} className="focus:outline-none">
-      {state === "idle" && (
-        <div className="text-center">
-          <Button variant="ghost" size="sm" shape="pill" className="min-h-11" onClick={() => setState("requested")}>
-            {copy.button}
-          </Button>
-        </div>
-      )}
-      {state === "requested" && (
-        <SummaryCard
-          key={attempt}
-          birthData={birthData}
-          body={body}
-          endpoint="/api/chart/summary"
-          copy={copy}
-          onUnavailable={() => setState("failed")}
-        />
-      )}
-      <div role="status" aria-live="polite">
-        {state === "failed" && (
-          <Card className="text-center">
-            <p className="mb-4 font-sans text-sm text-arcana-mist">{copy.unavailable}</p>
-            <Button
-              variant="ghost"
-              size="sm"
-              shape="pill"
-              className="min-h-11"
-              ref={retryButton}
-              onClick={() => {
-                setAttempt((n) => n + 1);
-                setState("requested");
-              }}
-            >
-              {t.retry}
-            </Button>
-          </Card>
-        )}
-      </div>
-    </div>
-  );
+  return <SummaryOnRequest birthData={birthData} body={body} endpoint="/api/chart/summary" copy={copy} />;
 }
 
 function houseSystemNote(chart: ChartView, t: Translations["chart"]): string {
@@ -341,6 +290,17 @@ function Planets({ chart }: { chart: ChartView }) {
                 {define(planet.planet, language)}
                 {planet.house && ` ${copy.inHouse(ordinal(planet.house, language), houseTheme(planet.house, language))}`}
               </p>
+              <ExplainThis
+                context={names(planet.planet)}
+                section={{
+                  kind: "planet",
+                  planet: planet.planet,
+                  sign: position.sign,
+                  house: planet.house,
+                  retrograde: planet.retrograde,
+                  approximate: approximate(chart, planet.planet),
+                }}
+              />
             </li>
           );
         })}
@@ -375,6 +335,18 @@ function Planets({ chart }: { chart: ChartView }) {
                   {define("lunar nodes", language)}
                 </p>
               )}
+              {/* One explanation for both nodes, after the South Node: they're always read together. */}
+              {node === "South Node" && (
+                <ExplainThis
+                  context={names("lunar nodes")}
+                  section={{
+                    kind: "nodes",
+                    north: { sign: toZodiacDegree(chart.nodes.north.longitude).sign, house: chart.nodes.north.house },
+                    south: { sign: position.sign, house },
+                    nodeType: chart.nodeType,
+                  }}
+                />
+              )}
             </li>
           );
         })}
@@ -396,7 +368,8 @@ function AnglesAndHouses({ chart }: { chart: ChartView }) {
         <h2 id="chart-angles" className={sectionTitle}>
           {t.angles}
         </h2>
-        <dl className={`${panel} space-y-3 font-sans text-sm`}>
+        <div className={panel}>
+        <dl className="space-y-3 font-sans text-sm">
           {[
             { label: t.ascendant, value: asc, term: "ascendant" as const },
             { label: t.midheaven, value: mc, term: "midheaven" as const },
@@ -413,6 +386,12 @@ function AnglesAndHouses({ chart }: { chart: ChartView }) {
             </div>
           ))}
         </dl>
+        <ExplainThis
+          className="mt-2"
+          context={t.angles}
+          section={{ kind: "angles", ascendant: asc.sign, midheaven: mc.sign }}
+        />
+        </div>
       </section>
 
       <section aria-labelledby="chart-houses">
@@ -448,6 +427,7 @@ function AnglesAndHouses({ chart }: { chart: ChartView }) {
               })}
             </tbody>
           </table>
+          <ExplainThis className="mt-2" context={t.houses} section={{ kind: "houses", system: houses.system }} />
         </div>
       </section>
     </>
@@ -499,6 +479,16 @@ function Aspects({ chart }: { chart: ChartView }) {
         <p className="mt-3 font-sans text-xs text-arcana-muted">
           {t.orbsNote} {t.nodesNote.replace("{node}", t.nodeTypes[chart.nodeType].label.toLowerCase())}
         </p>
+        <ExplainThis
+          className="mt-2"
+          context={t.aspects}
+          section={{
+            kind: "aspects",
+            count: chart.aspects.length + chart.nodes.contacts.length,
+            approximate: chart.aspects.some(({ planetA, planetB }) => approximate(chart, planetA, planetB))
+              || chart.nodes.contacts.some(({ planet }) => approximate(chart, planet)),
+          }}
+        />
       </div>
     </section>
   );

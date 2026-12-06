@@ -18,17 +18,6 @@ vi.mock("@/lib/gemini", async (importOriginal) => ({
   ...gemini,
 }));
 
-const features = vi.hoisted(() => ({ day: true, chart: true }));
-vi.mock("@/lib/features", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/features")>()),
-  get SHOW_DAY_SUMMARY() {
-    return features.day;
-  },
-  get SHOW_CHART_SUMMARY() {
-    return features.chart;
-  },
-}));
-
 const failures = vi.hoisted(() => ({ transits: false, chart: false }));
 vi.mock("@/lib/transits", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/transits")>();
@@ -124,8 +113,6 @@ async function post(route: PostRoute, body: unknown, headers: Record<string, str
 }
 
 beforeEach(() => {
-  features.day = true;
-  features.chart = true;
   failures.transits = false;
   failures.chart = false;
   // Drop any queued mockRejectedValueOnce a failed test left behind.
@@ -197,11 +184,6 @@ describe.each([
   ["summary", "day"],
   ["chart/summary", "chart"],
 ] as const)("POST /api/%s", (route, flag) => {
-  it("answers a JSON 404 while the summary is hidden", async () => {
-    features[flag] = false;
-    await expectApiError(await post(route, valid), 404);
-  });
-
   it("answers 503 without a Gemini key", async () => {
     gemini.isGeminiConfigured.mockReturnValue(false);
     await expectApiError(await post(route, valid), 503);

@@ -10,7 +10,6 @@ import { useAuthUser } from "@/components/useAuthUser";
 import { useProfiles } from "@/components/useProfiles";
 import { journalCopy } from "@/lib/journal-copy";
 import { PROFILES_TABLE, type Profile } from "@/lib/profiles";
-import { SHOW_CHART_SUMMARY, SHOW_DAY_SUMMARY } from "@/lib/features";
 import { geminiNote, profilesCopy } from "@/lib/profiles-copy";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
 import { supabaseConfig } from "@/lib/supabase/config";
@@ -41,7 +40,7 @@ export default function MyDataView({ summaryEnabled }: { summaryEnabled: boolean
 function AccountData({ owner, summaryEnabled }: { owner: string; summaryEnabled: boolean }) {
   const { language, locale } = useLanguage();
   const copy = profilesCopy[language];
-  const gemini = geminiNote(language, { day: SHOW_DAY_SUMMARY, chart: SHOW_CHART_SUMMARY }, summaryEnabled);
+  const gemini = geminiNote(language, summaryEnabled);
   const { profiles, reload } = useProfiles(owner);
   const [busy, setBusy] = useState<string>();
   // "failed:<key>" says which action failed, and "saved:<id>" who was edited, so the message shows next to it.

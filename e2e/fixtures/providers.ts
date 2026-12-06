@@ -19,10 +19,32 @@ async function mockProviders(page: Page) {
         : [];
     await route.fulfill({ json: results });
   });
-  // Summaries are hidden today; keep any future UI calls off the live provider.
-  await page.route((url) => ["/api/summary", "/api/chart/summary"].includes(url.pathname), (route) =>
+  // The summary routes never reach the server (or Gemini): unavailable unless a test stubs a summary.
+  await page.route((url) => SUMMARY_PATHS.includes(url.pathname), (route) =>
     route.fulfill({ status: 503, json: { error: "Summary unavailable in this test." } }),
   );
+}
+
+export const SUMMARY_PATHS = ["/api/summary", "/api/chart/summary"];
+
+export const STUB_SUMMARY = {
+  headline: "A steady, reflective day",
+  summary: "A stubbed summary for the browser tests.",
+  themes: ["focus", "care"],
+  gentle_suggestion: "Take a short walk.",
+};
+
+/**
+ * Answers the summary route at `path` with STUB_SUMMARY and records every request to it, so a test
+ * can check none is made before the reader asks.
+ */
+export async function stubSummary(page: Page, path: string): Promise<{ bodies: unknown[] }> {
+  const requests = { bodies: [] as unknown[] };
+  await page.route((url) => url.pathname === path, async (route) => {
+    requests.bodies.push(route.request().postDataJSON());
+    await route.fulfill({ json: STUB_SUMMARY });
+  });
+  return requests;
 }
 
 export const test = base.extend<{ providers: void }>({

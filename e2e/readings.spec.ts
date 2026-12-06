@@ -269,7 +269,8 @@ for (const example of [
       const notice = page.getByRole("region", { name: noTime.title, exact: true });
       await expect(notice).toContainText(noTime.houses);
       await expect(page.getByRole("heading", { name: noTime.angles, exact: true })).toHaveCount(0);
-      await expect(planets.getByText(noTime.badge, { exact: false })).toHaveCount(1);
+      // The badge on the Moon; the closed "Explain this" notes also mention it, so count what shows.
+      await expect(planets.getByText(noTime.badge, { exact: false }).filter({ visible: true })).toHaveCount(1);
 
       await notice.getByRole("button", { name: noTime.add, exact: true }).click();
       await notice.getByRole("textbox", { name: noTime.time, exact: true }).fill("06:45");

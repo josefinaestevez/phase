@@ -32,6 +32,7 @@ for (const example of [
     myData: "My data",
     addTime: "Add birth time",
     glossary: "Glossary",
+    explain: "Explain this",
   },
   {
     language: "es",
@@ -45,6 +46,7 @@ for (const example of [
     myData: "Mis datos",
     addTime: "Agregar hora de nacimiento",
     glossary: "Glosario",
+    explain: "Explicar esto",
   },
 ] as const) {
   test.describe(`Accessibility (${example.language})`, () => {
@@ -82,6 +84,12 @@ for (const example of [
         await readings.submit(view);
         await expect(page.getByRole("heading", { name: result, exact: true })).toBeVisible();
         await expectNoSeriousViolations(page, testInfo, `/${view} results (${example.language})`);
+
+        // With every "Explain this" open, so its text and glossary links are checked too.
+        const toggles = page.locator("summary").filter({ hasText: example.explain });
+        for (const toggle of await toggles.all()) await toggle.click();
+        await expect(page.locator("details[open]")).toHaveCount(await toggles.count());
+        await expectNoSeriousViolations(page, testInfo, `/${view} results with explanations open (${example.language})`);
       });
 
       test(`/${view} results without a birth time, with its time field open, have no serious axe violations`, async ({ page }, testInfo) => {

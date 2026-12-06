@@ -1,5 +1,6 @@
 import { expect, expectUnchanged, test } from "./fixtures";
 import { AccountMenu, labels } from "../pages/account";
+import { STUB_SUMMARY, stubSummary } from "../fixtures/providers";
 
 test.beforeEach(async ({ page, account }) => {
   await page.goto("/");
@@ -60,4 +61,28 @@ test("saves today's reading, then opens and deletes it in the journal", async ({
   expect(await db.readings()).toEqual([]);
   // Deleting a reading keeps the person.
   expect(await db.profiles()).toHaveLength(1);
+});
+
+test("saves the day summary the reader asked for, and the journal shows it", async ({ page, db }) => {
+  await db.addProfile({ name: "Ada", is_self: true, birth_date: "1990-06-15" });
+  const requests = await stubSummary(page, "/api/summary");
+
+  await page.goto("/transits");
+  const ask = page.getByRole("button", { name: "Explain my day in plain words", exact: true });
+  await expect(ask).toBeVisible();
+  expect(requests.bodies).toEqual([]);
+  await ask.click();
+  const summary = page.getByRole("region", { name: "Your day in plain words", exact: true });
+  await expect(summary).toContainText(STUB_SUMMARY.headline);
+
+  await page.getByRole("button", { name: labels.saveReading, exact: true }).click();
+  await expect(page.getByText(labels.readingSaved)).toBeVisible();
+  const [saved] = await db.readings();
+  expect(await db.readingSummary(saved.id)).toEqual({ data: STUB_SUMMARY, language: "en" });
+
+  // Reopening it shows the saved summary without asking Gemini again.
+  const asked = requests.bodies.length;
+  await page.goto(`/journal/${saved.id}`);
+  await expect(page.getByRole("region", { name: "Your day in plain words", exact: true })).toContainText(STUB_SUMMARY.headline);
+  expect(requests.bodies).toHaveLength(asked);
 });

@@ -5,7 +5,8 @@ import { Button, Card, Dialog, TextField } from "@josefinaestevez/ui";
 import { usePathname, useRouter } from "next/navigation";
 import BirthForm from "@/components/BirthForm";
 import TransitReading from "@/components/TransitReading";
-import SummaryCard, { Summary } from "@/components/SummaryCard";
+import { Summary } from "@/components/SummaryCard";
+import SummaryOnRequest from "@/components/SummaryOnRequest";
 import Link from "next/link";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import NatalChartView from "@/components/NatalChartView";
@@ -14,7 +15,6 @@ import { setLeaveGuard } from "@/lib/leave-guard";
 import type { BirthDateRangeError } from "@/lib/birth-date";
 import { forgetReadingEntry, markReadingEntry, readRememberedReading, rememberReading } from "@/lib/reading-history";
 import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
-import { SHOW_DAY_SUMMARY } from "@/lib/features";
 import { DEFAULT_SETTINGS } from "@/lib/natal/view";
 import SiteHeader from "@/components/SiteHeader";
 import BirthTimeNotice from "@/components/BirthTimeNotice";
@@ -828,8 +828,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
               ))}
               {result && <>
               {/* Today's saved reading shows only the summary it was saved with: a new one would be
-                  written for transits recalculated now. Otherwise ask Gemini, once the view is opened. */}
-              {!SHOW_DAY_SUMMARY ? null : savedToday ? (
+                  written for transits recalculated now. Otherwise the reader can ask Gemini for one. */}
+              {savedToday ? (
                 savedSummary && <Summary summary={savedSummary.data} copy={resultsText.t.summary} language={savedSummary.language} />
               ) : (
                 opened.transits &&
@@ -837,8 +837,10 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                 submittedData &&
                 result.provider === "ephemeris" &&
                 result.transits.length > 0 && (
-                  <SummaryCard
+                  <SummaryOnRequest
                     birthData={submittedData}
+                    copy={resultsText.t.summary}
+                    shown={shownSummary?.data}
                     onResolved={(data, language) => setSummary({ data, language })}
                     onUnavailable={() => setSummary(undefined)}
                   />

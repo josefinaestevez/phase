@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/LanguageProvider";
 import { ForSelfContext, personLanguage } from "@/components/ForSelf";
-import { SHOW_DAY_SUMMARY } from "@/lib/features";
 import SiteHeader from "@/components/SiteHeader";
 import { Summary } from "@/components/SummaryCard";
 import TransitReading from "@/components/TransitReading";
@@ -351,7 +350,7 @@ function SavedReading({ owner, id }: { owner: string; id: string }) {
             <p className="-mt-4 mb-6 text-arcana-mist">{personLabel(snapshot.person, language)}</p>
           )}
           {/* Saved summaries are kept, but hidden while plain-words summaries are (#23). */}
-          {SHOW_DAY_SUMMARY && snapshot.reading.summary && (
+          {snapshot.reading.summary && (
             <Summary summary={snapshot.reading.summary.data} copy={personLanguage(base, snapshot.person?.is_self ?? false).t.summary} language={snapshot.reading.summary.language} />
           )}
           <TransitReading {...snapshot.reading} />

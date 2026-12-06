@@ -13,14 +13,6 @@ vi.mock("@/lib/transits", async (importOriginal) => {
   return { fetchTransits: transitService.fetchTransits };
 });
 
-const features = vi.hoisted(() => ({ enabled: true }));
-vi.mock("@/lib/features", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/features")>()),
-  get SHOW_DAY_SUMMARY() {
-    return features.enabled;
-  },
-}));
-
 import { GeminiBudgetExceededError } from "@/lib/gemini";
 import { POST } from "./route";
 
@@ -55,7 +47,6 @@ function post(body: unknown, headers: Record<string, string> = { "x-real-ip": `1
 }
 
 beforeEach(() => {
-  features.enabled = true;
   gemini.isGeminiConfigured.mockReturnValue(true);
   gemini.generateJson.mockResolvedValue(SUMMARY);
 });
@@ -66,17 +57,6 @@ afterEach(() => {
 });
 
 describe("POST /api/summary", () => {
-  it("returns 404 without validating or calling the model while SHOW_DAY_SUMMARY is off", async () => {
-    features.enabled = false;
-    for (const body of [valid(), "{"]) {
-      const res = await post(body);
-      expect(res.status).toBe(404);
-      expect(await res.json()).toEqual({ error: "Not found" });
-    }
-    expect(gemini.isGeminiConfigured).not.toHaveBeenCalled();
-    expect(gemini.generateJson).not.toHaveBeenCalled();
-  });
-
   it("returns 503 without calling the model when no API key is configured", async () => {
     gemini.isGeminiConfigured.mockReturnValue(false);
     const res = await post(valid());
