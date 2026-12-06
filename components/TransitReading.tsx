@@ -5,7 +5,8 @@ import HowToRead from "@/components/HowToRead";
 import TransitCard from "@/components/TransitCard";
 import { usePersonLanguage } from "@/components/ForSelf";
 import ApproximateMark from "@/components/ApproximateMark";
-import ExplainThis from "@/components/ExplainThis";
+import ExplainSection from "@/components/ExplainSection";
+import { natalPositionsSection } from "@/lib/explain-sections";
 import { dependsOnBirthTime } from "@/lib/readings/birth-time";
 import { formatTransitDegree } from "@/lib/transits/format";
 import type { PlanetPosition, Transit } from "@/types";
@@ -66,10 +67,11 @@ export default function TransitReading({ transits, natalPositions, birthTimeKnow
               </div>
             ))}
           </div>
-          <ExplainThis
+          <ExplainSection
             className="mt-2"
             context={copy.natalPositions}
-            section={{ kind: "natalPositions", hasTransits: transits.length > 0, approximate: approximate && natalPositions.some((p) => dependsOnBirthTime(p.planet)) }}
+            target={{ kind: "natalPositions" }}
+            section={natalPositionsSection(transits, natalPositions, birthTimeKnown)}
           />
         </Card>
         {onOpenChart && (

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { explanationsSchema, readingExplanations, type Explanations } from "@/lib/explanations";
 import { summaryResponseSchema } from "@/lib/schemas";
 import { ZODIAC_SIGNS } from "@/lib/zodiac";
 import type { BirthData, TransitResult } from "@/types";
@@ -41,6 +42,11 @@ export const readingSnapshotSchema = z.object({
     language: z.enum(["en", "es"]),
     data: summaryResponseSchema,
   }).optional(),
+  /**
+   * "Explain this" paragraphs the reader opened before (or after) saving, per section and language
+   * (#23). Absent in older readings; a malformed value is dropped rather than losing the reading.
+   */
+  explanations: explanationsSchema.optional().catch(undefined),
 });
 
 export type ReadingSnapshot = z.infer<typeof readingSnapshotSchema>;
@@ -83,8 +89,10 @@ export function readingSnapshot(
   result: TransitResult,
   birthData: BirthData,
   summary?: ReadingSnapshot["summary"],
+  explanations: Explanations = {},
 ): ReadingSnapshot | null {
   if (result.provider !== "ephemeris") return null;
+  const opened = readingExplanations(explanations, result.transits);
   return {
     version: 1,
     transits: result.transits,
@@ -92,6 +100,7 @@ export function readingSnapshot(
     birthTimeKnown: Boolean(birthData.birthTime),
     detailsKey: birthDetailsKey(birthData),
     ...(summary && { summary }),
+    ...(opened && { explanations: opened }),
   };
 }
 

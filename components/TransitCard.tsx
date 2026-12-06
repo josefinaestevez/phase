@@ -6,7 +6,8 @@ import { useLanguage } from "@/components/LanguageProvider";
 import { spanishTransitDescription } from "@/lib/transits/spanish";
 import { formatTransitDegree } from "@/lib/transits/format";
 import ApproximateMark from "@/components/ApproximateMark";
-import ExplainThis from "@/components/ExplainThis";
+import ExplainSection from "@/components/ExplainSection";
+import { transitSection } from "@/lib/explain-sections";
 import { ASPECT_COLORS, ASPECT_SYMBOLS, PLANET_SYMBOLS } from "@/lib/symbols";
 
 
@@ -74,18 +75,12 @@ export default function TransitCard({ transit, approximate = false }: TransitCar
       {/* Description */}
       <p className="font-sans text-sm leading-relaxed text-arcana-mist">{description}</p>
 
-      <ExplainThis
+      <ExplainSection
         className="mt-3"
         context={label}
-        section={{
-          kind: "transit",
-          transitPlanet,
-          natalPlanet,
-          aspect: aspect.type,
-          orb: aspect.orb,
-          intensity,
-          approximate,
-        }}
+        target={{ kind: "transit", id: transit.id }}
+        // `approximate` already means "no birth time, and this transit depends on it".
+        section={transitSection(transit, !approximate)}
       />
 
       <Disclosure

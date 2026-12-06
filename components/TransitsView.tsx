@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button, Card, Dialog, TextField } from "@josefinaestevez/ui";
 import { usePathname, useRouter } from "next/navigation";
 import BirthForm from "@/components/BirthForm";
@@ -11,6 +11,9 @@ import Link from "next/link";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import NatalChartView from "@/components/NatalChartView";
 import SaveReading, { type SaveReadingHandle } from "@/components/SaveReading";
+import ExplanationsProvider from "@/components/ExplanationsProvider";
+import { withExplanation, type Explanations } from "@/lib/explanations";
+import type { Language } from "@/lib/language";
 import { setLeaveGuard } from "@/lib/leave-guard";
 import type { BirthDateRangeError } from "@/lib/birth-date";
 import { forgetReadingEntry, markReadingEntry, readRememberedReading, rememberReading, type DaySummaries } from "@/lib/reading-history";
@@ -79,6 +82,14 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const [submittedData, setSubmittedData] = useState<BirthData | null>(null);
   // Day summaries the reader asked for, per language, so switching back shows one again.
   const [summaries, setSummaries] = useState<DaySummaries>({});
+  // "Explain this" paragraphs loaded for today's sections, per section and language (#23): saved
+  // with the reading, and kept across a language switch so switching back asks for nothing.
+  const [explanations, setExplanations] = useState<Explanations>({});
+  const keepExplanation = useCallback(
+    (key: string, explanationLanguage: Language, text: string) =>
+      setExplanations((all) => withExplanation(all, key, explanationLanguage, text)),
+    [],
+  );
   const [readingSaveAttempt, setReadingSaveAttempt] = useState(createReadingSaveAttempt);
   const [chartSettings, setChartSettings] = useState(DEFAULT_SETTINGS);
   // The saved person selected at submit, and the one whose exact details produced this result, if any.
@@ -97,8 +108,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const shownData = summaries[language];
   const shownSummary = useMemo(() => (shownData ? { data: shownData, language } : undefined), [shownData, language]);
   const snapshot = useMemo(
-    () => (user && result && submittedData && !savedToday ? readingSnapshot(result, submittedData, shownSummary) : null),
-    [user, result, submittedData, savedToday, shownSummary],
+    () => (user && result && submittedData && !savedToday ? readingSnapshot(result, submittedData, shownSummary, explanations) : null),
+    [user, result, submittedData, savedToday, shownSummary, explanations],
   );
 
 
@@ -159,6 +170,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       if (draft.transits) {
         setResult(draft.transits.result);
         setSummaries(draft.transits.summaries);
+        setExplanations(draft.transits.explanations);
         setReadingSaveAttempt(draft.transits.saveAttempt);
       }
     } else {
@@ -201,9 +213,9 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       submittedProfile,
       resultProfile,
       chartSettings,
-      transits: unsavedKind === "transits" && result ? { result, summaries, saveAttempt: readingSaveAttempt } : undefined,
+      transits: unsavedKind === "transits" && result ? { result, summaries, explanations, saveAttempt: readingSaveAttempt } : undefined,
     });
-  }, [chartSettings, owner, readingSaveAttempt, result, resultProfile, submittedData, submittedForSelf, submittedName, submittedProfile, summaries, unsaved, unsavedKind]);
+  }, [chartSettings, explanations, owner, readingSaveAttempt, result, resultProfile, submittedData, submittedForSelf, submittedName, submittedProfile, summaries, unsaved, unsavedKind]);
   const saveReading = useRef<SaveReadingHandle>(null);
   // The question is fixed when the dialog opens, so its wording and Save can't change under the reader.
   const [leavePrompt, setLeavePrompt] = useState<{ resolve: (ok: boolean) => void; kind: ReadingsView }>();
@@ -431,6 +443,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     setTransitsFailed(false);
     setResult(null);
     setSummaries({});
+    setExplanations({});
     setReadingSaveAttempt(createReadingSaveAttempt());
     setInvalidField(null);
     if (keep) void saveProfile(keep, data, active);
@@ -526,6 +539,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     setPageState("form");
     setResult(null);
     setSummaries({});
+    setExplanations({});
     setResultProfile(undefined);
     setSubmittedProfile(null);
     setSavedToday(undefined);
@@ -598,6 +612,10 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const resultsForSelf = ownResults(Boolean(user), linkedPerson, submittedForSelf);
   const formText = personLanguage(base, formForSelf);
   const resultsText = personLanguage(base, resultsForSelf);
+  // Paragraphs are asked for only on live results: today's saved reading shows the ones it was saved
+  // with, as it does its summary.
+  const explainLive = summaryEnabled && result?.provider === "ephemeris" && !savedToday;
+  const explainBody = useMemo(() => (explainLive ? submittedData : null), [explainLive, submittedData]);
 
   // Results calculated without a birth time explain what that changes and offer to add one (#19).
   const birthTimeMissing = Boolean(submittedData) && !submittedData?.birthTime;
@@ -876,6 +894,11 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                   disabled={profileSave === "saving"}
                 />
               )}
+              <ExplanationsProvider
+                body={explainBody}
+                texts={savedToday ? savedToday.reading.explanations ?? {} : explanations}
+                onResolved={keepExplanation}
+              >
               <TransitReading
                 transits={result.transits}
                 natalPositions={result.natalPositions}
@@ -888,6 +911,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                   requestAnimationFrame(() => resultsHeading.current?.focus());
                 })}
               />
+              </ExplanationsProvider>
               </>}
             </div>
 

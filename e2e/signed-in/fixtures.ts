@@ -50,6 +50,13 @@ export class Database {
     return (data.reading as { summary?: unknown }).summary;
   }
 
+  /** The "Explain this" paragraphs saved with a reading, if any. */
+  async readingExplanations(id: string): Promise<unknown> {
+    const { data, error } = await this.admin.from("phase_saved_readings").select("reading").eq("id", id).single();
+    if (error) throw error;
+    return (data.reading as { explanations?: unknown }).explanations;
+  }
+
   /** Saves a person as the app would, in Paris at 14:30 unless given otherwise. */
   async addProfile(profile: { name: string; is_self?: boolean; birth_date: string; birth_time?: string | null }, owner = this.owner) {
     const { data, error } = await this.admin.from("phase_profiles")

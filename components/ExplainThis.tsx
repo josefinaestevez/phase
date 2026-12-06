@@ -13,10 +13,9 @@ import { explain, type ExplainSection, type RichText } from "@/lib/explain";
  * is, how to read it and why it matters, linked to the glossary. Worded for whoever the nearest
  * ForSelfContext says the reading is for.
  *
- * Extension point for a personalised paragraph (Part 2 of #23): `children` render below the static
- * text, inside the same panel, and `onToggle` reports each open and close, so a caller can load its
- * paragraph the first time the reader opens the section. The panel stays mounted while closed, so
- * anything loaded into it is kept.
+ * `children` render below the static text, inside the same panel, and `onToggle` reports each open
+ * and close; ExplainSection uses them to load the personalised paragraph the first time the reader
+ * opens the section. The panel stays mounted while closed, so anything loaded into it is kept.
  */
 export default function ExplainThis({ section, context, onToggle, children, className }: {
   section: ExplainSection;

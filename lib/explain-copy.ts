@@ -69,6 +69,13 @@ const en = {
   what: "What it is",
   how: "How to read it",
   why: "Why it matters",
+  /** The personalised paragraph under the static text (#23, part 2), loaded on first open. */
+  personal: {
+    label: (self: boolean): string => (self ? "What it may mean for you" : "What it may mean for this person"),
+    loading: "Putting this into words…",
+    unavailable: "Couldn't put this into words right now. Try again in a minute.",
+    note: "Written by AI as a prompt for reflection, not a prediction. Generated with Google Gemini.",
+  },
   /** Names the wheel's "Explain this" for screen readers. */
   wheelName: "chart wheel",
   roles: { today: "today", natal: "natal", aspect: "the aspect", planet: "the planet", sign: "the sign", house: "the house" },
@@ -154,6 +161,12 @@ const es: ExplainCopy = {
   what: "Qué es",
   how: "Cómo leerlo",
   why: "Por qué importa",
+  personal: {
+    label: (self) => (self ? "Qué puede significar para ti" : "Qué puede significar para esta persona"),
+    loading: "Poniendo esto en palabras…",
+    unavailable: "No pudimos poner esto en palabras. Vuelve a intentar en un minuto.",
+    note: "Texto generado por IA para invitar a reflexionar, no para predecir. Se genera con Google Gemini.",
+  },
   wheelName: "rueda de la carta",
   roles: { today: "hoy", natal: "natal", aspect: "el aspecto", planet: "el planeta", sign: "el signo", house: "la casa" },
   thePlanet: (planet, linked) => (planet === "Sun" ? `el ${linked}` : planet === "Moon" ? `la ${linked}` : linked),

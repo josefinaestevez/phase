@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Button, Disclosure, cardVariants } from "@josefinaestevez/ui";
 import ApproximateMark from "@/components/ApproximateMark";
 import ChartWheel from "@/components/ChartWheel";
-import ExplainThis from "@/components/ExplainThis";
+import ExplainSection from "@/components/ExplainSection";
+import ExplanationsProvider from "@/components/ExplanationsProvider";
+import { chartApproximate as approximate, chartSection } from "@/lib/explain-sections";
+import { withExplanation, type ExplainTarget, type Explanations } from "@/lib/explanations";
 import { explainCopy } from "@/lib/explain-copy";
-import { dependsOnBirthTime } from "@/lib/readings/birth-time";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import SummaryOnRequest from "@/components/SummaryOnRequest";
 import { define, type GlossaryTerm } from "@/lib/glossary";
@@ -17,7 +19,7 @@ import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
 import { ASPECT_COLORS, ASPECT_SYMBOLS, NODE_SYMBOLS, PLANET_SYMBOLS, SIGN_SYMBOLS } from "@/lib/symbols";
 import { chartView, DEFAULT_SETTINGS, HOUSE_SYSTEM_IDS, NODE_TYPES } from "@/lib/natal/view";
 import type { Translations } from "@/lib/translations";
-import { usePersonLanguage } from "@/components/ForSelf";
+import { ForSelfContext, usePersonLanguage } from "@/components/ForSelf";
 import type { Language } from "@/lib/language";
 import type { SummaryResponse } from "@/lib/schemas";
 import type { BirthData, ChartResponse, ChartSettings, ChartView, NatalChart } from "@/types";
@@ -42,6 +44,7 @@ export default function NatalChartView({
   onSettingsChange: (settings: ChartSettings) => void;
 }) {
   const { language, t: { chart: t } } = usePersonLanguage();
+  const forSelf = useContext(ForSelfContext);
   const [state, setState] = useState<NatalChart | "loading" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
   // New details (another person, or a birth time just added): show the spinner, not the old chart.
@@ -49,15 +52,27 @@ export default function NatalChartView({
   // Summaries the reader asked for, per language and settings, so switching back shows them again
   // instead of asking Gemini twice. New details start over.
   const [summaries, setSummaries] = useState<Record<string, SummaryResponse>>({});
+  // "Explain this" paragraphs, likewise kept per section, language, settings and wording (#23).
+  const [explanations, setExplanations] = useState<Explanations>({});
   if (chartFor !== birthData) {
     setChartFor(birthData);
     setState("loading");
     setSummaries({});
+    setExplanations({});
   }
   const settingsKey = `${settings.houseSystem}-${settings.nodeType}`;
   const view = useMemo(
     () => (typeof state === "object" ? chartView(state, settings) : null),
     [state, settings]
+  );
+  const explainBody = useMemo(
+    () => (summaryEnabled ? { ...birthData, ...settings } : null),
+    [summaryEnabled, birthData, settings],
+  );
+  const keepExplanation = useCallback(
+    (key: string, explanationLanguage: Language, text: string) =>
+      setExplanations((all) => withExplanation(all, key, explanationLanguage, text)),
+    [],
   );
 
   useEffect(() => {
@@ -108,6 +123,13 @@ export default function NatalChartView({
   if (!view) return null;
   const chart = view;
   return (
+    <ExplanationsProvider
+      body={explainBody}
+      texts={explanations}
+      onResolved={keepExplanation}
+      // Houses and wording change the paragraphs, so each settings and wording has its own.
+      scope={`${settingsKey}|${forSelf ? "self" : "other"}`}
+    >
     <div className="space-y-10">
       <p className="font-sans text-sm leading-relaxed text-arcana-mist">{t.intro}</p>
 
@@ -129,11 +151,7 @@ export default function NatalChartView({
             {chart.angles ? t.wheelLegend : t.wheelLegendNoHouses}
           </figcaption>
         </figure>
-        <ExplainThis
-          className="mt-2"
-          context={explainCopy[language].wheelName}
-          section={{ kind: "wheel", hasHouses: Boolean(chart.houses), approximate: !chart.birthTimeKnown }}
-        />
+        <ChartExplain chart={chart} className="mt-2" context={explainCopy[language].wheelName} target={{ kind: "wheel" }} />
       </div>
 
       <ChartSettingsPanel settings={settings} onChange={onSettingsChange} hasHouses={Boolean(chart.houses)} />
@@ -143,6 +161,7 @@ export default function NatalChartView({
       <Aspects chart={chart} />
       <Terms />
     </div>
+    </ExplanationsProvider>
   );
 }
 
@@ -264,8 +283,16 @@ function ChartNotes({ chart }: { chart: ChartView }) {
   );
 }
 
-/** Whether a result involving these bodies is approximate: the birth time is missing and it depends on it. */
-const approximate = (chart: ChartView, ...bodies: string[]) => !chart.birthTimeKnown && dependsOnBirthTime(...bodies);
+/** "Explain this" for a part of the chart, with the section built from the chart shown (lib/explain-sections.ts). */
+function ChartExplain({ chart, target, context, className }: {
+  chart: ChartView;
+  target: ExplainTarget;
+  context: string;
+  className?: string;
+}) {
+  const section = chartSection(chart, target);
+  return section ? <ExplainSection className={className} context={context} target={target} section={section} /> : null;
+}
 
 function Planets({ chart }: { chart: ChartView }) {
   const { copy, language, names, t: { chart: t } } = usePersonLanguage();
@@ -309,17 +336,7 @@ function Planets({ chart }: { chart: ChartView }) {
                 {define(planet.planet, language)}
                 {planet.house && ` ${copy.inHouse(ordinal(planet.house, language), houseTheme(planet.house, language))}`}
               </p>
-              <ExplainThis
-                context={names(planet.planet)}
-                section={{
-                  kind: "planet",
-                  planet: planet.planet,
-                  sign: position.sign,
-                  house: planet.house,
-                  retrograde: planet.retrograde,
-                  approximate: approximate(chart, planet.planet),
-                }}
-              />
+              <ChartExplain chart={chart} context={names(planet.planet)} target={{ kind: "planet", planet: planet.planet }} />
             </li>
           );
         })}
@@ -356,15 +373,7 @@ function Planets({ chart }: { chart: ChartView }) {
               )}
               {/* One explanation for both nodes, after the South Node: they're always read together. */}
               {node === "South Node" && (
-                <ExplainThis
-                  context={names("lunar nodes")}
-                  section={{
-                    kind: "nodes",
-                    north: { sign: toZodiacDegree(chart.nodes.north.longitude).sign, house: chart.nodes.north.house },
-                    south: { sign: position.sign, house },
-                    nodeType: chart.nodeType,
-                  }}
-                />
+                <ChartExplain chart={chart} context={names("lunar nodes")} target={{ kind: "nodes" }} />
               )}
             </li>
           );
@@ -405,11 +414,7 @@ function AnglesAndHouses({ chart }: { chart: ChartView }) {
               </div>
             ))}
           </dl>
-          <ExplainThis
-            className="mt-2"
-            context={t.angles}
-            section={{ kind: "angles", ascendant: asc.sign, midheaven: mc.sign }}
-          />
+          <ChartExplain chart={chart} className="mt-2" context={t.angles} target={{ kind: "angles" }} />
         </div>
       </section>
 
@@ -446,7 +451,7 @@ function AnglesAndHouses({ chart }: { chart: ChartView }) {
               })}
             </tbody>
           </table>
-          <ExplainThis className="mt-2" context={t.houses} section={{ kind: "houses", system: houses.system }} />
+          <ChartExplain chart={chart} className="mt-2" context={t.houses} target={{ kind: "houses" }} />
         </div>
       </section>
     </>
@@ -498,16 +503,7 @@ function Aspects({ chart }: { chart: ChartView }) {
         <p className="mt-3 font-sans text-xs text-arcana-muted">
           {t.orbsNote} {t.nodesNote.replace("{node}", t.nodeTypes[chart.nodeType].label.toLowerCase())}
         </p>
-        <ExplainThis
-          className="mt-2"
-          context={t.aspects}
-          section={{
-            kind: "aspects",
-            count: chart.aspects.length + chart.nodes.contacts.length,
-            approximate: chart.aspects.some(({ planetA, planetB }) => approximate(chart, planetA, planetB))
-              || chart.nodes.contacts.some(({ planet }) => approximate(chart, planet)),
-          }}
-        />
+        <ChartExplain chart={chart} className="mt-2" context={t.aspects} target={{ kind: "aspects" }} />
       </div>
     </section>
   );
