@@ -30,7 +30,7 @@ Browser tests (`npm run test:e2e`) and database tests (`npm run test:db`) run in
 - Styling uses Tailwind utility classes with `arcana-*` tokens.
 - Add or update tests next to the code you change (`*.test.ts`, `e2e/*.spec.ts`, `supabase/tests/*.test.sql`).
 - Database changes are migrations in `supabase/migrations/`, never edits in the SQL Editor.
-- Commit messages are short imperative sentences with no type prefix.
+- Pull requests are squash-merged. Write the PR title as a conventional commit in the imperative (`feat: add glossary page`, `fix: ...`, `chore: ...`, `ci: ...`, `docs: ...`); it becomes the commit message.
 
 ## License
 
