@@ -36,6 +36,9 @@ function parts(section: ExplainSection, language: "en" | "es", forSelf: boolean)
   return [what, how, ...points, why, ...(approximate ? [approximate] : [])];
 }
 
+/** Words that address the reader as tú. */
+const SPANISH_SECOND_PERSON = /(?<!\p{L})(tu|tus|te|ti|naciste|valoras|creces|trabajas|actúas|quieres|decides|vinculas|das)(?!\p{L})/iu;
+
 const anchors = new Set(GLOSSARY_TERMS.map(glossaryAnchor));
 
 describe("explain", () => {
@@ -119,6 +122,13 @@ describe("explain", () => {
       // What a section shows is about the person; "how" may still address the reader ("you'll find…").
       expect(plainText(explain(section, { language: "en", forSelf: false }).what), section.kind).not.toMatch(/\byou(r)?\b/i);
       expect(plainText(explain(section, { language: "es", forSelf: false }).what), section.kind).not.toMatch(/\b(tu|tus|naciste)\b/i);
+    }
+    // Glossary text included for someone else's details is the neutral wording, not "your"/tú.
+    for (const section of SECTIONS) {
+      const en = explain(section, { language: "en", forSelf: false });
+      expect(parts(section, "en", false).map(plainText).join(" "), section.kind).not.toMatch(/\byours?\b/i);
+      for (const text of [en.what, ...en.points, en.why]) expect(plainText(text), section.kind).not.toMatch(/\byou\b/i);
+      expect(parts(section, "es", false).map(plainText).join(" "), section.kind).not.toMatch(SPANISH_SECOND_PERSON);
     }
     expect(plainText(explain(SECTIONS[0], { language: "en", forSelf: true }).what)).toContain("when you were born");
     expect(plainText(explain(SECTIONS[0], { language: "es", forSelf: true }).what)).toContain("cuando naciste");

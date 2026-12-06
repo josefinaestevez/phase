@@ -4,7 +4,7 @@
  * together from the data, the glossary's definitions (lib/glossary.ts, the single source of terms) and
  * the framing in lib/explain-copy.ts, so no definition is written twice.
  */
-import { GLOSSARY, define, type GlossaryTerm, type HouseTerm } from "@/lib/glossary";
+import { GLOSSARY, define, whyItMatters, type GlossaryTerm, type HouseTerm } from "@/lib/glossary";
 import { explainCopy, type ExplanationText } from "@/lib/explain-copy";
 import type { Language } from "@/lib/language";
 import { ordinal } from "@/lib/natal/interpretations";
@@ -86,52 +86,37 @@ export function plainText(text: RichText): string {
 
 const link = (term: GlossaryTerm, text: string) => `[${text}](${term})`;
 const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
-
-/** "the [Sun](Sun)", "[Mars](Mars)", "la [Luna](Moon)": the Sun and Moon take an article. */
-function thePlanet(planet: Planet, language: Language): string {
-  const name = link(planet, names[language](planet));
-  if (planet !== "Sun" && planet !== "Moon") return name;
-  if (language === "en") return `the ${name}`;
-  return `${planet === "Sun" ? "el" : "la"} ${name}`;
-}
-
-/** "a [square](square)", "an [opposition](opposition)", "una [cuadratura](square)". */
-function anAspect(aspect: AspectType, language: Language): string {
-  const name = link(aspect, names[language](aspect));
-  if (language === "en") return `${aspect === "opposition" ? "an" : "a"} ${name}`;
-  return `${aspect === "trine" || aspect === "sextile" ? "un" : "una"} ${name}`;
-}
-
 const houseTerm = (house: number) => `house-${house}` as HouseTerm;
-
-/** "[7th house](house-7)", "[casa 7.ª](house-7)". */
-function houseLink(house: number, language: Language): string {
-  const label = language === "es" ? `casa ${ordinal(house, language)}` : `${ordinal(house, language)} house`;
-  return link(houseTerm(house), label);
-}
-
-/** One layer of an item: "[Mars](Mars) (the planet). Associated with energy…". */
-function point(term: GlossaryTerm, name: string, role: string, language: Language): string {
-  return `${link(term, capitalize(name))} (${role}). ${define(term, language)}`;
-}
+const ASPECT_TYPES: AspectType[] = ["conjunction", "sextile", "square", "trine", "opposition"];
 
 function texts(section: ExplainSection, { language, forSelf }: ExplainOptions): ExplanationText {
   const copy = explainCopy[language];
   const name = names[language];
+  const named = (term: Parameters<typeof name>[0] & GlossaryTerm) => link(term, name(term));
+  const houseLink = (house: number) => link(houseTerm(house), copy.houseName(ordinal(house, language)));
+  /** The term's name as its glossary entry spells it ("Medio Cielo", "Nodos lunares"). */
+  const entryName = (term: GlossaryTerm) => GLOSSARY[term][language].name;
+  /** One term of an item, defined by the glossary: "[Mars](Mars) (the planet). Associated with energy…". */
+  const point = (term: GlossaryTerm, shown: string, role?: string) =>
+    `${link(term, capitalize(shown))}${role ? ` (${role})` : ""}. ${define(term, language, forSelf)}`;
+
   switch (section.kind) {
     case "transit": {
       const { transitPlanet, natalPlanet, aspect } = section;
+      const orb = section.orb.toLocaleString(language === "es" ? "es" : "en-US");
       return copy.transit({
-        theTransit: thePlanet(transitPlanet, language),
-        theNatal: thePlanet(natalPlanet, language),
+        theTransit: copy.thePlanet(transitPlanet, named(transitPlanet)),
+        theNatal: copy.thePlanet(natalPlanet, named(natalPlanet)),
         natal: name(natalPlanet),
-        anAspect: anAspect(aspect, language),
-        orb: section.orb.toLocaleString(language === "es" ? "es" : "en-US"),
+        anAspect: copy.anAspect(aspect, named(aspect)),
+        orb,
         intensity: name(section.intensity).toLocaleLowerCase(language),
+        transitWhy: whyItMatters("transit", language, forSelf),
         points: [
-          point(transitPlanet, name(transitPlanet), copy.roles.today, language),
-          point(natalPlanet, name(natalPlanet), copy.roles.natal, language),
-          point(aspect, name(aspect), copy.roles.aspect, language),
+          point(transitPlanet, name(transitPlanet), copy.roles.today),
+          point(natalPlanet, name(natalPlanet), copy.roles.natal),
+          point(aspect, name(aspect), copy.roles.aspect),
+          `${link("orb", copy.orbPoint(orb))}. ${define("orb", language, forSelf)}`,
         ],
       }, forSelf);
     }
@@ -142,15 +127,15 @@ function texts(section: ExplainSection, { language, forSelf }: ExplainOptions): 
     case "planet": {
       const { planet, sign, house } = section;
       return copy.planet({
-        thePlanet: thePlanet(planet, language),
-        sign: link(sign, name(sign)),
-        house: house ? houseLink(house, language) : undefined,
-        planetWhy: GLOSSARY[planet][language].why,
+        thePlanet: copy.thePlanet(planet, named(planet)),
+        sign: named(sign),
+        house: house ? houseLink(house) : undefined,
+        planetWhy: whyItMatters(planet, language, forSelf),
         points: [
-          point(planet, name(planet), copy.roles.planet, language),
-          point(sign, name(sign), copy.roles.sign, language),
-          ...(house ? [point(houseTerm(house), GLOSSARY[houseTerm(house)][language].name, copy.roles.house, language)] : []),
-          ...(section.retrograde ? [`${link("retrograde", capitalize(name("retrograde")))} (℞). ${define("retrograde", language)}`] : []),
+          point(planet, name(planet), copy.roles.planet),
+          point(sign, name(sign), copy.roles.sign),
+          ...(house ? [point(houseTerm(house), copy.houseName(ordinal(house, language)), copy.roles.house)] : []),
+          ...(section.retrograde ? [point("retrograde", `${entryName("retrograde")} (℞)`)] : []),
         ],
       }, forSelf);
     }
@@ -158,28 +143,37 @@ function texts(section: ExplainSection, { language, forSelf }: ExplainOptions): 
       const { north, south } = section;
       const nodeTerm: GlossaryTerm = section.nodeType === "true" ? "true node" : "mean node";
       return copy.nodes({
-        northSign: link(north.sign, name(north.sign)),
-        southSign: link(south.sign, name(south.sign)),
-        northHouse: north.house ? houseLink(north.house, language) : undefined,
-        southHouse: south.house ? houseLink(south.house, language) : undefined,
-        nodeType: link(nodeTerm, name(nodeTerm)),
+        northSign: named(north.sign),
+        southSign: named(south.sign),
+        northHouse: north.house ? houseLink(north.house) : undefined,
+        southHouse: south.house ? houseLink(south.house) : undefined,
+        nodesWhy: whyItMatters("lunar nodes", language, forSelf),
+        points: [point("lunar nodes", entryName("lunar nodes")), point(nodeTerm, entryName(nodeTerm))],
       }, forSelf);
     }
     case "angles": {
       const { ascendant, midheaven } = section;
       return copy.angles({
-        ascendant: link(ascendant, name(ascendant)),
-        midheaven: link(midheaven, name(midheaven)),
+        ascendant: named(ascendant),
+        midheaven: named(midheaven),
         points: [
-          `${copy.rising(link(ascendant, name(ascendant)))}. ${define(ascendant, language)}`,
-          `${copy.midheavenIn(link(midheaven, name(midheaven)))}. ${define(midheaven, language)}`,
+          point("ascendant", entryName("ascendant")),
+          `${copy.rising(named(ascendant))}. ${define(ascendant, language, forSelf)}`,
+          point("midheaven", entryName("midheaven")),
+          `${copy.midheavenIn(named(midheaven))}. ${define(midheaven, language, forSelf)}`,
         ],
       }, forSelf);
     }
     case "houses":
-      return copy.houses(translations[language].chart.houseSystems[section.system].label, forSelf);
+      return copy.houses({
+        system: translations[language].chart.houseSystems[section.system].label,
+        houseWhy: whyItMatters("house", language, forSelf),
+      }, forSelf);
     case "aspects":
-      return copy.aspects(section.count, forSelf);
+      return copy.aspects(section.count, [
+        ...ASPECT_TYPES.map((aspect) => point(aspect, name(aspect))),
+        point("orb", entryName("orb")),
+      ], forSelf);
   }
 }
 

@@ -720,9 +720,98 @@ export const GLOSSARY: Record<GlossaryTerm, GlossaryEntry> = {
 
 export const GLOSSARY_TERMS = Object.keys(GLOSSARY) as GlossaryTerm[];
 
-/** The one-sentence definition shown inline next to a term. */
-export function define(term: GlossaryTerm, language: Language = "en"): string {
-  return GLOSSARY[term][language].definition;
+type NeutralText = Partial<Pick<GlossaryText, "definition" | "why">>;
+
+const neutralHouse = (n: HouseNumber) => (language: Language): NeutralText => ({
+  definition: `${pageCopy[language].areaOfLife}: ${houseTheme(n, language, false)}.`,
+});
+
+/**
+ * For someone else's details (lib/readings/wording.ts): the definitions and why-it-matters texts that
+ * address the reader ("your", tú), worded neutrally. Used where a reading's wording follows whose
+ * details they are ("Explain this"); the glossary page keeps the texts above.
+ */
+const NEUTRAL: Partial<Record<GlossaryTerm, Record<Language, NeutralText>>> = {
+  Sun: {
+    en: { definition: "Associated with the sense of self, purpose and vitality." },
+    es: {},
+  },
+  Moon: {
+    en: { definition: "Associated with emotions, moods and what makes someone feel safe." },
+    es: { definition: "Se asocia con las emociones, los estados de ánimo y lo que da seguridad." },
+  },
+  Mercury: {
+    en: { why: "Its transits often show up in conversations, messages, plans and how quickly decisions get made." },
+    es: { why: "Sus tránsitos suelen notarse en las conversaciones, los mensajes, los planes y en la rapidez para decidir." },
+  },
+  Venus: {
+    en: {
+      definition: "Associated with relationships, pleasure, beauty and what someone values.",
+      why: "Its position hints at how someone connects with others, what they find beautiful and what makes them feel appreciated.",
+    },
+    es: {
+      definition: "Se asocia con los vínculos, el placer, la belleza y lo que una persona valora.",
+      why: "Su posición da pistas sobre cómo se vincula una persona, qué le parece bello y qué la hace sentir valorada.",
+    },
+  },
+  Mars: {
+    en: { why: "It shows how someone goes after what they want and how they deal with anger and competition." },
+    es: { why: "Muestra cómo una persona va tras lo que quiere y cómo maneja el enojo y la competencia." },
+  },
+  Uranus: {
+    en: { why: "It spends about seven years in each sign, so people born around the same time share it; its transits feel personal when they touch someone’s own planets." },
+    es: { why: "Pasa unos siete años en cada signo, así que lo comparten quienes nacieron en la misma época. Sus tránsitos se vuelven personales cuando tocan los planetas propios." },
+  },
+  Cancer: {
+    en: { definition: "A cardinal water sign associated with care, home, memory and protecting loved ones." },
+    es: { definition: "Un signo de agua cardinal asociado con el cuidado, el hogar, la memoria y la protección de los seres queridos." },
+  },
+  "house-1": { en: neutralHouse(1)("en"), es: neutralHouse(1)("es") },
+  "house-2": { en: neutralHouse(2)("en"), es: neutralHouse(2)("es") },
+  sextile: {
+    en: { definition: "The planets are 60° apart, an easy angle that offers small openings to whoever acts on them." },
+    es: { definition: "Los planetas están a 60°. Es un ángulo favorable que ofrece pequeñas oportunidades a quien actúa." },
+  },
+  opposition: {
+    en: { definition: "The planets sit on opposite sides of the sky, calling for a balance between two pulls." },
+    es: { definition: "Los planetas están en lados opuestos del cielo e invitan a equilibrar dos impulsos." },
+  },
+  ascendant: {
+    en: { definition: "The sign rising on the eastern horizon at birth, linked to how someone meets the world." },
+    es: { definition: "El signo que aparecía en el horizonte oriental en el momento del nacimiento, asociado a cómo una persona se presenta al mundo." },
+  },
+  midheaven: {
+    en: { definition: "The highest point of the sky at birth, linked to public life and direction." },
+    es: { definition: "El punto más alto del cielo en el momento del nacimiento, asociado a la vida pública y el rumbo." },
+  },
+  "lunar nodes": {
+    en: { why: "They are points, not bodies, and always sit exactly opposite each other; many read them as a pull between what’s familiar and where someone is growing." },
+    es: { why: "Son puntos, no cuerpos celestes, y siempre están exactamente opuestos. Muchas personas los leen como una tensión entre lo conocido y hacia dónde crece una persona." },
+  },
+  "true node": {
+    en: { definition: "The node's exact position at birth, which wobbles a little; Phase uses it by default." },
+    es: {},
+  },
+  transit: {
+    en: { why: "Transits are about timing: what’s being stirred up in someone’s life right now, and for how long." },
+    es: { why: "Los tránsitos hablan del momento: qué se está moviendo en la vida de una persona ahora y durante cuánto tiempo." },
+  },
+};
+
+/** Terms with a neutral wording, for tests. */
+export const NEUTRAL_TERMS = Object.keys(NEUTRAL) as GlossaryTerm[];
+
+/**
+ * The one-sentence definition shown inline next to a term. `forSelf` false gives the neutral wording,
+ * for someone else's details, where the definition addresses the reader.
+ */
+export function define(term: GlossaryTerm, language: Language = "en", forSelf = true): string {
+  return (!forSelf && NEUTRAL[term]?.[language].definition) || GLOSSARY[term][language].definition;
+}
+
+/** Why the term matters, worded like `define`. */
+export function whyItMatters(term: GlossaryTerm, language: Language = "en", forSelf = true): string {
+  return (!forSelf && NEUTRAL[term]?.[language].why) || GLOSSARY[term][language].why;
 }
 
 /** The term's stable anchor on /glossary, e.g. "orb", "lunar-nodes", "house-7". */

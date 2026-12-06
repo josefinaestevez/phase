@@ -18,6 +18,8 @@ import { ASPECT_COLORS, ASPECT_SYMBOLS, NODE_SYMBOLS, PLANET_SYMBOLS, SIGN_SYMBO
 import { chartView, DEFAULT_SETTINGS, HOUSE_SYSTEM_IDS, NODE_TYPES } from "@/lib/natal/view";
 import type { Translations } from "@/lib/translations";
 import { usePersonLanguage } from "@/components/ForSelf";
+import type { Language } from "@/lib/language";
+import type { SummaryResponse } from "@/lib/schemas";
 import type { BirthData, ChartResponse, ChartSettings, ChartView, NatalChart } from "@/types";
 
 const sectionTitle =
@@ -44,10 +46,15 @@ export default function NatalChartView({
   const [attempt, setAttempt] = useState(0);
   // New details (another person, or a birth time just added): show the spinner, not the old chart.
   const [chartFor, setChartFor] = useState(birthData);
+  // Summaries the reader asked for, per language and settings, so switching back shows them again
+  // instead of asking Gemini twice. New details start over.
+  const [summaries, setSummaries] = useState<Record<string, SummaryResponse>>({});
   if (chartFor !== birthData) {
     setChartFor(birthData);
     setState("loading");
+    setSummaries({});
   }
+  const settingsKey = `${settings.houseSystem}-${settings.nodeType}`;
   const view = useMemo(
     () => (typeof state === "object" ? chartView(state, settings) : null),
     [state, settings]
@@ -107,23 +114,27 @@ export default function NatalChartView({
       {summaryEnabled && (
         // A new house system or node type starts over, so the summary always matches the chart shown.
         <ChartSummary
-          key={`${settings.houseSystem}-${settings.nodeType}`}
+          key={settingsKey}
           birthData={birthData}
           settings={settings}
+          shown={summaries[`${language}-${settingsKey}`]}
+          onResolved={(data, summaryLanguage) => setSummaries((all) => ({ ...all, [`${summaryLanguage}-${settingsKey}`]: data }))}
         />
       )}
 
-      <figure>
-        <ChartWheel chart={chart} label={chart.houses ? t.wheelLabel : t.wheelLabelNoHouses} />
-        <figcaption className="mt-3 text-center font-sans text-xs text-arcana-muted">
-          {chart.angles ? t.wheelLegend : t.wheelLegendNoHouses}
-        </figcaption>
+      <div>
+        <figure>
+          <ChartWheel chart={chart} label={chart.houses ? t.wheelLabel : t.wheelLabelNoHouses} />
+          <figcaption className="mt-3 text-center font-sans text-xs text-arcana-muted">
+            {chart.angles ? t.wheelLegend : t.wheelLegendNoHouses}
+          </figcaption>
+        </figure>
         <ExplainThis
           className="mt-2"
           context={explainCopy[language].wheelName}
           section={{ kind: "wheel", hasHouses: Boolean(chart.houses), approximate: !chart.birthTimeKnown }}
         />
-      </figure>
+      </div>
 
       <ChartSettingsPanel settings={settings} onChange={onSettingsChange} hasHouses={Boolean(chart.houses)} />
       <ChartNotes chart={chart} />
@@ -136,10 +147,17 @@ export default function NatalChartView({
 }
 
 /** "Describe my chart in plain words": asked for by the reader, for the settings shown. */
-function ChartSummary({ birthData, settings }: { birthData: BirthData; settings: ChartSettings }) {
+function ChartSummary({ birthData, settings, shown, onResolved }: {
+  birthData: BirthData;
+  settings: ChartSettings;
+  shown?: SummaryResponse;
+  onResolved: (data: SummaryResponse, language: Language) => void;
+}) {
   const { t: { chartSummary: copy } } = usePersonLanguage();
   const body = useMemo(() => ({ ...birthData, ...settings }), [birthData, settings]);
-  return <SummaryOnRequest birthData={birthData} body={body} endpoint="/api/chart/summary" copy={copy} />;
+  return (
+    <SummaryOnRequest birthData={birthData} body={body} endpoint="/api/chart/summary" copy={copy} shown={shown} onResolved={onResolved} />
+  );
 }
 
 function houseSystemNote(chart: ChartView, t: Translations["chart"]): string {

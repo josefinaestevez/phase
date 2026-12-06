@@ -349,7 +349,7 @@ function SavedReading({ owner, id }: { owner: string; id: string }) {
           {snapshot.person && (
             <p className="-mt-4 mb-6 text-arcana-mist">{personLabel(snapshot.person, language)}</p>
           )}
-          {/* Saved summaries are kept, but hidden while plain-words summaries are (#23). */}
+          {/* The summary the reader asked for before saving, shown as it was saved; reopening never calls Gemini. */}
           {snapshot.reading.summary && (
             <Summary summary={snapshot.reading.summary.data} copy={personLanguage(base, snapshot.person?.is_self ?? false).t.summary} language={snapshot.reading.summary.language} />
           )}
