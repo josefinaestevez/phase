@@ -32,6 +32,7 @@ for (const example of [
     myData: "My data",
     addTime: "Add birth time",
     glossary: "Glossary",
+    feedback: "Feedback",
     explain: "Explain this",
   },
   {
@@ -46,6 +47,7 @@ for (const example of [
     myData: "Mis datos",
     addTime: "Agregar hora de nacimiento",
     glossary: "Glosario",
+    feedback: "Comentarios",
     explain: "Explicar esto",
   },
 ] as const) {
@@ -57,6 +59,7 @@ for (const example of [
       { path: "/journal", heading: example.journal },
       { path: "/my-data", heading: example.myData },
       { path: "/glossary", heading: example.glossary },
+      { path: "/feedback", heading: example.feedback },
     ]) {
       test(`${path} renders its ${example.language} heading without serious axe violations`, async ({ page }, testInfo) => {
         const response = await page.goto(path);

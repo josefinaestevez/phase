@@ -44,6 +44,7 @@ const API_ROUTES = [
   "chart",
   "chart/summary",
   "explain",
+  "feedback",
   "geocode",
   "summary",
   "transits",
@@ -98,6 +99,7 @@ const routeModules: Record<PostRoute, () => Promise<{ POST: (req: NextRequest) =
   chart: () => import("./chart/route"),
   "chart/summary": () => import("./chart/summary/route"),
   explain: () => import("./explain/route"),
+  feedback: () => import("./feedback/route"),
   summary: () => import("./summary/route"),
   transits: () => import("./transits/route"),
 };
@@ -233,6 +235,36 @@ describe("POST /api/chart/summary settings", () => {
   it("rejects chart settings that are not allowed with 400 and no field", async () => {
     const json = await expectApiError(await post("chart/summary", { ...valid, houseSystem: "campanus" }), 400);
     expect(json.field).toBeUndefined();
+  });
+});
+
+describe("POST /api/feedback", () => {
+  const body = { type: "bug", message: "Something is off" };
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([
+    ["malformed JSON", "{"],
+    ["an unknown type", { ...body, type: "praise" }],
+    ["a too-short message", { ...body, message: "hi" }],
+  ])("rejects %s with 400 and no field", async (_case, invalid) => {
+    const json = await expectApiError(await post("feedback", invalid), 400);
+    expect(json.field).toBeUndefined();
+  });
+
+  it("answers 503 when sending is not configured", async () => {
+    vi.stubEnv("RESEND_API_KEY", "");
+    vi.stubEnv("FEEDBACK_TO_EMAIL", "");
+    await expectApiError(await post("feedback", body), 503);
+  });
+
+  it("answers 429 with Retry-After once a client is over its limit", async () => {
+    vi.stubEnv("RESEND_API_KEY", "");
+    const headers = { "x-real-ip": "192.0.2.60" };
+    let res: Response | undefined;
+    for (let i = 0; i < 6; i++) res = await post("feedback", body, headers);
+    await expectApiError(res!, 429);
+    expect(res!.headers.get("Retry-After")).toBeTruthy();
   });
 });
 
