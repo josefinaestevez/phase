@@ -53,7 +53,7 @@ CI (`.github/workflows/ci.yml`) runs lint, type check, Vitest with coverage (sum
 - Styling is Tailwind utility classes with `arcana-*` tokens; hard-coded colors only for third-party brand marks (e.g. the Google logo)
 - User-facing strings go through `lib/translations.ts` or the copy modules (`lib/page-copy.ts`, `auth-copy.ts`, `journal-copy.ts`, `profiles-copy.ts`, `glossary-copy.ts`, `explain-copy.ts`), in English and Spanish. Term definitions live only in `lib/glossary.ts`; other copy (e.g. "Explain this" in `lib/explain.ts`) reuses them rather than restating them
 - Calculations run server-side in API routes, not in the client bundle
-- Commit messages: short imperative sentences, no type prefix (from git history)
+- Pull requests are squash-merged and the PR title is the commit title, written as a conventional commit (`feat:`, `fix:`, `chore:`, `ci:`, `docs:`) in the imperative; the branch commits go in the body (from `project-template`)
 
 ## Workflow
 
