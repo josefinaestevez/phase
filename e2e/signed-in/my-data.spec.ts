@@ -1,7 +1,13 @@
 import { expect, expectUnchanged, test } from "./fixtures";
 import { AccountMenu, labels } from "../pages/account";
 
-test("Delete my data removes every saved person and reading, and only the reader's", async ({ page, db, admin, account, otherAccount }) => {
+test("Delete my data removes every saved person and reading, and only the reader's", async ({
+  page,
+  db,
+  admin,
+  account,
+  otherAccount,
+}) => {
   const me = await db.addProfile({ name: "Ada", is_self: true, birth_date: "1990-06-15" });
   const bea = await db.addProfile({ name: "Bea", birth_date: "1985-03-02" });
   await db.addReading(me);

@@ -40,8 +40,13 @@ export default function FeedbackView() {
         {status === "success" ? (
           <div className="space-y-4 text-center">
             <h1 className="font-serif text-2xl text-arcana-accent">{copy.successTitle}</h1>
-            <p role="status" className="text-sm text-arcana-mist">{copy.successMessage}</p>
-            <Link href="/" className="inline-flex min-h-11 items-center text-sm text-arcana-mist underline hover:text-arcana-parchment">
+            <p role="status" className="text-sm text-arcana-mist">
+              {copy.successMessage}
+            </p>
+            <Link
+              href="/"
+              className="inline-flex min-h-11 items-center text-sm text-arcana-mist underline hover:text-arcana-parchment"
+            >
               {copy.back}
             </Link>
           </div>
@@ -78,7 +83,9 @@ export default function FeedbackView() {
               </fieldset>
 
               <div>
-                <label htmlFor="feedback-message" className="mb-2 block text-sm text-arcana-mist">{copy.message}</label>
+                <label htmlFor="feedback-message" className="mb-2 block text-sm text-arcana-mist">
+                  {copy.message}
+                </label>
                 <textarea
                   id="feedback-message"
                   value={message}
@@ -89,7 +96,9 @@ export default function FeedbackView() {
                   required
                   className={inputVariants({ className: "min-h-11 resize-y rounded-xl p-4 leading-relaxed" })}
                 />
-                <p id="feedback-message-hint" className="mt-2 text-sm text-arcana-muted">{copy.messageHint}</p>
+                <p id="feedback-message-hint" className="mt-2 text-sm text-arcana-muted">
+                  {copy.messageHint}
+                </p>
               </div>
 
               <TextField
@@ -103,7 +112,9 @@ export default function FeedbackView() {
               />
 
               {status === "error" && (
-                <p role="alert" className="text-sm text-arcana-danger">{copy.error}</p>
+                <p role="alert" className="text-sm text-arcana-danger">
+                  {copy.error}
+                </p>
               )}
 
               <Button type="submit" disabled={message.trim().length < 3} isLoading={status === "sending"}>

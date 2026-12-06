@@ -14,7 +14,13 @@ const input = {
 
 describe("natalSummaryCacheKey", () => {
   const view = (i: TransitRequest, settings: ChartSettings = DEFAULT_SETTINGS) =>
-    chartView(computeNatalChart({ ...i, timezone: i.lat != null && i.lat > 60 ? "Europe/Oslo" : "America/Argentina/Buenos_Aires" }), settings);
+    chartView(
+      computeNatalChart({
+        ...i,
+        timezone: i.lat != null && i.lat > 60 ? "Europe/Oslo" : "America/Argentina/Buenos_Aires",
+      }),
+      settings
+    );
   const key = (i: TransitRequest, settings: ChartSettings = DEFAULT_SETTINGS) =>
     natalSummaryCacheKey(i, view(i, settings));
 

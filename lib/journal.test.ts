@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { afterReadingDeleted, birthDetailsKey, createReadingSaveAttempt, journalPage, readingDateSchema, readingSnapshot, readingSnapshotSchema } from "@/lib/journal";
+import {
+  afterReadingDeleted,
+  birthDetailsKey,
+  createReadingSaveAttempt,
+  journalPage,
+  readingDateSchema,
+  readingSnapshot,
+  readingSnapshotSchema,
+} from "@/lib/journal";
 import { getTransits } from "@/lib/transits/ephemeris-provider";
 
 describe("saved transit readings", () => {
@@ -53,7 +61,9 @@ describe("saved transit readings", () => {
     const result = await getTransits(birth, day);
     expect(readingSnapshot({ ...result, provider: "mock" }, birth)).toBeNull();
     expect(readingSnapshotSchema.safeParse({ ...readingSnapshot(result, birth), version: 2 }).success).toBe(false);
-    expect(readingSnapshotSchema.safeParse({ ...readingSnapshot(result, birth), detailsKey: "1990-06-15" }).success).toBe(false);
+    expect(
+      readingSnapshotSchema.safeParse({ ...readingSnapshot(result, birth), detailsKey: "1990-06-15" }).success
+    ).toBe(false);
   });
 
   it("parses readings saved before the details fingerprint", async () => {
@@ -70,8 +80,13 @@ describe("saved transit readings", () => {
     expect(birthDetailsKey({ ...details })).toBe(key);
     expect(birthDetailsKey({ ...details, birthPlace: "Elsewhere" } as typeof details)).toBe(key);
     for (const changed of [
-      { birthDate: "1990-06-16" }, { birthTime: "06:45" }, { birthTime: undefined }, { lat: -34.61 }, { lon: -58.39 },
-    ]) expect(birthDetailsKey({ ...details, ...changed })).not.toBe(key);
+      { birthDate: "1990-06-16" },
+      { birthTime: "06:45" },
+      { birthTime: undefined },
+      { lat: -34.61 },
+      { lon: -58.39 },
+    ])
+      expect(birthDetailsKey({ ...details, ...changed })).not.toBe(key);
     // No time and an empty time are the same details.
     expect(birthDetailsKey({ ...details, birthTime: "" })).toBe(birthDetailsKey({ ...details, birthTime: undefined }));
   });
@@ -96,33 +111,43 @@ describe("deleting a reading from the journal list", () => {
 
   it("moves the next page's first row up and keeps offering the next page", () => {
     expect(afterReadingDeleted(loaded("a", "b", "c"), "b", 1, 2)).toEqual({
-      list: { rows: rows("a", "c"), hasMore: true }, page: 1, focusId: "c",
+      list: { rows: rows("a", "c"), hasMore: true },
+      page: 1,
+      focusId: "c",
     });
   });
 
   it("keeps offering the next page after several deletes, until a load says otherwise", () => {
     const first = afterReadingDeleted(loaded("a", "b", "c"), "a", 0, 2);
     expect(afterReadingDeleted(first.list, "b", 0, 2)).toEqual({
-      list: { rows: rows("c"), hasMore: true }, page: 0, focusId: "c",
+      list: { rows: rows("c"), hasMore: true },
+      page: 0,
+      focusId: "c",
     });
   });
 
   it("focuses the row before when the last shown row goes", () => {
     expect(afterReadingDeleted(loaded("a", "b"), "b", 0, 2)).toEqual({
-      list: { rows: rows("a"), hasMore: false }, page: 0, focusId: "a",
+      list: { rows: rows("a"), hasMore: false },
+      page: 0,
+      focusId: "a",
     });
   });
 
   it("goes back a page when the page empties, or stays on the first one", () => {
     expect(afterReadingDeleted(loaded("a"), "a", 2, 2)).toMatchObject({ page: 1, focusId: null });
     expect(afterReadingDeleted(loaded("a"), "a", 0, 2)).toEqual({
-      list: { rows: [], hasMore: false }, page: 0, focusId: null,
+      list: { rows: [], hasMore: false },
+      page: 0,
+      focusId: null,
     });
   });
 
   it("leaves the page alone and focuses the heading for a row it doesn't hold", () => {
     expect(afterReadingDeleted(loaded("a"), "z", 0, 2)).toEqual({
-      list: { rows: rows("a"), hasMore: false }, page: 0, focusId: null,
+      list: { rows: rows("a"), hasMore: false },
+      page: 0,
+      focusId: null,
     });
   });
 });

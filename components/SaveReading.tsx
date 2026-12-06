@@ -13,7 +13,17 @@ export type SaveReadingHandle = {
   save: () => Promise<boolean>;
 };
 
-export default function SaveReading({ ref, owner, calculatedFor, reading, saveAttempt, profileId, disabled, onSavedChange, summaryEnabled = false }: {
+export default function SaveReading({
+  ref,
+  owner,
+  calculatedFor,
+  reading,
+  saveAttempt,
+  profileId,
+  disabled,
+  onSavedChange,
+  summaryEnabled = false,
+}: {
   /** Whether the reader can ask for a day summary (Gemini configured), for the help text. */
   summaryEnabled?: boolean;
   ref?: Ref<SaveReadingHandle>;
@@ -44,7 +54,9 @@ export default function SaveReading({ ref, owner, calculatedFor, reading, saveAt
     let { error } = await client.from("phase_saved_readings").upsert(row, { onConflict: "id" });
     // 23503: the linked person was deleted meanwhile (e.g. in another tab). Save it unlinked.
     if (error?.code === "23503" && row.profile_id) {
-      ({ error } = await client.from("phase_saved_readings").upsert({ ...row, profile_id: null }, { onConflict: "id" }));
+      ({ error } = await client
+        .from("phase_saved_readings")
+        .upsert({ ...row, profile_id: null }, { onConflict: "id" }));
     }
     if (error) throw error;
   }
@@ -56,8 +68,8 @@ export default function SaveReading({ ref, owner, calculatedFor, reading, saveAt
     // A summary hidden by a language switch stays in the saved reading; a new one replaces it.
     const merged = reading.summary || !keptSummary ? reading : { ...reading, summary: keptSummary };
     const patch = { reading: merged, profile_id: profileId ?? null };
-    const run = (values: typeof patch) => client.from("phase_saved_readings")
-      .update(values).eq("id", id).eq("user_id", owner).select("id");
+    const run = (values: typeof patch) =>
+      client.from("phase_saved_readings").update(values).eq("id", id).eq("user_id", owner).select("id");
     let { data, error } = await run(patch);
     if (error?.code === "23503" && patch.profile_id) ({ data, error } = await run({ ...patch, profile_id: null }));
     if (error) throw error;
@@ -101,8 +113,12 @@ export default function SaveReading({ ref, owner, calculatedFor, reading, saveAt
         saveAttempt.reset();
         setState({ status: "idle" });
       })
-      .catch(() => setState((current) => current.status === "saved" ? { ...current, failedVersion: version } : current))
-      .finally(() => { syncing.current = false; });
+      .catch(() =>
+        setState((current) => (current.status === "saved" ? { ...current, failedVersion: version } : current))
+      )
+      .finally(() => {
+        syncing.current = false;
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `update` reads the same props `version` encodes.
   }, [state, version, disabled, saveAttempt]);
 
@@ -111,21 +127,40 @@ export default function SaveReading({ ref, owner, calculatedFor, reading, saveAt
       {state.status === "saved" ? (
         <p role="status" className="text-sm text-arcana-mist">
           {copy.saved}{" "}
-          <Link href={`/journal/${state.id}`} className="rounded-sm text-arcana-accent underline underline-offset-4 focus-ring">
+          <Link
+            href={`/journal/${state.id}`}
+            className="rounded-sm text-arcana-accent underline underline-offset-4 focus-ring"
+          >
             {copy.open}
           </Link>
         </p>
       ) : (
         <>
-          <Button size="sm" shape="pill" className="min-h-11" aria-describedby={helpId} onClick={save} disabled={disabled} isLoading={state.status === "saving"}>
+          <Button
+            size="sm"
+            shape="pill"
+            className="min-h-11"
+            aria-describedby={helpId}
+            onClick={save}
+            disabled={disabled}
+            isLoading={state.status === "saving"}
+          >
             {copy.save}
           </Button>
-          <p id={helpId} className="text-xs text-arcana-mist">{saveHelp(language, summaryEnabled)}</p>
+          <p id={helpId} className="text-xs text-arcana-mist">
+            {saveHelp(language, summaryEnabled)}
+          </p>
         </>
       )}
-      {state.status === "failed" && <p role="alert" className="text-sm text-arcana-danger">{copy.saveFailed}</p>}
+      {state.status === "failed" && (
+        <p role="alert" className="text-sm text-arcana-danger">
+          {copy.saveFailed}
+        </p>
+      )}
       {state.status === "saved" && state.failedVersion === version && (
-        <p role="alert" className="text-sm text-arcana-danger">{copy.syncFailed}</p>
+        <p role="alert" className="text-sm text-arcana-danger">
+          {copy.syncFailed}
+        </p>
       )}
     </div>
   );

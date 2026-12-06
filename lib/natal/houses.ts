@@ -43,10 +43,7 @@ export function midheaven(ramcDeg: number, obliquity: number): number {
  */
 function risingPoint(ramcDeg: number, obliquity: number, poleHeight: number): number {
   return normalizeDegrees(
-    Math.atan2(
-      cos(ramcDeg),
-      -(sin(ramcDeg) * cos(obliquity) + tan(poleHeight) * sin(obliquity))
-    ) / RAD
+    Math.atan2(cos(ramcDeg), -(sin(ramcDeg) * cos(obliquity) + tan(poleHeight) * sin(obliquity))) / RAD
   );
 }
 
@@ -120,11 +117,7 @@ function placidusCusp(
  * that cutoff, any cusp whose iteration fails or a result whose cusps are not
  * in zodiacal order is treated as a failure.
  */
-export function placidusCusps(
-  ramcDeg: number,
-  obliquity: number,
-  latitude: number
-): number[] | null {
+export function placidusCusps(ramcDeg: number, obliquity: number, latitude: number): number[] | null {
   if (Math.abs(latitude) >= 90 - obliquity) return null;
 
   const mc = midheaven(ramcDeg, obliquity);
@@ -143,9 +136,7 @@ export function placidusCusps(
  * runs forward without overshooting: every step positive and together exactly
  * the half circle from MC to IC (an out-of-order cusp adds 360°).
  */
-function quadrantCusps(
-  mc: number, c11: number, c12: number, asc: number, c2: number, c3: number
-): number[] | null {
+function quadrantCusps(mc: number, c11: number, c12: number, asc: number, c2: number, c3: number): number[] | null {
   const ic = normalizeDegrees(mc + 180);
   const easternHalf = [mc, c11, c12, asc, c2, c3, ic];
   let covered = 0;
@@ -157,11 +148,7 @@ function quadrantCusps(
   if (Math.abs(covered - 180) > 1e-6) return null;
 
   const opposite = (deg: number) => normalizeDegrees(deg + 180);
-  return [
-    asc, c2, c3, ic,
-    opposite(c11), opposite(c12), opposite(asc), opposite(c2),
-    opposite(c3), mc, c11, c12,
-  ];
+  return [asc, c2, c3, ic, opposite(c11), opposite(c12), opposite(asc), opposite(c2), opposite(c3), mc, c11, c12];
 }
 
 /**
@@ -247,23 +234,23 @@ export function wholeSignCusps(ascendantDeg: number): number[] {
   return Array.from({ length: 12 }, (_, i) => normalizeDegrees(first + i * 30));
 }
 
-
 /** Cusps for one system, or null where it is undefined (Placidus and Koch near the poles). */
-export function houseCusps(
-  system: HouseSystem,
-  ramcDeg: number,
-  obliquity: number,
-  latitude: number
-): number[] | null {
+export function houseCusps(system: HouseSystem, ramcDeg: number, obliquity: number, latitude: number): number[] | null {
   const asc = ascendant(ramcDeg, obliquity, latitude);
   const mc = midheaven(ramcDeg, obliquity);
   switch (system) {
-    case "placidus": return placidusCusps(ramcDeg, obliquity, latitude);
-    case "koch": return kochCusps(ramcDeg, obliquity, latitude);
-    case "regiomontanus": return regiomontanusCusps(ramcDeg, obliquity, latitude);
-    case "porphyry": return porphyryCusps(asc, mc);
-    case "equal": return equalCusps(asc);
-    case "whole-sign": return wholeSignCusps(asc);
+    case "placidus":
+      return placidusCusps(ramcDeg, obliquity, latitude);
+    case "koch":
+      return kochCusps(ramcDeg, obliquity, latitude);
+    case "regiomontanus":
+      return regiomontanusCusps(ramcDeg, obliquity, latitude);
+    case "porphyry":
+      return porphyryCusps(asc, mc);
+    case "equal":
+      return equalCusps(asc);
+    case "whole-sign":
+      return wholeSignCusps(asc);
   }
 }
 
@@ -285,11 +272,7 @@ export interface AnglesAndHouses {
  * place. A system that is undefined here (Placidus, Koch beyond the polar
  * circles) falls back to Whole Sign and is marked as such.
  */
-export function computeAnglesAndHouses(
-  date: Date,
-  latitude: number,
-  longitude: number
-): AnglesAndHouses {
+export function computeAnglesAndHouses(date: Date, latitude: number, longitude: number): AnglesAndHouses {
   const lat = Math.max(-MAX_LATITUDE, Math.min(MAX_LATITUDE, latitude));
   const obliquity = trueObliquity(date);
   const armc = ramc(date, longitude);

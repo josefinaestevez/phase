@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
-  NEW_PROFILE, UNSAVED_RESULTS, isDefaultMeName, parseProfiles, personSwitcherState, profileBirthData, profileEdit, profileFields, profileLabel, profileUpdateOutcome,
+  NEW_PROFILE,
+  UNSAVED_RESULTS,
+  isDefaultMeName,
+  parseProfiles,
+  personSwitcherState,
+  profileBirthData,
+  profileEdit,
+  profileFields,
+  profileLabel,
+  profileUpdateOutcome,
   sameBirthDetails,
 } from "@/lib/profiles";
 import { validateTransitRequest } from "@/lib/validation";
@@ -28,7 +37,11 @@ describe("saved profiles", () => {
   it("turns a saved profile back into form data, trimming seconds and treating no time as unknown", () => {
     const [profile] = parseProfiles([row]);
     expect(profileBirthData(profile)).toEqual({
-      birthDate: "1990-06-15", birthTime: "14:30", birthPlace: "Buenos Aires, Argentina", lat: -34.6, lon: -58.38,
+      birthDate: "1990-06-15",
+      birthTime: "14:30",
+      birthPlace: "Buenos Aires, Argentina",
+      lat: -34.6,
+      lon: -58.38,
     });
     expect(profileBirthData({ ...profile, birth_time: null }).birthTime).toBeUndefined();
   });
@@ -36,7 +49,12 @@ describe("saved profiles", () => {
   it("only writes complete details with a name, never a timezone", () => {
     const data = { birthDate: "1990-06-15", birthPlace: "Lima", lat: -12, lon: -77, timezone: "America/Lima" };
     expect(profileFields(data, "  Sam ")).toEqual({
-      name: "Sam", birth_date: "1990-06-15", birth_time: null, birth_place: "Lima", lat: -12, lon: -77,
+      name: "Sam",
+      birth_date: "1990-06-15",
+      birth_time: null,
+      birth_place: "Lima",
+      lat: -12,
+      lon: -77,
     });
     expect(profileFields(data, "   ")).toBeNull();
     expect(profileFields({ ...data, lat: undefined }, "Sam")).toBeNull();
@@ -75,22 +93,46 @@ describe("personSwitcherState", () => {
 
   it("shows the current person with nothing to apply until someone else is picked", () => {
     expect(personSwitcherState(people, "alex")).toEqual({ current: "alex", selected: "alex", canShow: false });
-    expect(personSwitcherState(people, "alex", { on: "alex", id: "sam" })).toEqual({ current: "alex", selected: "sam", canShow: true });
-    expect(personSwitcherState(people, "alex", { on: "alex", id: NEW_PROFILE })).toMatchObject({ selected: NEW_PROFILE, canShow: true });
+    expect(personSwitcherState(people, "alex", { on: "alex", id: "sam" })).toEqual({
+      current: "alex",
+      selected: "sam",
+      canShow: true,
+    });
+    expect(personSwitcherState(people, "alex", { on: "alex", id: NEW_PROFILE })).toMatchObject({
+      selected: NEW_PROFILE,
+      canShow: true,
+    });
     // Picking the current person again (e.g. arrowing back) leaves nothing to apply.
-    expect(personSwitcherState(people, "alex", { on: "alex", id: "alex" })).toMatchObject({ selected: "alex", canShow: false });
+    expect(personSwitcherState(people, "alex", { on: "alex", id: "alex" })).toMatchObject({
+      selected: "alex",
+      canShow: false,
+    });
   });
 
   it("treats results for unsaved details as their own, unpickable option", () => {
-    expect(personSwitcherState(people, undefined)).toEqual({ current: UNSAVED_RESULTS, selected: UNSAVED_RESULTS, canShow: false });
+    expect(personSwitcherState(people, undefined)).toEqual({
+      current: UNSAVED_RESULTS,
+      selected: UNSAVED_RESULTS,
+      canShow: false,
+    });
     expect(personSwitcherState(people, "deleted")).toMatchObject({ current: UNSAVED_RESULTS, canShow: false });
-    expect(personSwitcherState(people, undefined, { on: UNSAVED_RESULTS, id: "sam" })).toMatchObject({ selected: "sam", canShow: true });
+    expect(personSwitcherState(people, undefined, { on: UNSAVED_RESULTS, id: "sam" })).toMatchObject({
+      selected: "sam",
+      canShow: true,
+    });
   });
 
   it("drops a pick once the results change or the picked person is gone", () => {
     // Switched to Sam: the pick made on Alex's results no longer applies.
-    expect(personSwitcherState(people, "sam", { on: "alex", id: NEW_PROFILE })).toEqual({ current: "sam", selected: "sam", canShow: false });
-    expect(personSwitcherState(["alex"], "alex", { on: "alex", id: "sam" })).toMatchObject({ selected: "alex", canShow: false });
+    expect(personSwitcherState(people, "sam", { on: "alex", id: NEW_PROFILE })).toEqual({
+      current: "sam",
+      selected: "sam",
+      canShow: false,
+    });
+    expect(personSwitcherState(["alex"], "alex", { on: "alex", id: "sam" })).toMatchObject({
+      selected: "alex",
+      canShow: false,
+    });
   });
 });
 
@@ -108,7 +150,9 @@ describe("profileEdit", () => {
     // Writing the stored details again doesn't fire the trigger; it only overwrites a change made
     // in another tab since the list was loaded.
     expect(profileEdit(alex, same, "  Alexandra ", "Me")).toEqual({
-      changes: profileFields(same, "Alexandra"), detailsChanged: false, unchanged: false,
+      changes: profileFields(same, "Alexandra"),
+      detailsChanged: false,
+      unchanged: false,
     });
     expect(profileEdit(alex, same, "Alex", "Me")).toMatchObject({ unchanged: true });
   });
@@ -132,7 +176,9 @@ describe("profileEdit", () => {
   });
 
   it("keeps places within 1000 characters and names within 80", () => {
-    expect(changes(profileEdit(alex, { ...same, birthPlace: "x".repeat(1200) }, "Alex", "Me"))).toMatchObject({ birth_place: "x".repeat(1000) });
+    expect(changes(profileEdit(alex, { ...same, birthPlace: "x".repeat(1200) }, "Alex", "Me"))).toMatchObject({
+      birth_place: "x".repeat(1000),
+    });
     expect(changes(profileEdit(alex, same, "y".repeat(100), "Me")).name).toHaveLength(80);
   });
 

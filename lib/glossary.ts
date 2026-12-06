@@ -11,7 +11,12 @@ import { pageCopy } from "@/lib/page-copy";
 export type GlossaryGroup = "planets" | "signs" | "houses" | "aspects" | "points" | "techniques";
 
 export const GLOSSARY_GROUPS: readonly GlossaryGroup[] = [
-  "planets", "signs", "houses", "aspects", "points", "techniques",
+  "planets",
+  "signs",
+  "houses",
+  "aspects",
+  "points",
+  "techniques",
 ];
 
 type HouseNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
@@ -81,12 +86,22 @@ const OUTER_PLANET_WHERE = {
 function sign(
   en: { definition: string; why: string; sun: string },
   es: { name: string; definition: string; why: string; sun: string },
-  name: ZodiacSign,
+  name: ZodiacSign
 ): GlossaryEntry {
   return {
     group: "signs",
-    en: { name, definition: en.definition, why: `${en.why} The Sun passes through it from about ${en.sun}.`, where: SIGN_WHERE.en },
-    es: { name: es.name, definition: es.definition, why: `${es.why} El Sol lo recorre aproximadamente ${es.sun}.`, where: SIGN_WHERE.es },
+    en: {
+      name,
+      definition: en.definition,
+      why: `${en.why} The Sun passes through it from about ${en.sun}.`,
+      where: SIGN_WHERE.en,
+    },
+    es: {
+      name: es.name,
+      definition: es.definition,
+      why: `${es.why} El Sol lo recorre aproximadamente ${es.sun}.`,
+      where: SIGN_WHERE.es,
+    },
   };
 }
 
@@ -124,13 +139,15 @@ export const GLOSSARY: Record<GlossaryTerm, GlossaryEntry> = {
       name: "Moon",
       definition: "Associated with emotions, moods and what makes you feel safe.",
       why: "It moves the fastest, through a whole sign in about two and a half days, so its transits come and go within a day or so.",
-      where: "In your birth chart and in transits; without a birth time, its natal position may be off by up to about 7°.",
+      where:
+        "In your birth chart and in transits; without a birth time, its natal position may be off by up to about 7°.",
     },
     es: {
       name: "Luna",
       definition: "Se asocia con las emociones, los estados de ánimo y lo que te da seguridad.",
       why: "Es la que se mueve más rápido: recorre un signo entero en unos dos días y medio, así que sus tránsitos van y vienen en alrededor de un día.",
-      where: "En tu carta natal y en los tránsitos. Sin una hora de nacimiento, su posición natal puede desviarse hasta unos 7°.",
+      where:
+        "En tu carta natal y en los tránsitos. Sin una hora de nacimiento, su posición natal puede desviarse hasta unos 7°.",
     },
   },
   Mercury: {
@@ -263,7 +280,8 @@ export const GLOSSARY: Record<GlossaryTerm, GlossaryEntry> = {
     },
     es: {
       name: "Retrógrado",
-      definition: "Desde la Tierra, el planeta parecía retroceder. Se suele interpretar como un giro de sus temas hacia el interior.",
+      definition:
+        "Desde la Tierra, el planeta parecía retroceder. Se suele interpretar como un giro de sus temas hacia el interior.",
       why: "Es un efecto óptico, no un retroceso real, y el Sol y la Luna nunca lo están. Muchas personas lo leen como un momento para revisar o rehacer los temas de ese planeta.",
       where: "Se marca con ℞ en la lista de planetas de tu carta natal y en la rueda.",
     },
@@ -276,89 +294,208 @@ export const GLOSSARY: Record<GlossaryTerm, GlossaryEntry> = {
       name: "Elements",
       definition: "The four groups the signs fall into, fire, earth, air and water, each with a basic temperament.",
       why: "Fire (Aries, Leo, Sagittarius) is spirited, earth (Taurus, Virgo, Capricorn) practical, air (Gemini, Libra, Aquarius) curious and social, and water (Cancer, Scorpio, Pisces) emotional.",
-      where: "Not shown on their own in Phase yet: each sign below names its element, so you can see which ones your planets lean toward.",
+      where:
+        "Not shown on their own in Phase yet: each sign below names its element, so you can see which ones your planets lean toward.",
     },
     es: {
       name: "Elementos",
-      definition: "Los cuatro grupos en los que se reparten los signos, fuego, tierra, aire y agua, cada uno con un temperamento básico.",
+      definition:
+        "Los cuatro grupos en los que se reparten los signos, fuego, tierra, aire y agua, cada uno con un temperamento básico.",
       why: "El fuego (Aries, Leo, Sagitario) es entusiasta; la tierra (Tauro, Virgo, Capricornio), práctica; el aire (Géminis, Libra, Acuario), curioso y sociable; y el agua (Cáncer, Escorpio, Piscis), emocional.",
-      where: "Phase todavía no los muestra por separado: cada signo de este glosario indica su elemento, así puedes ver hacia cuáles se inclinan tus planetas.",
+      where:
+        "Phase todavía no los muestra por separado: cada signo de este glosario indica su elemento, así puedes ver hacia cuáles se inclinan tus planetas.",
     },
   },
   modalities: {
     group: "signs",
     en: {
       name: "Modalities",
-      definition: "The three ways the signs move energy: cardinal signs start things, fixed signs sustain them and mutable signs adapt.",
+      definition:
+        "The three ways the signs move energy: cardinal signs start things, fixed signs sustain them and mutable signs adapt.",
       why: "Cardinal: Aries, Cancer, Libra, Capricorn; fixed: Taurus, Leo, Scorpio, Aquarius; mutable: Gemini, Virgo, Sagittarius, Pisces. Together with the element, it gives each sign its character.",
       where: "Not shown on their own in Phase yet: each sign below names its modality.",
     },
     es: {
       name: "Modalidades",
-      definition: "Las tres formas en que los signos mueven la energía: los cardinales inician, los fijos sostienen y los mutables se adaptan.",
+      definition:
+        "Las tres formas en que los signos mueven la energía: los cardinales inician, los fijos sostienen y los mutables se adaptan.",
       why: "Cardinales: Aries, Cáncer, Libra y Capricornio; fijos: Tauro, Leo, Escorpio y Acuario; mutables: Géminis, Virgo, Sagitario y Piscis. Junto con el elemento, la modalidad le da a cada signo su carácter.",
       where: "Phase todavía no las muestra por separado: cada signo de este glosario indica su modalidad.",
     },
   },
   Aries: sign(
-    { definition: "A cardinal fire sign associated with courage, initiative and quick, direct starts.", why: "Planets in Aries tend to act fast and head-on.", sun: "March 21 to April 19" },
-    { name: "Aries", definition: "Un signo de fuego cardinal asociado con el coraje, la iniciativa y los comienzos rápidos y directos.", why: "Los planetas en Aries suelen actuar rápido y de frente.", sun: "del 21 de marzo al 19 de abril" },
-    "Aries",
+    {
+      definition: "A cardinal fire sign associated with courage, initiative and quick, direct starts.",
+      why: "Planets in Aries tend to act fast and head-on.",
+      sun: "March 21 to April 19",
+    },
+    {
+      name: "Aries",
+      definition:
+        "Un signo de fuego cardinal asociado con el coraje, la iniciativa y los comienzos rápidos y directos.",
+      why: "Los planetas en Aries suelen actuar rápido y de frente.",
+      sun: "del 21 de marzo al 19 de abril",
+    },
+    "Aries"
   ),
   Taurus: sign(
-    { definition: "A fixed earth sign associated with steadiness, comfort, the senses and patience.", why: "Planets in Taurus look for security and move at their own pace.", sun: "April 20 to May 20" },
-    { name: "Tauro", definition: "Un signo de tierra fijo asociado con la estabilidad, el disfrute, los sentidos y la paciencia.", why: "Los planetas en Tauro buscan seguridad y avanzan a su propio ritmo.", sun: "del 20 de abril al 20 de mayo" },
-    "Taurus",
+    {
+      definition: "A fixed earth sign associated with steadiness, comfort, the senses and patience.",
+      why: "Planets in Taurus look for security and move at their own pace.",
+      sun: "April 20 to May 20",
+    },
+    {
+      name: "Tauro",
+      definition: "Un signo de tierra fijo asociado con la estabilidad, el disfrute, los sentidos y la paciencia.",
+      why: "Los planetas en Tauro buscan seguridad y avanzan a su propio ritmo.",
+      sun: "del 20 de abril al 20 de mayo",
+    },
+    "Taurus"
   ),
   Gemini: sign(
-    { definition: "A mutable air sign associated with curiosity, conversation, variety and quick thinking.", why: "Planets in Gemini want to learn, talk and try several things at once.", sun: "May 21 to June 20" },
-    { name: "Géminis", definition: "Un signo de aire mutable asociado con la curiosidad, la conversación, la variedad y la agilidad mental.", why: "Los planetas en Géminis quieren aprender, conversar y probar varias cosas a la vez.", sun: "del 21 de mayo al 20 de junio" },
-    "Gemini",
+    {
+      definition: "A mutable air sign associated with curiosity, conversation, variety and quick thinking.",
+      why: "Planets in Gemini want to learn, talk and try several things at once.",
+      sun: "May 21 to June 20",
+    },
+    {
+      name: "Géminis",
+      definition:
+        "Un signo de aire mutable asociado con la curiosidad, la conversación, la variedad y la agilidad mental.",
+      why: "Los planetas en Géminis quieren aprender, conversar y probar varias cosas a la vez.",
+      sun: "del 21 de mayo al 20 de junio",
+    },
+    "Gemini"
   ),
   Cancer: sign(
-    { definition: "A cardinal water sign associated with care, home, memory and protecting what you love.", why: "Planets in Cancer act from feeling and look after their own.", sun: "June 21 to July 22" },
-    { name: "Cáncer", definition: "Un signo de agua cardinal asociado con el cuidado, el hogar, la memoria y la protección de lo que quieres.", why: "Los planetas en Cáncer actúan desde la emoción y cuidan a los suyos.", sun: "del 21 de junio al 22 de julio" },
-    "Cancer",
+    {
+      definition: "A cardinal water sign associated with care, home, memory and protecting what you love.",
+      why: "Planets in Cancer act from feeling and look after their own.",
+      sun: "June 21 to July 22",
+    },
+    {
+      name: "Cáncer",
+      definition:
+        "Un signo de agua cardinal asociado con el cuidado, el hogar, la memoria y la protección de lo que quieres.",
+      why: "Los planetas en Cáncer actúan desde la emoción y cuidan a los suyos.",
+      sun: "del 21 de junio al 22 de julio",
+    },
+    "Cancer"
   ),
   Leo: sign(
-    { definition: "A fixed fire sign associated with warmth, creativity, pride and generosity.", why: "Planets in Leo want to express themselves and be seen.", sun: "July 23 to August 22" },
-    { name: "Leo", definition: "Un signo de fuego fijo asociado con la calidez, la creatividad, el orgullo y la generosidad.", why: "Los planetas en Leo quieren expresarse y que los vean.", sun: "del 23 de julio al 22 de agosto" },
-    "Leo",
+    {
+      definition: "A fixed fire sign associated with warmth, creativity, pride and generosity.",
+      why: "Planets in Leo want to express themselves and be seen.",
+      sun: "July 23 to August 22",
+    },
+    {
+      name: "Leo",
+      definition: "Un signo de fuego fijo asociado con la calidez, la creatividad, el orgullo y la generosidad.",
+      why: "Los planetas en Leo quieren expresarse y que los vean.",
+      sun: "del 23 de julio al 22 de agosto",
+    },
+    "Leo"
   ),
   Virgo: sign(
-    { definition: "A mutable earth sign associated with attention to detail, usefulness, health and improvement.", why: "Planets in Virgo want to understand, sort and make things work better.", sun: "August 23 to September 22" },
-    { name: "Virgo", definition: "Un signo de tierra mutable asociado con la atención al detalle, la utilidad, la salud y la mejora.", why: "Los planetas en Virgo quieren entender, ordenar y hacer que las cosas funcionen mejor.", sun: "del 23 de agosto al 22 de septiembre" },
-    "Virgo",
+    {
+      definition: "A mutable earth sign associated with attention to detail, usefulness, health and improvement.",
+      why: "Planets in Virgo want to understand, sort and make things work better.",
+      sun: "August 23 to September 22",
+    },
+    {
+      name: "Virgo",
+      definition: "Un signo de tierra mutable asociado con la atención al detalle, la utilidad, la salud y la mejora.",
+      why: "Los planetas en Virgo quieren entender, ordenar y hacer que las cosas funcionen mejor.",
+      sun: "del 23 de agosto al 22 de septiembre",
+    },
+    "Virgo"
   ),
   Libra: sign(
-    { definition: "A cardinal air sign associated with balance, partnership, fairness and beauty.", why: "Planets in Libra seek harmony and work best alongside someone.", sun: "September 23 to October 22" },
-    { name: "Libra", definition: "Un signo de aire cardinal asociado con el equilibrio, la pareja, la justicia y la belleza.", why: "Los planetas en Libra buscan armonía y funcionan mejor en compañía.", sun: "del 23 de septiembre al 22 de octubre" },
-    "Libra",
+    {
+      definition: "A cardinal air sign associated with balance, partnership, fairness and beauty.",
+      why: "Planets in Libra seek harmony and work best alongside someone.",
+      sun: "September 23 to October 22",
+    },
+    {
+      name: "Libra",
+      definition: "Un signo de aire cardinal asociado con el equilibrio, la pareja, la justicia y la belleza.",
+      why: "Los planetas en Libra buscan armonía y funcionan mejor en compañía.",
+      sun: "del 23 de septiembre al 22 de octubre",
+    },
+    "Libra"
   ),
   Scorpio: sign(
-    { definition: "A fixed water sign associated with intensity, depth, loyalty and transformation.", why: "Planets in Scorpio go deep, feel strongly and don’t do things halfway.", sun: "October 23 to November 21" },
-    { name: "Escorpio", definition: "Un signo de agua fijo asociado con la intensidad, la profundidad, la lealtad y la transformación.", why: "Los planetas en Escorpio van a fondo, sienten con fuerza y no hacen nada a medias.", sun: "del 23 de octubre al 21 de noviembre" },
-    "Scorpio",
+    {
+      definition: "A fixed water sign associated with intensity, depth, loyalty and transformation.",
+      why: "Planets in Scorpio go deep, feel strongly and don’t do things halfway.",
+      sun: "October 23 to November 21",
+    },
+    {
+      name: "Escorpio",
+      definition: "Un signo de agua fijo asociado con la intensidad, la profundidad, la lealtad y la transformación.",
+      why: "Los planetas en Escorpio van a fondo, sienten con fuerza y no hacen nada a medias.",
+      sun: "del 23 de octubre al 21 de noviembre",
+    },
+    "Scorpio"
   ),
   Sagittarius: sign(
-    { definition: "A mutable fire sign associated with adventure, meaning, honesty and the big picture.", why: "Planets in Sagittarius look for meaning, freedom and a wider view.", sun: "November 22 to December 21" },
-    { name: "Sagitario", definition: "Un signo de fuego mutable asociado con la aventura, la búsqueda de sentido, la franqueza y la mirada amplia.", why: "Los planetas en Sagitario buscan sentido, libertad y horizontes más amplios.", sun: "del 22 de noviembre al 21 de diciembre" },
-    "Sagittarius",
+    {
+      definition: "A mutable fire sign associated with adventure, meaning, honesty and the big picture.",
+      why: "Planets in Sagittarius look for meaning, freedom and a wider view.",
+      sun: "November 22 to December 21",
+    },
+    {
+      name: "Sagitario",
+      definition:
+        "Un signo de fuego mutable asociado con la aventura, la búsqueda de sentido, la franqueza y la mirada amplia.",
+      why: "Los planetas en Sagitario buscan sentido, libertad y horizontes más amplios.",
+      sun: "del 22 de noviembre al 21 de diciembre",
+    },
+    "Sagittarius"
   ),
   Capricorn: sign(
-    { definition: "A cardinal earth sign associated with ambition, discipline, patience and responsibility.", why: "Planets in Capricorn work steadily toward long-term goals.", sun: "December 22 to January 19" },
-    { name: "Capricornio", definition: "Un signo de tierra cardinal asociado con la ambición, la disciplina, la paciencia y la responsabilidad.", why: "Los planetas en Capricornio trabajan con constancia hacia metas a largo plazo.", sun: "del 22 de diciembre al 19 de enero" },
-    "Capricorn",
+    {
+      definition: "A cardinal earth sign associated with ambition, discipline, patience and responsibility.",
+      why: "Planets in Capricorn work steadily toward long-term goals.",
+      sun: "December 22 to January 19",
+    },
+    {
+      name: "Capricornio",
+      definition:
+        "Un signo de tierra cardinal asociado con la ambición, la disciplina, la paciencia y la responsabilidad.",
+      why: "Los planetas en Capricornio trabajan con constancia hacia metas a largo plazo.",
+      sun: "del 22 de diciembre al 19 de enero",
+    },
+    "Capricorn"
   ),
   Aquarius: sign(
-    { definition: "A fixed air sign associated with independence, ideals, friendship and fresh ideas.", why: "Planets in Aquarius think for themselves and care about the group and the future.", sun: "January 20 to February 18" },
-    { name: "Acuario", definition: "Un signo de aire fijo asociado con la independencia, los ideales, la amistad y las ideas nuevas.", why: "Los planetas en Acuario piensan por su cuenta y se interesan por el grupo y el futuro.", sun: "del 20 de enero al 18 de febrero" },
-    "Aquarius",
+    {
+      definition: "A fixed air sign associated with independence, ideals, friendship and fresh ideas.",
+      why: "Planets in Aquarius think for themselves and care about the group and the future.",
+      sun: "January 20 to February 18",
+    },
+    {
+      name: "Acuario",
+      definition: "Un signo de aire fijo asociado con la independencia, los ideales, la amistad y las ideas nuevas.",
+      why: "Los planetas en Acuario piensan por su cuenta y se interesan por el grupo y el futuro.",
+      sun: "del 20 de enero al 18 de febrero",
+    },
+    "Aquarius"
   ),
   Pisces: sign(
-    { definition: "A mutable water sign associated with empathy, imagination, sensitivity and letting go.", why: "Planets in Pisces are receptive, intuitive and sensitive to the mood around them.", sun: "February 19 to March 20" },
-    { name: "Piscis", definition: "Un signo de agua mutable asociado con la empatía, la imaginación, la sensibilidad y el saber soltar.", why: "Los planetas en Piscis son receptivos, intuitivos y sensibles al clima que los rodea.", sun: "del 19 de febrero al 20 de marzo" },
-    "Pisces",
+    {
+      definition: "A mutable water sign associated with empathy, imagination, sensitivity and letting go.",
+      why: "Planets in Pisces are receptive, intuitive and sensitive to the mood around them.",
+      sun: "February 19 to March 20",
+    },
+    {
+      name: "Piscis",
+      definition:
+        "Un signo de agua mutable asociado con la empatía, la imaginación, la sensibilidad y el saber soltar.",
+      why: "Los planetas en Piscis son receptivos, intuitivos y sensibles al clima que los rodea.",
+      sun: "del 19 de febrero al 20 de marzo",
+    },
+    "Pisces"
   ),
 
   // Houses
@@ -368,28 +505,34 @@ export const GLOSSARY: Record<GlossaryTerm, GlossaryEntry> = {
       name: "House",
       definition: "One of twelve slices of the sky at your birth, each tied to an area of everyday life.",
       why: "A planet’s house shows where in life its themes are most likely to play out.",
-      where: "In your birth chart’s Houses table, next to each planet and as the inner numbers on the wheel; houses need a birth time.",
+      where:
+        "In your birth chart’s Houses table, next to each planet and as the inner numbers on the wheel; houses need a birth time.",
     },
     es: {
       name: "Casa",
       definition: "Una de las doce secciones del cielo al nacer, cada una vinculada a un ámbito de la vida cotidiana.",
       why: "La casa de un planeta muestra en qué ámbito de la vida es más probable que se manifiesten sus temas.",
-      where: "En la tabla de casas de tu carta natal, junto a cada planeta y en los números interiores de la rueda. Las casas requieren una hora de nacimiento.",
+      where:
+        "En la tabla de casas de tu carta natal, junto a cada planeta y en los números interiores de la rueda. Las casas requieren una hora de nacimiento.",
     },
   },
   "house systems": {
     group: "houses",
     en: {
       name: "House systems",
-      definition: "Different methods for dividing the sky into the twelve houses, so a planet may land in a different house.",
+      definition:
+        "Different methods for dividing the sky into the twelve houses, so a planet may land in a different house.",
       why: "Placidus, Phase’s default, is the most common today and Whole Sign the oldest; Koch, Equal, Porphyry and Regiomontanus are the other options. They mostly matter for planets near the edge of a house.",
-      where: "Under Chart settings in your birth chart; near the poles, where some systems can’t be calculated, Phase uses Whole Sign houses.",
+      where:
+        "Under Chart settings in your birth chart; near the poles, where some systems can’t be calculated, Phase uses Whole Sign houses.",
     },
     es: {
       name: "Sistemas de casas",
-      definition: "Distintos métodos para dividir el cielo en las doce casas; según cuál uses, un planeta puede caer en otra casa.",
+      definition:
+        "Distintos métodos para dividir el cielo en las doce casas; según cuál uses, un planeta puede caer en otra casa.",
       why: "Placidus, el predeterminado de Phase, es el más usado hoy y signos enteros, el más antiguo; Koch, casas iguales, Porfirio y Regiomontano son las otras opciones. Importan sobre todo para los planetas que están cerca del límite de una casa.",
-      where: "En «Configuración de la carta», dentro de tu carta natal. Cerca de los polos, donde algunos sistemas no se pueden calcular, Phase usa signos enteros.",
+      where:
+        "En «Configuración de la carta», dentro de tu carta natal. Cerca de los polos, donde algunos sistemas no se pueden calcular, Phase usa signos enteros.",
     },
   },
   "house-1": house(1, {
@@ -512,7 +655,8 @@ export const GLOSSARY: Record<GlossaryTerm, GlossaryEntry> = {
     },
     es: {
       name: "Trígono",
-      definition: "Los planetas están a 120°. Es un ángulo armónico en el que las cosas suelen fluir con poco esfuerzo.",
+      definition:
+        "Los planetas están a 120°. Es un ángulo armónico en el que las cosas suelen fluir con poco esfuerzo.",
       why: "Trae facilidad y talento natural, aunque por ser tan cómodo es fácil darlo por sentado.",
       where: ASPECT_WHERE.es,
     },
@@ -538,13 +682,16 @@ export const GLOSSARY: Record<GlossaryTerm, GlossaryEntry> = {
       name: "Orb",
       definition: "How far, in degrees, the angle is from exact; the smaller it is, the stronger the influence.",
       why: "It tells you how loud a transit is: Phase calls it strong within 2°, moderate within 5° and mild beyond that.",
-      where: "Next to every aspect in transit cards and in your birth chart; the chart lists the orbs it allows below its aspects.",
+      where:
+        "Next to every aspect in transit cards and in your birth chart; the chart lists the orbs it allows below its aspects.",
     },
     es: {
       name: "Orbe",
-      definition: "La distancia en grados respecto al ángulo exacto. Cuanto menor es, más fuerte se considera la influencia.",
+      definition:
+        "La distancia en grados respecto al ángulo exacto. Cuanto menor es, más fuerte se considera la influencia.",
       why: "Indica con cuánta fuerza se siente un tránsito: Phase lo llama fuerte hasta 2°, moderado hasta 5° y leve a partir de ahí.",
-      where: "Junto a cada aspecto, en las tarjetas de tránsito y en tu carta natal. Debajo de los aspectos de la carta se indican los orbes que se admiten.",
+      where:
+        "Junto a cada aspecto, en las tarjetas de tránsito y en tu carta natal. Debajo de los aspectos de la carta se indican los orbes que se admiten.",
     },
   },
 
@@ -559,7 +706,8 @@ export const GLOSSARY: Record<GlossaryTerm, GlossaryEntry> = {
     },
     es: {
       name: "Ascendente",
-      definition: "El signo que aparecía en el horizonte oriental cuando naciste, asociado a cómo te presentas al mundo.",
+      definition:
+        "El signo que aparecía en el horizonte oriental cuando naciste, asociado a cómo te presentas al mundo.",
       why: "También llamado signo ascendente, marca el inicio de la casa 1 y tiñe la primera impresión que das. Cambia de signo aproximadamente cada dos horas.",
       where: "En los ángulos de tu carta natal y como AC en la rueda. Requiere una hora de nacimiento.",
     },
@@ -583,15 +731,19 @@ export const GLOSSARY: Record<GlossaryTerm, GlossaryEntry> = {
     group: "points",
     en: {
       name: "Lunar nodes",
-      definition: "Where the Moon's path crosses the Sun's, often read as the North Node's growth and the South Node's habits.",
+      definition:
+        "Where the Moon's path crosses the Sun's, often read as the North Node's growth and the South Node's habits.",
       why: "They are points, not bodies, and always sit exactly opposite each other; many read them as a pull between what’s familiar and where you’re growing.",
-      where: "In your birth chart’s list of planets and nodes (☊ North, ☋ South), with conjunctions to your planets among the aspects.",
+      where:
+        "In your birth chart’s list of planets and nodes (☊ North, ☋ South), with conjunctions to your planets among the aspects.",
     },
     es: {
       name: "Nodos lunares",
-      definition: "Los puntos donde se cruzan las trayectorias de la Luna y el Sol. El nodo norte se asocia con el crecimiento y el sur con los hábitos.",
+      definition:
+        "Los puntos donde se cruzan las trayectorias de la Luna y el Sol. El nodo norte se asocia con el crecimiento y el sur con los hábitos.",
       why: "Son puntos, no cuerpos celestes, y siempre están exactamente opuestos. Muchas personas los leen como una tensión entre lo conocido y hacia dónde creces.",
-      where: "En la lista de planetas y nodos de tu carta natal (☊ norte, ☋ sur); sus conjunciones con tus planetas aparecen entre los aspectos.",
+      where:
+        "En la lista de planetas y nodos de tu carta natal (☊ norte, ☋ sur); sus conjunciones con tus planetas aparecen entre los aspectos.",
     },
   },
   "true node": {
@@ -660,13 +812,15 @@ export const GLOSSARY: Record<GlossaryTerm, GlossaryEntry> = {
     group: "techniques",
     en: {
       name: "Natal vs. transit",
-      definition: "Your natal chart is a snapshot that never changes, while transits are today’s moving planets measured against it.",
+      definition:
+        "Your natal chart is a snapshot that never changes, while transits are today’s moving planets measured against it.",
       why: "Think of your natal chart as the instrument and transits as the music being played on it today.",
       where: "The Birth chart page shows the natal side; the Transits page shows where the two meet.",
     },
     es: {
       name: "Natal y tránsito",
-      definition: "Tu carta natal es una foto fija que nunca cambia; los tránsitos son los planetas de hoy, que se mueven en relación con ella.",
+      definition:
+        "Tu carta natal es una foto fija que nunca cambia; los tránsitos son los planetas de hoy, que se mueven en relación con ella.",
       why: "Piensa en tu carta natal como el instrumento y en los tránsitos como la música que suena hoy en él.",
       where: "La página de carta natal muestra el lado natal; la de tránsitos, dónde se encuentran ambos.",
     },
@@ -675,28 +829,34 @@ export const GLOSSARY: Record<GlossaryTerm, GlossaryEntry> = {
     group: "techniques",
     en: {
       name: "Birth time accuracy",
-      definition: "How exact your birth time is, which decides how reliable your houses, Ascendant, Midheaven and Moon are.",
+      definition:
+        "How exact your birth time is, which decides how reliable your houses, Ascendant, Midheaven and Moon are.",
       why: "The Ascendant moves about a degree every four minutes, so even 15 minutes can shift a house or your rising sign; a birth certificate is a good source.",
-      where: "Birth time is optional in the form; without it, Phase uses local noon, hides houses and angles, and notes the Moon may be off.",
+      where:
+        "Birth time is optional in the form; without it, Phase uses local noon, hides houses and angles, and notes the Moon may be off.",
     },
     es: {
       name: "Precisión de la hora de nacimiento",
-      definition: "Qué tan exacta es tu hora de nacimiento, de lo que depende la fiabilidad de tus casas, Ascendente, Medio Cielo y Luna.",
+      definition:
+        "Qué tan exacta es tu hora de nacimiento, de lo que depende la fiabilidad de tus casas, Ascendente, Medio Cielo y Luna.",
       why: "El Ascendente avanza alrededor de un grado cada cuatro minutos, así que incluso 15 minutos pueden cambiar una casa o tu signo ascendente. El acta de nacimiento suele ser una buena fuente.",
-      where: "La hora de nacimiento es opcional en el formulario. Sin ella, Phase usa el mediodía local, oculta las casas y los ángulos, y avisa que la Luna puede desviarse.",
+      where:
+        "La hora de nacimiento es opcional en el formulario. Sin ella, Phase usa el mediodía local, oculta las casas y los ángulos, y avisa que la Luna puede desviarse.",
     },
   },
   "solar return": {
     group: "techniques",
     en: {
       name: "Solar return",
-      definition: "A chart cast for the moment each year when the Sun returns to its exact place at your birth, around your birthday.",
+      definition:
+        "A chart cast for the moment each year when the Sun returns to its exact place at your birth, around your birthday.",
       why: "Astrologers read it as the tone of the year ahead, from one birthday to the next.",
       where: "Not in Phase yet; it’s planned for a future update.",
     },
     es: {
       name: "Revolución solar",
-      definition: "Una carta calculada para el momento en que el Sol vuelve cada año a su posición exacta de tu nacimiento, cerca de tu cumpleaños.",
+      definition:
+        "Una carta calculada para el momento en que el Sol vuelve cada año a su posición exacta de tu nacimiento, cerca de tu cumpleaños.",
       why: "Se lee como el tono del año que empieza, de un cumpleaños al siguiente.",
       where: "Todavía no está en Phase; está prevista para una próxima actualización.",
     },
@@ -707,13 +867,16 @@ export const GLOSSARY: Record<GlossaryTerm, GlossaryEntry> = {
       name: "Synastry",
       definition: "Comparing two birth charts to see the aspects one person’s planets make to the other’s.",
       why: "It describes the dynamics of a relationship, romantic or not: where it flows easily and where it rubs.",
-      where: "Not in Phase yet, though you can already save other people’s details and open their birth charts to compare by eye.",
+      where:
+        "Not in Phase yet, though you can already save other people’s details and open their birth charts to compare by eye.",
     },
     es: {
       name: "Sinastría",
-      definition: "La comparación de dos cartas natales para ver qué aspectos forman los planetas de una persona con los de la otra.",
+      definition:
+        "La comparación de dos cartas natales para ver qué aspectos forman los planetas de una persona con los de la otra.",
       why: "Describe la dinámica de un vínculo, sea o no de pareja: dónde fluye con facilidad y dónde hay roces.",
-      where: "Todavía no está en Phase, aunque ya puedes guardar los datos de otras personas y abrir sus cartas natales para compararlas a simple vista.",
+      where:
+        "Todavía no está en Phase, aunque ya puedes guardar los datos de otras personas y abrir sus cartas natales para compararlas a simple vista.",
     },
   },
 };
@@ -722,9 +885,11 @@ export const GLOSSARY_TERMS = Object.keys(GLOSSARY) as GlossaryTerm[];
 
 type NeutralText = Partial<Pick<GlossaryText, "definition" | "why">>;
 
-const neutralHouse = (n: HouseNumber) => (language: Language): NeutralText => ({
-  definition: `${pageCopy[language].areaOfLife}: ${houseTheme(n, language, false)}.`,
-});
+const neutralHouse =
+  (n: HouseNumber) =>
+  (language: Language): NeutralText => ({
+    definition: `${pageCopy[language].areaOfLife}: ${houseTheme(n, language, false)}.`,
+  });
 
 /**
  * For someone else's details (lib/readings/wording.ts): the definitions and why-it-matters texts that
@@ -742,7 +907,9 @@ const NEUTRAL: Partial<Record<GlossaryTerm, Record<Language, NeutralText>>> = {
   },
   Mercury: {
     en: { why: "Its transits often show up in conversations, messages, plans and how quickly decisions get made." },
-    es: { why: "Sus tránsitos suelen notarse en las conversaciones, los mensajes, los planes y en la rapidez para decidir." },
+    es: {
+      why: "Sus tránsitos suelen notarse en las conversaciones, los mensajes, los planes y en la rapidez para decidir.",
+    },
   },
   Venus: {
     en: {
@@ -759,18 +926,27 @@ const NEUTRAL: Partial<Record<GlossaryTerm, Record<Language, NeutralText>>> = {
     es: { why: "Muestra cómo una persona va tras lo que quiere y cómo maneja el enojo y la competencia." },
   },
   Uranus: {
-    en: { why: "It spends about seven years in each sign, so people born around the same time share it; its transits feel personal when they touch someone’s own planets." },
-    es: { why: "Pasa unos siete años en cada signo, así que lo comparten quienes nacieron en la misma época. Sus tránsitos se vuelven personales cuando tocan los planetas propios." },
+    en: {
+      why: "It spends about seven years in each sign, so people born around the same time share it; its transits feel personal when they touch someone’s own planets.",
+    },
+    es: {
+      why: "Pasa unos siete años en cada signo, así que lo comparten quienes nacieron en la misma época. Sus tránsitos se vuelven personales cuando tocan los planetas propios.",
+    },
   },
   Cancer: {
     en: { definition: "A cardinal water sign associated with care, home, memory and protecting loved ones." },
-    es: { definition: "Un signo de agua cardinal asociado con el cuidado, el hogar, la memoria y la protección de los seres queridos." },
+    es: {
+      definition:
+        "Un signo de agua cardinal asociado con el cuidado, el hogar, la memoria y la protección de los seres queridos.",
+    },
   },
   "house-1": { en: neutralHouse(1)("en"), es: neutralHouse(1)("es") },
   "house-2": { en: neutralHouse(2)("en"), es: neutralHouse(2)("es") },
   sextile: {
     en: { definition: "The planets are 60° apart, an easy angle that offers small openings to whoever acts on them." },
-    es: { definition: "Los planetas están a 60°. Es un ángulo favorable que ofrece pequeñas oportunidades a quien actúa." },
+    es: {
+      definition: "Los planetas están a 60°. Es un ángulo favorable que ofrece pequeñas oportunidades a quien actúa.",
+    },
   },
   opposition: {
     en: { definition: "The planets sit on opposite sides of the sky, calling for a balance between two pulls." },
@@ -778,15 +954,24 @@ const NEUTRAL: Partial<Record<GlossaryTerm, Record<Language, NeutralText>>> = {
   },
   ascendant: {
     en: { definition: "The sign rising on the eastern horizon at birth, linked to how someone meets the world." },
-    es: { definition: "El signo que aparecía en el horizonte oriental en el momento del nacimiento, asociado a cómo una persona se presenta al mundo." },
+    es: {
+      definition:
+        "El signo que aparecía en el horizonte oriental en el momento del nacimiento, asociado a cómo una persona se presenta al mundo.",
+    },
   },
   midheaven: {
     en: { definition: "The highest point of the sky at birth, linked to public life and direction." },
-    es: { definition: "El punto más alto del cielo en el momento del nacimiento, asociado a la vida pública y el rumbo." },
+    es: {
+      definition: "El punto más alto del cielo en el momento del nacimiento, asociado a la vida pública y el rumbo.",
+    },
   },
   "lunar nodes": {
-    en: { why: "They are points, not bodies, and always sit exactly opposite each other; many read them as a pull between what’s familiar and where someone is growing." },
-    es: { why: "Son puntos, no cuerpos celestes, y siempre están exactamente opuestos. Muchas personas los leen como una tensión entre lo conocido y hacia dónde crece una persona." },
+    en: {
+      why: "They are points, not bodies, and always sit exactly opposite each other; many read them as a pull between what’s familiar and where someone is growing.",
+    },
+    es: {
+      why: "Son puntos, no cuerpos celestes, y siempre están exactamente opuestos. Muchas personas los leen como una tensión entre lo conocido y hacia dónde crece una persona.",
+    },
   },
   "true node": {
     en: { definition: "The node's exact position at birth, which wobbles a little; Phase uses it by default." },
@@ -794,7 +979,9 @@ const NEUTRAL: Partial<Record<GlossaryTerm, Record<Language, NeutralText>>> = {
   },
   transit: {
     en: { why: "Transits are about timing: what’s being stirred up in someone’s life right now, and for how long." },
-    es: { why: "Los tránsitos hablan del momento: qué se está moviendo en la vida de una persona ahora y durante cuánto tiempo." },
+    es: {
+      why: "Los tránsitos hablan del momento: qué se está moviendo en la vida de una persona ahora y durante cuánto tiempo.",
+    },
   },
 };
 

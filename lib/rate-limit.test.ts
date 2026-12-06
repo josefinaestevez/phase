@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  IntervalScheduler,
-  SlidingWindowLimiter,
-  TtlCache,
-  WindowRateLimiter,
-  normalizeQuery,
-} from "./rate-limit";
+import { IntervalScheduler, SlidingWindowLimiter, TtlCache, WindowRateLimiter, normalizeQuery } from "./rate-limit";
 
 describe("normalizeQuery", () => {
   it("trims, lowercases and collapses whitespace", () => {

@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { birthDetailsKey } from "@/lib/journal";
 import {
-  addedTimePlan, addedTimeToKeep, addingTimeAsks, dependsOnBirthTime, isBirthTime, savedReadingFits, withBirthTime,
+  addedTimePlan,
+  addedTimeToKeep,
+  addingTimeAsks,
+  dependsOnBirthTime,
+  isBirthTime,
+  savedReadingFits,
+  withBirthTime,
 } from "@/lib/readings/birth-time";
 import { alex, alexDetails, me, myDetails, newDetails } from "@/lib/readings/test-fixtures";
 
@@ -66,7 +72,7 @@ describe("saving the added time", () => {
     expect(addedTimePlan(false, null, undefined)).toEqual({ person: null, saveTarget: undefined });
   });
 
-  it("updates the person only when ticked, under their saved name (like \"Update … saved details\")", () => {
+  it('updates the person only when ticked, under their saved name (like "Update … saved details")', () => {
     expect(addedTimeToKeep(alex, true)).toEqual({ isSelf: false, name: "Alex" });
     expect(addedTimeToKeep({ ...me, birth_time: null }, true)).toEqual({ isSelf: true, name: "Jo" });
     expect(addedTimeToKeep(alex, false)).toBeNull();
@@ -76,7 +82,9 @@ describe("saving the added time", () => {
 
 describe("today's saved reading", () => {
   it("stands in for the details it was calculated for", () => {
-    expect(savedReadingFits({ birthTimeKnown: false, detailsKey: birthDetailsKey(alexDetails) }, alexDetails)).toBe(true);
+    expect(savedReadingFits({ birthTimeKnown: false, detailsKey: birthDetailsKey(alexDetails) }, alexDetails)).toBe(
+      true
+    );
     expect(savedReadingFits({ birthTimeKnown: true, detailsKey: birthDetailsKey(myDetails) }, myDetails)).toBe(true);
   });
 

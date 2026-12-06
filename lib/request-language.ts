@@ -7,7 +7,8 @@ export const getRequestLanguage = cache(async () => {
   if (isLanguage(saved)) return { language: saved, hasPreference: true };
 
   const accepted = (await headers()).get("accept-language") ?? "";
-  const preferred = accepted.split(",")
+  const preferred = accepted
+    .split(",")
     .map((entry) => {
       const [tag, weight] = entry.trim().toLowerCase().split(";");
       return {

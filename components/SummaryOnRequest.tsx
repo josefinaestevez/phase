@@ -42,12 +42,22 @@ export default function SummaryOnRequest(props: SummaryOnRequestProps) {
  * Pressing the button replaces it with the loading card, so focus moves to the container while it
  * loads; a failure is announced and focus moves to its "Try again" button.
  */
-function LocalizedSummaryOnRequest({ birthData, body, endpoint, copy, shown, onResolved, onUnavailable }: SummaryOnRequestProps) {
+function LocalizedSummaryOnRequest({
+  birthData,
+  body,
+  endpoint,
+  copy,
+  shown,
+  onResolved,
+  onUnavailable,
+}: SummaryOnRequestProps) {
   const [state, setState] = useState<RequestState>("idle");
   const [attempt, setAttempt] = useState(0);
   const container = useRef<HTMLDivElement>(null);
   const retryButton = useRef<HTMLButtonElement>(null);
-  const { t: { chart: t } } = usePersonLanguage();
+  const {
+    t: { chart: t },
+  } = usePersonLanguage();
 
   useEffect(() => {
     if (state === "requested") container.current?.focus();

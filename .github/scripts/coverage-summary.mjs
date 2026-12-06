@@ -61,7 +61,7 @@ for (const [name, data] of rows) {
 if (typeof libMinimum === "number") {
   const passed = percent(lib.lines) >= libMinimum;
   console.log(
-    `\n\`lib/\` lines: ${format(lib.lines)}, minimum ${libMinimum}% (from \`vitest.config.mts\`): ${passed ? "passed" : "**below the minimum**"}.`,
+    `\n\`lib/\` lines: ${format(lib.lines)}, minimum ${libMinimum}% (from \`vitest.config.mts\`): ${passed ? "passed" : "**below the minimum**"}.`
   );
 } else {
   console.log("\nThe `lib/` line minimum is set in `vitest.config.mts` (could not be read here).");

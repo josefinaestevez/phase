@@ -36,7 +36,13 @@ export const ExplanationsContext = createContext<ExplanationsContextValue>({
  * paragraphs live in the caller's state (`texts`, `onResolved`), so it can save them or keep them
  * across a language switch; a request still pending is never sent twice, React StrictMode included.
  */
-export default function ExplanationsProvider({ body, texts, onResolved, scope, children }: {
+export default function ExplanationsProvider({
+  body,
+  texts,
+  onResolved,
+  scope,
+  children,
+}: {
   /** The request's birth details (and chart settings); null for no requests. Keep it referentially stable. */
   body: object | null;
   texts: Explanations;
@@ -60,48 +66,52 @@ export default function ExplanationsProvider({ body, texts, onResolved, scope, c
 
   const keyFor = useCallback(
     (target: ExplainTarget) => (scope ? `${scope}|${sectionKey(target)}` : sectionKey(target)),
-    [scope],
+    [scope]
   );
 
-  const load = useCallback((target: ExplainTarget, language: Language, forSelf: boolean) => {
-    if (!body) return;
-    const key = keyFor(target);
-    const id = `${key}|${language}`;
-    if (texts[key]?.[language]) return;
-    if (pending.current.body !== body) pending.current = { body, ids: new Set() };
-    const { ids } = pending.current;
-    if (ids.has(id)) return;
-    ids.add(id);
-    setStatus((all) => ({ ...all, [id]: "loading" }));
+  const load = useCallback(
+    (target: ExplainTarget, language: Language, forSelf: boolean) => {
+      if (!body) return;
+      const key = keyFor(target);
+      const id = `${key}|${language}`;
+      if (texts[key]?.[language]) return;
+      if (pending.current.body !== body) pending.current = { body, ids: new Set() };
+      const { ids } = pending.current;
+      if (ids.has(id)) return;
+      ids.add(id);
+      setStatus((all) => ({ ...all, [id]: "loading" }));
 
-    const settle = (next?: Status) => setStatus((all) => {
-      const rest = { ...all };
-      if (next) rest[id] = next;
-      else delete rest[id];
-      return rest;
-    });
-    fetch("/api/explain", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...body, language, forSelf, section: target }),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    })
-      .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
-      .then((value: unknown) => {
-        // Answers for details no longer shown are dropped.
-        if (latest.current !== body) return;
-        onResolved?.(key, language, explanationResponseSchema.parse(value).paragraph);
-        settle();
+      const settle = (next?: Status) =>
+        setStatus((all) => {
+          const rest = { ...all };
+          if (next) rest[id] = next;
+          else delete rest[id];
+          return rest;
+        });
+      fetch("/api/explain", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...body, language, forSelf, section: target }),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       })
-      .catch(() => {
-        if (latest.current === body) settle("failed");
-      })
-      .finally(() => ids.delete(id));
-  }, [body, keyFor, onResolved, texts]);
+        .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
+        .then((value: unknown) => {
+          // Answers for details no longer shown are dropped.
+          if (latest.current !== body) return;
+          onResolved?.(key, language, explanationResponseSchema.parse(value).paragraph);
+          settle();
+        })
+        .catch(() => {
+          if (latest.current === body) settle("failed");
+        })
+        .finally(() => ids.delete(id));
+    },
+    [body, keyFor, onResolved, texts]
+  );
 
   const value = useMemo(
     () => ({ live: Boolean(body), texts, status, keyFor, load }),
-    [body, texts, status, keyFor, load],
+    [body, texts, status, keyFor, load]
   );
   return <ExplanationsContext.Provider value={value}>{children}</ExplanationsContext.Provider>;
 }

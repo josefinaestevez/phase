@@ -54,9 +54,7 @@ Return JSON only — no markdown, no code fences, no explanation.`;
  * system used (not the one requested) lets charts without houses, and
  * Placidus/Koch charts that fell back to Whole Sign, share entries.
  */
-export function natalSummaryCacheKey(
-  input: TransitRequest, view: ChartView, language: Language = "en",
-): string {
+export function natalSummaryCacheKey(input: TransitRequest, view: ChartView, language: Language = "en"): string {
   const coordinate = (value: number | undefined) => (value == null ? "" : value.toFixed(4));
   return [
     "natal",
@@ -91,8 +89,9 @@ export function natalChartFacts(chart: ChartView): { placements: string; aspects
       : "\n\nBirth time unknown: no ascendant or houses; the Moon's sign may be uncertain.";
 
   const nodes = [chart.nodes.north, chart.nodes.south]
-    .map(({ node, longitude, house }) =>
-      `- ${chart.nodeType === "mean" ? "Mean" : "True"} ${node} in ${toZodiacDegree(longitude).sign}${house ? `, house ${house}` : ""}`
+    .map(
+      ({ node, longitude, house }) =>
+        `- ${chart.nodeType === "mean" ? "Mean" : "True"} ${node} in ${toZodiacDegree(longitude).sign}${house ? `, house ${house}` : ""}`
     )
     .join("\n");
   const houseSystem = chart.houses ? `\nHouse system: ${chart.houses.system}.` : "";
@@ -118,7 +117,7 @@ export function buildNatalSummaryPrompt(chart: ChartView): string {
 export async function generateNatalSummary(
   chart: ChartView,
   deadline = geminiDeadline(),
-  language: Language = "en",
+  language: Language = "en"
 ): Promise<SummaryResponse> {
   return generateJson({
     prompt: buildNatalSummaryPrompt(chart),

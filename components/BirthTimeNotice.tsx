@@ -14,7 +14,14 @@ import { useLanguage } from "@/components/LanguageProvider";
  * and where to find the time, with Add birth time to enter it in place and recalculate. For a saved
  * person, the reader can also save the time to their details ("Update … saved details", unticked).
  */
-export default function BirthTimeNotice({ view, signedIn, saveTarget, busy = false, marked = true, onAdd }: {
+export default function BirthTimeNotice({
+  view,
+  signedIn,
+  saveTarget,
+  busy = false,
+  marked = true,
+  onAdd,
+}: {
   view: ReadingsView;
   /** Whether the results carry ≈ marks (sample transits don't), so the intro can refer to them. */
   marked?: boolean;
@@ -67,10 +74,14 @@ export default function BirthTimeNotice({ view, signedIn, saveTarget, busy = fal
       aria-labelledby={headingId}
       className="mb-8 rounded-lg border border-arcana-accent/20 bg-arcana-accent/5 px-5 py-4 font-sans text-sm leading-relaxed text-arcana-parchment/90"
     >
-      <h2 id={headingId} className="mb-2 font-serif text-lg font-light text-arcana-parchment">{copy.title}</h2>
+      <h2 id={headingId} className="mb-2 font-serif text-lg font-light text-arcana-parchment">
+        {copy.title}
+      </h2>
       <p className="text-arcana-mist">{marked ? copy.intro : copy.introUnmarked}</p>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-arcana-parchment/80">
-        {lessAccurate(language, view).map((item) => <li key={item}>{item}</li>)}
+        {lessAccurate(language, view).map((item) => (
+          <li key={item}>{item}</li>
+        ))}
       </ul>
       <Disclosure className="mt-3" summary={copy.more}>
         <div className="space-y-2 border-l border-arcana-accent/15 pl-3 text-arcana-mist">
@@ -116,8 +127,20 @@ export default function BirthTimeNotice({ view, signedIn, saveTarget, busy = fal
           )}
           {signedIn && <p className="text-xs text-arcana-muted">{copy.newReading}</p>}
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" size="sm" shape="pill" className="min-h-11" isLoading={busy}>{copy.recalculate}</Button>
-            <Button type="button" variant="ghost" size="sm" shape="pill" className="min-h-11" disabled={busy} onClick={close}>{copy.cancel}</Button>
+            <Button type="submit" size="sm" shape="pill" className="min-h-11" isLoading={busy}>
+              {copy.recalculate}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              shape="pill"
+              className="min-h-11"
+              disabled={busy}
+              onClick={close}
+            >
+              {copy.cancel}
+            </Button>
           </div>
         </form>
       ) : (

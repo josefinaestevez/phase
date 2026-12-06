@@ -98,7 +98,9 @@ describe("POST /api/summary", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(SUMMARY);
     const [{ prompt, systemInstruction }] = gemini.generateJson.mock.calls[0];
-    expect(prompt).toMatch(/^- \w+ (conjunction|sextile|square|trine|opposition) natal \w+ \(orb [\d.]+°, (strong|moderate|mild)\)$/m);
+    expect(prompt).toMatch(
+      /^- \w+ (conjunction|sextile|square|trine|opposition) natal \w+ \(orb [\d.]+°, (strong|moderate|mild)\)$/m
+    );
     expect(`${prompt}${systemInstruction}`).not.toContain(injection);
   });
 

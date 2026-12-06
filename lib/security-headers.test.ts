@@ -19,9 +19,7 @@ describe("contentSecurityPolicy", () => {
   });
 
   it("lets the browser reach the Supabase origin only", () => {
-    const csp = directives(
-      contentSecurityPolicy({ isDev: false, supabaseUrl: "https://abc.supabase.co/some/path" })
-    );
+    const csp = directives(contentSecurityPolicy({ isDev: false, supabaseUrl: "https://abc.supabase.co/some/path" }));
     expect(csp["connect-src"]).toBe("'self' https://abc.supabase.co");
   });
 

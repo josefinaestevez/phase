@@ -3,13 +3,13 @@ import { choosesMine, findSavedPerson, offersMine, typedName } from "@/lib/readi
 import { detailsForSelf, ownResults } from "@/lib/readings/wording";
 import { alex, me, myDetails, newDetails } from "@/lib/readings/test-fixtures";
 
-describe("\"your\" or neutral wording", () => {
-  it("always says \"your\" to guests", () => {
+describe('"your" or neutral wording', () => {
+  it('always says "your" to guests', () => {
     expect(detailsForSelf(false, alex, false)).toBe(true);
     expect(ownResults(false, alex, false)).toBe(true);
   });
 
-  it("words the form for the picked person, otherwise for the \"Mine\" choice", () => {
+  it('words the form for the picked person, otherwise for the "Mine" choice', () => {
     expect(detailsForSelf(true, me, false)).toBe(true);
     expect(detailsForSelf(true, alex, true)).toBe(false);
     expect(detailsForSelf(true, null, true)).toBe(true);

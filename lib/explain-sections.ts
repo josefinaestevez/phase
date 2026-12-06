@@ -23,7 +23,9 @@ export function transitSection(transit: Transit, birthTimeKnown?: boolean): Expl
 }
 
 export function natalPositionsSection(
-  transits: Transit[], natalPositions: PlanetPosition[], birthTimeKnown?: boolean,
+  transits: Transit[],
+  natalPositions: PlanetPosition[],
+  birthTimeKnown?: boolean
 ): ExplainSection {
   return {
     kind: "natalPositions",
@@ -63,19 +65,22 @@ export function chartSection(chart: ChartView, target: ExplainTarget): ExplainSe
       };
     }
     case "angles":
-      return chart.angles && {
-        kind: "angles",
-        ascendant: toZodiacDegree(chart.angles.ascendant).sign,
-        midheaven: toZodiacDegree(chart.angles.midheaven).sign,
-      };
+      return (
+        chart.angles && {
+          kind: "angles",
+          ascendant: toZodiacDegree(chart.angles.ascendant).sign,
+          midheaven: toZodiacDegree(chart.angles.midheaven).sign,
+        }
+      );
     case "houses":
       return chart.houses && { kind: "houses", system: chart.houses.system };
     case "aspects":
       return {
         kind: "aspects",
         count: chart.aspects.length + chart.nodes.contacts.length,
-        approximate: chart.aspects.some(({ planetA, planetB }) => chartApproximate(chart, planetA, planetB))
-          || chart.nodes.contacts.some(({ planet }) => chartApproximate(chart, planet)),
+        approximate:
+          chart.aspects.some(({ planetA, planetB }) => chartApproximate(chart, planetA, planetB)) ||
+          chart.nodes.contacts.some(({ planet }) => chartApproximate(chart, planet)),
       };
     default:
       return undefined;

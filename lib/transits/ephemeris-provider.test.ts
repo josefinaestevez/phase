@@ -1,11 +1,6 @@
 import { Body } from "astronomy-engine";
 import { describe, expect, it } from "vitest";
-import {
-  buildBirthDate,
-  findAspect,
-  getAngularDifference,
-  getEclipticLongitude,
-} from "./ephemeris-provider";
+import { buildBirthDate, findAspect, getAngularDifference, getEclipticLongitude } from "./ephemeris-provider";
 
 describe("getAngularDifference", () => {
   it("returns the shortest arc between two longitudes", () => {

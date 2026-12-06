@@ -8,7 +8,16 @@ import type { Language } from "@/lib/language";
 import type { Planet, Transit } from "@/types";
 
 const PLANETS = [
-  "Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto",
+  "Sun",
+  "Moon",
+  "Mercury",
+  "Venus",
+  "Mars",
+  "Jupiter",
+  "Saturn",
+  "Uranus",
+  "Neptune",
+  "Pluto",
 ] as const satisfies readonly Planet[];
 
 /** Longest paragraph kept: the model is asked for 2-3 sentences, so this only trims a runaway answer. */
@@ -35,8 +44,7 @@ export const explainRequestSchema = z.object({
 });
 
 /** Sections shown with today's transits (and saved with them); the rest belong to the birth chart. */
-export const isTransitTarget = (target: ExplainTarget) =>
-  target.kind === "transit" || target.kind === "natalPositions";
+export const isTransitTarget = (target: ExplainTarget) => target.kind === "transit" || target.kind === "natalPositions";
 
 /** A stable name for the section: "transit:Sun-square-Moon", "planet:Venus", "houses". */
 export function sectionKey(target: ExplainTarget): string {
@@ -48,7 +56,11 @@ export function sectionKey(target: ExplainTarget): string {
 /** Paragraphs loaded on the page or saved with a reading: section key → language → text. */
 export type Explanations = Record<string, Partial<Record<Language, string>>>;
 
-const text = z.string().trim().min(1).transform((value) => value.slice(0, MAX_EXPLANATION_LENGTH));
+const text = z
+  .string()
+  .trim()
+  .min(1)
+  .transform((value) => value.slice(0, MAX_EXPLANATION_LENGTH));
 
 /** As saved in a journal reading. At most one entry per transit plus the natal positions. */
 export const explanationsSchema = z
@@ -65,7 +77,10 @@ export function withExplanation(all: Explanations, key: string, language: Langua
  * which can't ask for another) the other language's, marked with its language for screen readers.
  */
 export function shownExplanation(
-  all: Explanations | undefined, key: string, language: Language, fallback = false,
+  all: Explanations | undefined,
+  key: string,
+  language: Language,
+  fallback = false
 ): { text: string; language: Language } | undefined {
   const entry = all?.[key];
   if (!entry) return undefined;

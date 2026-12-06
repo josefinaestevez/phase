@@ -87,10 +87,7 @@ export function findNatalAspects(planets: { planet: Planet; longitude: number }[
 }
 
 /** Planets within NODE_ORB of either node, tightest first. */
-export function findNodeContacts(
-  planets: { planet: Planet; longitude: number }[],
-  north: number
-): NodeContact[] {
+export function findNodeContacts(planets: { planet: Planet; longitude: number }[], north: number): NodeContact[] {
   const nodes: [LunarNode, number][] = [
     ["North Node", north],
     ["South Node", normalizeDegrees(north + 180)],
@@ -113,11 +110,7 @@ export function findNodeContacts(
   return contacts.sort((a, b) => a.orb - b.orb);
 }
 
-function nodeLongitudes(
-  type: NodeType,
-  date: Date,
-  planets: { planet: Planet; longitude: number }[]
-): NodeLongitudes {
+function nodeLongitudes(type: NodeType, date: Date, planets: { planet: Planet; longitude: number }[]): NodeLongitudes {
   const north = northNode(date, type);
   return {
     north,
@@ -137,9 +130,7 @@ export function computeNatalChart(birthData: BirthData): NatalChart {
   const birthMoment = buildBirthDate(birthData);
   const { lat, lon, timezone, birthTime } = birthData;
   const frame =
-    birthTime && timezone != null && lat != null && lon != null
-      ? computeAnglesAndHouses(birthMoment, lat, lon)
-      : null;
+    birthTime && timezone != null && lat != null && lon != null ? computeAnglesAndHouses(birthMoment, lat, lon) : null;
 
   const planets: NatalPlanet[] = CHART_PLANETS.map((planet) => ({
     ...longitudeToPosition(planet, getEclipticLongitude(PLANET_TO_BODY[planet], birthMoment)),

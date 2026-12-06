@@ -4,14 +4,32 @@ const API = "/api/feedback";
 
 for (const example of [
   {
-    language: "en", locale: "en-US", title: "Feedback", footer: "Feedback", type: "What kind of feedback?",
-    idea: "Idea", message: "Your message", email: "Your email (optional)", submit: "Send feedback",
-    thanks: "Thank you", back: "Back to Phase", error: /feedback wasn’t sent/,
+    language: "en",
+    locale: "en-US",
+    title: "Feedback",
+    footer: "Feedback",
+    type: "What kind of feedback?",
+    idea: "Idea",
+    message: "Your message",
+    email: "Your email (optional)",
+    submit: "Send feedback",
+    thanks: "Thank you",
+    back: "Back to Phase",
+    error: /feedback wasn’t sent/,
   },
   {
-    language: "es", locale: "es-AR", title: "Comentarios", footer: "Comentarios", type: "¿Qué tipo de comentario?",
-    idea: "Idea", message: "Tu mensaje", email: "Tu correo (opcional)", submit: "Enviar comentarios",
-    thanks: "Gracias", back: "Volver a Phase", error: /no se enviaron tus comentarios/,
+    language: "es",
+    locale: "es-AR",
+    title: "Comentarios",
+    footer: "Comentarios",
+    type: "¿Qué tipo de comentario?",
+    idea: "Idea",
+    message: "Tu mensaje",
+    email: "Tu correo (opcional)",
+    submit: "Enviar comentarios",
+    thanks: "Gracias",
+    back: "Volver a Phase",
+    error: /no se enviaron tus comentarios/,
   },
 ] as const) {
   test.describe(`Feedback (${example.language})`, () => {
@@ -20,10 +38,13 @@ for (const example of [
     test("is reached from the footer and sends the type, message and email", async ({ page }) => {
       const bodies: unknown[] = [];
       // Never reaches the route, so no email is sent and Resend is never called.
-      await page.route((url) => url.pathname === API, async (route) => {
-        bodies.push(route.request().postDataJSON());
-        await route.fulfill({ json: { ok: true } });
-      });
+      await page.route(
+        (url) => url.pathname === API,
+        async (route) => {
+          bodies.push(route.request().postDataJSON());
+          await route.fulfill({ json: { ok: true } });
+        }
+      );
 
       await page.goto("/");
       await page.getByRole("contentinfo").getByRole("link", { name: example.footer, exact: true }).click();
@@ -60,8 +81,9 @@ for (const example of [
     });
 
     test("shows an alert and keeps the message when sending fails", async ({ page }) => {
-      await page.route((url) => url.pathname === API, (route) =>
-        route.fulfill({ status: 503, json: { error: "Feedback not configured" } }),
+      await page.route(
+        (url) => url.pathname === API,
+        (route) => route.fulfill({ status: 503, json: { error: "Feedback not configured" } })
       );
       await page.goto("/feedback");
       const message = page.getByLabel(example.message, { exact: true });

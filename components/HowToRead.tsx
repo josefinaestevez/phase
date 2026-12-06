@@ -19,7 +19,9 @@ export default function HowToRead() {
             {ASPECT_TYPES.map((type) => (
               <div key={type}>
                 <dt className="inline font-medium capitalize text-arcana-parchment/80">
-                  <GlossaryLink term={type} inline>{names(type)}</GlossaryLink>
+                  <GlossaryLink term={type} inline>
+                    {names(type)}
+                  </GlossaryLink>
                 </dt>
                 <dd className="inline"> — {define(type, language)}</dd>
               </div>

@@ -7,9 +7,7 @@ export function isLanguage(value: unknown): value is Language {
 }
 
 export function summaryLanguage(body: unknown): Language | null {
-  const value = body && typeof body === "object" && "language" in body
-    ? body.language
-    : undefined;
+  const value = body && typeof body === "object" && "language" in body ? body.language : undefined;
   return value === undefined ? "en" : isLanguage(value) ? value : null;
 }
 

@@ -7,7 +7,6 @@ import type { Language } from "@/lib/language";
 import { usePersonLanguage } from "@/components/ForSelf";
 import type { BirthData } from "@/types";
 
-
 /** Copy that differs between the daily (transits) and the birth chart summary. */
 export interface SummaryCopy {
   title: string;
@@ -109,25 +108,32 @@ function LocalizedSummaryCard({
   );
 }
 
-export function Summary({ summary, copy, language }: {
+export function Summary({
+  summary,
+  copy,
+  language,
+}: {
   summary: SummaryResponse;
   copy: SummaryCopy;
   language?: Language;
 }) {
-  const { t: { summary: t } } = usePersonLanguage();
+  const {
+    t: { summary: t },
+  } = usePersonLanguage();
   const titleId = useId();
   return (
     <Card as="section" variant="accent" aria-labelledby={titleId} className="mb-6">
-      <h2
-        id={titleId}
-        className="mb-3 font-sans text-xs font-medium uppercase tracking-widest text-arcana-accent"
-      >
+      <h2 id={titleId} className="mb-3 font-sans text-xs font-medium uppercase tracking-widest text-arcana-accent">
         {copy.title}
       </h2>
       {summary.headline && (
-        <p lang={language} className="mb-2 font-serif text-xl font-light text-arcana-parchment">{summary.headline}</p>
+        <p lang={language} className="mb-2 font-serif text-xl font-light text-arcana-parchment">
+          {summary.headline}
+        </p>
       )}
-      <p lang={language} className="font-sans text-sm leading-relaxed text-arcana-mist">{summary.summary}</p>
+      <p lang={language} className="font-sans text-sm leading-relaxed text-arcana-mist">
+        {summary.summary}
+      </p>
 
       {summary.themes.length > 0 && (
         <ul aria-label={t.themes} className="mt-4 flex flex-wrap gap-2">

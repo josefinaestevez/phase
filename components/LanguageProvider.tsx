@@ -12,7 +12,11 @@ import { glossaryCopy } from "@/lib/glossary-copy";
 
 const LanguageContext = createContext<Language>("en");
 
-export function LanguageProvider({ children, language, hasPreference }: {
+export function LanguageProvider({
+  children,
+  language,
+  hasPreference,
+}: {
   children: ReactNode;
   language: Language;
   hasPreference: boolean;

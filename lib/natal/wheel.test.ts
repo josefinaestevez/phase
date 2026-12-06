@@ -37,6 +37,11 @@ describe("spreadLongitudes", () => {
   });
 
   it("refuses an impossible layout", () => {
-    expect(() => spreadLongitudes(Array.from({ length: 10 }, (_, i) => i), 40)).toThrow();
+    expect(() =>
+      spreadLongitudes(
+        Array.from({ length: 10 }, (_, i) => i),
+        40
+      )
+    ).toThrow();
   });
 });

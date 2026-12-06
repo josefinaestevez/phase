@@ -18,7 +18,8 @@ Astrology reflection app: today's planetary transits against the user's natal ch
 npm install
 npm run dev        # http://localhost:3000
 npm run lint
-npx tsc --noEmit
+npm run typecheck
+npm run format:check  # Prettier; npm run format fixes
 npm test           # vitest run
 npm run test:coverage  # v8 coverage of lib/ and app/api/; fails if lib/ lines drop below the minimum in vitest.config.mts (raise it over time); app/api/ is reported only
 npx playwright install --only-shell chromium  # once per Playwright version
@@ -44,6 +45,7 @@ CI (`.github/workflows/ci.yml`) runs lint, type check, Vitest with coverage (sum
 ## Conventions
 
 - Imports use the `@/` alias
+- Prettier: double quotes, semicolons, trailing commas (es5), 2 spaces, 120 columns (`npm run format`; CI runs `format:check`)
 - `vitest` and `@vitest/coverage-v8` are pinned to the same exact version; upgrade them together
 - Vitest tests are colocated as `*.test.ts` next to the source and cover pure logic in `lib/` and API routes.
 - Colocation applies to single-route tests; cross-route API contract tests (like `app/api/error-format.test.ts`) live in `app/api/`.

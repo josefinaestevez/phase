@@ -69,9 +69,7 @@ describe("generateSummary", () => {
     generateJson.mockResolvedValueOnce(summary);
     const deadline = Date.now() + 18_000;
     await generateSummary([transit()], deadline);
-    expect(generateJson).toHaveBeenCalledWith(
-      expect.objectContaining({ schema: summaryResponseSchema, deadline })
-    );
+    expect(generateJson).toHaveBeenCalledWith(expect.objectContaining({ schema: summaryResponseSchema, deadline }));
   });
 
   it("adds no retry of its own on top of generateJson", async () => {

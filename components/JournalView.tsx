@@ -12,7 +12,14 @@ import TransitReading from "@/components/TransitReading";
 import ExplanationsProvider from "@/components/ExplanationsProvider";
 import { useAuthUser } from "@/components/useAuthUser";
 import DeleteReadingDialog from "@/components/DeleteReadingDialog";
-import { afterReadingDeleted, journalPage, readingDateSchema, readingSnapshotSchema, type JournalPage, type ReadingSnapshot } from "@/lib/journal";
+import {
+  afterReadingDeleted,
+  journalPage,
+  readingDateSchema,
+  readingSnapshotSchema,
+  type JournalPage,
+  type ReadingSnapshot,
+} from "@/lib/journal";
 import { journalCopy } from "@/lib/journal-copy";
 import type { Language } from "@/lib/language";
 import { profileLabel } from "@/components/ProfileFields";
@@ -32,15 +39,22 @@ export default function JournalView({ readingId }: { readingId?: string }) {
     <div className="flex-1">
       <SiteHeader active={null} />
       <main className="mx-auto max-w-2xl space-y-6 px-4 py-12">
-        <h1 ref={heading} tabIndex={-1} className="font-serif text-3xl text-arcana-parchment focus:outline-none">{journal.title}</h1>
+        <h1 ref={heading} tabIndex={-1} className="font-serif text-3xl text-arcana-parchment focus:outline-none">
+          {journal.title}
+        </h1>
         {!supabaseConfig && <p className="text-arcana-mist">{journal.unavailable}</p>}
-        {user === undefined && <p role="status" className="text-arcana-mist">{journal.loading}</p>}
-        {supabaseConfig && user === null && (
-          <p className="text-arcana-mist">{journal.signIn}</p>
+        {user === undefined && (
+          <p role="status" className="text-arcana-mist">
+            {journal.loading}
+          </p>
         )}
-        {user && (readingId
-          ? <SavedReading key={`${user.id}:${readingId}`} owner={user.id} id={readingId} />
-          : <ReadingList key={user.id} owner={user.id} heading={heading} />)}
+        {supabaseConfig && user === null && <p className="text-arcana-mist">{journal.signIn}</p>}
+        {user &&
+          (readingId ? (
+            <SavedReading key={`${user.id}:${readingId}`} owner={user.id} id={readingId} />
+          ) : (
+            <ReadingList key={user.id} owner={user.id} heading={heading} />
+          ))}
       </main>
     </div>
   );
@@ -88,7 +102,9 @@ function ReadingList({ owner, heading }: { owner: string; heading: Heading }) {
   return (
     <>
       <p className="text-arcana-mist">{copy.intro}</p>
-      <p role="status" className="sr-only">{announced ? copy.deleted : ""}</p>
+      <p role="status" className="sr-only">
+        {announced ? copy.deleted : ""}
+      </p>
       <ReadingPage key={page} owner={owner} page={page} heading={heading} onPage={setPage} onDeleted={deleted} />
     </>
   );
@@ -117,7 +133,13 @@ function readingLabel(calculatedFor: string, profile: LinkedProfile, language: L
   return profile ? `${date} · ${personLabel(profile, language)}` : date;
 }
 
-function ReadingPage({ owner, page, heading, onPage, onDeleted }: {
+function ReadingPage({
+  owner,
+  page,
+  heading,
+  onPage,
+  onDeleted,
+}: {
   owner: string;
   page: number;
   heading: Heading;
@@ -163,7 +185,8 @@ function ReadingPage({ owner, page, heading, onPage, onDeleted }: {
 
     const load = async () => {
       try {
-        const { data, error } = await client.from(TABLE)
+        const { data, error } = await client
+          .from(TABLE)
           .select(`id, calculated_for, ${PROFILE_EMBED}`)
           .eq("user_id", owner)
           .order("calculated_for", { ascending: false })
@@ -172,7 +195,13 @@ function ReadingPage({ owner, page, heading, onPage, onDeleted }: {
           .abortSignal(controller.signal);
         if (stale()) return;
         if (error) failed();
-        else setList(journalPage(data.map((row) => ({ ...row, profile: linkedProfile(row.profile) })), PAGE_SIZE));
+        else
+          setList(
+            journalPage(
+              data.map((row) => ({ ...row, profile: linkedProfile(row.profile) })),
+              PAGE_SIZE
+            )
+          );
       } catch {
         if (!stale()) failed();
       }
@@ -185,8 +214,18 @@ function ReadingPage({ owner, page, heading, onPage, onDeleted }: {
     return () => controller.abort();
   }, [owner, page, reload]);
 
-  if (!list) return <p role="status" className="text-arcana-mist">{copy.loading}</p>;
-  if (list === "error") return <p role="alert" className="text-arcana-danger">{copy.unavailable}</p>;
+  if (!list)
+    return (
+      <p role="status" className="text-arcana-mist">
+        {copy.loading}
+      </p>
+    );
+  if (list === "error")
+    return (
+      <p role="alert" className="text-arcana-danger">
+        {copy.unavailable}
+      </p>
+    );
 
   const { rows } = list;
 
@@ -229,7 +268,10 @@ function ReadingPage({ owner, page, heading, onPage, onDeleted }: {
             <li key={row.id}>
               <Card className="p-0 sm:p-0">
                 <div className="flex items-center">
-                  <Link href={`/journal/${row.id}`} className="block min-w-0 flex-1 rounded-xl p-4 text-arcana-parchment hover:text-arcana-accent focus-ring">
+                  <Link
+                    href={`/journal/${row.id}`}
+                    className="block min-w-0 flex-1 rounded-xl p-4 text-arcana-parchment hover:text-arcana-accent focus-ring"
+                  >
                     <time dateTime={row.calculated_for}>
                       {new Date(row.calculated_for).toLocaleString(locale, { dateStyle: "long", timeStyle: "short" })}
                     </time>
@@ -249,12 +291,26 @@ function ReadingPage({ owner, page, heading, onPage, onDeleted }: {
                     }}
                     className="mr-2 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-arcana-mist transition-colors hover:text-arcana-danger focus-ring"
                   >
-                    <svg aria-hidden viewBox="0 0 16 16" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+                    <svg
+                      aria-hidden
+                      viewBox="0 0 16 16"
+                      width={16}
+                      height={16}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={1.5}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
                       <path d="M2.5 4h11M6 4V2.5h4V4M4 4l.75 9.5h6.5L12 4M6.75 6.5v4.5M9.25 6.5v4.5" />
                     </svg>
                   </button>
                 </div>
-                {failedId === row.id && <p role="alert" className="px-4 pb-4 text-sm text-arcana-danger">{copy.deleteFailed}</p>}
+                {failedId === row.id && (
+                  <p role="alert" className="px-4 pb-4 text-sm text-arcana-danger">
+                    {copy.deleteFailed}
+                  </p>
+                )}
               </Card>
             </li>
           );
@@ -269,8 +325,16 @@ function ReadingPage({ owner, page, heading, onPage, onDeleted }: {
         />
       )}
       <div className="flex flex-wrap gap-2">
-        {page > 0 && <Button variant="ghost" onClick={() => onPage(page - 1)}>{copy.previous}</Button>}
-        {list.hasMore && <Button variant="ghost" onClick={() => onPage(page + 1)}>{copy.next}</Button>}
+        {page > 0 && (
+          <Button variant="ghost" onClick={() => onPage(page - 1)}>
+            {copy.previous}
+          </Button>
+        )}
+        {list.hasMore && (
+          <Button variant="ghost" onClick={() => onPage(page + 1)}>
+            {copy.next}
+          </Button>
+        )}
       </div>
     </>
   );
@@ -295,7 +359,8 @@ function SavedReading({ owner, id }: { owner: string; id: string }) {
 
     const load = async () => {
       try {
-        const { data, error } = await client.from(TABLE)
+        const { data, error } = await client
+          .from(TABLE)
           .select(`calculated_for, reading, ${PROFILE_EMBED}`)
           .eq("id", id)
           .eq("user_id", owner)
@@ -305,13 +370,15 @@ function SavedReading({ owner, id }: { owner: string; id: string }) {
 
         const date = readingDateSchema.safeParse(data?.calculated_for);
         const reading = readingSnapshotSchema.safeParse(data?.reading);
-        setSnapshot(!error && date.success && reading.success
-          ? {
-            calculatedFor: date.data,
-            reading: reading.data,
-            person: linkedProfile(data?.profile),
-          }
-          : "error");
+        setSnapshot(
+          !error && date.success && reading.success
+            ? {
+                calculatedFor: date.data,
+                reading: reading.data,
+                person: linkedProfile(data?.profile),
+              }
+            : "error"
+        );
       } catch {
         if (!controller.signal.aborted) setSnapshot("error");
       }
@@ -337,49 +404,70 @@ function SavedReading({ owner, id }: { owner: string; id: string }) {
 
   return (
     <>
-      <Link href="/journal" className="inline-flex min-h-11 items-center rounded-sm text-arcana-accent underline-offset-4 hover:underline focus-ring">← {journal.back}</Link>
-      {!snapshot && <p role="status" className="text-arcana-mist">{journal.loading}</p>}
-      {snapshot === "error" && <p role="alert" className="text-arcana-danger">{journal.readFailed}</p>}
+      <Link
+        href="/journal"
+        className="inline-flex min-h-11 items-center rounded-sm text-arcana-accent underline-offset-4 hover:underline focus-ring"
+      >
+        ← {journal.back}
+      </Link>
+      {!snapshot && (
+        <p role="status" className="text-arcana-mist">
+          {journal.loading}
+        </p>
+      )}
+      {snapshot === "error" && (
+        <p role="alert" className="text-arcana-danger">
+          {journal.readFailed}
+        </p>
+      )}
       {snapshot && snapshot !== "error" && (
         // Worded "your" only for the reader's own readings; unlinked ones aren't known to be theirs.
         <ForSelfContext.Provider value={snapshot.person?.is_self ?? false}>
-        <div>
-          <h2 className="mb-6 font-serif text-2xl text-arcana-parchment">
-            {personLanguage(base, snapshot.person?.is_self ?? false).copy.datedTitle(new Date(snapshot.calculatedFor).toLocaleDateString(locale, { dateStyle: "long" }))}
-          </h2>
-          {snapshot.person && (
-            <p className="-mt-4 mb-6 text-arcana-mist">{personLabel(snapshot.person, language)}</p>
-          )}
-          {/* The summary the reader asked for before saving, shown as it was saved; reopening never calls Gemini. */}
-          {snapshot.reading.summary && (
-            <Summary summary={snapshot.reading.summary.data} copy={personLanguage(base, snapshot.person?.is_self ?? false).t.summary} language={snapshot.reading.summary.language} />
-          )}
-          {/* "Explain this" shows the paragraphs saved with the reading; it never asks Gemini here. */}
-          <ExplanationsProvider body={null} texts={snapshot.reading.explanations ?? {}}>
-            <TransitReading {...snapshot.reading} />
-          </ExplanationsProvider>
-          <div className="mt-8 space-y-2">
-            <Button
-              variant="ghost"
-              onClick={() => {
-                // A retry starts afresh: the last failure's message goes while the dialog asks again.
-                setDeletion(undefined);
-                setConfirming(true);
-              }}
-            >
-              {journal.delete}
-            </Button>
-            {deletion === "failed" && <p role="alert" className="text-arcana-danger">{journal.deleteFailed}</p>}
+          <div>
+            <h2 className="mb-6 font-serif text-2xl text-arcana-parchment">
+              {personLanguage(base, snapshot.person?.is_self ?? false).copy.datedTitle(
+                new Date(snapshot.calculatedFor).toLocaleDateString(locale, { dateStyle: "long" })
+              )}
+            </h2>
+            {snapshot.person && <p className="-mt-4 mb-6 text-arcana-mist">{personLabel(snapshot.person, language)}</p>}
+            {/* The summary the reader asked for before saving, shown as it was saved; reopening never calls Gemini. */}
+            {snapshot.reading.summary && (
+              <Summary
+                summary={snapshot.reading.summary.data}
+                copy={personLanguage(base, snapshot.person?.is_self ?? false).t.summary}
+                language={snapshot.reading.summary.language}
+              />
+            )}
+            {/* "Explain this" shows the paragraphs saved with the reading; it never asks Gemini here. */}
+            <ExplanationsProvider body={null} texts={snapshot.reading.explanations ?? {}}>
+              <TransitReading {...snapshot.reading} />
+            </ExplanationsProvider>
+            <div className="mt-8 space-y-2">
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  // A retry starts afresh: the last failure's message goes while the dialog asks again.
+                  setDeletion(undefined);
+                  setConfirming(true);
+                }}
+              >
+                {journal.delete}
+              </Button>
+              {deletion === "failed" && (
+                <p role="alert" className="text-arcana-danger">
+                  {journal.deleteFailed}
+                </p>
+              )}
+            </div>
+            {confirming && (
+              <DeleteReadingDialog
+                reading={readingLabel(snapshot.calculatedFor, snapshot.person, language, locale)}
+                deleting={deletion === "deleting"}
+                onConfirm={() => void deleteReading()}
+                onCancel={() => setConfirming(false)}
+              />
+            )}
           </div>
-          {confirming && (
-            <DeleteReadingDialog
-              reading={readingLabel(snapshot.calculatedFor, snapshot.person, language, locale)}
-              deleting={deletion === "deleting"}
-              onConfirm={() => void deleteReading()}
-              onCancel={() => setConfirming(false)}
-            />
-          )}
-        </div>
         </ForSelfContext.Provider>
       )}
     </>

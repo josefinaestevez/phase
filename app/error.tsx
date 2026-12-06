@@ -13,7 +13,9 @@ export default function ErrorPage({ retry }: { retry: () => void }) {
       <p className="mt-3 text-arcana-mist">{copy.pageError}</p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <Button onClick={retry}>{copy.retryPage}</Button>
-        <Link href="/" className={buttonVariants({ variant: "ghost" })}>{copy.backHome}</Link>
+        <Link href="/" className={buttonVariants({ variant: "ghost" })}>
+          {copy.backHome}
+        </Link>
       </div>
     </main>
   );

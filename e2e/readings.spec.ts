@@ -84,7 +84,10 @@ for (const example of [
       const readings = new ReadingsPage(page, example.language);
       await readings.fillBirthDetails();
       // Its asterisk is hidden from assistive tech, so the field itself says it's required.
-      await expect(page.getByRole("combobox", { name: example.place, exact: true })).toHaveAttribute("aria-required", "true");
+      await expect(page.getByRole("combobox", { name: example.place, exact: true })).toHaveAttribute(
+        "aria-required",
+        "true"
+      );
 
       const calculation = page.waitForResponse(transitsApi);
       await readings.submit("transits");
@@ -104,10 +107,15 @@ for (const example of [
         if (path === "/api/chart") chartRequests.push(request.method());
       });
       // Only the first transit calculation fails; the retry reaches Next.js.
-      await page.route(transitsApi, (route) => route.fulfill({
-        status: 500,
-        json: { error: "Simulated transit calculation failure." },
-      }), { times: 1 });
+      await page.route(
+        transitsApi,
+        (route) =>
+          route.fulfill({
+            status: 500,
+            json: { error: "Simulated transit calculation failure." },
+          }),
+        { times: 1 }
+      );
 
       await page.goto("/chart");
       const readings = new ReadingsPage(page, example.language);
@@ -148,8 +156,20 @@ for (const example of [
     });
 
     for (const { view, api, loading, error, result } of [
-      { view: "transits", api: transitsApi, loading: example.transitLoading, error: example.transitError, result: example.natalPositions },
-      { view: "chart", api: chartApi, loading: example.chartLoading, error: example.chartError, result: example.planets },
+      {
+        view: "transits",
+        api: transitsApi,
+        loading: example.transitLoading,
+        error: example.transitError,
+        result: example.natalPositions,
+      },
+      {
+        view: "chart",
+        api: chartApi,
+        loading: example.chartLoading,
+        error: example.chartError,
+        result: example.planets,
+      },
     ] as const) {
       test(`times out a stalled ${view} request and retries`, async ({ page }) => {
         await page.goto(`/${view}`);
@@ -243,7 +263,11 @@ for (const example of [
       await time.fill("06:45");
       const calculation = page.waitForRequest((request) => new URL(request.url()).pathname === "/api/transits");
       await recalculate.click();
-      expect((await calculation).postDataJSON()).toMatchObject({ birthDate: "1990-06-15", birthTime: "06:45", birthPlace: example.placeName });
+      expect((await calculation).postDataJSON()).toMatchObject({
+        birthDate: "1990-06-15",
+        birthTime: "06:45",
+        birthPlace: example.placeName,
+      });
       await expect(page.getByRole("heading", { name: example.natalPositions, exact: true })).toBeVisible();
       await expect(notice).toHaveCount(0);
       await expect(page.getByText(noTime.mark, { exact: false })).toHaveCount(0);
@@ -274,8 +298,10 @@ for (const example of [
 
       await notice.getByRole("button", { name: noTime.add, exact: true }).click();
       await notice.getByRole("textbox", { name: noTime.time, exact: true }).fill("06:45");
-      const calculation = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/chart"
-        && response.request().postDataJSON()?.birthTime === "06:45");
+      const calculation = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === "/api/chart" && response.request().postDataJSON()?.birthTime === "06:45"
+      );
       await page.keyboard.press("Enter");
       expect((await calculation).status()).toBe(200);
       await expect(page.getByRole("heading", { name: noTime.angles, exact: true })).toBeVisible();
@@ -286,10 +312,13 @@ for (const example of [
     test("closes the list of places when focus leaves the search", async ({ page }) => {
       // Counted where the stub answers, so every search that reaches the network is included.
       let searches = 0;
-      await page.route((url) => url.pathname === "/api/geocode", async (route) => {
-        searches += 1;
-        await route.fallback();
-      });
+      await page.route(
+        (url) => url.pathname === "/api/geocode",
+        async (route) => {
+          searches += 1;
+          await route.fallback();
+        }
+      );
       /** The number of searches once the network has been quiet, so a late one would be counted. */
       const settledSearches = async () => {
         await page.waitForLoadState("networkidle");
@@ -401,6 +430,5 @@ for (const example of [
       await readings.submit("transits");
       await expect(page.getByRole("heading", { name: example.natalPositions, exact: true })).toBeVisible();
     });
-
   });
 }

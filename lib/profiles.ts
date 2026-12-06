@@ -14,7 +14,10 @@ export const profileRowSchema = z.object({
   is_self: z.boolean(),
   birth_date: z.iso.date(),
   // Postgres returns `time` as HH:MM:SS.
-  birth_time: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/).nullable(),
+  birth_time: z
+    .string()
+    .regex(/^\d{2}:\d{2}(:\d{2})?$/)
+    .nullable(),
   birth_place: z.string().min(1).max(1000),
   lat: z.number().min(-90).max(90),
   lon: z.number().min(-180).max(180),
@@ -63,11 +66,13 @@ const storedPlace = (place: string) => place.slice(0, 1000);
 
 /** Whether two sets of birth details would give the same calculation (places as stored). */
 export function sameBirthDetails(a: BirthData, b: BirthData) {
-  return a.birthDate === b.birthDate
-    && (a.birthTime || undefined) === (b.birthTime || undefined)
-    && storedPlace(a.birthPlace) === storedPlace(b.birthPlace)
-    && a.lat === b.lat
-    && a.lon === b.lon;
+  return (
+    a.birthDate === b.birthDate &&
+    (a.birthTime || undefined) === (b.birthTime || undefined) &&
+    storedPlace(a.birthPlace) === storedPlace(b.birthPlace) &&
+    a.lat === b.lat &&
+    a.lon === b.lon
+  );
 }
 
 /**
@@ -94,7 +99,12 @@ export function isDefaultMeName(name: string) {
  * own details may be left unnamed: they keep their default name ("Me", or "Yo"), as when saved from
  * the form. `invalid` names the field to fix when the name or details aren't valid.
  */
-export function profileEdit(profile: Profile, data: BirthData, typedName: string, meName: string):
+export function profileEdit(
+  profile: Profile,
+  data: BirthData,
+  typedName: string,
+  meName: string
+):
   | { invalid: "name" | "birthDate" | "birthPlace" }
   | { changes: NonNullable<ReturnType<typeof profileFields>>; detailsChanged: boolean; unchanged: boolean } {
   const unnamed = profile.is_self ? (isDefaultMeName(profile.name) ? profile.name : meName) : "";
@@ -110,7 +120,10 @@ export function profileEdit(profile: Profile, data: BirthData, typedName: string
  * when another saved person already has the name (23505, the unique index), "gone" when no row
  * matched (deleted meanwhile, e.g. in another tab).
  */
-export function profileUpdateOutcome(error: { code?: string } | null, rows: unknown): "saved" | "taken" | "gone" | "failed" {
+export function profileUpdateOutcome(
+  error: { code?: string } | null,
+  rows: unknown
+): "saved" | "taken" | "gone" | "failed" {
   if (error) return error.code === "23505" ? "taken" : "failed";
   if (!Array.isArray(rows)) return "failed";
   return rows.length > 0 ? "saved" : "gone";

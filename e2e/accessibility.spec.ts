@@ -11,10 +11,14 @@ async function expectNoSeriousViolations(page: Page, testInfo: TestInfo, label: 
   const results = await new AxeBuilder({ page }).exclude("nextjs-portal").analyze();
   const blocking = results.violations.filter((violation) => BLOCKING_IMPACTS.has(violation.impact ?? ""));
   if (blocking.length > 0) {
-    await testInfo.attach(`axe-${label}.json`, { body: JSON.stringify(blocking, null, 2), contentType: "application/json" });
+    await testInfo.attach(`axe-${label}.json`, {
+      body: JSON.stringify(blocking, null, 2),
+      contentType: "application/json",
+    });
   }
-  const summary = blocking.map(({ id, impact, help, nodes }) =>
-    `${impact} ${id}: ${help}\n${nodes.map((node) => `  ${node.target.join(" ")}`).join("\n")}`
+  const summary = blocking.map(
+    ({ id, impact, help, nodes }) =>
+      `${impact} ${id}: ${help}\n${nodes.map((node) => `  ${node.target.join(" ")}`).join("\n")}`
   );
   expect(summary, `axe on ${label}`).toEqual([]);
 }
@@ -61,7 +65,9 @@ for (const example of [
       { path: "/glossary", heading: example.glossary },
       { path: "/feedback", heading: example.feedback },
     ]) {
-      test(`${path} renders its ${example.language} heading without serious axe violations`, async ({ page }, testInfo) => {
+      test(`${path} renders its ${example.language} heading without serious axe violations`, async ({
+        page,
+      }, testInfo) => {
         const response = await page.goto(path);
         expect(response?.ok()).toBe(true);
         await expect(page.locator("html")).toHaveAttribute("lang", example.language);
@@ -92,10 +98,16 @@ for (const example of [
         const toggles = page.locator("summary").filter({ hasText: example.explain });
         for (const toggle of await toggles.all()) await toggle.click();
         await expect(page.locator("details[open]")).toHaveCount(await toggles.count());
-        await expectNoSeriousViolations(page, testInfo, `/${view} results with explanations open (${example.language})`);
+        await expectNoSeriousViolations(
+          page,
+          testInfo,
+          `/${view} results with explanations open (${example.language})`
+        );
       });
 
-      test(`/${view} results without a birth time, with its time field open, have no serious axe violations`, async ({ page }, testInfo) => {
+      test(`/${view} results without a birth time, with its time field open, have no serious axe violations`, async ({
+        page,
+      }, testInfo) => {
         await page.goto(`/${view}`);
         const readings = new ReadingsPage(page, example.language);
         await readings.fillBirthDetails("1990-06-15", "");

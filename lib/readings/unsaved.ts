@@ -10,19 +10,26 @@ export type ReadingsView = "transits" | "chart";
  * Transits, today's transits not in the journal; on Birth chart, birth details not saved (the chart
  * is drawn from them, so saving them keeps it). Guests have nothing to save, so nothing to ask.
  */
-export function unsavedOnPage(view: ReadingsView, page: {
-  /** A reading of today's transits the signed-in reader could save. */
-  hasReading: boolean;
-  readingSaved: boolean;
-  signedIn: boolean;
-  hasSubmittedData: boolean;
-  /** Saved people loaded, so it's known whether the details are already saved. */
-  peopleLoaded: boolean;
-  linkedPersonId?: string;
-  detailsSave?: DetailsSaveStatus;
-}): ReadingsView | null {
+export function unsavedOnPage(
+  view: ReadingsView,
+  page: {
+    /** A reading of today's transits the signed-in reader could save. */
+    hasReading: boolean;
+    readingSaved: boolean;
+    signedIn: boolean;
+    hasSubmittedData: boolean;
+    /** Saved people loaded, so it's known whether the details are already saved. */
+    peopleLoaded: boolean;
+    linkedPersonId?: string;
+    detailsSave?: DetailsSaveStatus;
+  }
+): ReadingsView | null {
   if (view === "transits") return page.hasReading && !page.readingSaved ? "transits" : null;
-  return page.signedIn && page.hasSubmittedData && page.peopleLoaded && !page.linkedPersonId && page.detailsSave !== "saved"
+  return page.signedIn &&
+    page.hasSubmittedData &&
+    page.peopleLoaded &&
+    !page.linkedPersonId &&
+    page.detailsSave !== "saved"
     ? "chart"
     : null;
 }
@@ -50,18 +57,25 @@ export function leaveAsksName(kind: ReadingsView, submitted: Profile | null): bo
  * What the leave dialog's Save stores: on Birth chart, an update of the picked person, or new details
  * as typed ("mine" only while allowed); on Transits, the reading (no details).
  */
-export function leaveSaveChoice(kind: ReadingsView, submitted: Profile | null, answers: {
-  isMe: boolean;
-  canBeMe: boolean;
-  name: string;
-}): DetailsChoice | undefined {
+export function leaveSaveChoice(
+  kind: ReadingsView,
+  submitted: Profile | null,
+  answers: {
+    isMe: boolean;
+    canBeMe: boolean;
+    name: string;
+  }
+): DetailsChoice | undefined {
   if (kind !== "chart") return undefined;
   if (submitted) return { isSelf: submitted.is_self, name: submitted.name };
   return { isSelf: answers.isMe && answers.canBeMe, name: answers.name };
 }
 
 /** The leave dialog's Save button: the reading, new details, or an update of the picked person. */
-export function leaveSaveAction(kind: ReadingsView, submitted: Profile | null): "saveReading" | "saveDetails" | "updateMine" | "updatePerson" {
+export function leaveSaveAction(
+  kind: ReadingsView,
+  submitted: Profile | null
+): "saveReading" | "saveDetails" | "updateMine" | "updatePerson" {
   if (kind !== "chart") return "saveReading";
   if (!submitted) return "saveDetails";
   return submitted.is_self ? "updateMine" : "updatePerson";
@@ -73,9 +87,11 @@ export function leaveSaveAction(kind: ReadingsView, submitted: Profile | null): 
  */
 export function leaveError(kind: ReadingsView, detailsSave: DetailsSaveStatus | undefined, readingFailed: boolean) {
   if (kind === "chart") {
-    return detailsSave === "failed" ? "leaveChartFailed" as const
-      : detailsSave === "duplicate" || detailsSave === "selfExists" ? detailsSave
-      : undefined;
+    return detailsSave === "failed"
+      ? ("leaveChartFailed" as const)
+      : detailsSave === "duplicate" || detailsSave === "selfExists"
+        ? detailsSave
+        : undefined;
   }
-  return readingFailed ? "saveFailed" as const : undefined;
+  return readingFailed ? ("saveFailed" as const) : undefined;
 }

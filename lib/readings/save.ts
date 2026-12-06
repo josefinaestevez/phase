@@ -12,7 +12,15 @@ export type DetailsSaveStatus = "saving" | "saved" | "failed" | "duplicate" | "s
  * save: a picked person is updated when ticked; the reader's own new details ("Mine") always,
  * named "Me" when no name was typed; someone else's only when ticked and named.
  */
-export function detailsToKeep({ fromForm, signedIn, picked, choice, isMe, name, meName }: {
+export function detailsToKeep({
+  fromForm,
+  signedIn,
+  picked,
+  choice,
+  isMe,
+  name,
+  meName,
+}: {
   fromForm: boolean;
   signedIn: boolean;
   picked: Profile | null;
@@ -35,7 +43,12 @@ export function detailsToKeep({ fromForm, signedIn, picked, choice, isMe, name, 
  * "Mine" choice, offered only until the reader's own are saved), whether they're kept regardless
  * (the reader's own new details), and whether a name is required (someone else's, ticked to keep).
  */
-export function keepFieldsState({ picked, hasOwnDetails, choice, defaultIsMe }: {
+export function keepFieldsState({
+  picked,
+  hasOwnDetails,
+  choice,
+  defaultIsMe,
+}: {
   picked: Profile | null;
   hasOwnDetails: boolean;
   choice: KeepChoice;

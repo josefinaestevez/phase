@@ -2,12 +2,20 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { rateLimit, WindowRateLimiter } from "@/lib/rate-limit";
 import {
-  createRecoveryClient, isSameOrigin, RECOVERY_PATH, recoveryOrigin, recoveryResponse,
+  createRecoveryClient,
+  isSameOrigin,
+  RECOVERY_PATH,
+  recoveryOrigin,
+  recoveryResponse,
 } from "@/lib/supabase/recovery";
 
 const requestLimit = new WindowRateLimiter(5, 60_000);
 const unidentifiedLimit = new WindowRateLimiter(3, 60_000);
-const emailInput = z.string().trim().max(254).pipe(z.email({ pattern: z.regexes.html5Email }));
+const emailInput = z
+  .string()
+  .trim()
+  .max(254)
+  .pipe(z.email({ pattern: z.regexes.html5Email }));
 
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) return recoveryResponse(403);

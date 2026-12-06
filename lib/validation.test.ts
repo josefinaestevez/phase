@@ -33,7 +33,8 @@ describe("validateTransitRequest", () => {
   it("accepts a full request", () => {
     const body = { ...valid, birthTime: "23:59", lat: -34.6, lon: -58.38 };
     expect(validateTransitRequest(body)).toEqual({
-      ok: true, data: { ...body, timezone: "America/Argentina/Buenos_Aires" },
+      ok: true,
+      data: { ...body, timezone: "America/Argentina/Buenos_Aires" },
     });
   });
 
@@ -56,7 +57,9 @@ describe("validateTransitRequest", () => {
     const body = { ...valid, lat, lon, timezone: "Etc/GMT-14" };
     expect(validateTransitRequest({ ...body, birthDate: today }, now).ok).toBe(true);
     expect(validateTransitRequest({ ...body, birthDate: tomorrow }, now)).toMatchObject({
-      ok: false, field: "birthDate", birthDateError: "future",
+      ok: false,
+      field: "birthDate",
+      birthDateError: "future",
     });
   });
 
@@ -67,10 +70,12 @@ describe("validateTransitRequest", () => {
       const now = new Date("2026-12-05T23:30:00Z");
       const body = { ...valid, lat: -34.6, lon: -58.38 };
       expect(validateTransitRequest({ ...body, birthDate: "2026-12-05" }, now)).toEqual({
-        ok: true, data: { ...body, birthDate: "2026-12-05" },
+        ok: true,
+        data: { ...body, birthDate: "2026-12-05" },
       });
       expect(validateTransitRequest({ ...body, birthDate: "2026-12-06" }, now)).toMatchObject({
-        ok: false, birthDateError: "future",
+        ok: false,
+        birthDateError: "future",
       });
     } finally {
       log.mockRestore();

@@ -5,7 +5,15 @@ import { Button, Dialog, TextField } from "@josefinaestevez/ui";
 import BirthForm from "@/components/BirthForm";
 import { useLanguage } from "@/components/LanguageProvider";
 import { EARLIEST_BIRTH_DATE, type BirthDateRangeError } from "@/lib/birth-date";
-import { PROFILES_TABLE, isDefaultMeName, profileBirthData, profileEdit, profileUpdateOutcome, sameBirthDetails, type Profile } from "@/lib/profiles";
+import {
+  PROFILES_TABLE,
+  isDefaultMeName,
+  profileBirthData,
+  profileEdit,
+  profileUpdateOutcome,
+  sameBirthDetails,
+  type Profile,
+} from "@/lib/profiles";
 import { profilesCopy } from "@/lib/profiles-copy";
 import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
@@ -17,7 +25,13 @@ import type { BirthData, TransitInputField } from "@/types";
  * or closing leave it unchanged. Changing the details unlinks readings saved for the old ones, so
  * a note says so above Save.
  */
-export default function EditPersonDialog({ profile, owner, onSaved, onGone, onClose }: {
+export default function EditPersonDialog({
+  profile,
+  owner,
+  onSaved,
+  onGone,
+  onClose,
+}: {
   profile: Profile;
   owner: string;
   /** Saved, under this name. */
@@ -50,9 +64,12 @@ export default function EditPersonDialog({ profile, owner, onSaved, onGone, onCl
     refocus.current = false;
     const active = document.activeElement;
     if (active && active !== document.body && content.current?.contains(active)) return;
-    const field = state === "taken" || state === "nameMissing" ? nameInput.current
-      : invalidField && invalidField !== "birthDate" ? document.getElementById(invalidField)
-      : content.current?.querySelector<HTMLElement>("button[type=submit]");
+    const field =
+      state === "taken" || state === "nameMissing"
+        ? nameInput.current
+        : invalidField && invalidField !== "birthDate"
+          ? document.getElementById(invalidField)
+          : content.current?.querySelector<HTMLElement>("button[type=submit]");
     field?.focus();
   });
 
@@ -99,9 +116,11 @@ export default function EditPersonDialog({ profile, owner, onSaved, onGone, onCl
     }
 
     try {
-      const { data: rows, error } = await client.from(PROFILES_TABLE)
+      const { data: rows, error } = await client
+        .from(PROFILES_TABLE)
         .update({ ...edit.changes, updated_at: new Date().toISOString() })
-        .eq("id", profile.id).eq("user_id", owner)
+        .eq("id", profile.id)
+        .eq("user_id", owner)
         .select("id");
       const outcome = profileUpdateOutcome(error, rows);
       if (outcome === "saved") return onSaved(edit.changes.name);
@@ -151,7 +170,17 @@ export default function EditPersonDialog({ profile, owner, onSaved, onGone, onCl
           leading={
             <TextField
               ref={nameInput}
-              label={<>{copy.name}{profile.is_self && <> <span className="text-arcana-muted">{page.optional}</span></>}</>}
+              label={
+                <>
+                  {copy.name}
+                  {profile.is_self && (
+                    <>
+                      {" "}
+                      <span className="text-arcana-muted">{page.optional}</span>
+                    </>
+                  )}
+                </>
+              }
               value={name}
               onChange={(event) => {
                 setName(event.target.value);
@@ -164,18 +193,35 @@ export default function EditPersonDialog({ profile, owner, onSaved, onGone, onCl
               title={copy.nameRequired}
               autoComplete="off"
               placeholder={profile.is_self ? copy.yourNamePlaceholder : copy.namePlaceholder}
-              error={state === "taken" || state === "nameMissing" ? <span role="alert">{state === "taken" ? copy.nameTaken : copy.nameRequired}</span> : undefined}
+              error={
+                state === "taken" || state === "nameMissing" ? (
+                  <span role="alert">{state === "taken" ? copy.nameTaken : copy.nameRequired}</span>
+                ) : undefined
+              }
             />
           }
         >
           <div className="space-y-2 font-sans text-xs">
             {/* Announced when it appears, i.e. as soon as the date, time or place changes. */}
-            <p aria-live="polite" className="text-arcana-parchment empty:hidden">{detailsChanged && copy.readingsUnlinked}</p>
+            <p aria-live="polite" className="text-arcana-parchment empty:hidden">
+              {detailsChanged && copy.readingsUnlinked}
+            </p>
             <p className="text-arcana-muted">{copy.storedNote}</p>
           </div>
-          {state === "failed" && <p role="alert" className="text-sm text-arcana-danger">{copy.editFailed}</p>}
+          {state === "failed" && (
+            <p role="alert" className="text-sm text-arcana-danger">
+              {copy.editFailed}
+            </p>
+          )}
         </BirthForm>
-        <Button type="button" variant="ghost" shape="pill" className="mt-3 min-h-11 w-full" disabled={state === "saving"} onClick={onClose}>
+        <Button
+          type="button"
+          variant="ghost"
+          shape="pill"
+          className="mt-3 min-h-11 w-full"
+          disabled={state === "saving"}
+          onClick={onClose}
+        >
           {copy.cancel}
         </Button>
       </div>

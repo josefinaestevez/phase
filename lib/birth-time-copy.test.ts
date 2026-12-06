@@ -12,7 +12,11 @@ describe("missing birth time notice", () => {
   });
 
   it("adds the houses, Ascendant and Midheaven on Birth chart", () => {
-    expect(lessAccurate("en", "chart")).toEqual([birthTimeCopy.en.moon, birthTimeCopy.en.moonAspects, birthTimeCopy.en.houses]);
+    expect(lessAccurate("en", "chart")).toEqual([
+      birthTimeCopy.en.moon,
+      birthTimeCopy.en.moonAspects,
+      birthTimeCopy.en.houses,
+    ]);
     expect(lessAccurate("es", "chart")[2]).toMatch(/Ascendente.*Medio Cielo/);
   });
 });

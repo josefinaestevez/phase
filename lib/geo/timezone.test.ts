@@ -25,8 +25,7 @@ describe("resolveTimezone", () => {
 });
 
 describe("zonedTimeToUtc", () => {
-  const utc = (date: string, time: string, timezone: string) =>
-    zonedTimeToUtc(date, time, timezone).toISOString();
+  const utc = (date: string, time: string, timezone: string) => zonedTimeToUtc(date, time, timezone).toISOString();
 
   it("uses the offset in effect at the birth instant, not a nearby one", () => {
     expect(utc("2024-03-10", "03:30", "America/New_York")).toBe("2024-03-10T07:30:00.000Z");

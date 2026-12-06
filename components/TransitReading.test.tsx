@@ -7,17 +7,19 @@ it("puts an h2 between the page heading and the transit cards' h3 titles", () =>
   const sun = { planet: "Sun", longitude: 300, sign: "Aquarius", degreeInSign: 0 };
   const reading = readingSnapshotSchema.parse({
     version: 1,
-    transits: [{
-      id: "Moon-conjunction-Sun",
-      transitPlanet: "Moon",
-      natalPlanet: "Sun",
-      aspect: { type: "conjunction", orb: 0 },
-      intensity: "strong",
-      label: "Moon conjunct natal Sun",
-      description: "Make time to reflect.",
-      transitPosition: { ...sun, planet: "Moon" },
-      natalPosition: sun,
-    }],
+    transits: [
+      {
+        id: "Moon-conjunction-Sun",
+        transitPlanet: "Moon",
+        natalPlanet: "Sun",
+        aspect: { type: "conjunction", orb: 0 },
+        intensity: "strong",
+        label: "Moon conjunct natal Sun",
+        description: "Make time to reflect.",
+        transitPosition: { ...sun, planet: "Moon" },
+        natalPosition: sun,
+      },
+    ],
     natalPositions: [sun],
     birthTimeKnown: false,
   });
@@ -38,17 +40,19 @@ it("shows 29° in the natal list and transit cards when a saved reading contains
   const moon = { planet: "Moon", longitude: 329.98, sign: "Aquarius", degreeInSign: 30 };
   const reading = readingSnapshotSchema.parse({
     version: 1,
-    transits: [{
-      id: "Moon-conjunction-Sun",
-      transitPlanet: "Moon",
-      natalPlanet: "Sun",
-      aspect: { type: "conjunction", orb: 0 },
-      intensity: "strong",
-      label: "Moon conjunct natal Sun",
-      description: "Make time to reflect.",
-      transitPosition: moon,
-      natalPosition: sun,
-    }],
+    transits: [
+      {
+        id: "Moon-conjunction-Sun",
+        transitPlanet: "Moon",
+        natalPlanet: "Sun",
+        aspect: { type: "conjunction", orb: 0 },
+        intensity: "strong",
+        label: "Moon conjunct natal Sun",
+        description: "Make time to reflect.",
+        transitPosition: moon,
+        natalPosition: sun,
+      },
+    ],
     natalPositions: [sun],
     birthTimeKnown: false,
   });

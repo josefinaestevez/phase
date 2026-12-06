@@ -56,7 +56,8 @@ export const profilesCopy = {
     ],
     // Shown only when Gemini is configured; see geminiNote. The `stored` readings line above always
     // mentions saved summaries: readings saved earlier keep them even if Gemini is turned off.
-    gemini: "Summaries are generated with the Google Gemini API free tier. We send it the calculated transits and chart positions, not your name or email.",
+    gemini:
+      "Summaries are generated with the Google Gemini API free tier. We send it the calculated transits and chart positions, not your name or email.",
     people: "Saved people",
     noPeople: "You haven’t saved anyone yet. After a calculation, choose “Save details”.",
     born: "Born",
@@ -101,12 +102,14 @@ export const profilesCopy = {
     saving: "Guardando…",
     cancel: "Cancelar",
     editFailed: "No pudimos guardar los cambios. Vuelve a intentarlo.",
-    editGone: "No pudimos guardar los cambios: esa persona ya no está guardada. Puede que se haya eliminado en otra pestaña.",
+    editGone:
+      "No pudimos guardar los cambios: esa persona ya no está guardada. Puede que se haya eliminado en otra pestaña.",
     editMine: "Editar mis datos",
     editMineTitle: "Editar tus datos",
     editSaved: (name: string) => `Se guardaron los datos de ${name}.`,
     mineSavedNow: "Se guardaron tus datos.",
-    readingsUnlinked: "Las lecturas guardadas con los datos anteriores seguirán en tu diario, sin el nombre de esta persona.",
+    readingsUnlinked:
+      "Las lecturas guardadas con los datos anteriores seguirán en tu diario, sin el nombre de esta persona.",
     nameTaken: "Ya guardaste a alguien con ese nombre.",
     nameRequired: "Agrega un nombre para guardar estos datos.",
     storedNote:
@@ -114,14 +117,16 @@ export const profilesCopy = {
     saved: "Datos guardados.",
     saveFailed: "No pudimos guardar estos datos. Vuelve a intentarlo.",
     selfExists: "Tus propios datos ya están guardados. Elige “Yo” para actualizarlos.",
-    duplicateName: "Ya guardaste a alguien con ese nombre. Elígelo en “¿De quién son los datos de nacimiento?” para actualizarlo.",
+    duplicateName:
+      "Ya guardaste a alguien con ese nombre. Elígelo en “¿De quién son los datos de nacimiento?” para actualizarlo.",
     intro: "Todo lo que Phase guarda en tu cuenta. Solo tú puedes verlo.",
     stored: [
       "Tu correo electrónico, para iniciar sesión.",
       "Los datos de nacimiento que elegiste guardar, tuyos y de las personas que agregaste.",
       "Las lecturas que guardaste en tu diario, con la fecha en que se calcularon, las posiciones de los planetas al nacer, un código corto generado a partir de los datos de nacimiento usados (para saber si una lectura corresponde a esos datos; los datos en sí no se guardan) y el resumen guardado con ellas, si lo hay (escrito con la API de Google Gemini). Eliminar a una persona no elimina sus lecturas: elimínalas en Mi diario o usa Eliminar mis datos.",
     ],
-    gemini: "Los resúmenes se generan con el nivel gratuito de la API de Google Gemini. Le enviamos los tránsitos y las posiciones de la carta calculados, no tu nombre ni tu correo.",
+    gemini:
+      "Los resúmenes se generan con el nivel gratuito de la API de Google Gemini. Le enviamos los tránsitos y las posiciones de la carta calculados, no tu nombre ni tu correo.",
     people: "Personas guardadas",
     noPeople: "Todavía no guardaste a nadie. Después de un cálculo, elige “Guardar datos”.",
     born: "Nacimiento",
@@ -129,7 +134,8 @@ export const profilesCopy = {
     confirmDeletePerson: (name: string) => `¿Eliminar los datos guardados de ${name}?`,
     deleteFailed: "No pudimos eliminar. Vuelve a intentarlo.",
     deleteAll: "Eliminar mis datos",
-    deleteAllHelp: "Elimina todas las personas y lecturas guardadas. Tu cuenta sigue activa para que puedas empezar de nuevo.",
+    deleteAllHelp:
+      "Elimina todas las personas y lecturas guardadas. Tu cuenta sigue activa para que puedas empezar de nuevo.",
     confirmDeleteAll: "¿Eliminar permanentemente todas las personas y lecturas guardadas? No se puede deshacer.",
     deletedAll: "Se eliminaron todas tus personas y lecturas guardadas.",
   },
@@ -139,4 +145,3 @@ export const profilesCopy = {
 export function geminiNote(language: Language, geminiConfigured: boolean): string | null {
   return geminiConfigured ? profilesCopy[language].gemini : null;
 }
-

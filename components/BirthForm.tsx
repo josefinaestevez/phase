@@ -38,12 +38,29 @@ function initialPlace(data?: BirthData): GeocodeResult | undefined {
 /** The details as typed, once a date and a place are chosen. */
 function formDetails(birthDate: string, birthTime: string, place: GeocodeResult | null): BirthData | null {
   if (!birthDate || !place) return null;
-  return { birthDate, birthPlace: place.displayName, birthTime: birthTime || undefined, lat: place.lat, lon: place.lon };
+  return {
+    birthDate,
+    birthPlace: place.displayName,
+    birthTime: birthTime || undefined,
+    lat: place.lat,
+    lon: place.lon,
+  };
 }
 
 export default function BirthForm({
-  onSubmit, isLoading, invalidField, birthDateError, checkFailed, onEdit, onInvalid, initial, submitLabel, loadingLabel,
-  leading, children, onDetailsChange,
+  onSubmit,
+  isLoading,
+  invalidField,
+  birthDateError,
+  checkFailed,
+  onEdit,
+  onInvalid,
+  initial,
+  submitLabel,
+  loadingLabel,
+  leading,
+  children,
+  onDetailsChange,
 }: BirthFormProps) {
   const { copy } = useLanguage();
   const [birthDate, setBirthDate] = useState(initial?.birthDate ?? "");
@@ -71,84 +88,96 @@ export default function BirthForm({
 
   function errorMessage(field: TransitInputField) {
     if (invalidField !== field) return undefined;
-    return field === "birthDate" && birthDateError
-      ? copy.birthDateRange[birthDateError]
-      : copy.fieldError[field];
+    return field === "birthDate" && birthDateError ? copy.birthDateRange[birthDateError] : copy.fieldError[field];
   }
 
   return (
     <form onSubmit={handleSubmit} aria-busy={isLoading}>
       <fieldset disabled={isLoading} className="min-w-0 space-y-5">
-      {leading}
-      <TextField
-        ref={dateInput}
-        id="birthDate"
-        type="date"
-        label={copy.birthDate}
-        required
-        min={EARLIEST_BIRTH_DATE}
-        value={birthDate}
-        onChange={(event) => {
-          setBirthDate(event.target.value);
-          onEdit("birthDate");
-        }}
-        onInvalid={(event) => {
-          event.preventDefault();
-          onInvalid("birthDate", event.currentTarget.validity.rangeUnderflow ? "tooEarly" : undefined);
-          event.currentTarget.focus();
-        }}
-        error={invalidField === "birthDate" ? <span role="alert">{errorMessage("birthDate")}</span> : undefined}
-      />
-
-      <TextField
-        id="birthTime"
-        type="time"
-        label={<>{copy.birthTime} <span className="text-arcana-muted">{copy.optional}</span></>}
-        value={birthTime}
-        onChange={(event) => { setBirthTime(event.target.value); onEdit("birthTime"); }}
-        onInvalid={(event) => {
-          event.preventDefault();
-          onInvalid("birthTime");
-          event.currentTarget.focus();
-        }}
-        error={invalidField === "birthTime" ? <span role="alert">{errorMessage("birthTime")}</span> : undefined}
-        hint={birthTime ? undefined : copy.birthTimeHint}
-      />
-
-      {/* Birth place */}
-      <div>
-        <label htmlFor="birthPlace" className="mb-1.5 block font-sans text-sm text-arcana-mist">
-          {copy.birthPlace}
-          <span aria-hidden="true" className="ml-1 text-arcana-accent">*</span>
-        </label>
-        <PlaceSearch
-          id="birthPlace"
+        {leading}
+        <TextField
+          ref={dateInput}
+          id="birthDate"
+          type="date"
+          label={copy.birthDate}
           required
-          initial={startPlace}
-          onSelect={(result) => { setPlace(result); onEdit("birthPlace"); }}
-          onClear={() => { setPlace(null); onEdit("birthPlace"); }}
-          invalid={invalidField === "birthPlace"}
-          describedBy={invalidField === "birthPlace" ? descriptionId : undefined}
+          min={EARLIEST_BIRTH_DATE}
+          value={birthDate}
+          onChange={(event) => {
+            setBirthDate(event.target.value);
+            onEdit("birthDate");
+          }}
+          onInvalid={(event) => {
+            event.preventDefault();
+            onInvalid("birthDate", event.currentTarget.validity.rangeUnderflow ? "tooEarly" : undefined);
+            event.currentTarget.focus();
+          }}
+          error={invalidField === "birthDate" ? <span role="alert">{errorMessage("birthDate")}</span> : undefined}
         />
-        {invalidField === "birthPlace" && (
-          <p id={descriptionId} role="alert" className="mt-1.5 font-sans text-sm text-arcana-danger">{errorMessage("birthPlace")}</p>
+
+        <TextField
+          id="birthTime"
+          type="time"
+          label={
+            <>
+              {copy.birthTime} <span className="text-arcana-muted">{copy.optional}</span>
+            </>
+          }
+          value={birthTime}
+          onChange={(event) => {
+            setBirthTime(event.target.value);
+            onEdit("birthTime");
+          }}
+          onInvalid={(event) => {
+            event.preventDefault();
+            onInvalid("birthTime");
+            event.currentTarget.focus();
+          }}
+          error={invalidField === "birthTime" ? <span role="alert">{errorMessage("birthTime")}</span> : undefined}
+          hint={birthTime ? undefined : copy.birthTimeHint}
+        />
+
+        {/* Birth place */}
+        <div>
+          <label htmlFor="birthPlace" className="mb-1.5 block font-sans text-sm text-arcana-mist">
+            {copy.birthPlace}
+            <span aria-hidden="true" className="ml-1 text-arcana-accent">
+              *
+            </span>
+          </label>
+          <PlaceSearch
+            id="birthPlace"
+            required
+            initial={startPlace}
+            onSelect={(result) => {
+              setPlace(result);
+              onEdit("birthPlace");
+            }}
+            onClear={() => {
+              setPlace(null);
+              onEdit("birthPlace");
+            }}
+            invalid={invalidField === "birthPlace"}
+            describedBy={invalidField === "birthPlace" ? descriptionId : undefined}
+          />
+          {invalidField === "birthPlace" && (
+            <p id={descriptionId} role="alert" className="mt-1.5 font-sans text-sm text-arcana-danger">
+              {errorMessage("birthPlace")}
+            </p>
+          )}
+          <p className="mt-1.5 font-sans text-xs text-arcana-muted">{copy.placeHint}</p>
+        </div>
+
+        {children}
+
+        {checkFailed && (
+          <p role="alert" className="text-sm text-arcana-danger">
+            {copy.birthDetailsCheckFailed}
+          </p>
         )}
-        <p className="mt-1.5 font-sans text-xs text-arcana-muted">
-          {copy.placeHint}
-        </p>
-      </div>
-
-      {children}
-
-      {checkFailed && <p role="alert" className="text-sm text-arcana-danger">{copy.birthDetailsCheckFailed}</p>}
-      <Button
-        type="submit"
-        disabled={isLoading || !birthDate || !place}
-        shape="pill"
-        className="w-full"
-      >
-        {isLoading ? loadingLabel ?? copy.shortCalculating : submitLabel ?? copy.showTransits}
-      </Button>
+        <Button type="submit" disabled={isLoading || !birthDate || !place} shape="pill" className="w-full">
+          {isLoading ? (loadingLabel ?? copy.shortCalculating) : (submitLabel ?? copy.showTransits)}
+        </Button>
       </fieldset>
     </form>
   );

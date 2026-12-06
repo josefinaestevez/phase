@@ -15,7 +15,15 @@ import { supabaseConfig } from "@/lib/supabase/config";
 import { useLanguage } from "./LanguageProvider";
 import { useAuthUser } from "./useAuthUser";
 
-type AuthMessage = "checkEmail" | "signInFailed" | "signUpFailed" | "googleFailed" | "signOutFailed" | "callbackFailed" | "resetEmail" | "resetRequestFailed";
+type AuthMessage =
+  | "checkEmail"
+  | "signInFailed"
+  | "signUpFailed"
+  | "googleFailed"
+  | "signOutFailed"
+  | "callbackFailed"
+  | "resetEmail"
+  | "resetRequestFailed";
 
 /** "Sign in", or an "Account" menu with the journal, My data and sign-out. Shown on every page. */
 export default function AccountMenu() {
@@ -69,8 +77,10 @@ function AccountControl() {
   );
 }
 
-const TRIGGER_CLASS = "min-h-11 cursor-pointer rounded-sm px-2 text-xs uppercase tracking-widest text-arcana-mist hover:text-arcana-parchment focus-ring disabled:cursor-default disabled:opacity-0";
-const ITEM_CLASS = "flex min-h-11 w-full cursor-pointer items-center rounded-lg px-3 py-2 text-left text-sm text-arcana-parchment hover:bg-arcana-accent/10 focus-ring";
+const TRIGGER_CLASS =
+  "min-h-11 cursor-pointer rounded-sm px-2 text-xs uppercase tracking-widest text-arcana-mist hover:text-arcana-parchment focus-ring disabled:cursor-default disabled:opacity-0";
+const ITEM_CLASS =
+  "flex min-h-11 w-full cursor-pointer items-center rounded-lg px-3 py-2 text-left text-sm text-arcana-parchment hover:bg-arcana-accent/10 focus-ring";
 
 function AccountDropdown({ user }: { user: User }) {
   const { language } = useLanguage();
@@ -139,7 +149,12 @@ function AccountDropdown({ user }: { user: User }) {
         className={`${TRIGGER_CLASS} inline-flex items-center gap-1`}
       >
         {copy.account}
-        <svg aria-hidden="true" viewBox="0 0 16 16" className={`size-3 stroke-current transition-transform ${open ? "rotate-180" : ""}`} fill="none">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          className={`size-3 stroke-current transition-transform ${open ? "rotate-180" : ""}`}
+          fill="none"
+        >
           <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
         </svg>
       </button>
@@ -150,15 +165,23 @@ function AccountDropdown({ user }: { user: User }) {
         >
           {user.email && <p className="break-all px-3 py-2 text-xs text-arcana-mist">{user.email}</p>}
           <nav aria-label={copy.account} className="space-y-1">
-            <Link href="/journal" className={ITEM_CLASS} onClick={() => setOpen(false)}>{journalCopy[language].title}</Link>
-            <Link href="/my-data" className={ITEM_CLASS} onClick={() => setOpen(false)}>{profilesCopy[language].title}</Link>
+            <Link href="/journal" className={ITEM_CLASS} onClick={() => setOpen(false)}>
+              {journalCopy[language].title}
+            </Link>
+            <Link href="/my-data" className={ITEM_CLASS} onClick={() => setOpen(false)}>
+              {profilesCopy[language].title}
+            </Link>
           </nav>
           <div className="border-t border-arcana-accent/15 pt-1">
             <button type="button" className={ITEM_CLASS} disabled={signOutState === "pending"} onClick={signOut}>
               {copy.signOut}
             </button>
           </div>
-          {signOutState === "failed" && <p role="alert" className="px-3 py-1 text-xs text-arcana-danger">{copy.signOutFailed}</p>}
+          {signOutState === "failed" && (
+            <p role="alert" className="px-3 py-1 text-xs text-arcana-danger">
+              {copy.signOutFailed}
+            </p>
+          )}
         </div>
       )}
     </div>
@@ -166,7 +189,12 @@ function AccountDropdown({ user }: { user: User }) {
 }
 
 /** The sign-in window: Google, email and password, or a password reset; signed in, the account. */
-function SignInDialog({ user, callbackFailed, recovering, onClose }: {
+function SignInDialog({
+  user,
+  callbackFailed,
+  recovering,
+  onClose,
+}: {
   user: User | null | undefined;
   callbackFailed: boolean;
   recovering: boolean;
@@ -226,13 +254,14 @@ function SignInDialog({ user, callbackFailed, recovering, onClose }: {
     setMessage(null);
 
     try {
-      const { data: result, error } = mode === "signUp"
-        ? await client.auth.signUp({
-            email,
-            password,
-            options: { emailRedirectTo: callbackUrl() },
-          })
-        : await client.auth.signInWithPassword({ email, password });
+      const { data: result, error } =
+        mode === "signUp"
+          ? await client.auth.signUp({
+              email,
+              password,
+              options: { emailRedirectTo: callbackUrl() },
+            })
+          : await client.auth.signInWithPassword({ email, password });
 
       if (error) {
         setMessage(mode === "signUp" ? "signUpFailed" : "signInFailed");
@@ -294,7 +323,13 @@ function SignInDialog({ user, callbackFailed, recovering, onClose }: {
   }
 
   const showForm = user === null || (isRecovery && user !== undefined);
-  const title = !showForm ? copy.account : isRecovery ? copy.resetPassword : mode === "signUp" ? copy.signUp : copy.welcomeBack;
+  const title = !showForm
+    ? copy.account
+    : isRecovery
+      ? copy.resetPassword
+      : mode === "signUp"
+        ? copy.signUp
+        : copy.welcomeBack;
   const intro = isRecovery ? copy.resetIntro : mode === "signUp" ? copy.signUpIntro : copy.signInIntro;
   const messageIsStatus = message === "checkEmail" || message === "resetEmail";
 
@@ -310,12 +345,21 @@ function SignInDialog({ user, callbackFailed, recovering, onClose }: {
       className="max-w-sm"
     >
       <div className="space-y-6">
-        {user === undefined && <p role="status" className="text-center text-sm text-arcana-mist">{copy.loading}</p>}
+        {user === undefined && (
+          <p role="status" className="text-center text-sm text-arcana-mist">
+            {copy.loading}
+          </p>
+        )}
         {showForm && (
           <>
             {!isRecovery && (
               <>
-                <button type="button" className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-3 rounded-xl border border-arcana-accent/20 px-3 text-sm text-arcana-parchment hover:border-arcana-accent/60 focus-ring disabled:cursor-default disabled:opacity-50" disabled={pending} onClick={signInWithGoogle}>
+                <button
+                  type="button"
+                  className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-3 rounded-xl border border-arcana-accent/20 px-3 text-sm text-arcana-parchment hover:border-arcana-accent/60 focus-ring disabled:cursor-default disabled:opacity-50"
+                  disabled={pending}
+                  onClick={signInWithGoogle}
+                >
                   <GoogleIcon />
                   {copy.google}
                 </button>
@@ -346,7 +390,18 @@ function SignInDialog({ user, callbackFailed, recovering, onClose }: {
             <form key={mode} method="post" onSubmit={submitEmail} className="space-y-3">
               {/* The labels are hidden (the placeholders repeat them), and so is their required mark. */}
               <p className="text-xs text-arcana-muted">{copy.allRequired}</p>
-              <TextField ref={emailRef} label={copy.email} hideLabel name="email" type="email" placeholder={copy.email} autoComplete="email" defaultValue={email} required disabled={pending} />
+              <TextField
+                ref={emailRef}
+                label={copy.email}
+                hideLabel
+                name="email"
+                type="email"
+                placeholder={copy.email}
+                autoComplete="email"
+                defaultValue={email}
+                required
+                disabled={pending}
+              />
               {!isRecovery && (
                 <TextField
                   label={copy.password}
@@ -359,7 +414,9 @@ function SignInDialog({ user, callbackFailed, recovering, onClose }: {
                   disabled={pending}
                 />
               )}
-              <Button className="min-h-11 w-full cursor-pointer" type="submit" isLoading={pending}>{mode === "recover" ? copy.sendResetLink : copy[mode]}</Button>
+              <Button className="min-h-11 w-full cursor-pointer" type="submit" isLoading={pending}>
+                {mode === "recover" ? copy.sendResetLink : copy[mode]}
+              </Button>
               {mode !== "signUp" && (
                 <button
                   type="button"
@@ -382,11 +439,16 @@ function SignInDialog({ user, callbackFailed, recovering, onClose }: {
           <div className="space-y-3 text-center text-sm">
             <p>{copy.signedIn}</p>
             {user.email && <p className="break-all text-sm text-arcana-mist">{user.email}</p>}
-            <Button variant="ghost" className="min-h-11 w-full cursor-pointer" isLoading={pending} onClick={signOut}>{copy.signOut}</Button>
+            <Button variant="ghost" className="min-h-11 w-full cursor-pointer" isLoading={pending} onClick={signOut}>
+              {copy.signOut}
+            </Button>
           </div>
         )}
         {message && (
-          <p role={messageIsStatus ? "status" : "alert"} className={messageIsStatus ? "text-sm text-arcana-accent" : "text-sm text-arcana-danger"}>
+          <p
+            role={messageIsStatus ? "status" : "alert"}
+            className={messageIsStatus ? "text-sm text-arcana-accent" : "text-sm text-arcana-danger"}
+          >
             {copy[message]}
             {message === "checkEmail" && mode === "signUp" && showForm && <> {copy.alreadyHaveAccount}</>}
           </p>
@@ -419,10 +481,22 @@ function callbackUrl() {
 function GoogleIcon() {
   return (
     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" className="shrink-0">
-      <path d="M15.68 8.18c0-.57-.05-1.11-.14-1.64H8v3.1h4.31a3.68 3.68 0 0 1-1.6 2.42v2h2.59c1.52-1.4 2.4-3.46 2.4-5.88Z" fill="#4285F4" />
-      <path d="M8 16c2.16 0 3.97-.72 5.3-1.94l-2.59-2a4.8 4.8 0 0 1-7.15-2.52H.94v2.07A8 8 0 0 0 8 16Z" fill="#34A853" />
-      <path d="M3.56 9.54A4.82 4.82 0 0 1 3.3 8c0-.54.09-1.06.26-1.54V4.39H.94A8 8 0 0 0 0 8c0 1.29.31 2.51.94 3.61l2.62-2.07Z" fill="#FBBC05" />
-      <path d="M8 3.18c1.22 0 2.3.42 3.16 1.24l2.37-2.37A8 8 0 0 0 .94 4.39L3.56 6.46A4.77 4.77 0 0 1 8 3.18Z" fill="#EA4335" />
+      <path
+        d="M15.68 8.18c0-.57-.05-1.11-.14-1.64H8v3.1h4.31a3.68 3.68 0 0 1-1.6 2.42v2h2.59c1.52-1.4 2.4-3.46 2.4-5.88Z"
+        fill="#4285F4"
+      />
+      <path
+        d="M8 16c2.16 0 3.97-.72 5.3-1.94l-2.59-2a4.8 4.8 0 0 1-7.15-2.52H.94v2.07A8 8 0 0 0 8 16Z"
+        fill="#34A853"
+      />
+      <path
+        d="M3.56 9.54A4.82 4.82 0 0 1 3.3 8c0-.54.09-1.06.26-1.54V4.39H.94A8 8 0 0 0 0 8c0 1.29.31 2.51.94 3.61l2.62-2.07Z"
+        fill="#FBBC05"
+      />
+      <path
+        d="M8 3.18c1.22 0 2.3.42 3.16 1.24l2.37-2.37A8 8 0 0 0 .94 4.39L3.56 6.46A4.77 4.77 0 0 1 8 3.18Z"
+        fill="#EA4335"
+      />
     </svg>
   );
 }

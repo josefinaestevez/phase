@@ -91,9 +91,11 @@ export default function PlaceSearch({
       if (!res.ok) {
         setSuggestions([]);
         setIsOpen(false);
-        setMessage(res.status === 429
-          ? { kind: "placeBusy", seconds: Number(res.headers.get("Retry-After")) }
-          : { kind: "placeFailed" });
+        setMessage(
+          res.status === 429
+            ? { kind: "placeBusy", seconds: Number(res.headers.get("Retry-After")) }
+            : { kind: "placeFailed" }
+        );
         return;
       }
 
@@ -176,9 +178,12 @@ export default function PlaceSearch({
     }
   }
 
-  const statusText = message?.kind === "placeBusy" && Number.isFinite(message.seconds) && message.seconds > 0
-    ? copy.placeRetryAfter(message.seconds.toLocaleString(locale, { style: "unit", unit: "second", unitDisplay: "long" }))
-    : message && copy[message.kind];
+  const statusText =
+    message?.kind === "placeBusy" && Number.isFinite(message.seconds) && message.seconds > 0
+      ? copy.placeRetryAfter(
+          message.seconds.toLocaleString(locale, { style: "unit", unit: "second", unitDisplay: "long" })
+        )
+      : message && copy[message.kind];
 
   return (
     <div
@@ -222,12 +227,8 @@ export default function PlaceSearch({
           />
 
           <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm">
-            {isSearching && (
-              <Spinner size={16} aria-hidden="true" className="text-arcana-accent" />
-            )}
-            {!isSearching && isConfirmed && (
-              <span className="text-arcana-accent">✓</span>
-            )}
+            {isSearching && <Spinner size={16} aria-hidden="true" className="text-arcana-accent" />}
+            {!isSearching && isConfirmed && <span className="text-arcana-accent">✓</span>}
           </div>
         </div>
 
@@ -277,9 +278,7 @@ export default function PlaceSearch({
               } ${index > 0 ? "border-t border-arcana-accent/10" : ""}`}
             >
               <span className="block font-sans text-sm text-arcana-parchment">{primary}</span>
-              {secondary && (
-                <span className="block font-sans text-xs text-arcana-muted truncate">{secondary}</span>
-              )}
+              {secondary && <span className="block font-sans text-xs text-arcana-muted truncate">{secondary}</span>}
             </li>
           );
         })}

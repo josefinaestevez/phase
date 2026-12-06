@@ -48,10 +48,7 @@ describe("placidusCusps", () => {
       for (let ramc = 0; ramc < 360; ramc += 15) {
         const cusps = placidusCusps(ramc, OBLIQUITY, latitude);
         expect(cusps, `lat ${latitude}, RAMC ${ramc}`).not.toBeNull();
-        const total = cusps!.reduce(
-          (sum, cusp, i) => sum + forwardArc(cusp, cusps![(i + 1) % 12]),
-          0
-        );
+        const total = cusps!.reduce((sum, cusp, i) => sum + forwardArc(cusp, cusps![(i + 1) % 12]), 0);
         expect(total).toBeCloseTo(360, 6);
         for (let i = 0; i < 6; i++) {
           expect(forwardArc(cusps![i], cusps![i + 6])).toBeCloseTo(180, 6);

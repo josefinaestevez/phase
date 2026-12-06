@@ -12,7 +12,10 @@ export function normalizeQuery(query: string): string {
 export class TtlCache<V> {
   private entries = new Map<string, { value: V; expiresAt: number }>();
 
-  constructor(private maxEntries: number, private ttlMs: number) {}
+  constructor(
+    private maxEntries: number,
+    private ttlMs: number
+  ) {}
 
   get(key: string, now = Date.now()): V | undefined {
     const entry = this.entries.get(key);
@@ -40,7 +43,11 @@ export class WindowRateLimiter {
   private windows = new Map<string, { count: number; resetAt: number }>();
   private lastSweepAt = 0;
 
-  constructor(private limit: number, private windowMs: number, private maxKeys = 10_000) {}
+  constructor(
+    private limit: number,
+    private windowMs: number,
+    private maxKeys = 10_000
+  ) {}
 
   tryAcquire(key: string, now = Date.now()): boolean {
     const window = this.windows.get(key);
@@ -91,7 +98,10 @@ export class WindowRateLimiter {
 export class SlidingWindowLimiter {
   private hits: number[] = [];
 
-  constructor(private limit: number, private windowMs: number) {}
+  constructor(
+    private limit: number,
+    private windowMs: number
+  ) {}
 
   tryAcquire(now = Date.now()): boolean {
     this.prune(now);
@@ -133,7 +143,10 @@ function evictOldest(map: Map<string, unknown>): void {
 export class IntervalScheduler {
   private nextSlotAt = 0;
 
-  constructor(private intervalMs: number, private maxWaitMs: number) {}
+  constructor(
+    private intervalMs: number,
+    private maxWaitMs: number
+  ) {}
 
   reserve(now = Date.now()): number | null {
     const wait = Math.max(0, this.nextSlotAt - now);
@@ -154,9 +167,7 @@ export class IntervalScheduler {
  */
 export function clientIp(request: Request): string | null {
   return (
-    request.headers.get("x-real-ip")?.trim() ||
-    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-    null
+    request.headers.get("x-real-ip")?.trim() || request.headers.get("x-forwarded-for")?.split(",")[0].trim() || null
   );
 }
 

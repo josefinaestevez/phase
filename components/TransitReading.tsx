@@ -16,7 +16,13 @@ import type { PlanetPosition, Transit } from "@/types";
  * unless `timeNoticeShown` (the page's missing birth time notice explains it), notes it at the end.
  * Undefined for sample results, which get neither.
  */
-export default function TransitReading({ transits, natalPositions, birthTimeKnown, timeNoticeShown = false, onOpenChart }: {
+export default function TransitReading({
+  transits,
+  natalPositions,
+  birthTimeKnown,
+  timeNoticeShown = false,
+  onOpenChart,
+}: {
   transits: Transit[];
   natalPositions: PlanetPosition[];
   birthTimeKnown?: boolean;
@@ -44,7 +50,13 @@ export default function TransitReading({ transits, natalPositions, birthTimeKnow
             <p className="font-sans text-xs text-arcana-muted">{copy.sort}</p>
           </div>
           <div className="space-y-3">
-            {transits.map((transit) => <TransitCard key={transit.id} transit={transit} approximate={approximate && dependsOnBirthTime(transit.natalPlanet)} />)}
+            {transits.map((transit) => (
+              <TransitCard
+                key={transit.id}
+                transit={transit}
+                approximate={approximate && dependsOnBirthTime(transit.natalPlanet)}
+              />
+            ))}
           </div>
         </>
       )}
@@ -57,12 +69,15 @@ export default function TransitReading({ transits, natalPositions, birthTimeKnow
           <div className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
             {natalPositions.map((position) => (
               <div key={position.planet} className="flex items-baseline gap-1.5">
-                <span className="w-16 shrink-0 font-sans text-xs text-arcana-muted">
-                  {names(position.planet)}
-                </span>
+                <span className="w-16 shrink-0 font-sans text-xs text-arcana-muted">{names(position.planet)}</span>
                 <span className="font-sans text-xs font-medium text-arcana-parchment/70">
                   {names(position.sign)} {formatTransitDegree(position.degreeInSign, locale)}
-                  {approximate && dependsOnBirthTime(position.planet) && <> <ApproximateMark /></>}
+                  {approximate && dependsOnBirthTime(position.planet) && (
+                    <>
+                      {" "}
+                      <ApproximateMark />
+                    </>
+                  )}
                 </span>
               </div>
             ))}

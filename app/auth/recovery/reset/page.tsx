@@ -12,8 +12,7 @@ export default async function ResetPasswordPage({
 }: {
   searchParams: Promise<{ invalid?: string | string[] }>;
 }) {
-  const formId = supabaseConfig && !(await searchParams).invalid
-    ? recoveryFormId((await cookies()).getAll())
-    : undefined;
+  const formId =
+    supabaseConfig && !(await searchParams).invalid ? recoveryFormId((await cookies()).getAll()) : undefined;
   return <ResetPassword formId={formId} accountsEnabled={Boolean(supabaseConfig)} />;
 }

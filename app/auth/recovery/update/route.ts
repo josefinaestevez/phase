@@ -1,11 +1,20 @@
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import {
-  clearRecoverySession, createRecoveryClient, isSameOrigin, RECOVERY_FORM_HEADER, recoveryFormId, recoveryResponse,
+  clearRecoverySession,
+  createRecoveryClient,
+  isSameOrigin,
+  RECOVERY_FORM_HEADER,
+  recoveryFormId,
+  recoveryResponse,
 } from "@/lib/supabase/recovery";
 
 const invalidSessionCodes = new Set([
-  "session_not_found", "session_expired", "refresh_token_not_found", "refresh_token_already_used", "bad_jwt",
+  "session_not_found",
+  "session_expired",
+  "refresh_token_not_found",
+  "refresh_token_already_used",
+  "bad_jwt",
 ]);
 
 export async function POST(request: NextRequest) {

@@ -8,19 +8,23 @@ it.each([
   [{ birthTime: "24:00" }, "birthTime"],
   [{ lat: 10 }, "birthPlace"],
 ])("returns a stable validation field for %j", async (invalid, field) => {
-  const response = await POST(new NextRequest("http://localhost/api/transits", {
-    method: "POST",
-    body: JSON.stringify({ birthDate: "1990-06-15", birthPlace: "Buenos Aires", ...invalid }),
-  }));
+  const response = await POST(
+    new NextRequest("http://localhost/api/transits", {
+      method: "POST",
+      body: JSON.stringify({ birthDate: "1990-06-15", birthPlace: "Buenos Aires", ...invalid }),
+    })
+  );
   expect(response.status).toBe(400);
   expect(await response.json()).toMatchObject({ field, error: expect.any(String) });
 });
 
 it("rejects a future birth date with a localized field error", async () => {
-  const response = await POST(new NextRequest("http://localhost/api/transits", {
-    method: "POST",
-    body: JSON.stringify({ birthDate: "2999-01-01", birthPlace: "Buenos Aires", language: "es" }),
-  }));
+  const response = await POST(
+    new NextRequest("http://localhost/api/transits", {
+      method: "POST",
+      body: JSON.stringify({ birthDate: "2999-01-01", birthPlace: "Buenos Aires", language: "es" }),
+    })
+  );
   expect(response.status).toBe(400);
   expect(await response.json()).toEqual({
     error: "La fecha de nacimiento no puede ser posterior a hoy en el lugar de nacimiento.",
@@ -33,10 +37,12 @@ it.each([
   ["1980-02-19", "Sun", "Aquarius"],
   ["1981-04-17", "Venus", "Aries"],
 ])("keeps the natal position below 30° (%s, %s)", async (birthDate, planet, sign) => {
-  const response = await POST(new NextRequest("http://localhost/api/transits", {
-    method: "POST",
-    body: JSON.stringify({ birthDate, birthPlace: "x", lat: 0, lon: 0 }),
-  }));
+  const response = await POST(
+    new NextRequest("http://localhost/api/transits", {
+      method: "POST",
+      body: JSON.stringify({ birthDate, birthPlace: "x", lat: 0, lon: 0 }),
+    })
+  );
   expect(response.status).toBe(200);
   const { data }: TransitResponse = await response.json();
   expect(data?.provider).toBe("ephemeris");
@@ -54,16 +60,18 @@ describe("with the clock fixed at 2026-06-21T12:00:00Z", () => {
   afterEach(() => vi.useRealTimers());
 
   it("returns the day's transits against the natal chart", async () => {
-    const response = await POST(new NextRequest("http://localhost/api/transits", {
-      method: "POST",
-      body: JSON.stringify({
-        birthDate: "1990-06-15",
-        birthPlace: "Buenos Aires, Argentina",
-        birthTime: "14:30",
-        lat: -34.6037,
-        lon: -58.3816,
-      }),
-    }));
+    const response = await POST(
+      new NextRequest("http://localhost/api/transits", {
+        method: "POST",
+        body: JSON.stringify({
+          birthDate: "1990-06-15",
+          birthPlace: "Buenos Aires, Argentina",
+          birthTime: "14:30",
+          lat: -34.6037,
+          lon: -58.3816,
+        }),
+      })
+    );
     expect(response.status).toBe(200);
     const body: TransitResponse = await response.json();
     expect(Object.keys(body)).toEqual(["data"]);
@@ -72,7 +80,13 @@ describe("with the clock fixed at 2026-06-21T12:00:00Z", () => {
     expect(data.provider).toBe("ephemeris");
     expect(data.calculatedFor).toBe("2026-06-21T12:00:00.000Z");
     expect(data.natalPositions.map(({ planet }) => planet)).toEqual([
-      "Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn",
+      "Sun",
+      "Moon",
+      "Mercury",
+      "Venus",
+      "Mars",
+      "Jupiter",
+      "Saturn",
     ]);
     expect(data.currentPositions).toHaveLength(10);
     for (const position of [...data.natalPositions, ...data.currentPositions]) {
@@ -91,8 +105,15 @@ describe("with the clock fixed at 2026-06-21T12:00:00Z", () => {
     expect(data.transits.length).toBeGreaterThan(0);
     for (const transit of data.transits) {
       expect(Object.keys(transit).sort()).toEqual([
-        "aspect", "description", "id", "intensity", "label", "natalPlanet",
-        "natalPosition", "transitPlanet", "transitPosition",
+        "aspect",
+        "description",
+        "id",
+        "intensity",
+        "label",
+        "natalPlanet",
+        "natalPosition",
+        "transitPlanet",
+        "transitPosition",
       ]);
       expect(transit.description).not.toBe("");
     }

@@ -5,9 +5,7 @@ import { ZODIAC_SIGNS } from "@/lib/zodiac";
 import type { BirthData, TransitResult } from "@/types";
 import { randomUuid } from "./uuid";
 
-const planet = z.enum([
-  "Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto",
-]);
+const planet = z.enum(["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]);
 const position = z.object({
   planet,
   longitude: z.number(),
@@ -37,11 +35,16 @@ export const readingSnapshotSchema = z.object({
   natalPositions: z.array(position).max(10),
   birthTimeKnown: z.boolean(),
   /** Fingerprint of the birth details it was calculated for (birthDetailsKey); absent in older readings. */
-  detailsKey: z.string().regex(/^[0-9a-f]{14}$/).optional(),
-  summary: z.object({
-    language: z.enum(["en", "es"]),
-    data: summaryResponseSchema,
-  }).optional(),
+  detailsKey: z
+    .string()
+    .regex(/^[0-9a-f]{14}$/)
+    .optional(),
+  summary: z
+    .object({
+      language: z.enum(["en", "es"]),
+      data: summaryResponseSchema,
+    })
+    .optional(),
   /**
    * "Explain this" paragraphs the reader opened before (or after) saving, per section and language
    * (#23). Absent in older readings; a malformed value is dropped rather than losing the reading.
@@ -56,7 +59,9 @@ export function createReadingSaveAttempt() {
   let id: string | undefined;
   return {
     getId: () => (id ??= randomUuid()),
-    reset: () => { id = undefined; },
+    reset: () => {
+      id = undefined;
+    },
   };
 }
 
@@ -89,7 +94,7 @@ export function readingSnapshot(
   result: TransitResult,
   birthData: BirthData,
   summary?: ReadingSnapshot["summary"],
-  explanations: Explanations = {},
+  explanations: Explanations = {}
 ): ReadingSnapshot | null {
   if (result.provider !== "ephemeris") return null;
   const opened = readingExplanations(explanations, result.transits);
@@ -126,7 +131,7 @@ export function afterReadingDeleted<T extends { id: string }>(
   current: JournalPage<T>,
   id: string,
   page: number,
-  pageSize: number,
+  pageSize: number
 ): { list: JournalPage<T>; page: number; focusId: string | null } {
   const index = current.rows.findIndex((row) => row.id === id);
   const rows = current.rows.filter((row) => row.id !== id);

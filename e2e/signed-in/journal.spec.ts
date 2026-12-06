@@ -84,11 +84,16 @@ test("saves the day summary the reader asked for, and the journal shows it", asy
   // Reopening it shows the saved summary without asking Gemini again.
   const asked = requests.bodies.length;
   await page.goto(`/journal/${saved.id}`);
-  await expect(page.getByRole("region", { name: "Your day in plain words", exact: true })).toContainText(STUB_SUMMARY.headline);
+  await expect(page.getByRole("region", { name: "Your day in plain words", exact: true })).toContainText(
+    STUB_SUMMARY.headline
+  );
   expect(requests.bodies).toHaveLength(asked);
 });
 
-test("saves the explanations the reader opened, and the journal shows them without asking again", async ({ page, db }) => {
+test("saves the explanations the reader opened, and the journal shows them without asking again", async ({
+  page,
+  db,
+}) => {
   await db.addProfile({ name: "Ada", is_self: true, birth_date: "1990-06-15" });
   const requests = await stubExplanations(page);
   const natalPositions = (scope: Page) =>
@@ -114,10 +119,12 @@ test("saves the explanations the reader opened, and the journal shows them witho
   await positions.locator("summary").filter({ hasText: "Explain this" }).click();
   const positionsText = stubExplanationText({ section: { kind: "natalPositions" }, language: "en" });
   await expect(positions.getByText(positionsText, { exact: true })).toBeVisible();
-  await expect.poll(() => db.readingExplanations(saved.id)).toEqual({
-    [transitKey]: { en: transitText },
-    natalPositions: { en: positionsText },
-  });
+  await expect
+    .poll(() => db.readingExplanations(saved.id))
+    .toEqual({
+      [transitKey]: { en: transitText },
+      natalPositions: { en: positionsText },
+    });
 
   // The journal shows them as saved, without asking Gemini.
   const asked = requests.bodies.length;

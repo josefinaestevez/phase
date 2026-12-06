@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BirthData } from "@/types";
-import {
-  computeNatalChart,
-  findNatalAspect,
-  findNatalAspects,
-  findNodeContacts,
-  isRetrograde,
-} from "./chart";
+import { computeNatalChart, findNatalAspect, findNatalAspects, findNodeContacts, isRetrograde } from "./chart";
 
 const base: BirthData = {
   birthDate: "1990-06-15",
@@ -20,13 +14,27 @@ describe("computeNatalChart", () => {
   it("returns Sun to Pluto with every house system when the birth time is known", () => {
     const chart = computeNatalChart({ ...base, birthTime: "08:15" });
     expect(chart.planets.map((p) => p.planet)).toEqual([
-      "Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto",
+      "Sun",
+      "Moon",
+      "Mercury",
+      "Venus",
+      "Mars",
+      "Jupiter",
+      "Saturn",
+      "Uranus",
+      "Neptune",
+      "Pluto",
     ]);
     expect(chart.birthTimeKnown).toBe(true);
     expect(chart.angles).toBeDefined();
-    expect(Object.keys(chart.houses ?? {}).sort()).toEqual(
-      ["equal", "koch", "placidus", "porphyry", "regiomontanus", "whole-sign"]
-    );
+    expect(Object.keys(chart.houses ?? {}).sort()).toEqual([
+      "equal",
+      "koch",
+      "placidus",
+      "porphyry",
+      "regiomontanus",
+      "whole-sign",
+    ]);
     for (const houses of Object.values(chart.houses!)) {
       expect(houses.fallback).toBe(false);
       expect(houses.cusps).toHaveLength(12);
@@ -78,19 +86,25 @@ describe("findNatalAspects", () => {
   });
 
   it("uses wider orbs with the Sun or Moon", () => {
-    expect(findNatalAspect({ planet: "Sun", longitude: 0 }, { planet: "Mars", longitude: 99.5 }))
-      .toEqual({ type: "square", orb: 9.5 });
+    expect(findNatalAspect({ planet: "Sun", longitude: 0 }, { planet: "Mars", longitude: 99.5 })).toEqual({
+      type: "square",
+      orb: 9.5,
+    });
     expect(findNatalAspect({ planet: "Venus", longitude: 0 }, { planet: "Mars", longitude: 99.5 })).toBeNull();
-    expect(findNatalAspect({ planet: "Moon", longitude: 0 }, { planet: "Mars", longitude: 66.5 }))
-      .toEqual({ type: "sextile", orb: 6.5 });
+    expect(findNatalAspect({ planet: "Moon", longitude: 0 }, { planet: "Mars", longitude: 66.5 })).toEqual({
+      type: "sextile",
+      orb: 6.5,
+    });
     expect(findNatalAspect({ planet: "Venus", longitude: 0 }, { planet: "Mars", longitude: 66.5 })).toBeNull();
   });
 
   it("ignores pairs that are out of orb", () => {
-    expect(findNatalAspects([
-      { planet: "Sun", longitude: 0 },
-      { planet: "Moon", longitude: 40 },
-    ])).toEqual([]);
+    expect(
+      findNatalAspects([
+        { planet: "Sun", longitude: 0 },
+        { planet: "Moon", longitude: 40 },
+      ])
+    ).toEqual([]);
   });
 });
 

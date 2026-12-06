@@ -53,7 +53,13 @@ test("keeps someone else's details only when asked", async ({ page, db }) => {
   await expect(page.getByText(labels.detailsSaved, { exact: true })).toBeVisible();
   await expect.poll(() => readings.shownPerson()).toBe("Bea");
   expect(await db.profiles()).toEqual([
-    expect.objectContaining({ name: "Bea", is_self: false, birth_date: "1985-03-02", birth_time: "14:30:00", ...PARIS }),
+    expect.objectContaining({
+      name: "Bea",
+      is_self: false,
+      birth_date: "1985-03-02",
+      birth_time: "14:30:00",
+      ...PARIS,
+    }),
   ]);
 });
 

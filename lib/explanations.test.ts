@@ -12,10 +12,14 @@ import type { Transit } from "@/types";
 
 describe("explain requests", () => {
   it("accepts the sections a reading has, with defaults for language and wording", () => {
-    expect(explainRequestSchema.parse({ section: { kind: "transit", id: "Mars-square-Sun" } }))
-      .toEqual({ section: { kind: "transit", id: "Mars-square-Sun" }, language: "en", forSelf: true });
-    expect(explainRequestSchema.parse({ section: { kind: "planet", planet: "Venus" }, language: "es", forSelf: false }))
-      .toEqual({ section: { kind: "planet", planet: "Venus" }, language: "es", forSelf: false });
+    expect(explainRequestSchema.parse({ section: { kind: "transit", id: "Mars-square-Sun" } })).toEqual({
+      section: { kind: "transit", id: "Mars-square-Sun" },
+      language: "en",
+      forSelf: true,
+    });
+    expect(
+      explainRequestSchema.parse({ section: { kind: "planet", planet: "Venus" }, language: "es", forSelf: false })
+    ).toEqual({ section: { kind: "planet", planet: "Venus" }, language: "es", forSelf: false });
     for (const kind of ["natalPositions", "wheel", "nodes", "angles", "houses", "aspects"]) {
       expect(explainRequestSchema.safeParse({ section: { kind } }).success).toBe(true);
     }
@@ -83,8 +87,9 @@ describe("saved explanations", () => {
 
   it("round trips through the snapshot schema, trimming overlong text", () => {
     const long = "a".repeat(MAX_EXPLANATION_LENGTH + 10);
-    expect(explanationsSchema.parse({ natalPositions: { en: ` ${long} `, es: "Hola" } }))
-      .toEqual({ natalPositions: { en: "a".repeat(MAX_EXPLANATION_LENGTH), es: "Hola" } });
+    expect(explanationsSchema.parse({ natalPositions: { en: ` ${long} `, es: "Hola" } })).toEqual({
+      natalPositions: { en: "a".repeat(MAX_EXPLANATION_LENGTH), es: "Hola" },
+    });
     expect(explanationsSchema.safeParse({ natalPositions: { en: "" } }).success).toBe(false);
     expect(explanationsSchema.safeParse({ natalPositions: { en: 3 } }).success).toBe(false);
     const tooMany = Object.fromEntries(Array.from({ length: 102 }, (_, i) => [`transit:${i}`, { en: "x" }]));

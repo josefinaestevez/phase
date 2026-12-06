@@ -83,7 +83,7 @@ describe("sendFeedbackEmail", () => {
     const emails = stubEmails(validationError);
 
     await expect(sendFeedbackEmail(emails, "team@example.com", { type: "general", message: "Hi" })).rejects.toThrow(
-      "Invalid `reply_to` field.",
+      "Invalid `reply_to` field."
     );
     expect(emails.send).toHaveBeenCalledTimes(1);
   });
@@ -92,7 +92,7 @@ describe("sendFeedbackEmail", () => {
     const emails = stubEmails(serverError);
 
     await expect(
-      sendFeedbackEmail(emails, "team@example.com", { type: "bug", message: "Hi", email: "me@example.com" }),
+      sendFeedbackEmail(emails, "team@example.com", { type: "bug", message: "Hi", email: "me@example.com" })
     ).rejects.toThrow("boom");
     expect(emails.send).toHaveBeenCalledTimes(1);
   });

@@ -92,11 +92,7 @@ const SPECIFIC_DESCRIPTIONS: Partial<Record<SpecificKey, string>> = {
     "Venus flows into your natal Moon. Relationships, comfort, and beauty feel accessible. A quiet but pleasant window for personal connection.",
 };
 
-export function generateTransitDescription(
-  transitPlanet: Planet,
-  natalPlanet: Planet,
-  aspectType: AspectType
-): string {
+export function generateTransitDescription(transitPlanet: Planet, natalPlanet: Planet, aspectType: AspectType): string {
   const key: SpecificKey = `${transitPlanet}|${aspectType}|${natalPlanet}`;
   const specific = SPECIFIC_DESCRIPTIONS[key];
   if (specific) return specific;
@@ -105,17 +101,10 @@ export function generateTransitDescription(
   const natalTheme = NATAL_PLANET_THEMES[natalPlanet];
   const { quality, feel } = ASPECT_DESCRIPTIONS[aspectType];
 
-  return (
-    `Transiting ${transitPlanet}'s energy around ${transitTheme} ${quality} ${natalTheme}. ` +
-    feel
-  );
+  return `Transiting ${transitPlanet}'s energy around ${transitTheme} ${quality} ${natalTheme}. ` + feel;
 }
 
-export function generateTransitLabel(
-  transitPlanet: Planet,
-  aspectType: AspectType,
-  natalPlanet: Planet
-): string {
+export function generateTransitLabel(transitPlanet: Planet, aspectType: AspectType, natalPlanet: Planet): string {
   const aspectLabels: Record<AspectType, string> = {
     conjunction: "conjunct",
     sextile: "sextile",

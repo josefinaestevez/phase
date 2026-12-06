@@ -41,9 +41,7 @@ const CACHE_HEADERS = { "Cache-Control": `public, s-maxage=${ONE_DAY_SECONDS}` }
 
 function clientQuota(req: NextRequest): { limiter: WindowRateLimiter; key: string } {
   const ip = clientIp(req);
-  return ip
-    ? { limiter: clientLimiter, key: ip }
-    : { limiter: unidentifiedClientLimiter, key: "unknown" };
+  return ip ? { limiter: clientLimiter, key: ip } : { limiter: unidentifiedClientLimiter, key: "unknown" };
 }
 
 async function lookup(query: string, language: Language, wait: number): Promise<GeocodeResult[]> {
@@ -99,19 +97,13 @@ export async function GET(req: NextRequest) {
 
   const { limiter, key } = clientQuota(req);
   if (!limiter.tryAcquire(key)) {
-    return tooManyRequests(
-      "Too many searches. Please try again in a moment.",
-      limiter.retryAfterMs(key)
-    );
+    return tooManyRequests("Too many searches. Please try again in a moment.", limiter.retryAfterMs(key));
   }
 
   const wait = upstream.reserve();
   if (wait === null) {
     limiter.release(key);
-    return tooManyRequests(
-      "Place search is busy — please try again in a moment.",
-      upstream.pendingMs()
-    );
+    return tooManyRequests("Place search is busy — please try again in a moment.", upstream.pendingMs());
   }
 
   const results = lookup(query, language, wait)

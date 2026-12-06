@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
-  define, GLOSSARY, NEUTRAL_TERMS, whyItMatters, GLOSSARY_GROUPS, GLOSSARY_TERMS, glossaryAnchor, glossaryHref, normalizeSearch, searchGlossary, type HouseTerm,
+  define,
+  GLOSSARY,
+  NEUTRAL_TERMS,
+  whyItMatters,
+  GLOSSARY_GROUPS,
+  GLOSSARY_TERMS,
+  glossaryAnchor,
+  glossaryHref,
+  normalizeSearch,
+  searchGlossary,
+  type HouseTerm,
 } from "./glossary";
 import { glossaryCopy } from "./glossary-copy";
 import { houseTheme } from "./natal/interpretations";
@@ -40,7 +50,10 @@ describe("glossary data", () => {
   it("puts every term in a known group, and every group has terms", () => {
     for (const term of GLOSSARY_TERMS) expect(GLOSSARY_GROUPS, term).toContain(GLOSSARY[term].group);
     for (const group of GLOSSARY_GROUPS) {
-      expect(GLOSSARY_TERMS.some((term) => GLOSSARY[term].group === group), group).toBe(true);
+      expect(
+        GLOSSARY_TERMS.some((term) => GLOSSARY[term].group === group),
+        group
+      ).toBe(true);
       for (const language of LANGUAGES) expect(glossaryCopy[language].groups[group]).toBeTruthy();
     }
   });
@@ -150,13 +163,15 @@ describe("normalizeSearch", () => {
 
 describe("neutral wording", () => {
   it.each(LANGUAGES)("gives neutral texts that don't address the reader in %s", (language) => {
-    const second = language === "en"
-      ? /\byours?\b|\byou\b/i
-      : /(?<!\p{L})(tu|tus|te|ti|naciste|valoras|creces|trabajas|actúas|quieres|decides|vinculas|das)(?!\p{L})/iu;
+    const second =
+      language === "en"
+        ? /\byours?\b|\byou\b/i
+        : /(?<!\p{L})(tu|tus|te|ti|naciste|valoras|creces|trabajas|actúas|quieres|decides|vinculas|das)(?!\p{L})/iu;
     for (const term of NEUTRAL_TERMS) {
       const text = GLOSSARY[term][language];
-      const neutral = [define(term, language, false), whyItMatters(term, language, false)]
-        .filter((value) => value !== text.definition && value !== text.why);
+      const neutral = [define(term, language, false), whyItMatters(term, language, false)].filter(
+        (value) => value !== text.definition && value !== text.why
+      );
       for (const value of neutral) expect(value, term).not.toMatch(second);
     }
   });

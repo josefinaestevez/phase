@@ -29,11 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { language, hasPreference } = await getRequestLanguage();
   return (
     <html lang={language} className={`${cormorant.variable} ${inter.variable} h-full antialiased`}>
