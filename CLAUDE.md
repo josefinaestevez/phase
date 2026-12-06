@@ -59,5 +59,5 @@ CI (`.github/workflows/ci.yml`) runs lint, type check, Vitest with coverage (sum
 
 - `/qa-feature <description>`: run before every deploy
 - `/qa-app`: full QA pass before releases or sharing the project
-- `/code-review [path]`: periodic code-quality review
-- Reports are saved in `docs/code-review.md` and `docs/qa/`
+- `/codebase-audit [path]`: periodic code-quality review
+- Reports are saved in `docs/codebase-audit.md` and `docs/qa/`
