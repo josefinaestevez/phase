@@ -27,3 +27,6 @@ coverage/
 # Supabase CLI local state
 supabase/.temp/
 supabase/.branches/
+
+# Claude Code worktrees
+.claude/worktrees/
