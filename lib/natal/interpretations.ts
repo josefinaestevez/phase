@@ -31,7 +31,15 @@ const SPANISH_HOUSE_THEMES = [
   "descanso, soledad y lo que permanece oculto",
 ];
 
-export function houseTheme(house: number, language: Language = "en"): string {
+/** The themes above that address the reader, worded for someone else's details. */
+const NEUTRAL_HOUSE_THEMES: Record<Language, Partial<Record<number, string>>> = {
+  en: { 1: "self, body and first impressions", 2: "money, belongings and personal values" },
+  es: { 1: "identidad, cuerpo y primera impresión", 2: "dinero, pertenencias y valores personales" },
+};
+
+/** `forSelf` false words it for someone else's details (no "you"/tú), as in lib/readings/wording.ts. */
+export function houseTheme(house: number, language: Language = "en", forSelf = true): string {
+  if (!forSelf && NEUTRAL_HOUSE_THEMES[language][house]) return NEUTRAL_HOUSE_THEMES[language][house];
   const themes = language === "es" ? SPANISH_HOUSE_THEMES : HOUSE_THEMES;
   return themes[house - 1] ?? "";
 }

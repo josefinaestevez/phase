@@ -11,13 +11,14 @@ Enter your birth date and place, and Phase calculates which planets are currentl
 ## Features
 
 - **Transits** (`/transits`): today's transits to your natal planets, each with a hand-written description and term explanations, plus your natal positions and a "How to read this" guide.
+- **Explain this**: every section of a reading (each transit card, the natal positions, the chart wheel, each planet, the lunar nodes, the angles, the houses and the aspects) opens a short plain-words explanation of what it is, how to read it and why it matters, with glossary links (see [Plain-words explanations](#plain-words-explanations)).
 - **Birth chart** (`/chart`): wheel, planets with sign, degree, house and retrograde flag, lunar nodes, Ascendant and Midheaven, houses in six systems and natal aspects.
 - **Glossary** (`/glossary`): every astrology term Phase uses (planets, signs, houses, aspects, chart points and techniques) with a plain definition, why it matters and where it shows up, searchable, with a stable anchor per term (`/glossary#orb`). Linked from the footer, "How to read this" and each inline term list (opening in a new tab, so a reading on screen stays put).
 - **English and Spanish**, chosen in the footer and remembered in a cookie.
 - **Optional accounts** (Supabase; email and Google sign-in, password reset): save your own and other people's birth details, save transit readings to **My journal** (`/journal`), and see, edit or delete what's stored in **My data** (`/my-data`).
 - Works as a guest with no environment variables set.
 
-Plain-words summaries written by Gemini ("Your day in plain words", "Describe my chart in plain words") are built but **hidden for now** (see [Plain-language summary](#plain-language-summary)).
+Plain-words overviews written by Gemini (**Explain my day in plain words** on Transits, **Describe my chart in plain words** on Birth chart) are generated only when the reader presses the button (see [Plain-language summary](#plain-language-summary)).
 
 ---
 
@@ -43,10 +44,11 @@ Phase shows the active transits in your chart today and offers grounded descript
 | Birth chart (carta natal) | **Real** — Sun to Pluto with sign, degree, retrograde flag and house; lunar nodes; Ascendant, Midheaven and 12 house cusps; aspects between natal planets; SVG wheel plus readable lists. See [Birth chart](#birth-chart) |
 | House systems | **Real** — Placidus (default), Koch, Whole Sign, Equal, Porphyry and Regiomontanus, chosen under "Chart settings"; Placidus and Koch fall back to Whole Sign beyond the polar circles; needs a birth time |
 | Lunar nodes | **Real** — true (osculating, default) or mean node, chosen under "Chart settings" |
-| "Your day in plain words" and "Your chart in plain words" summaries | **AI-generated, hidden for now** — Gemini (`gemini-3.5-flash-lite`) turns today's transits or the birth chart into a short jargon-free summary; not shown while `SHOW_DAY_SUMMARY` / `SHOW_CHART_SUMMARY` in `lib/features.ts` are off, and never shown when `GEMINI_API_KEY` is unset |
+| "Your day in plain words" and "Your chart in plain words" summaries | **AI-generated, on request** — Gemini (`gemini-3.5-flash-lite`) turns today's transits or the birth chart into a short jargon-free summary, only after the reader presses its button; not offered when `GEMINI_API_KEY` is unset |
+| "Explain this" per section | **Hand-written, static** — framing in `lib/explain-copy.ts`, combined with the glossary\'s definitions and the reading\'s data (planet, sign, house, aspect, orb) in `lib/explain.ts`; no AI |
 | Glossary of terms | **Hand-written** — one definition per term in `lib/glossary.ts`, shown inline in each card, in "How to read this" and in the chart's terms, and in full (with why it matters and where it appears) on `/glossary` |
 
-The form and calculation APIs accept real calendar birth dates from **January 1, 1800 through today at the birthplace**, inclusive (UTC when the birthplace time zone can't be determined). Birth times and coordinates are also validated at the API boundary. Every API error is JSON with a non-2xx status and an `error` message; rejected birth details return `400` with the `field` to highlight (`birthDate`, `birthTime` or `birthPlace`) when there is one, and out-of-range dates add `birthDateError`; send `language: "es"` for a Spanish range message (English is the default). The summary routes validate only after their checks for the feature flag (`404` while summaries are hidden, as today) and the Gemini key (`503` without one), so they return the same `400` only once summaries are shown and configured. Historical local birth times are best-effort, particularly before 1970, because time-zone data for older dates is incomplete. If the transit ephemeris provider still throws, the app falls back to a mock provider; the result includes `"provider": "mock"` and the UI states that the transits shown are sample data, not the user's chart.
+The form and calculation APIs accept real calendar birth dates from **January 1, 1800 through today at the birthplace**, inclusive (UTC when the birthplace time zone can't be determined). Birth times and coordinates are also validated at the API boundary. Every API error is JSON with a non-2xx status and an `error` message; rejected birth details return `400` with the `field` to highlight (`birthDate`, `birthTime` or `birthPlace`) when there is one, and out-of-range dates add `birthDateError`; send `language: "es"` for a Spanish range message (English is the default). The summary routes validate only after checking for a Gemini key (`503` without one), so they return the same `400` only when Gemini is configured. Historical local birth times are best-effort, particularly before 1970, because time-zone data for older dates is incomplete. If the transit ephemeris provider still throws, the app falls back to a mock provider; the result includes `"provider": "mock"` and the UI states that the transits shown are sample data, not the user's chart.
 
 ---
 
@@ -73,11 +75,11 @@ Above the results, a bar shared by both pages shows the person (a dropdown for s
 - **No birth time**: planets are cast for local noon at the birthplace, as for transits, so the Moon may be off by up to about 6–7°, and houses, Ascendant and Midheaven are hidden. One notice on Transits and Birth chart (`components/BirthTimeNotice.tsx`, copy in `lib/birth-time-copy.ts`) says what is less accurate, why, and where to find a birth time, and marks the results that depend on it with ≈ (the natal Moon, its aspects and transits to it; rules in `lib/readings/birth-time.ts`). **Add birth time** opens a time field in place and recalculates with the other details kept; signed in, the time is also saved to the person's details when "Update … saved details" is ticked. A reading saved without a time is never changed: the time gives a new reading, and today's saved reading is reused only when it was calculated for the same details: readings keep no birth details, only whether a time was given and a fingerprint of the date, time and coordinates (`birthDetailsKey` in `lib/journal.ts`), so a changed time gives a new reading; readings saved before the fingerprint compare only whether a time was given. If the birthplace timezone can't be resolved, houses are hidden too.
 - **Aspects**: conjunction, sextile, square, trine and opposition between natal planets, tightest first. Orbs (`lib/natal/orbs.ts`) follow the common natal convention: 10° when the Sun or Moon is involved (7° for sextiles), otherwise 8° (6° for sextiles). Transits keep their own 8° / 6°.
 - **Wheel**: inline SVG with the Ascendant on the left and the zodiac counter-clockwise; crowded planet glyphs are spread apart with leader lines to their true degree. It is a picture with a short text alternative; every value is also in the lists below it, which are what screen readers and small screens rely on.
-- **"Your chart in plain words"** (hidden for now, see [Plain-language summary](#plain-language-summary)): optional Gemini summary, only requested when the reader presses the button, never on load. `POST /api/chart/summary` builds the prompt from the computed chart only, as shown with the reader's house system and node type. Summary cache entries are reusable for 24 h (500 entries), keyed by birth date, time, coordinates, house system, node type and language. This route shares the per-client limits of `/api/summary` (separate counters) and the same instance-wide Gemini caps, so it adds no extra model budget.
+- **"Your chart in plain words"** (see [Plain-language summary](#plain-language-summary)): optional Gemini summary, only requested when the reader presses the button, never on load. `POST /api/chart/summary` builds the prompt from the computed chart only, as shown with the reader's house system and node type. Summary cache entries are reusable for 24 h (500 entries), keyed by birth date, time, coordinates, house system, node type and language. This route shares the per-client limits of `/api/summary` (separate counters) and the same instance-wide Gemini caps, so it adds no extra model budget.
 
 Transit and birth chart calculations each wait up to 15 seconds for the API response. If the request times out, the view offers **Try again** and lets the reader change their birth details.
 
-When the chart summary is shown and can't be generated, the chart view says so with a "Try again" button (in the transits view a failed summary is simply left out). Changing a chart setting resets the button, so a summary always matches the chart shown.
+When a summary can't be generated, the button gives way to a short message and a "Try again" button, which gets focus. Changing a chart setting resets the chart's button, so a summary always matches the chart shown; switching language resets both buttons, so a summary in the other language is only generated if the reader asks again.
 
 Accuracy is checked against Swiss Ephemeris (see [Tests](#tests)): planets agree within about 11″, angles and cusps in every house system within 0.3″ and the nodes within 8″ on the reference charts.
 
@@ -85,9 +87,9 @@ Accuracy is checked against Swiss Ephemeris (see [Tests](#tests)): planets agree
 
 ## Plain-language summary
 
-> **Hidden for now:** neither this summary (on Transits or in saved journal readings, which keep it stored) nor the chart's "Describe my chart in plain words" is shown (`SHOW_DAY_SUMMARY` and `SHOW_CHART_SUMMARY` in `lib/features.ts`). Both are planned to return as on-request buttons with per-section explanations (#23). While they are hidden, the copy that mentions them (the Gemini note in **My data** and the summary in **Save reading**'s help) is hidden too; it comes back with the same flags (`geminiNote` in `lib/profiles-copy.ts`, which also needs `GEMINI_API_KEY`, and `saveHelp` in `lib/journal-copy.ts`). While a flag is off, its route (`POST /api/summary` or `POST /api/chart/summary`) answers `404` before reading the request, so hidden summaries spend no Gemini quota. My data's list of stored data always mentions summaries saved with readings, since readings saved earlier can hold one. The rest of this section describes how the summaries work when they are on.
+Both summaries are **on request** (#23): the Transits page shows **Explain my day in plain words** and the Birth chart **Describe my chart in plain words** ("… this day / this chart" for someone else's details), and nothing is sent to Gemini until the reader presses one. Pressing it moves focus to the loading card (`aria-busy`, in a polite live region); a failure is announced and focus moves to **Try again**. Today's reading already saved in the journal shows the summary it was saved with, if any, and no button.
 
-After the transits render, the results page makes a separate `POST /api/summary` request with the same birth details. The server validates them exactly like `/api/transits`, recomputes the transits itself and builds the prompt only from those computed values, so no free-form client text reaches the model. Gemini replies in JSON (`headline`, `summary`, `themes`, `gentle_suggestion`), which is validated with zod; malformed output is retried once (see below for the shared retry budget). The prompt asks for reflection rather than prediction, warm and grounded language and no astrology jargon, and the card carries a one-line disclaimer saying so.
+When the reader asks for the day summary, the page makes a separate `POST /api/summary` request with the same birth details. The server validates them exactly like `/api/transits`, recomputes the transits itself and builds the prompt only from those computed values, so no free-form client text reaches the model. Gemini replies in JSON (`headline`, `summary`, `themes`, `gentle_suggestion`), which is validated with zod; malformed output is retried once (see below for the shared retry budget). The prompt asks for reflection rather than prediction, warm and grounded language and no astrology jargon, and the card carries a one-line disclaimer saying so.
 
 The project runs on the **Gemini free tier** (about 10 requests per minute and a few hundred per day for the whole app). To stay inside it, model calls are limited on several levels, all in memory and so best-effort per server instance:
 
@@ -95,9 +97,18 @@ The project runs on the **Gemini free tier** (about 10 requests per minute and a
 - **Per instance**: at most 8 Gemini calls in any rolling 60 s and 200 in any rolling 24 h (sliding windows, so a burst across a minute boundary cannot exceed the cap) (`GEMINI_CALLS_PER_MINUTE` and `GEMINI_CALLS_PER_DAY` in `lib/gemini.ts`).
 - **Cache**: transit summaries are reusable for up to 3 hours (never past the end of the UTC day), keyed by birth date, time, coordinates, language and the exact transit set they describe, at most 500 entries. When a transit starts, ends or changes strength, the next request gets a fresh summary. Concurrent identical requests share one call. Neither summary cache is account storage: both are in process memory, and expired entries may remain until looked up, evicted or the process exits.
 
-Each model call is capped at 15 s (`GEMINI_TIMEOUT_MS`), and one summary gets 18 s in total (`GEMINI_DEADLINE_MS`), retries included, and the route answers `504` when the deadline runs out. Each summary gets at most one retry, whichever comes first: after malformed output, or 800 ms after a transient Gemini error (503 `UNAVAILABLE`, e.g. "high demand", or 500 `INTERNAL`). So the worst case is two model calls per summary, and a retry is only started if at least 5 s of the deadline are left (`MIN_ATTEMPT_MS`). When Gemini reports a quota error (429, `RESOURCE_EXHAUSTED` or 402) or the instance budget is spent, the route answers `503` with a `Retry-After` header and never retries. The page checks on the server whether `GEMINI_API_KEY` is set and only requests a summary if it is; if the transits are sample data or the request fails or takes more than 22 s, the card is simply left out.
+Each model call is capped at 15 s (`GEMINI_TIMEOUT_MS`), and one summary gets 18 s in total (`GEMINI_DEADLINE_MS`), retries included, and the route answers `504` when the deadline runs out. Each summary gets at most one retry, whichever comes first: after malformed output, or 800 ms after a transient Gemini error (503 `UNAVAILABLE`, e.g. "high demand", or 500 `INTERNAL`). So the worst case is two model calls per summary, and a retry is only started if at least 5 s of the deadline are left (`MIN_ATTEMPT_MS`). When Gemini reports a quota error (429, `RESOURCE_EXHAUSTED` or 402) or the instance budget is spent, the route answers `503` with a `Retry-After` header and never retries. The page checks on the server whether `GEMINI_API_KEY` is set and only offers the buttons if it is (and, on Transits, only for real, non-empty transits); if the request fails or takes more than 22 s, the reader sees the failure message with **Try again**.
 
 **Privacy**: today's transit list (planets, aspects and orbs, never names, places or birth details) is sent to Google Gemini, and the card says so. Google may use free-tier prompts to improve its products, so use a paid tier if that matters for your deployment.
+
+
+## Plain-words explanations
+
+Each section of a reading has an **Explain this** disclosure (`components/ExplainThis.tsx`): on Transits, each transit card and the natal positions; on Birth chart, the wheel, each planet (sign and house), the lunar nodes (one for both), the Ascendant and Midheaven, the houses and the aspects. Opening it shows, at once and without any request, what the section is, how to read it and why it matters, for readers new to astrology, with terms linked to their glossary entries (`GlossaryLink`, inline).
+
+The text is static and built from the data rather than written per combination (`lib/explain.ts`): a planet's explanation combines the glossary definitions of that planet, its sign and its house with the reading's values, and a transit's those of its two planets and aspect with its orb and strength. `lib/glossary.ts` stays the single source of what terms mean: the aspects, angles, nodes and houses sections list their terms with the glossary's definitions, and `lib/explain-copy.ts` holds only the framing (what the section shows, how its parts fit together, articles and labels), in English and Spanish, worded for the reader ("your", tú) or neutrally for someone else's details (`ForSelfContext`). For someone else's details, glossary texts that address the reader use a neutral wording kept next to them in `lib/glossary.ts` (`define(term, language, forSelf)`, `whyItMatters`); the glossary page keeps the usual texts. Sections that depend on a missing birth time (the natal Moon, and lists that include it) add a note matching the ≈ marks, linked to **Birth time accuracy**.
+
+A personalised AI paragraph per section is planned as Part 2 of #23: `ExplainThis` renders `children` below the static text and reports `onToggle`, so it can load a paragraph the first time a section is opened and keep it while closed.
 
 ---
 
@@ -122,7 +133,7 @@ Phase supports English and Spanish. The first page uses the browser’s preferre
 
    | Variable | Required | Purpose |
    | --- | --- | --- |
-   | `GEMINI_API_KEY` | no | Plain-words summaries (hidden for now, see above); without it they stay off even when their flags are on |
+   | `GEMINI_API_KEY` | no | Plain-words summaries (see above); without it their buttons aren't offered |
    | `NEXT_PUBLIC_SUPABASE_URL` | no | Supabase project URL, for accounts, My journal and My data (see below) |
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | no | Supabase publishable key (`sb_publishable_…`), with the URL above |
 
@@ -176,7 +187,7 @@ Texts are worded for the reader ("your transits", "Show my birth chart") or, for
 
 If a person's previously saved birth date falls outside the supported range, opening their details takes the reader to the prefilled form to correct it. They can apply the correction with **Update … saved details**. Existing journal snapshots stay readable.
 
-Signed-in readers can choose **Save reading** on their transit results, then reopen or delete the snapshot in **My journal**: each row of the list has a delete action, and the reading's page has **Delete reading**; both ask first in an in-page dialog, since deleting can't be undone. Deleting from the list keeps the page full (the next reading moves up) and goes back a page when one empties. It includes the calculated transits and natal positions, plus the Gemini summary if one was displayed when they saved (only possible while the day summary is shown; readings saved with one keep it, hidden while summaries are off). A reading doesn't store birth dates, times, places or names; newer readings keep a short fingerprint of the date, time and coordinates (a 53-bit hash, to recognise the same details), which can't be read back but, like any hash, could be matched against guessed details. Its natal positions can reveal the birth date (and narrow the time), so deleting a person doesn't remove what their readings imply; deleting the readings, or **Delete my data**, does. When its details match a saved person, it links to that person by id, so the journal shows their name; deleting the person, or changing their birth details, removes the link. Reopening a reading does not recalculate it or call Gemini.
+Signed-in readers can choose **Save reading** on their transit results, then reopen or delete the snapshot in **My journal**: each row of the list has a delete action, and the reading's page has **Delete reading**; both ask first in an in-page dialog, since deleting can't be undone. Deleting from the list keeps the page full (the next reading moves up) and goes back a page when one empties. It includes the calculated transits and natal positions, plus the Gemini summary if the reader asked for one and it was on screen, in the current language, when they saved. The journal shows a reading's saved summary as it was. A reading doesn't store birth dates, times, places or names; newer readings keep a short fingerprint of the date, time and coordinates (a 53-bit hash, to recognise the same details), which can't be read back but, like any hash, could be matched against guessed details. Its natal positions can reveal the birth date (and narrow the time), so deleting a person doesn't remove what their readings imply; deleting the readings, or **Delete my data**, does. When its details match a saved person, it links to that person by id, so the journal shows their name; deleting the person, or changing their birth details, removes the link. Reopening a reading does not recalculate it or call Gemini.
 
 ---
 
@@ -213,11 +224,11 @@ phase/
 │       ├── chart/
 │       │   ├── route.ts        # POST /api/chart — natal chart for the submitted birth details
 │       │   └── summary/
-│       │       └── route.ts    # POST /api/chart/summary — on-demand Gemini summary of the chart (404 while hidden)
+│       │       └── route.ts    # POST /api/chart/summary — on-demand Gemini summary of the chart
 │       ├── geocode/
 │       │   └── route.ts        # GET /api/geocode — cached, rate-limited Nominatim proxy
 │       ├── summary/
-│       │   └── route.ts        # POST /api/summary — cached, rate-limited Gemini summary of today's transits (404 while hidden)
+│       │   └── route.ts        # POST /api/summary — on-demand, cached, rate-limited Gemini summary of today's transits
 │       └── transits/
 │           └── route.ts        # POST /api/transits — validates input, calls transit service
 │
@@ -239,7 +250,9 @@ phase/
 │   ├── BirthForm.tsx           # Birth date, optional time and place
 │   ├── PlaceSearch.tsx         # Place search with an accessible result listbox
 │   ├── TransitCard.tsx         # Individual transit display card with term explanations
-│   ├── SummaryCard.tsx         # Plain-words summary card (hidden for now)
+│   ├── SummaryCard.tsx         # Plain-words summary card
+│   ├── SummaryOnRequest.tsx    # Summary button, loading, failure and Try again
+│   ├── ExplainThis.tsx         # "Explain this" disclosure for a section; slot for Part 2's AI paragraph
 │   ├── HowToRead.tsx           # Collapsible guide to reading the results
 │   ├── GlossaryView.tsx        # Glossary page: search, groups and one entry per term
 │   ├── GlossaryLink.tsx        # Deep link to a glossary term, in a new tab
@@ -249,7 +262,6 @@ phase/
 │   └── LoadingSpinner.tsx      # Animated loading indicator
 │
 ├── lib/
-│   ├── features.ts             # SHOW_DAY_SUMMARY / SHOW_CHART_SUMMARY flags (summaries hidden for now)
 │   ├── validation.ts           # Pure request validation for /api/transits and /api/summary
 │   ├── birth-date.ts           # Supported birth date range
 │   ├── gemini.ts               # Gemini client, instance-wide call caps, timeout and quota errors
@@ -257,6 +269,8 @@ phase/
 │   ├── summary.ts              # Summary prompt built from server-computed transits
 │   ├── glossary.ts             # Every term: group, EN/ES name, definition, why it matters, where in Phase; anchors and search
 │   ├── glossary-copy.ts        # Glossary page copy
+│   ├── explain.ts              # "Explain this" text for each section, built from the data and the glossary
+│   ├── explain-copy.ts         # "Explain this" framing copy (EN/ES, "you" or neutral)
 │   ├── translations.ts         # User-facing strings for the readings, summary, glossary and guide
 │   ├── page-copy.ts            # Home, form, error pages and sign names (EN/ES)
 │   ├── auth-copy.ts            # Sign-in and password reset copy
@@ -266,7 +280,7 @@ phase/
 │   ├── request-language.ts     # Language for a server request (cookie, then Accept-Language)
 │   ├── page-metadata.ts        # Localized titles and social metadata
 │   ├── rate-limit.ts           # In-memory cache, rate limiters and client IP helper for API routes
-│   ├── summary-http.ts         # Responses shared by the two summary routes, including the 404 while hidden
+│   ├── summary-http.ts         # Responses shared by the two summary routes
 │   ├── security-headers.ts     # CSP and security headers, set for every route in next.config.ts
 │   ├── symbols.ts              # Planet, sign and aspect glyphs and colours
 │   ├── zodiac.ts               # Sign order (client-safe)
@@ -375,7 +389,7 @@ npm run test:coverage
 
 `npm run test:coverage` measures `lib/` and `app/api/` with the V8 provider, prints a text report and writes `coverage/coverage-summary.json`. It fails if `lib/` line coverage drops below the minimum in `vitest.config.mts`; raise that minimum over time. `app/api/` is reported only, with no minimum. When coverage was added (December 2026), `lib/` lines were at 88%.
 
-Playwright smoke tests (`e2e/`) run the English and Spanish guest flows in Chromium against a dedicated Next.js dev server on port 3100: the home page and, on Transits and Birth chart, results, a transits failure with retry, request timeouts and out-of-range birth dates, and the glossary (search, no results, a deep link, links from results). `e2e/accessibility.spec.ts` runs [axe](https://github.com/dequelabs/axe-core-npm/tree/develop/packages/playwright) on the home page, the Transits and Birth chart forms and results, My journal, My data (signed out) and the glossary in both languages, checks each page's localized heading, and fails on serious or critical violations. Place search and Gemini summary requests are stubbed; birth chart and transit calculations use the real API routes. No account or API keys are needed.
+Playwright smoke tests (`e2e/`) run the English and Spanish guest flows in Chromium against a dedicated Next.js dev server on port 3100: the home page and, on Transits and Birth chart, results, a transits failure with retry, request timeouts and out-of-range birth dates, and the glossary (search, no results, a deep link, links from results). `e2e/accessibility.spec.ts` runs [axe](https://github.com/dequelabs/axe-core-npm/tree/develop/packages/playwright) on the home page, the Transits and Birth chart forms and results, My journal, My data (signed out) and the glossary in both languages, checks each page's localized heading, and fails on serious or critical violations. `e2e/explain.spec.ts` checks that the overview buttons call the summary routes only after a press (and the failure with **Try again**), and that **Explain this** opens and closes in both languages. Place search and Gemini summary requests are stubbed in the browser; birth chart and transit calculations use the real API routes. No account or API keys are needed: the test servers get a placeholder `GEMINI_API_KEY` (`e2e/fixtures/summary-key.ts`) only so the summary buttons show; no request reaches Gemini.
 
 ```bash
 npx playwright install --only-shell chromium
@@ -384,7 +398,7 @@ npm run test:e2e
 
 For a failed run, open the retained trace with `npx playwright show-trace <path-to-trace.zip>`. Local traces are in `test-results/`; CI uploads them as `playwright-traces`.
 
-Signed-in browser tests (`e2e/signed-in/`, config in `playwright.auth.config.ts`) run against the local Supabase stack and their own dev server on port 3101, so the guest suite above stays independent of Supabase. They cover, in English: **Mine** / **Someone else's**, **Keep these birth details** and **Update … saved details**; switching person with **Show** in the results bar, and **Change details**; **Save reading**, then opening and deleting it in the journal; the leave dialogs on Transits and Birth chart (Save, Don't save, Cancel); sign-out, here and in another tab, clearing the page and the session; and **Delete my data**. Each test also checks the rows in the database, through the service role. Regression tests check that a new person with the same birth details as "me" but another name isn't labelled as you, and that results calculated before signing out don't come back after signing in again. Each Playwright worker creates its own confirmed test accounts with the local auth admin API, clears their rows before every test and deletes them at the end. The URL and keys are read from `supabase status`, and only a loopback URL is accepted. Place search and summaries are stubbed as in the guest suite.
+Signed-in browser tests (`e2e/signed-in/`, config in `playwright.auth.config.ts`) run against the local Supabase stack and their own dev server on port 3101, so the guest suite above stays independent of Supabase. They cover, in English: **Mine** / **Someone else's**, **Keep these birth details** and **Update … saved details**; switching person with **Show** in the results bar, and **Change details**; **Save reading**, then opening and deleting it in the journal, and saving one with the day summary shown, which the journal then shows; the leave dialogs on Transits and Birth chart (Save, Don't save, Cancel); sign-out, here and in another tab, clearing the page and the session; and **Delete my data**. Each test also checks the rows in the database, through the service role. Regression tests check that a new person with the same birth details as "me" but another name isn't labelled as you, and that results calculated before signing out don't come back after signing in again. Each Playwright worker creates its own confirmed test accounts with the local auth admin API, clears their rows before every test and deletes them at the end. The URL and keys are read from `supabase status`, and only a loopback URL is accepted. Place search and summaries are stubbed as in the guest suite.
 
 ```bash
 npm run supabase:start   # local Postgres, auth and API (port 25431), with supabase/migrations applied

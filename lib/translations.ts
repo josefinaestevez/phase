@@ -7,12 +7,15 @@ export interface Translations {
   summary: {
     title: string;
     loading: string;
+    /** The on-request button, and the failure that replaces it. */
+    button: string;
+    unavailable: string;
     themes: string;
     suggestion: string;
     disclaimer: string;
     privacy: string;
     /** For someone else's details. */
-    other: { title: string; loading: string };
+    other: { title: string; loading: string; button: string; unavailable: string };
   };
   howToRead: {
     title: string;
@@ -82,7 +85,14 @@ export const translations: Record<Language, Translations> = {
     summary: {
       title: "Your day in plain words",
       loading: "Putting your day into words…",
-      other: { title: "The day in plain words", loading: "Putting the day into words…" },
+      button: "Explain my day in plain words",
+      unavailable: "Couldn't put your day into words right now. Try again in a minute.",
+      other: {
+        title: "The day in plain words",
+        loading: "Putting the day into words…",
+        button: "Explain the day in plain words",
+        unavailable: "Couldn't put the day into words right now. Try again in a minute.",
+      },
       themes: "Themes",
       suggestion: "A gentle suggestion",
       disclaimer:
@@ -201,7 +211,14 @@ export const translations: Record<Language, Translations> = {
     summary: {
       title: "Tu día en palabras sencillas",
       loading: "Poniendo tu día en palabras…",
-      other: { title: "El día en palabras sencillas", loading: "Poniendo el día en palabras…" },
+      button: "Explicar mi día en palabras sencillas",
+      unavailable: "No pudimos poner tu día en palabras. Vuelve a intentar en un minuto.",
+      other: {
+        title: "El día en palabras sencillas",
+        loading: "Poniendo el día en palabras…",
+        button: "Explicar el día en palabras sencillas",
+        unavailable: "No pudimos poner el día en palabras. Vuelve a intentar en un minuto.",
+      },
       themes: "Temas",
       suggestion: "Una sugerencia",
       disclaimer: "Texto generado por IA a partir de los tránsitos de hoy para invitarte a reflexionar, no para predecir.",

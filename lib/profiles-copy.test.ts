@@ -4,25 +4,16 @@ import { geminiNote, profilesCopy } from "@/lib/profiles-copy";
 const configured = true;
 
 describe("My data copy", () => {
-  it.each(["en", "es"] as const)("mentions Gemini only for the summaries that are shown (%s)", (language) => {
-    const note = profilesCopy[language].gemini;
-    expect(geminiNote(language, { day: false, chart: false }, configured)).toBeNull();
-    expect(geminiNote(language, { day: true, chart: false }, configured)).toBe(note.day);
-    expect(geminiNote(language, { day: false, chart: true }, configured)).toBe(note.chart);
-    expect(geminiNote(language, { day: true, chart: true }, configured)).toBe(note.both);
+  it.each(["en", "es"] as const)("mentions Gemini only when it's configured (%s)", (language) => {
+    expect(geminiNote(language, configured)).toBe(profilesCopy[language].gemini);
+    expect(geminiNote(language, false)).toBeNull();
   });
 
-  it.each(["en", "es"] as const)("has no Gemini note when Gemini isn't configured (%s)", (language) => {
-    expect(geminiNote(language, { day: true, chart: true }, false)).toBeNull();
-    expect(geminiNote(language, { day: true, chart: false }, false)).toBeNull();
-    expect(geminiNote(language, { day: false, chart: true }, false)).toBeNull();
-  });
-
-  it("says what each summary sends to Gemini", () => {
-    expect(geminiNote("en", { day: true, chart: false }, configured)).toContain("transits");
-    expect(geminiNote("en", { day: false, chart: true }, configured)).toContain("chart positions");
-    expect(geminiNote("es", { day: true, chart: false }, configured)).toContain("tránsitos");
-    expect(geminiNote("es", { day: false, chart: true }, configured)).toContain("posiciones calculadas de la carta");
+  it("says what is sent to Gemini and that it's the free tier", () => {
+    expect(geminiNote("en", configured)).toContain("transits and chart positions");
+    expect(geminiNote("en", configured)).toContain("free tier");
+    expect(geminiNote("es", configured)).toContain("posiciones de la carta");
+    expect(geminiNote("es", configured)).toContain("nivel gratuito");
   });
 
   it("has the same entries in English and Spanish", () => {

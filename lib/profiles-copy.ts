@@ -54,14 +54,9 @@ export const profilesCopy = {
       "The birth details you chose to save, for you and the people you added.",
       "The readings you saved to your journal, with the date they were calculated, the planet positions at birth, a short code made from the birth details used (so Phase can tell whether a reading matches them; the details themselves aren’t stored) and any summary saved with them (written by the Google Gemini API). Deleting a person doesn’t delete their readings; delete those in My journal, or use Delete my data.",
     ],
-    // Shown only while a plain-words summary is on (lib/features.ts) and Gemini is configured; see geminiNote.
-    // The `stored` readings line above always mentions saved summaries and that Gemini wrote them, on
-    // purpose: readings saved while summaries were on keep them. Don't make it conditional.
-    gemini: {
-      day: "Day summaries are generated with the Google Gemini API free tier. We send it the calculated transits, not your name or email.",
-      chart: "Chart summaries are generated with the Google Gemini API free tier. We send it the calculated chart positions, not your name or email.",
-      both: "Summaries are generated with the Google Gemini API free tier. We send it the calculated transits and chart positions, not your name or email.",
-    },
+    // Shown only when Gemini is configured; see geminiNote. The `stored` readings line above always
+    // mentions saved summaries: readings saved earlier keep them even if Gemini is turned off.
+    gemini: "Summaries are generated with the Google Gemini API free tier. We send it the calculated transits and chart positions, not your name or email.",
     people: "Saved people",
     noPeople: "You haven’t saved anyone yet. After a calculation, choose “Save details”.",
     born: "Born",
@@ -126,11 +121,7 @@ export const profilesCopy = {
       "Los datos de nacimiento que elegiste guardar, tuyos y de las personas que agregaste.",
       "Las lecturas que guardaste en tu diario, con la fecha en que se calcularon, las posiciones de los planetas al nacer, un código corto generado a partir de los datos de nacimiento usados (para saber si una lectura corresponde a esos datos; los datos en sí no se guardan) y el resumen guardado con ellas, si lo hay (escrito con la API de Google Gemini). Eliminar a una persona no elimina sus lecturas: elimínalas en Mi diario o usa Eliminar mis datos.",
     ],
-    gemini: {
-      day: "Los resúmenes del día se generan con el nivel gratuito de la API de Google Gemini. Le enviamos los tránsitos calculados, no tu nombre ni tu correo.",
-      chart: "Los resúmenes de la carta natal se generan con el nivel gratuito de la API de Google Gemini. Le enviamos las posiciones calculadas de la carta, no tu nombre ni tu correo.",
-      both: "Los resúmenes se generan con el nivel gratuito de la API de Google Gemini. Le enviamos los tránsitos y las posiciones de la carta calculados, no tu nombre ni tu correo.",
-    },
+    gemini: "Los resúmenes se generan con el nivel gratuito de la API de Google Gemini. Le enviamos los tránsitos y las posiciones de la carta calculados, no tu nombre ni tu correo.",
     people: "Personas guardadas",
     noPeople: "Todavía no guardaste a nadie. Después de un cálculo, elige “Guardar datos”.",
     born: "Nacimiento",
@@ -144,20 +135,8 @@ export const profilesCopy = {
   },
 } as const;
 
-/**
- * The Gemini note for My data, matching the summaries that are shown (lib/features.ts).
- * Null while both are hidden or Gemini isn't configured, since the app doesn't request summaries then.
- */
-export function geminiNote(
-  language: Language,
-  shown: { day: boolean; chart: boolean },
-  geminiConfigured: boolean,
-): string | null {
-  if (!geminiConfigured) return null;
-  const note = profilesCopy[language].gemini;
-  if (shown.day && shown.chart) return note.both;
-  if (shown.day) return note.day;
-  if (shown.chart) return note.chart;
-  return null;
+/** The Gemini note for My data; null when Gemini isn't configured, since the app can't request summaries then. */
+export function geminiNote(language: Language, geminiConfigured: boolean): string | null {
+  return geminiConfigured ? profilesCopy[language].gemini : null;
 }
 

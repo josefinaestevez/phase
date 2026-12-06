@@ -18,17 +18,6 @@ vi.mock("@/lib/gemini", async (importOriginal) => ({
   ...gemini,
 }));
 
-const features = vi.hoisted(() => ({ day: true, chart: true }));
-vi.mock("@/lib/features", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/features")>()),
-  get SHOW_DAY_SUMMARY() {
-    return features.day;
-  },
-  get SHOW_CHART_SUMMARY() {
-    return features.chart;
-  },
-}));
-
 const failures = vi.hoisted(() => ({ transits: false, chart: false }));
 vi.mock("@/lib/transits", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/transits")>();
@@ -124,8 +113,6 @@ async function post(route: PostRoute, body: unknown, headers: Record<string, str
 }
 
 beforeEach(() => {
-  features.day = true;
-  features.chart = true;
   failures.transits = false;
   failures.chart = false;
   // Drop any queued mockRejectedValueOnce a failed test left behind.
@@ -193,15 +180,7 @@ describe("POST /api/chart", () => {
   });
 });
 
-describe.each([
-  ["summary", "day"],
-  ["chart/summary", "chart"],
-] as const)("POST /api/%s", (route, flag) => {
-  it("answers a JSON 404 while the summary is hidden", async () => {
-    features[flag] = false;
-    await expectApiError(await post(route, valid), 404);
-  });
-
+describe.each(["summary", "chart/summary"] as const)("POST /api/%s", (route) => {
   it("answers 503 without a Gemini key", async () => {
     gemini.isGeminiConfigured.mockReturnValue(false);
     await expectApiError(await post(route, valid), 503);
@@ -224,7 +203,7 @@ describe.each([
   });
 
   it("answers 429 with Retry-After once a client is over its limit", async () => {
-    const headers = { "x-real-ip": `192.0.2.${flag === "day" ? 50 : 51}` };
+    const headers = { "x-real-ip": `192.0.2.${route === "summary" ? 50 : 51}` };
     let res: Response | undefined;
     for (let i = 0; i < 11; i++) res = await post(route, { ...valid, lat: 10 + i / 100 }, headers);
     await expectApiError(res!, 429);

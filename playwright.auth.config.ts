@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { SUMMARY_KEY_PLACEHOLDER } from "./e2e/fixtures/summary-key";
 import { localSupabaseIfRunning } from "./e2e/signed-in/local-supabase";
 
 // Signed-in flows against the local Supabase (`npm run supabase:start`), on their own dev server
@@ -30,7 +31,9 @@ export default defineConfig({
     timeout: 90_000,
     env: {
       NEXT_TELEMETRY_DISABLED: "1",
-      GEMINI_API_KEY: "",
+      // Not a real key: it only makes the server offer the plain-words summary buttons. Every summary
+      // request is stubbed in the browser (e2e/fixtures/providers.ts), so none reaches Gemini.
+      GEMINI_API_KEY: SUMMARY_KEY_PLACEHOLDER,
       NEXT_PUBLIC_SUPABASE_URL: supabase?.url ?? "",
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: supabase?.publishableKey ?? "",
     },

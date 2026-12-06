@@ -22,10 +22,10 @@ export interface SummaryCopy {
 const REQUEST_TIMEOUT_MS = 22_000;
 
 /**
- * Optional plain-language summary. Any failure (unconfigured, quota, timeout)
- * hides the card; on the transits tab that is silent, because the transit
- * cards carry the same content. `onUnavailable` lets a caller that showed a
- * button (the birth chart) tell the reader instead.
+ * Plain-language summary, requested as soon as it mounts: only mount it once
+ * the reader has asked (see SummaryOnRequest). Any failure (unconfigured,
+ * quota, timeout) hides the card and calls `onUnavailable`, so the caller can
+ * tell the reader and offer a retry.
  */
 export default function SummaryCard(props: SummaryCardProps) {
   const { language } = usePersonLanguage();

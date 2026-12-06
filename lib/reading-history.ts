@@ -1,7 +1,11 @@
 import type { BirthData, ChartSettings, TransitResult } from "@/types";
-import type { ReadingSaveAttempt, ReadingSnapshot } from "./journal";
+import type { ReadingSaveAttempt } from "./journal";
+import type { Language } from "./language";
+import type { SummaryResponse } from "./schemas";
 import type { Profile } from "./profiles";
 import { randomUuid } from "./uuid";
+
+export type DaySummaries = Partial<Record<Language, SummaryResponse>>;
 
 type ReadingDraft = {
   owner: string;
@@ -11,7 +15,8 @@ type ReadingDraft = {
   submittedProfile: Profile | null;
   resultProfile?: string;
   chartSettings: ChartSettings;
-  transits?: { result: TransitResult; summary?: ReadingSnapshot["summary"]; saveAttempt: ReadingSaveAttempt };
+  /** Day summaries the reader asked for, per language. */
+  transits?: { result: TransitResult; summaries: DaySummaries; saveAttempt: ReadingSaveAttempt };
 };
 
 const HISTORY_KEY = "phaseReadingEntry";
