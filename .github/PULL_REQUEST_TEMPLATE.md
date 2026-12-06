@@ -5,6 +5,6 @@
 ## Checks
 
 - [ ] CI passes (`lint`, `format:check`, `typecheck`, `build`, `test`)
-- [ ] Docs updated if behaviour changed
+- [ ] Docs updated if behavior changed
 
 Closes #
