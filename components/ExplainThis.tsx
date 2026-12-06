@@ -1,6 +1,6 @@
 "use client";
 
-import { useContext, useMemo, type ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
 import { cn } from "@josefinaestevez/ui";
 import GlossaryLink from "@/components/GlossaryLink";
 import { ForSelfContext } from "@/components/ForSelf";
@@ -29,7 +29,7 @@ export default function ExplainThis({ section, context, onToggle, children, clas
   const { language } = useLanguage();
   const forSelf = useContext(ForSelfContext);
   const copy = explainCopy[language];
-  const explanation = useMemo(() => explain(section, { language, forSelf }), [section, language, forSelf]);
+  const explanation = explain(section, { language, forSelf });
 
   return (
     <details

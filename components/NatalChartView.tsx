@@ -5,6 +5,7 @@ import { Button, Disclosure, cardVariants } from "@josefinaestevez/ui";
 import ApproximateMark from "@/components/ApproximateMark";
 import ChartWheel from "@/components/ChartWheel";
 import ExplainThis from "@/components/ExplainThis";
+import { explainCopy } from "@/lib/explain-copy";
 import { dependsOnBirthTime } from "@/lib/readings/birth-time";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import SummaryOnRequest from "@/components/SummaryOnRequest";
@@ -38,7 +39,7 @@ export default function NatalChartView({
   settings: ChartSettings;
   onSettingsChange: (settings: ChartSettings) => void;
 }) {
-  const { t: { chart: t } } = usePersonLanguage();
+  const { language, t: { chart: t } } = usePersonLanguage();
   const [state, setState] = useState<NatalChart | "loading" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
   // New details (another person, or a birth time just added): show the spinner, not the old chart.
@@ -119,7 +120,7 @@ export default function NatalChartView({
         </figcaption>
         <ExplainThis
           className="mt-2"
-          context={chart.houses ? t.wheelLabel : t.wheelLabelNoHouses}
+          context={explainCopy[language].wheelName}
           section={{ kind: "wheel", hasHouses: Boolean(chart.houses), approximate: !chart.birthTimeKnown }}
         />
       </figure>
@@ -369,28 +370,28 @@ function AnglesAndHouses({ chart }: { chart: ChartView }) {
           {t.angles}
         </h2>
         <div className={panel}>
-        <dl className="space-y-3 font-sans text-sm">
-          {[
-            { label: t.ascendant, value: asc, term: "ascendant" as const },
-            { label: t.midheaven, value: mc, term: "midheaven" as const },
-          ].map(({ label, value, term }) => (
-            <div key={term}>
-              <dt className="text-arcana-mist">{label}</dt>
-              <dd className="text-arcana-parchment/90">
-                <span className="mr-1 text-arcana-muted" aria-hidden>
-                  {SIGN_SYMBOLS[value.sign]}
-                </span>
-                {names(value.sign)} {formatDegree(value)}
-                <span className="mt-0.5 block text-xs text-arcana-muted">{define(term, language)}</span>
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <ExplainThis
-          className="mt-2"
-          context={t.angles}
-          section={{ kind: "angles", ascendant: asc.sign, midheaven: mc.sign }}
-        />
+          <dl className="space-y-3 font-sans text-sm">
+            {[
+              { label: t.ascendant, value: asc, term: "ascendant" as const },
+              { label: t.midheaven, value: mc, term: "midheaven" as const },
+            ].map(({ label, value, term }) => (
+              <div key={term}>
+                <dt className="text-arcana-mist">{label}</dt>
+                <dd className="text-arcana-parchment/90">
+                  <span className="mr-1 text-arcana-muted" aria-hidden>
+                    {SIGN_SYMBOLS[value.sign]}
+                  </span>
+                  {names(value.sign)} {formatDegree(value)}
+                  <span className="mt-0.5 block text-xs text-arcana-muted">{define(term, language)}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <ExplainThis
+            className="mt-2"
+            context={t.angles}
+            section={{ kind: "angles", ascendant: asc.sign, midheaven: mc.sign }}
+          />
         </div>
       </section>
 

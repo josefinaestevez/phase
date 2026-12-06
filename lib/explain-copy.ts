@@ -58,6 +58,8 @@ const en = {
   what: "What it is",
   how: "How to read it",
   why: "Why it matters",
+  /** Names the wheel's "Explain this" for screen readers. */
+  wheelName: "chart wheel",
   roles: { today: "today", natal: "natal", aspect: "the aspect", planet: "the planet", sign: "the sign", house: "the house" },
   rising: (sign: string) => `${sign} rising`,
   midheavenIn: (sign: string) => `Midheaven in ${sign}`,
@@ -131,6 +133,7 @@ const es: ExplainCopy = {
   what: "Qué es",
   how: "Cómo leerlo",
   why: "Por qué importa",
+  wheelName: "rueda de la carta",
   roles: { today: "hoy", natal: "natal", aspect: "el aspecto", planet: "el planeta", sign: "el signo", house: "la casa" },
   rising: (sign: string) => `Ascendente en ${sign}`,
   midheavenIn: (sign: string) => `Medio Cielo en ${sign}`,
