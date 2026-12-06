@@ -337,7 +337,7 @@ phase/
 │   ├── pages/account.ts        # Sign-in, account menu and signed-in readings interactions
 │   └── signed-in/              # Signed-in flows against the local Supabase (playwright.auth.config.ts)
 │
-├── docs/                       # Code review and QA reports
+├── docs/                       # Codebase audit and QA reports
 │
 ├── supabase/
 │   ├── config.jsonc            # Local Supabase for the database and signed-in browser tests
