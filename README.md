@@ -141,6 +141,9 @@ Phase supports English and Spanish. The first page uses the browser’s preferre
    | `NEXT_PUBLIC_SUPABASE_URL` | no | Supabase project URL, for accounts, My journal and My data (see below) |
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | no | Supabase publishable key (`sb_publishable_…`), with the URL above |
 
+   | `RESEND_API_KEY` | no | [Resend](https://resend.com) API key for the feedback form (`/feedback`), used with `FEEDBACK_TO_EMAIL` |
+   | `FEEDBACK_TO_EMAIL` | no | Inbox that receives the feedback emails (subject `[Phase] <type>`); without it or the key, the form answers `503` |
+
    `npm run build` and the rest of the app work with none of these set.
 
 3. Start the dev server:
@@ -206,7 +209,7 @@ phase/
 │   ├── error.tsx               # Error page with "Try again" and a link home
 │   ├── not-found.tsx           # 404 page
 │   ├── opengraph-image.tsx     # Social preview image
-│   ├── robots.txt              # Keeps crawlers out of /api/ and /auth/
+│   ├── robots.txt              # Keeps crawlers out of /api/, /auth/ and /feedback
 │   ├── language-action.ts      # Server action that saves the language cookie
 │   ├── (readings)/
 │   │   ├── layout.tsx          # Keeps TransitsView mounted across /transits and /chart; checks Gemini
@@ -218,6 +221,7 @@ phase/
 │   ├── my-data/
 │   │   └── page.tsx            # My data: what's stored, saved people, Delete my data
 │   ├── glossary/page.tsx       # Glossary of astrology terms, grouped and searchable
+│   ├── feedback/page.tsx       # Feedback form (bug, idea or general), emailed through Resend
 │   ├── account/page.tsx        # Old account URL; redirects home (keeping ?auth_error=1)
 │   ├── auth/
 │   │   ├── callback/           # Supabase sign-in callback (Google and email confirmation)
@@ -277,6 +281,8 @@ phase/
 │   ├── summary.ts              # Summary prompt built from server-computed transits
 │   ├── glossary.ts             # Every term: group, EN/ES name, definition, why it matters, where in Phase; anchors and search
 │   ├── glossary-copy.ts        # Glossary page copy
+│   ├── feedback-copy.ts        # Feedback page copy
+│   ├── feedback-email.ts       # Builds and sends the feedback email (Resend), with the safe Reply-To check
 │   ├── explain.ts              # "Explain this" text for each section, built from the data and the glossary
 │   ├── explain-copy.ts         # "Explain this" framing copy (EN/ES, "you" or neutral)
 │   ├── explain-sections.ts     # Each section's data, built from transits or the chart (pages and API)
@@ -400,7 +406,7 @@ npm run test:coverage
 
 `npm run test:coverage` measures `lib/` and `app/api/` with the V8 provider, prints a text report and writes `coverage/coverage-summary.json`. It fails if `lib/` line coverage drops below the minimum in `vitest.config.mts`; raise that minimum over time. `app/api/` is reported only, with no minimum. When coverage was added (December 2026), `lib/` lines were at 88%.
 
-Playwright smoke tests (`e2e/`) run the English and Spanish guest flows in Chromium against a dedicated Next.js dev server on port 3100: the home page and, on Transits and Birth chart, results, a transits failure with retry, request timeouts and out-of-range birth dates, and the glossary (search, no results, a deep link, links from results). `e2e/accessibility.spec.ts` runs [axe](https://github.com/dequelabs/axe-core-npm/tree/develop/packages/playwright) on the home page, the Transits and Birth chart forms and results, My journal, My data (signed out) and the glossary in both languages, checks each page's localized heading, and fails on serious or critical violations. `e2e/explain.spec.ts` checks that the overview buttons call the summary routes only after a press (and the failure with **Try again**), that **Explain this** opens and closes in both languages, and that its AI paragraph is requested once per section, only when opened, never again on reopening, in the language on screen, with **Try again** after a failure. Place search, Gemini summary and explanation requests are stubbed in the browser; birth chart and transit calculations use the real API routes. No account or API keys are needed: the test servers get a placeholder `GEMINI_API_KEY` (`e2e/fixtures/summary-key.ts`) only so the summary buttons show; no request reaches Gemini.
+Playwright smoke tests (`e2e/`) run the English and Spanish guest flows in Chromium against a dedicated Next.js dev server on port 3100: the home page and, on Transits and Birth chart, results, a transits failure with retry, request timeouts and out-of-range birth dates, the glossary (search, no results, a deep link, links from results) and the feedback form (footer link, sending, failure; `/api/feedback` is always stubbed, so no email is sent). `e2e/accessibility.spec.ts` runs [axe](https://github.com/dequelabs/axe-core-npm/tree/develop/packages/playwright) on the home page, the Transits and Birth chart forms and results, My journal, My data (signed out), the glossary and the feedback form in both languages, checks each page's localized heading, and fails on serious or critical violations. `e2e/explain.spec.ts` checks that the overview buttons call the summary routes only after a press (and the failure with **Try again**), that **Explain this** opens and closes in both languages, and that its AI paragraph is requested once per section, only when opened, never again on reopening, in the language on screen, with **Try again** after a failure. Place search, Gemini summary and explanation requests are stubbed in the browser; birth chart and transit calculations use the real API routes. No account or API keys are needed: the test servers get a placeholder `GEMINI_API_KEY` (`e2e/fixtures/summary-key.ts`) only so the summary buttons show; no request reaches Gemini.
 
 ```bash
 npx playwright install --only-shell chromium

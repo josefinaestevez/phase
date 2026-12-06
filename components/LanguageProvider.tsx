@@ -7,6 +7,7 @@ import { saveLanguage } from "@/app/language-action";
 import { isLanguage, LANGUAGE_COOKIE, type Language } from "@/lib/language";
 import { translations } from "@/lib/translations";
 import { pageCopy, names } from "@/lib/page-copy";
+import { feedbackCopy } from "@/lib/feedback-copy";
 import { glossaryCopy } from "@/lib/glossary-copy";
 
 const LanguageContext = createContext<Language>("en");
@@ -52,7 +53,13 @@ export function PhaseFooter() {
   const { language, copy } = useLanguage();
   const [, startTransition] = useTransition();
   return (
-    <Footer linkComponent={Link} links={[{ href: "/glossary", label: glossaryCopy[language].link }]}>
+    <Footer
+      linkComponent={Link}
+      links={[
+        { href: "/glossary", label: glossaryCopy[language].link },
+        { href: "/feedback", label: feedbackCopy[language].link },
+      ]}
+    >
       <LanguageSwitcher
         languages={languages}
         value={language}
