@@ -96,7 +96,7 @@ export const translations: Record<Language, Translations> = {
       themes: "Themes",
       suggestion: "A gentle suggestion",
       disclaimer:
-        "Written by AI from today's transits, as a prompt for reflection, not a prediction.",
+        "Written by an AI, inspired by today's transits. A prompt for reflection, not a prediction.",
       privacy: "The summary is generated with Google Gemini.",
     },
     howToRead: {
@@ -198,13 +198,13 @@ export const translations: Record<Language, Translations> = {
         unavailable: "Couldn't put this chart into words right now. Try again in a minute.",
         title: "This chart in plain words",
         loading: "Putting this chart into words…",
-        disclaimer: "Written by AI from this birth chart, as a prompt for reflection, not a description of who someone must be.",
+        disclaimer: "Written by an AI, inspired by this birth chart. A prompt for reflection, not a verdict on who someone must be.",
       },
       unavailable: "Couldn't put your chart into words right now. Try again in a minute.",
       title: "Your chart in plain words",
       loading: "Putting your chart into words…",
       disclaimer:
-        "Written by AI from your birth chart, as a prompt for reflection, not a description of who you must be.",
+        "Written by an AI, inspired by your birth chart. A prompt for reflection, not a verdict on who you must be.",
     },
   },
   es: {
@@ -221,7 +221,7 @@ export const translations: Record<Language, Translations> = {
       },
       themes: "Temas",
       suggestion: "Una sugerencia",
-      disclaimer: "Texto generado por IA a partir de los tránsitos de hoy para invitarte a reflexionar, no para predecir.",
+      disclaimer: "Escrito por una IA, inspirado en los tránsitos de hoy. Una invitación a reflexionar, no una predicción.",
       privacy: "El resumen se genera con Google Gemini.",
     },
     howToRead: {
@@ -291,12 +291,12 @@ export const translations: Record<Language, Translations> = {
         unavailable: "No pudimos poner esta carta en palabras. Vuelve a intentar en un minuto.",
         title: "Esta carta en palabras sencillas",
         loading: "Poniendo esta carta en palabras…",
-        disclaimer: "Texto generado por IA a partir de esta carta natal para invitar a reflexionar, sin decir quién tiene que ser nadie.",
+        disclaimer: "Escrito por una IA, inspirado en esta carta natal. Una invitación a reflexionar, no un veredicto sobre quién tiene que ser nadie.",
       },
       unavailable: "No pudimos poner tu carta en palabras. Vuelve a intentar en un minuto.",
       title: "Tu carta en palabras sencillas",
       loading: "Poniendo tu carta en palabras…",
-      disclaimer: "Texto generado por IA a partir de tu carta natal para invitarte a reflexionar, sin decirte quién tienes que ser.",
+      disclaimer: "Escrito por una IA, inspirado en tu carta natal. Una invitación a reflexionar, no un veredicto sobre quién tienes que ser.",
     },
   },
 };
