@@ -3,15 +3,20 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
   pull_request:
+    paths-ignore: ["**.md", "docs/**"]
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# `db`, `e2e` and `e2e-auth` run on pull requests only: a merge to main
+# already ran them on the same code, and `check` still runs on main.
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,6 +36,7 @@ jobs:
       - run: npm run build
 
   db:
+    if: github.event_name == 'pull_request'
     name: Database tests (pgTAP)
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -44,6 +50,7 @@ jobs:
       - run: npm run test:db
 
   e2e:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -65,6 +72,7 @@ jobs:
           retention-days: 7
 
   e2e-auth:
+    if: github.event_name == 'pull_request'
     name: Signed-in e2e (local Supabase)
     runs-on: ubuntu-latest
     timeout-minutes: 15
