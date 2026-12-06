@@ -15,8 +15,9 @@ const SECTIONS: ExplainSection[] = [
     kind: "transit", transitPlanet: "Mars", natalPlanet: "Moon", aspect: type, orb: 1.5, intensity: "strong", approximate: true,
   })),
   { kind: "transit", transitPlanet: "Sun", natalPlanet: "Venus", aspect: "trine", orb: 4.2, intensity: "moderate", approximate: false },
-  { kind: "natalPositions", approximate: false },
-  { kind: "natalPositions", approximate: true },
+  { kind: "natalPositions", hasTransits: true, approximate: false },
+  { kind: "natalPositions", hasTransits: false, approximate: false },
+  { kind: "natalPositions", hasTransits: true, approximate: true },
   { kind: "wheel", hasHouses: true, approximate: false },
   { kind: "wheel", hasHouses: false, approximate: true },
   { kind: "planet", planet: "Mars", sign: "Aries", house: 7, retrograde: true, approximate: false },
@@ -80,9 +81,25 @@ describe("explain", () => {
         const { approximate } = explain(section, { language, forSelf: true });
         expect(Boolean(approximate), section.kind).toBe("approximate" in section && section.approximate);
       }
-      const note = explain({ kind: "natalPositions", approximate: true }, { language, forSelf: true }).approximate!;
+      const note = explain({ kind: "natalPositions", hasTransits: true, approximate: true }, { language, forSelf: true }).approximate!;
       expect(plainText(note)).toContain("≈");
       expect(note).toContainEqual(expect.objectContaining({ term: "birth time accuracy" }));
+      // The facts come from the glossary.
+      expect(plainText(note)).toContain(GLOSSARY.Moon[language].why);
+      expect(plainText(note)).toContain(GLOSSARY["birth time accuracy"][language].where);
+    });
+
+    it("mentions the transit cards only when there are some", () => {
+      const what = (hasTransits: boolean) =>
+        plainText(explain({ kind: "natalPositions", hasTransits, approximate: false }, { language, forSelf: true }).what);
+      const cards = language === "es" ? "tarjeta de tránsito" : "transit card";
+      expect(what(true)).toContain(cards);
+      expect(what(false)).not.toContain(cards);
+    });
+
+    it("names houses with their number in Spanish and ordinal in English", () => {
+      const { what } = explain({ kind: "planet", planet: "Sun", sign: "Leo", house: 7, retrograde: false, approximate: false }, { language, forSelf: true });
+      expect(plainText(what)).toContain(language === "es" ? "en tu casa 7." : "in your 7th house.");
     });
 
     it("builds a planet's layers from the glossary's definitions", () => {

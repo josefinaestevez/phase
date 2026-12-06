@@ -69,7 +69,7 @@ export default function TransitReading({ transits, natalPositions, birthTimeKnow
           <ExplainThis
             className="mt-2"
             context={copy.natalPositions}
-            section={{ kind: "natalPositions", approximate: approximate && natalPositions.some((p) => dependsOnBirthTime(p.planet)) }}
+            section={{ kind: "natalPositions", hasTransits: transits.length > 0, approximate: approximate && natalPositions.some((p) => dependsOnBirthTime(p.planet)) }}
           />
         </Card>
         {onOpenChart && (

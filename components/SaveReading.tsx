@@ -4,7 +4,7 @@ import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type 
 import { Button } from "@josefinaestevez/ui";
 import Link from "next/link";
 import { useLanguage } from "@/components/LanguageProvider";
-import { journalCopy } from "@/lib/journal-copy";
+import { journalCopy, saveHelp } from "@/lib/journal-copy";
 import type { ReadingSaveAttempt, ReadingSnapshot } from "@/lib/journal";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
 
@@ -13,7 +13,9 @@ export type SaveReadingHandle = {
   save: () => Promise<boolean>;
 };
 
-export default function SaveReading({ ref, owner, calculatedFor, reading, saveAttempt, profileId, disabled, onSavedChange }: {
+export default function SaveReading({ ref, owner, calculatedFor, reading, saveAttempt, profileId, disabled, onSavedChange, summaryEnabled = false }: {
+  /** Whether the reader can ask for a day summary (Gemini configured), for the help text. */
+  summaryEnabled?: boolean;
   ref?: Ref<SaveReadingHandle>;
   owner: string;
   calculatedFor: string;
@@ -118,7 +120,7 @@ export default function SaveReading({ ref, owner, calculatedFor, reading, saveAt
           <Button size="sm" shape="pill" className="min-h-11" aria-describedby={helpId} onClick={save} disabled={disabled} isLoading={state.status === "saving"}>
             {copy.save}
           </Button>
-          <p id={helpId} className="text-xs text-arcana-mist">{journalCopy[language].saveHelp}</p>
+          <p id={helpId} className="text-xs text-arcana-mist">{saveHelp(language, summaryEnabled)}</p>
         </>
       )}
       {state.status === "failed" && <p role="alert" className="text-sm text-arcana-danger">{copy.saveFailed}</p>}

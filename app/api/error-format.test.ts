@@ -180,10 +180,7 @@ describe("POST /api/chart", () => {
   });
 });
 
-describe.each([
-  ["summary", "day"],
-  ["chart/summary", "chart"],
-] as const)("POST /api/%s", (route, flag) => {
+describe.each(["summary", "chart/summary"] as const)("POST /api/%s", (route) => {
   it("answers 503 without a Gemini key", async () => {
     gemini.isGeminiConfigured.mockReturnValue(false);
     await expectApiError(await post(route, valid), 503);
@@ -206,7 +203,7 @@ describe.each([
   });
 
   it("answers 429 with Retry-After once a client is over its limit", async () => {
-    const headers = { "x-real-ip": `192.0.2.${flag === "day" ? 50 : 51}` };
+    const headers = { "x-real-ip": `192.0.2.${route === "summary" ? 50 : 51}` };
     let res: Response | undefined;
     for (let i = 0; i < 11; i++) res = await post(route, { ...valid, lat: 10 + i / 100 }, headers);
     await expectApiError(res!, 429);

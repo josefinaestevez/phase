@@ -24,7 +24,7 @@ for (const example of [
     planetText: "This line shows where the",
     born: "when you were born",
     housesText: "Each row shows a house, the sign and degree where it starts",
-    approximate: /^Marked ≈: without a birth time/,
+    approximate: /^Marked ≈: this involves the/,
   },
   {
     language: "es",
@@ -44,7 +44,7 @@ for (const example of [
     planetText: "Esta línea muestra dónde estaba",
     born: "cuando naciste",
     housesText: "Cada fila muestra una casa, el signo y el grado donde empieza",
-    approximate: /^Marcado con ≈: sin hora de nacimiento/,
+    approximate: /^Marcado con ≈: involucra la/,
   },
 ] as const) {
   test.describe(`Plain-words explanations (${example.language})`, () => {

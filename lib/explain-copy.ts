@@ -1,4 +1,5 @@
 import type { Language } from "@/lib/language";
+import { ordinal } from "@/lib/natal/interpretations";
 import type { AspectType, Planet } from "@/types";
 
 /**
@@ -76,12 +77,13 @@ const en = {
   /** "a [square](square)", "an [opposition](opposition)". */
   anAspect: (aspect: AspectType, linked: string) => `${aspect === "opposition" ? "an" : "a"} ${linked}`,
   /** A house's name in running text, from its ordinal: "7th house". */
-  houseName: (ordinal: string) => `${ordinal} house`,
+  houseName: (house: number) => `${ordinal(house, "en")} house`,
   orbPoint: (orb: string) => `Orb (${orb}°)`,
   rising: (sign: string) => `${sign} rising`,
   midheavenIn: (sign: string) => `Midheaven in ${sign}`,
-  approximate: (self: boolean) =>
-    `Marked ≈: without a birth time, Phase assumes local noon. The Moon moves about 13° a day, so ${self ? "your" : "the"} [natal](natal) Moon may be up to about 7° off, sometimes in another sign, and anything involving it is approximate. See [birth time accuracy](birth time accuracy).`,
+  /** `moon` and `birthTime` are the glossary's texts on the Moon's speed and on a missing birth time. */
+  approximate: (moon: string, birthTime: string) =>
+    `Marked ≈: this involves the [natal](natal) [Moon](Moon), so it’s approximate. ${moon} ${birthTime} See [birth time accuracy](birth time accuracy).`,
 
   transit: (v: TransitVars, self: boolean): ExplanationText => ({
     what: `This card is a [transit](transit): ${v.theTransit} in today’s sky forms ${v.anAspect} with the spot where ${v.theNatal} was when ${self ? "you were" : "this person was"} born, ${self ? "your" : "their"} [natal](natal) ${v.natal}.`,
@@ -90,10 +92,10 @@ const en = {
     why: `${v.transitWhy} Take this as a cue for what to notice, not as a forecast.`,
   }),
 
-  natalPositions: (self: boolean): ExplanationText => ({
+  natalPositions: (self: boolean, hasTransits: boolean): ExplanationText => ({
     what: self
-      ? "These are your [natal](natal) positions: the sign each planet was in when you were born. They never change, and every transit card above is measured against them."
-      : "These are the [natal](natal) positions for these birth details: the sign each planet was in at birth. They never change, and every transit card above is measured against them.",
+      ? `These are your [natal](natal) positions: the sign each planet was in when you were born. They never change${hasTransits ? ", and every transit card above is measured against them" : ""}.`
+      : `These are the [natal](natal) positions for these birth details: the sign each planet was in at birth. They never change${hasTransits ? ", and every transit card above is measured against them" : ""}.`,
     how: "Each row is a planet, its sign and its degree within that sign, from 0° to 29°. The planet is the part of life it stands for, and the sign the style it’s expressed in, shaped by the sign’s [element](elements) and [modality](modalities). Each planet and sign has its own entry in the glossary.",
     why: self
       ? "This is the fixed half of every transit: knowing where your planets sit shows why today’s sky touches some parts of your life and not others. The full birth chart adds houses and aspects."
@@ -118,7 +120,7 @@ const en = {
   }),
 
   nodes: (v: NodeVars, self: boolean): ExplanationText => ({
-    what: `${self ? "Your" : "The"} [lunar nodes](lunar nodes): the North Node (☊) is in ${v.northSign}${v.northHouse ? `, in the ${v.northHouse}` : ""}, and the South Node (☋) sits exactly opposite, in ${v.southSign}${v.southHouse ? `, in the ${v.southHouse}` : ""}.`,
+    what: `${self ? "Your" : "The"} [lunar nodes](lunar nodes): the North Node (☊) is in ${v.northSign}${v.northHouse ? `, in the ${v.northHouse}` : ""}, and the South Node (☋) in ${v.southSign}${v.southHouse ? `, in the ${v.southHouse}` : ""}.`,
     how: `As with planets, each node’s sign says the style${v.northHouse ? " and its house the area of life" : ""}. You can switch between the true and the mean node under Chart settings.`,
     points: v.points,
     why: `${v.nodesWhy} A planet close to either node is listed among the aspects as a [conjunction](conjunction).`,
@@ -156,12 +158,12 @@ const es: ExplainCopy = {
   roles: { today: "hoy", natal: "natal", aspect: "el aspecto", planet: "el planeta", sign: "el signo", house: "la casa" },
   thePlanet: (planet, linked) => (planet === "Sun" ? `el ${linked}` : planet === "Moon" ? `la ${linked}` : linked),
   anAspect: (aspect, linked) => `${aspect === "trine" || aspect === "sextile" ? "un" : "una"} ${linked}`,
-  houseName: (ordinal) => `casa ${ordinal}`,
+  houseName: (house) => `casa ${house}`,
   orbPoint: (orb) => `Orbe (${orb}°)`,
   rising: (sign) => `Ascendente en ${sign}`,
   midheavenIn: (sign) => `Medio Cielo en ${sign}`,
-  approximate: (self) =>
-    `Marcado con ≈: sin hora de nacimiento, Phase usa el mediodía local. La Luna avanza unos 13° por día, así que ${self ? "tu" : "la"} Luna [natal](natal) puede estar desviada hasta unos 7°, a veces en otro signo, y todo lo que la involucra es aproximado. Más información en [precisión de la hora de nacimiento](birth time accuracy).`,
+  approximate: (moon, birthTime) =>
+    `Marcado con ≈: involucra la [Luna](Moon) [natal](natal), así que es aproximado. ${moon} ${birthTime} Más información en [precisión de la hora de nacimiento](birth time accuracy).`,
 
   transit: (v, self) => ({
     what: `Esta tarjeta muestra un [tránsito](transit): ${v.theTransit} en el cielo de hoy forma ${v.anAspect} con el punto donde estaba ${v.theNatal} cuando ${self ? "naciste, es decir, tu" : "nació esta persona, es decir, su"} ${v.natal} [natal](natal).`,
@@ -170,10 +172,10 @@ const es: ExplainCopy = {
     why: `${v.transitWhy} Tómalo como una pista de qué observar, no como un pronóstico.`,
   }),
 
-  natalPositions: (self) => ({
+  natalPositions: (self, hasTransits) => ({
     what: self
-      ? "Estas son tus posiciones [natales](natal): el signo en el que estaba cada planeta cuando naciste. No cambian nunca, y cada tarjeta de tránsito se mide en relación con ellas."
-      : "Estas son las posiciones [natales](natal) de estos datos de nacimiento: el signo en el que estaba cada planeta al nacer. No cambian nunca, y cada tarjeta de tránsito se mide en relación con ellas.",
+      ? `Estas son tus posiciones [natales](natal): el signo en el que estaba cada planeta cuando naciste. No cambian nunca${hasTransits ? ", y cada tarjeta de tránsito de arriba se mide en relación con ellas" : ""}.`
+      : `Estas son las posiciones [natales](natal) de estos datos de nacimiento: el signo en el que estaba cada planeta al nacer. No cambian nunca${hasTransits ? ", y cada tarjeta de tránsito de arriba se mide en relación con ellas" : ""}.`,
     how: "Cada fila muestra un planeta, su signo y su grado dentro de ese signo, de 0° a 29°. El planeta es el área de la vida que representa y el signo, el estilo con que se expresa, marcado por su [elemento](elements) y su [modalidad](modalities). Cada planeta y cada signo tiene su propia entrada en el glosario.",
     why: self
       ? "Es la mitad fija de cada tránsito: saber dónde están tus planetas ayuda a ver por qué el cielo de hoy toca algunas áreas de tu vida y no otras. La carta natal completa suma las casas y los aspectos."
@@ -198,7 +200,7 @@ const es: ExplainCopy = {
   }),
 
   nodes: (v, self) => ({
-    what: `${self ? "Tus" : "Los"} [nodos lunares](lunar nodes): el nodo norte (☊) está en ${v.northSign}${v.northHouse ? `, en la ${v.northHouse}` : ""}, y el nodo sur (☋), exactamente enfrente, en ${v.southSign}${v.southHouse ? `, en la ${v.southHouse}` : ""}.`,
+    what: `${self ? "Tus" : "Los"} [nodos lunares](lunar nodes): el nodo norte (☊) está en ${v.northSign}${v.northHouse ? `, en la ${v.northHouse}` : ""}, y el nodo sur (☋), en ${v.southSign}${v.southHouse ? `, en la ${v.southHouse}` : ""}.`,
     how: `Como con los planetas, el signo de cada nodo indica el estilo${v.northHouse ? " y su casa, el ámbito de la vida" : ""}. Puedes elegir entre el nodo verdadero y el medio en «Configuración de la carta».`,
     points: v.points,
     why: `${v.nodesWhy} Un planeta cerca de cualquiera de los nodos aparece entre los aspectos como [conjunción](conjunction).`,

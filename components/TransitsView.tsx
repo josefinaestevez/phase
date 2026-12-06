@@ -13,7 +13,7 @@ import NatalChartView from "@/components/NatalChartView";
 import SaveReading, { type SaveReadingHandle } from "@/components/SaveReading";
 import { setLeaveGuard } from "@/lib/leave-guard";
 import type { BirthDateRangeError } from "@/lib/birth-date";
-import { forgetReadingEntry, markReadingEntry, readRememberedReading, rememberReading } from "@/lib/reading-history";
+import { forgetReadingEntry, markReadingEntry, readRememberedReading, rememberReading, type DaySummaries } from "@/lib/reading-history";
 import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
 import { DEFAULT_SETTINGS } from "@/lib/natal/view";
 import SiteHeader from "@/components/SiteHeader";
@@ -77,7 +77,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const [checkingBirthDetails, setCheckingBirthDetails] = useState(false);
   const [birthDetailsCheckFailed, setBirthDetailsCheckFailed] = useState(false);
   const [submittedData, setSubmittedData] = useState<BirthData | null>(null);
-  const [summary, setSummary] = useState<ReadingSnapshot["summary"]>();
+  // Day summaries the reader asked for, per language, so switching back shows one again.
+  const [summaries, setSummaries] = useState<DaySummaries>({});
   const [readingSaveAttempt, setReadingSaveAttempt] = useState(createReadingSaveAttempt);
   const [chartSettings, setChartSettings] = useState(DEFAULT_SETTINGS);
   // The saved person selected at submit, and the one whose exact details produced this result, if any.
@@ -93,7 +94,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const savedSummary = savedToday?.reading.summary;
   // Only the summary on screen (in the current language) is saved; a saved reading keeps its
   // summary when a language switch hides it (see SaveReading). Memoized: SaveReading compares it.
-  const shownSummary = summary?.language === language ? summary : undefined;
+  const shownData = summaries[language];
+  const shownSummary = useMemo(() => (shownData ? { data: shownData, language } : undefined), [shownData, language]);
   const snapshot = useMemo(
     () => (user && result && submittedData && !savedToday ? readingSnapshot(result, submittedData, shownSummary) : null),
     [user, result, submittedData, savedToday, shownSummary],
@@ -156,7 +158,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       if (draft.submittedProfile) setChosen({ owner: draft.owner, id: draft.submittedProfile.id });
       if (draft.transits) {
         setResult(draft.transits.result);
-        setSummary(draft.transits.summary);
+        setSummaries(draft.transits.summaries);
         setReadingSaveAttempt(draft.transits.saveAttempt);
       }
     } else {
@@ -199,9 +201,9 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       submittedProfile,
       resultProfile,
       chartSettings,
-      transits: unsavedKind === "transits" && result ? { result, summary, saveAttempt: readingSaveAttempt } : undefined,
+      transits: unsavedKind === "transits" && result ? { result, summaries, saveAttempt: readingSaveAttempt } : undefined,
     });
-  }, [chartSettings, owner, readingSaveAttempt, result, resultProfile, submittedData, submittedForSelf, submittedName, submittedProfile, summary, unsaved, unsavedKind]);
+  }, [chartSettings, owner, readingSaveAttempt, result, resultProfile, submittedData, submittedForSelf, submittedName, submittedProfile, summaries, unsaved, unsavedKind]);
   const saveReading = useRef<SaveReadingHandle>(null);
   // The question is fixed when the dialog opens, so its wording and Save can't change under the reader.
   const [leavePrompt, setLeavePrompt] = useState<{ resolve: (ok: boolean) => void; kind: ReadingsView }>();
@@ -428,7 +430,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     if (submittedView === "transits") setChartSettings(DEFAULT_SETTINGS);
     setTransitsFailed(false);
     setResult(null);
-    setSummary(undefined);
+    setSummaries({});
     setReadingSaveAttempt(createReadingSaveAttempt());
     setInvalidField(null);
     if (keep) void saveProfile(keep, data, active);
@@ -523,7 +525,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     pendingFocus.current = null;
     setPageState("form");
     setResult(null);
-    setSummary(undefined);
+    setSummaries({});
     setResultProfile(undefined);
     setSubmittedProfile(null);
     setSavedToday(undefined);
@@ -841,8 +843,13 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                     birthData={submittedData}
                     copy={resultsText.t.summary}
                     shown={shownSummary?.data}
-                    onResolved={(data, language) => setSummary({ data, language })}
-                    onUnavailable={() => setSummary(undefined)}
+                    onResolved={(data, summaryLanguage) => setSummaries((all) => ({ ...all, [summaryLanguage]: data }))}
+                    // Only this language's summary failed; one in the other language stays.
+                    onUnavailable={() => setSummaries((all) => {
+                      const rest = { ...all };
+                      delete rest[language];
+                      return rest;
+                    })}
                   />
                 )
               )}
@@ -856,6 +863,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
               )}
               {opened.transits && user && snapshot && (
                 <SaveReading
+                  summaryEnabled={summaryEnabled}
                   ref={saveReading}
                   onSavedChange={setReadingSaved}
                   key={user.id}

@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { journalCopy } from "@/lib/journal-copy";
+import { journalCopy, saveHelp } from "@/lib/journal-copy";
 
 describe("Save reading help", () => {
-  it("mentions the summary saved with the reading", () => {
-    expect(journalCopy.en.saveHelp).toContain("any summary shown");
-    expect(journalCopy.es.saveHelp).toContain("el resumen, si aparece");
+  it("mentions the summary only when summaries can be asked for", () => {
+    expect(saveHelp("en", true)).toContain("any summary shown");
+    expect(saveHelp("es", true)).toContain("el resumen, si aparece");
+    expect(saveHelp("en", false)).not.toMatch(/summary/i);
+    expect(saveHelp("es", false)).not.toMatch(/resumen/i);
   });
 });
 

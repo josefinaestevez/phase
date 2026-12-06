@@ -7,7 +7,6 @@
 import { GLOSSARY, define, whyItMatters, type GlossaryTerm, type HouseTerm } from "@/lib/glossary";
 import { explainCopy, type ExplanationText } from "@/lib/explain-copy";
 import type { Language } from "@/lib/language";
-import { ordinal } from "@/lib/natal/interpretations";
 import { names } from "@/lib/page-copy";
 import { translations } from "@/lib/translations";
 import type { AspectType, HouseSystem, NodeType, Planet, TransitIntensity, ZodiacSign } from "@/types";
@@ -37,7 +36,7 @@ export type ExplainSection =
       intensity: TransitIntensity;
       approximate: boolean;
     }
-  | { kind: "natalPositions"; approximate: boolean }
+  | { kind: "natalPositions"; hasTransits: boolean; approximate: boolean }
   | { kind: "wheel"; hasHouses: boolean; approximate: boolean }
   | { kind: "planet"; planet: Planet; sign: ZodiacSign; house?: number; retrograde: boolean; approximate: boolean }
   | {
@@ -93,7 +92,7 @@ function texts(section: ExplainSection, { language, forSelf }: ExplainOptions): 
   const copy = explainCopy[language];
   const name = names[language];
   const named = (term: Parameters<typeof name>[0] & GlossaryTerm) => link(term, name(term));
-  const houseLink = (house: number) => link(houseTerm(house), copy.houseName(ordinal(house, language)));
+  const houseLink = (house: number) => link(houseTerm(house), copy.houseName(house));
   /** The term's name as its glossary entry spells it ("Medio Cielo", "Nodos lunares"). */
   const entryName = (term: GlossaryTerm) => GLOSSARY[term][language].name;
   /** One term of an item, defined by the glossary: "[Mars](Mars) (the planet). Associated with energy…". */
@@ -121,7 +120,7 @@ function texts(section: ExplainSection, { language, forSelf }: ExplainOptions): 
       }, forSelf);
     }
     case "natalPositions":
-      return copy.natalPositions(forSelf);
+      return copy.natalPositions(forSelf, section.hasTransits);
     case "wheel":
       return copy.wheel(section.hasHouses, forSelf);
     case "planet": {
@@ -134,7 +133,7 @@ function texts(section: ExplainSection, { language, forSelf }: ExplainOptions): 
         points: [
           point(planet, name(planet), copy.roles.planet),
           point(sign, name(sign), copy.roles.sign),
-          ...(house ? [point(houseTerm(house), copy.houseName(ordinal(house, language)), copy.roles.house)] : []),
+          ...(house ? [point(houseTerm(house), copy.houseName(house), copy.roles.house)] : []),
           ...(section.retrograde ? [point("retrograde", `${entryName("retrograde")} (℞)`)] : []),
         ],
       }, forSelf);
@@ -188,6 +187,11 @@ export function explain(section: ExplainSection, options: ExplainOptions): Expla
     how: parseRichText(text.how),
     points: (text.points ?? []).map(parseRichText),
     why: parseRichText(text.why),
-    approximate: isApproximate(section) ? parseRichText(explainCopy[options.language].approximate(options.forSelf)) : undefined,
+    approximate: isApproximate(section)
+      ? parseRichText(explainCopy[options.language].approximate(
+        whyItMatters("Moon", options.language, options.forSelf),
+        GLOSSARY["birth time accuracy"][options.language].where,
+      ))
+      : undefined,
   };
 }
