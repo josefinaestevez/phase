@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths-ignore: ["**.md", "docs/**"]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore: ["**.md", "docs/**"]
 
 concurrency:
@@ -12,7 +13,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # `db`, `e2e` and `e2e-auth` run on pull requests only: a merge to main
-# already ran them on the same code, and `check` still runs on main.
+# already ran them on the same code, and `check` still runs on main. `e2e` and
+# `e2e-auth` also skip draft PRs; marking one ready for review starts them.
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -50,7 +52,7 @@ jobs:
       - run: npm run test:db
 
   e2e:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -72,7 +74,7 @@ jobs:
           retention-days: 7
 
   e2e-auth:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     name: Signed-in e2e (local Supabase)
     runs-on: ubuntu-latest
     timeout-minutes: 15
