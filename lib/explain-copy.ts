@@ -74,7 +74,7 @@ const en = {
     label: (self: boolean): string => (self ? "What it may mean for you" : "What it may mean for this person"),
     loading: "Putting this into words…",
     unavailable: "Couldn't put this into words right now. Try again in a minute.",
-    note: "Written by AI as a prompt for reflection, not a prediction. Generated with Google Gemini.",
+    note: "Written by an AI, inspired by this chart. A prompt for reflection, not a prediction. Generated with Google Gemini.",
   },
   /** Names the wheel's "Explain this" for screen readers. */
   wheelName: "chart wheel",
@@ -165,7 +165,7 @@ const es: ExplainCopy = {
     label: (self) => (self ? "Qué puede significar para ti" : "Qué puede significar para esta persona"),
     loading: "Poniendo esto en palabras…",
     unavailable: "No pudimos poner esto en palabras. Vuelve a intentar en un minuto.",
-    note: "Texto generado por IA para invitar a reflexionar, no para predecir. Se genera con Google Gemini.",
+    note: "Escrito por una IA, inspirado en esta carta. Una invitación a reflexionar, no una predicción. Se genera con Google Gemini.",
   },
   wheelName: "rueda de la carta",
   roles: { today: "hoy", natal: "natal", aspect: "el aspecto", planet: "el planeta", sign: "el signo", house: "la casa" },
