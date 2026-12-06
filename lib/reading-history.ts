@@ -1,4 +1,5 @@
 import type { BirthData, ChartSettings, TransitResult } from "@/types";
+import type { Explanations } from "./explanations";
 import type { ReadingSaveAttempt } from "./journal";
 import type { Language } from "./language";
 import type { SummaryResponse } from "./schemas";
@@ -15,8 +16,8 @@ type ReadingDraft = {
   submittedProfile: Profile | null;
   resultProfile?: string;
   chartSettings: ChartSettings;
-  /** Day summaries the reader asked for, per language. */
-  transits?: { result: TransitResult; summaries: DaySummaries; saveAttempt: ReadingSaveAttempt };
+  /** Day summaries the reader asked for, per language, and the "Explain this" paragraphs loaded. */
+  transits?: { result: TransitResult; summaries: DaySummaries; explanations: Explanations; saveAttempt: ReadingSaveAttempt };
 };
 
 const HISTORY_KEY = "phaseReadingEntry";

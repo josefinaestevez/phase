@@ -70,8 +70,11 @@ export function natalSummaryCacheKey(
   ].join("|");
 }
 
-/** Builds the prompt from the computed chart only, as shown with the reader's settings. */
-export function buildNatalSummaryPrompt(chart: ChartView): string {
+/**
+ * The chart's facts as prompt lines, from the computed chart only, as shown with the reader's
+ * settings. Shared with the "Explain this" paragraphs (lib/explain-ai.ts).
+ */
+export function natalChartFacts(chart: ChartView): { placements: string; aspects: string } {
   const planets = chart.planets
     .map((p) => {
       const { sign } = toZodiacDegree(p.longitude);
@@ -99,9 +102,15 @@ export function buildNatalSummaryPrompt(chart: ChartView): string {
     .map(({ planetA, planetB, aspect }) => `- ${planetA} ${aspect.type} ${planetB} (orb ${aspect.orb}°)`)
     .join("\n");
 
+  return { placements: `${planets}\n${nodes}${angles}${houseSystem}`, aspects: aspects || "- none" };
+}
+
+/** Builds the prompt from the computed chart only, as shown with the reader's settings. */
+export function buildNatalSummaryPrompt(chart: ChartView): string {
+  const { placements, aspects } = natalChartFacts(chart);
   return (
-    `The reader's birth chart.\n\nPlacements:\n${planets}\n${nodes}${angles}${houseSystem}` +
-    `\n\nTightest aspects between planets:\n${aspects || "- none"}` +
+    `The reader's birth chart.\n\nPlacements:\n${placements}` +
+    `\n\nTightest aspects between planets:\n${aspects}` +
     `\n\nPlease write the summary of their chart.`
   );
 }

@@ -17,7 +17,7 @@ export const journalCopy = {
     open: "Open saved reading",
     // saveHelp without Gemini (no summaries can be asked for), saveHelpWithSummary with it; see saveHelp().
     saveHelp: "Saves these transits to your journal, with today’s date. It includes the planet positions at birth, which can reveal the birth date, so delete the reading too if you no longer want it kept.",
-    saveHelpWithSummary: "Saves these transits and any summary shown to your journal, with today’s date. It includes the planet positions at birth, which can reveal the birth date, so delete the reading too if you no longer want it kept.",
+    saveHelpWithSummary: "Saves these transits, and any summary and explanations shown, to your journal, with today’s date. It includes the planet positions at birth, which can reveal the birth date, so delete the reading too if you no longer want it kept.",
     saveFailed: "Couldn’t save this reading. Try again.",
     readFailed: "Couldn’t open this reading.",
     delete: "Delete reading",
@@ -54,7 +54,7 @@ export const journalCopy = {
     saved: "Lectura guardada.",
     open: "Abrir lectura guardada",
     saveHelp: "Guarda estos tránsitos en tu diario, con la fecha de hoy. Incluye las posiciones de los planetas al nacer, que pueden revelar la fecha de nacimiento: elimina también la lectura si ya no quieres guardarla.",
-    saveHelpWithSummary: "Guarda estos tránsitos y el resumen, si aparece, en tu diario, con la fecha de hoy. Incluye las posiciones de los planetas al nacer, que pueden revelar la fecha de nacimiento: elimina también la lectura si ya no quieres guardarla.",
+    saveHelpWithSummary: "Guarda estos tránsitos, y el resumen y las explicaciones que aparezcan, en tu diario, con la fecha de hoy. Incluye las posiciones de los planetas al nacer, que pueden revelar la fecha de nacimiento: elimina también la lectura si ya no quieres guardarla.",
     saveFailed: "No pudimos guardar esta lectura. Vuelve a intentarlo.",
     readFailed: "No pudimos abrir esta lectura.",
     delete: "Eliminar lectura",

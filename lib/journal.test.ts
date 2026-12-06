@@ -29,6 +29,26 @@ describe("saved transit readings", () => {
     expect(readingDateSchema.parse("2026-12-04T21:15:00+00:00")).toBeTruthy();
   });
 
+  it("saves the explanations opened for its sections, per language, and drops a malformed set", async () => {
+    const result = await getTransits(birth, day);
+    const [transit] = result.transits;
+    const explanations = {
+      [`transit:${transit.id}`]: { en: "For you, today.", es: "Para ti, hoy." },
+      natalPositions: { es: "Tus posiciones." },
+      "placidus-true|self|wheel": { en: "A chart section, not saved here." },
+    };
+    const saved = JSON.parse(JSON.stringify(readingSnapshot(result, birth, undefined, explanations)));
+    expect(readingSnapshotSchema.parse(saved).explanations).toEqual({
+      [`transit:${transit.id}`]: { en: "For you, today.", es: "Para ti, hoy." },
+      natalPositions: { es: "Tus posiciones." },
+    });
+    expect(readingSnapshot(result, birth, undefined, {})).not.toHaveProperty("explanations");
+    // A reading stays readable even if its explanations aren't.
+    const parsed = readingSnapshotSchema.parse({ ...saved, explanations: { natalPositions: "text" } });
+    expect(parsed.explanations).toBeUndefined();
+    expect(parsed.transits).toEqual(result.transits);
+  });
+
   it("excludes sample readings and rejects unsupported snapshots", async () => {
     const result = await getTransits(birth, day);
     expect(readingSnapshot({ ...result, provider: "mock" }, birth)).toBeNull();

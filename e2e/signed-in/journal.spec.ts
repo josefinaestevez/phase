@@ -1,6 +1,7 @@
+import type { Page } from "@playwright/test";
 import { expect, expectUnchanged, test } from "./fixtures";
 import { AccountMenu, labels } from "../pages/account";
-import { STUB_SUMMARY, stubSummary } from "../fixtures/providers";
+import { STUB_SUMMARY, stubExplanations, stubExplanationText, stubSummary } from "../fixtures/providers";
 
 test.beforeEach(async ({ page, account }) => {
   await page.goto("/");
@@ -84,5 +85,54 @@ test("saves the day summary the reader asked for, and the journal shows it", asy
   const asked = requests.bodies.length;
   await page.goto(`/journal/${saved.id}`);
   await expect(page.getByRole("region", { name: "Your day in plain words", exact: true })).toContainText(STUB_SUMMARY.headline);
+  expect(requests.bodies).toHaveLength(asked);
+});
+
+test("saves the explanations the reader opened, and the journal shows them without asking again", async ({ page, db }) => {
+  await db.addProfile({ name: "Ada", is_self: true, birth_date: "1990-06-15" });
+  const requests = await stubExplanations(page);
+  const natalPositions = (scope: Page) =>
+    scope.locator("section").filter({ has: scope.getByRole("heading", { name: "Your natal positions", exact: true }) });
+
+  await page.goto("/transits");
+  const card = page.getByRole("article").first();
+  await card.locator("summary").filter({ hasText: "Explain this" }).click();
+  await expect(card.getByText("What it may mean for you.")).toBeVisible();
+  expect(requests.bodies).toHaveLength(1);
+  const [transit] = requests.bodies;
+  const transitText = stubExplanationText(transit);
+  await expect(card.getByText(transitText, { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: labels.saveReading, exact: true }).click();
+  await expect(page.getByText(labels.readingSaved)).toBeVisible();
+  const [saved] = await db.readings();
+  const transitKey = `transit:${transit.section.id}`;
+  expect(await db.readingExplanations(saved.id)).toEqual({ [transitKey]: { en: transitText } });
+
+  // One opened after saving is added to the saved reading too, as a summary would be.
+  const positions = natalPositions(page);
+  await positions.locator("summary").filter({ hasText: "Explain this" }).click();
+  const positionsText = stubExplanationText({ section: { kind: "natalPositions" }, language: "en" });
+  await expect(positions.getByText(positionsText, { exact: true })).toBeVisible();
+  await expect.poll(() => db.readingExplanations(saved.id)).toEqual({
+    [transitKey]: { en: transitText },
+    natalPositions: { en: positionsText },
+  });
+
+  // The journal shows them as saved, without asking Gemini.
+  const asked = requests.bodies.length;
+  await page.goto(`/journal/${saved.id}`);
+  const savedCard = page.getByRole("article").first();
+  await savedCard.locator("summary").filter({ hasText: "Explain this" }).click();
+  await expect(savedCard.getByText(transitText, { exact: true })).toBeVisible();
+  const savedPositions = natalPositions(page);
+  await savedPositions.locator("summary").filter({ hasText: "Explain this" }).click();
+  await expect(savedPositions.getByText(positionsText, { exact: true })).toBeVisible();
+  // A section not opened before shows only its static text: a saved reading never asks.
+  const other = page.getByRole("article").nth(1);
+  await other.locator("summary").filter({ hasText: "Explain this" }).click();
+  await expect(other.locator("details[open]")).toContainText("What it is.");
+  await expect(other.getByText("What it may mean for you.")).toHaveCount(0);
+  await page.waitForTimeout(500);
   expect(requests.bodies).toHaveLength(asked);
 });

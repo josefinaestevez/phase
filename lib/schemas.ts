@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_EXPLANATION_LENGTH } from "@/lib/explanations";
 
 // Model output is shaped leniently: overlong text is truncated, overlong
 // lists are trimmed and optional fields default to empty, so a slightly-off
@@ -29,3 +30,10 @@ function uniqueIgnoringCase(values: string[]): string[] {
 }
 
 export type SummaryResponse = z.infer<typeof summaryResponseSchema>;
+
+/** An "Explain this" paragraph (#23): trimmed like the summary fields, cut at MAX_EXPLANATION_LENGTH. */
+export const explanationResponseSchema = z.object({
+  paragraph: z.string().trim().transform((value) => value.slice(0, MAX_EXPLANATION_LENGTH)).pipe(z.string().min(1)),
+});
+
+export type ExplanationResponse = z.infer<typeof explanationResponseSchema>;

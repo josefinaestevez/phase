@@ -9,6 +9,7 @@ import { ForSelfContext, personLanguage } from "@/components/ForSelf";
 import SiteHeader from "@/components/SiteHeader";
 import { Summary } from "@/components/SummaryCard";
 import TransitReading from "@/components/TransitReading";
+import ExplanationsProvider from "@/components/ExplanationsProvider";
 import { useAuthUser } from "@/components/useAuthUser";
 import DeleteReadingDialog from "@/components/DeleteReadingDialog";
 import { afterReadingDeleted, journalPage, readingDateSchema, readingSnapshotSchema, type JournalPage, type ReadingSnapshot } from "@/lib/journal";
@@ -353,7 +354,10 @@ function SavedReading({ owner, id }: { owner: string; id: string }) {
           {snapshot.reading.summary && (
             <Summary summary={snapshot.reading.summary.data} copy={personLanguage(base, snapshot.person?.is_self ?? false).t.summary} language={snapshot.reading.summary.language} />
           )}
-          <TransitReading {...snapshot.reading} />
+          {/* "Explain this" shows the paragraphs saved with the reading; it never asks Gemini here. */}
+          <ExplanationsProvider body={null} texts={snapshot.reading.explanations ?? {}}>
+            <TransitReading {...snapshot.reading} />
+          </ExplanationsProvider>
           <div className="mt-8 space-y-2">
             <Button
               variant="ghost"

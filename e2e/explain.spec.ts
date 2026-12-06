@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, STUB_SUMMARY, stubSummary, test } from "./fixtures/providers";
+import { expect, STUB_SUMMARY, stubExplanations, stubExplanationText, stubSummary, test } from "./fixtures/providers";
 import { ReadingsPage } from "./pages/readings";
 
 // Plain-words explanations (#23): the overviews are generated only when asked for, and every section
@@ -25,6 +25,12 @@ for (const example of [
     born: "when you were born",
     housesText: "Each row shows a house, the sign and degree where it starts",
     approximate: /^Marked ≈: this involves the/,
+    personal: "What it may mean for you.",
+    personalUnavailable: "Couldn't put this into words right now. Try again in a minute.",
+    otherLanguage: "es",
+    otherLanguageButton: "ES Español",
+    otherPersonal: "Qué puede significar para ti.",
+    languageButton: "EN English",
   },
   {
     language: "es",
@@ -45,6 +51,12 @@ for (const example of [
     born: "cuando naciste",
     housesText: "Cada fila muestra una casa, el signo y el grado donde empieza",
     approximate: /^Marcado con ≈: involucra la/,
+    personal: "Qué puede significar para ti.",
+    personalUnavailable: "No pudimos poner esto en palabras. Vuelve a intentar en un minuto.",
+    otherLanguage: "en",
+    otherLanguageButton: "EN English",
+    otherPersonal: "What it may mean for you.",
+    languageButton: "ES Español",
   },
 ] as const) {
   test.describe(`Plain-words explanations (${example.language})`, () => {
@@ -159,6 +171,83 @@ for (const example of [
       await sun.locator("summary").filter({ hasText: example.explain }).click();
       await expect(sun.locator("details[open]")).toBeVisible();
       await expect(sun.getByText(example.approximate)).toHaveCount(0);
+    });
+
+    test("loads a paragraph for this person the first time a section is opened, and only then", async ({ page }) => {
+      const requests = await stubExplanations(page);
+      await showResults(page, "transits");
+      // Give a stray automatic request time to show up before checking there was none.
+      await page.waitForTimeout(500);
+      expect(requests.bodies).toEqual([]);
+
+      const card = page.getByRole("article").first();
+      const toggle = card.locator("summary").filter({ hasText: example.explain });
+      await toggle.click();
+      const panel = card.locator("details");
+      await expect(panel.getByText(example.personal)).toBeVisible();
+      expect(requests.bodies).toHaveLength(1);
+      const [body] = requests.bodies;
+      expect(body).toMatchObject({ birthDate: "1990-06-15", language: example.language, forSelf: true, section: { kind: "transit" } });
+      await expect(panel.getByText(stubExplanationText(body), { exact: true })).toBeVisible();
+
+      // Closing and reopening shows the same paragraph without asking again.
+      await toggle.click();
+      await toggle.click();
+      await expect(panel.getByText(stubExplanationText(body), { exact: true })).toBeVisible();
+      await page.waitForTimeout(500);
+      expect(requests.bodies).toHaveLength(1);
+
+      // Each section asks for its own.
+      const positions = page.locator("section").filter({ has: page.getByRole("heading", { name: example.natalPositions, exact: true }) });
+      await positions.locator("summary").filter({ hasText: example.explain }).click();
+      await expect(positions.getByText(stubExplanationText({ section: { kind: "natalPositions" }, language: example.language }), { exact: true })).toBeVisible();
+      expect(requests.bodies).toHaveLength(2);
+    });
+
+    test("shows each section's paragraph in the language on screen", async ({ page }) => {
+      const requests = await stubExplanations(page);
+      await showResults(page, "chart");
+      // Found by its id, as its heading changes language.
+      const sun = page.locator('section[aria-labelledby="chart-planets"]').getByRole("listitem").first();
+      await sun.locator("summary").filter({ hasText: example.explain }).click();
+      const section = { kind: "planet", planet: "Sun" };
+      const own = stubExplanationText({ section, language: example.language });
+      await expect(sun.getByText(own, { exact: true })).toBeVisible();
+      expect(requests.bodies).toEqual([expect.objectContaining({ section, language: example.language, houseSystem: "placidus" })]);
+
+      // The section is still open after switching: its paragraph comes in the new language. By
+      // keyboard: in development the Next.js dev tools button can cover the footer's first button.
+      await page.getByRole("button", { name: example.otherLanguageButton, exact: true }).press("Enter");
+      const other = stubExplanationText({ section, language: example.otherLanguage });
+      await expect(sun.getByText(other, { exact: true })).toBeVisible();
+      await expect(sun.getByText(example.otherPersonal)).toBeVisible();
+      expect(requests.bodies).toHaveLength(2);
+
+      // Switching back shows the first one again, kept from before.
+      await page.getByRole("button", { name: example.languageButton, exact: true }).press("Enter");
+      await expect(sun.getByText(own, { exact: true })).toBeVisible();
+      await page.waitForTimeout(500);
+      expect(requests.bodies).toHaveLength(2);
+    });
+
+    test("offers a retry when a paragraph can't be written", async ({ page }) => {
+      let failing = true;
+      const requests = await stubExplanations(page, () => failing);
+      await showResults(page, "chart");
+      // The wheel's comes first.
+      const wheel = page.locator("details").filter({ has: page.locator("summary", { hasText: example.explain }) }).first();
+      await wheel.locator("summary").click();
+      await expect(wheel.getByText(example.personalUnavailable, { exact: true })).toBeVisible();
+      // The static explanation is still there.
+      await expect(wheel.getByText(example.what, { exact: true })).toBeVisible();
+      // A failure waits for the reader: no automatic retries.
+      await page.waitForTimeout(500);
+      expect(requests.bodies).toHaveLength(1);
+
+      failing = false;
+      await wheel.getByRole("button", { name: example.retry, exact: true }).click();
+      await expect(wheel.getByText(stubExplanationText({ section: { kind: "wheel" }, language: example.language }), { exact: true })).toBeVisible();
+      expect(requests.bodies).toHaveLength(2);
     });
   });
 }
