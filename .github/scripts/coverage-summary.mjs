@@ -8,7 +8,7 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const summary = JSON.parse(readFileSync(`${root}coverage/coverage-summary.json`, "utf8"));
 const metrics = ["lines", "statements", "functions", "branches"];
 
-// The minimum lives only in vitest.config.mts. Importing a .mts file needs Node 22.18+ (CI uses Node 22).
+// The minimum lives only in vitest.config.mts. Importing a .mts file needs Node 22.18+ (CI uses the version in .nvmrc).
 let libMinimum;
 try {
   const config = (await import(new URL("../../vitest.config.mts", import.meta.url).href)).default;
