@@ -61,5 +61,7 @@ CI (`.github/workflows/ci.yml`) runs lint, type check, Vitest with coverage (sum
 
 - `/qa-feature <description>`: run before every deploy
 - `/qa-app`: full QA pass before releases or sharing the project
-- `/codebase-audit [path]`: periodic code-quality review
+- `/codebase-audit [path]`: periodic review of code quality, security and scalability
+- `/readme [focus]`: check the README against the code and rewrite it
 - Reports are saved in `docs/codebase-audit.md` and `docs/qa/`
+- Findings we keep from these commands become GitHub issues labelled `P0` (exploitable now or breaks the app), `P1` or `P2`; fixes close them (`Closes #N`)
