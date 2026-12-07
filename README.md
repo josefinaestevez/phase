@@ -121,7 +121,7 @@ Phase supports English and Spanish. The first page uses the browser’s preferre
 
 ### Prerequisites
 
-- Node.js 22.12+
+- Node.js 26 (see `.nvmrc`)
 - npm
 
 ### Install and run
