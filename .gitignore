@@ -6,9 +6,9 @@ out/
 node_modules/
 
 # Env files
-.env
-.env.local
-.env.*.local
+# Every env file except the template
+.env*
+!.env.example
 
 # OS
 .DS_Store
