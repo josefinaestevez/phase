@@ -74,7 +74,9 @@ supabase db push --remote --dry-run   # review
 supabase db push --remote
 ```
 
-The migrations in [`supabase/migrations/`](supabase/migrations/) create the readings and saved-people tables, their row-level security, `phase_delete_my_data()` and per-account limits (500 readings, 100 people). Apply new ones before deploying code that needs them.
+That is for setting up your own project. After that, [`db-migrate.yml`](.github/workflows/db-migrate.yml) applies new migrations when they merge to `main` (see [Database migrations](#database-migrations)).
+
+The migrations in [`supabase/migrations/`](supabase/migrations/) create the readings and saved-people tables, their row-level security, `phase_delete_my_data()` and per-account limits (500 readings, 100 people).
 
 `supabase/config.jsonc` is for the local test stack only: don't run `supabase config push`.
 
@@ -103,6 +105,16 @@ supabase stop            # when done
 ```
 
 [CI](.github/workflows/ci.yml) runs lint, format check, type check, coverage and build on pull requests and on pushes to `main` (except documentation-only pushes). The database and browser tests run on pull requests; browser tests skip drafts. A [weekly job](.github/workflows/links.yml) checks the Markdown links.
+
+### Database migrations
+
+New migrations reach the hosted database on their own: `db-migrate.yml` runs `supabase db push` when a change to `supabase/migrations/` merges to `main`. Run by hand from the Actions tab, it only lists what would run unless you tick **Apply**. Vercel deploys the code at the same time, in either order, so:
+
+- A migration goes in its own PR, merged (and applied) before the PR with code that needs it.
+- It must also work with the code already live: add columns, tables or constraints the old code tolerates first, and remove things in a later PR.
+- A migration already on `main` is never edited; add a new one, dated after the latest on `main`. The database job checks both on every PR (`scripts/check-migrations.sh`), and `db-migrate.yml` checks again before applying, so update a migration PR's branch before merging it.
+
+It reads one secret from the Production environment (**Settings → Environments → Production**, deployment branches limited to `main`): `SUPABASE_DB_URL`, the **Session pooler** connection string (port 5432) from the project's **Connect** dialog, with the database password filled in and URL-encoded. GitHub's runners have no IPv6, which the direct database host needs.
 
 ## Project structure
 

@@ -31,7 +31,7 @@ supabase db start  # local Postgres (Docker) with supabase/migrations applied; s
 npm run test:db    # supabase test db: pgTAP tests in supabase/tests/; supabase stop when done
 ```
 
-CI (`.github/workflows/ci.yml`) runs lint, type check, Vitest with coverage (summary table in the job summary, fails if `lib/` line coverage drops below the minimum) and build, plus Playwright in a separate job with traces uploaded on failure, the pgTAP database tests in another (`supabase db start`, then `npm run test:db`), and the signed-in Playwright tests in another (`npm run supabase:start`, then `npm run test:e2e:auth`). Env vars are in `.env.example` and all optional (`GEMINI_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). DB migrations live in `supabase/migrations/` and are applied with the Supabase CLI, never the SQL Editor.
+CI (`.github/workflows/ci.yml`) runs lint, type check, Vitest with coverage (summary table in the job summary, fails if `lib/` line coverage drops below the minimum) and build, plus Playwright in a separate job with traces uploaded on failure, the pgTAP database tests in another (`supabase db start`, then `npm run test:db`), and the signed-in Playwright tests in another (`npm run supabase:start`, then `npm run test:e2e:auth`). Env vars are in `.env.example` and all optional (`GEMINI_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). DB migrations live in `supabase/migrations/` and are applied by `.github/workflows/db-migrate.yml` when they merge to `main`, never by the SQL Editor; a migration ships in its own PR, before the code that needs it (README, "Database migrations").
 
 ## Structure
 
