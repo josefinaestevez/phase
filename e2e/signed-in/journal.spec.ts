@@ -143,3 +143,23 @@ test("saves the explanations the reader opened, and the journal shows them witho
   await page.waitForTimeout(500);
   expect(requests.bodies).toHaveLength(asked);
 });
+
+test("a long name wraps in the list on a phone", async ({ page, db }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await db.addReading(await db.addProfile({ name: "N".repeat(80), is_self: true, birth_date: "1990-06-15" }));
+
+  await page.goto("/journal");
+  await expect(page.getByRole("link", { name: /N{80}/ })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+});
+
+test("paging moves focus to the journal heading", async ({ page, db }) => {
+  await Promise.all(Array.from({ length: 21 }, () => db.addReading(null)));
+
+  await page.goto("/journal");
+  const heading = page.getByRole("heading", { level: 1 });
+  for (const button of ["More readings", "Previous readings"]) {
+    await page.getByRole("button", { name: button }).click();
+    await expect(heading).toBeFocused();
+  }
+});
