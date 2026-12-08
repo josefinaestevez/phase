@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useId, useState } from "react";
 import { Card } from "@josefinaestevez/ui";
-import type { SummaryResponse } from "@/lib/schemas";
+import { summaryResponseSchema, type SummaryResponse } from "@/lib/schemas";
 import type { Language } from "@/lib/language";
 import { usePersonLanguage } from "@/components/ForSelf";
 import type { BirthData } from "@/types";
@@ -72,8 +72,9 @@ function LocalizedSummaryCard({
       .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
       .then((value) => {
         if (!controller.signal.aborted) {
-          setSummary(value);
-          reportResolved(value);
+          const data = summaryResponseSchema.parse(value);
+          setSummary(data);
+          reportResolved(data);
         }
       })
       .catch(() => {

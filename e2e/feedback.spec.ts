@@ -72,7 +72,7 @@ for (const example of [
       await page.getByLabel(example.email, { exact: true }).fill("reader@example.com");
       await submit.click();
 
-      await expect(page.getByRole("heading", { level: 1, name: example.thanks, exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: example.thanks, exact: true })).toBeFocused();
       expect(bodies).toEqual([
         { type: "idea", message: "It would help to see the Moon phase.", email: "reader@example.com" },
       ]);

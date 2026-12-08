@@ -89,6 +89,17 @@ for (const example of [
       expect(requests.bodies[0]).toMatchObject({ birthDate: "1990-06-15", language: example.language });
     });
 
+    test("treats a summary in the wrong shape as a failure", async ({ page }) => {
+      await page.route(
+        (url) => url.pathname === "/api/summary",
+        (route) => route.fulfill({ json: { headline: "No summary here" } })
+      );
+      await showResults(page, "transits");
+      await page.getByRole("button", { name: example.dayButton, exact: true }).click();
+      await expect(page.getByRole("button", { name: example.retry, exact: true })).toBeFocused();
+      await expect(page.getByText("No summary here")).toHaveCount(0);
+    });
+
     test("describes the chart only after the reader asks, and offers a retry when it fails", async ({ page }) => {
       const requests: string[] = [];
       page.on("request", (request) => {

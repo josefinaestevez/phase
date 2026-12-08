@@ -439,6 +439,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                 signedIn={Boolean(user)}
                 savedPeople={savedPeople}
                 peopleFailed={profiles === "error"}
+                peopleLoading={Boolean(user) && profiles === "loading"}
+                onRetryPeople={reloadProfiles}
                 loading={pageState === "loading"}
                 onSubmit={(data) => void handleFormSubmit(data, form.activeProfile, true)}
               />

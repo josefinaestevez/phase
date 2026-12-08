@@ -23,6 +23,9 @@ export function useProfiles(owner: string | null | undefined) {
     return () => controller.abort();
   }, [owner, version]);
 
-  const profiles: ProfilesState = owner && state?.owner === owner ? state.profiles : "loading";
+  const answer = owner && state?.owner === owner ? state : undefined;
+  // A reload keeps the list on screen, but asking again after a failure counts as loading.
+  const retrying = answer?.profiles === "error" && answer.version !== version;
+  const profiles: ProfilesState = answer && !retrying ? answer.profiles : "loading";
   return { profiles, reload };
 }

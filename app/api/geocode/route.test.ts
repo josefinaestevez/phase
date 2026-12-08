@@ -28,6 +28,33 @@ describe("GET /api/geocode", () => {
     }
   });
 
+  it("gives up on a hung upstream, and lets the same search try again", async () => {
+    vi.resetModules();
+    const { GET } = await import("./route");
+    vi.useFakeTimers();
+    const timeout = new AbortController();
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout").mockReturnValueOnce(timeout.signal);
+    const fetchMock = vi.fn(
+      (_url: URL, init: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+        })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const hung = GET(request("3.3.3.3"));
+    expect(timeoutSpy).toHaveBeenCalledWith(8_000);
+    timeout.abort(new DOMException("timed out", "TimeoutError"));
+    expect((await hung).status).toBe(502);
+
+    fetchMock.mockImplementationOnce(async () => Response.json([]));
+    const again = GET(request("3.3.3.3"));
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect((await again).status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    timeoutSpy.mockRestore();
+  });
+
   it("requests and caches localized names separately for the same query", async () => {
     vi.resetModules();
     const { GET } = await import("./route");

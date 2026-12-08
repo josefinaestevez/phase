@@ -2,38 +2,41 @@
 
 import { Button, Dialog } from "@josefinaestevez/ui";
 import { useLanguage } from "@/components/LanguageProvider";
-import { journalCopy } from "@/lib/journal-copy";
+import { profilesCopy } from "@/lib/profiles-copy";
 
 /**
- * Asks before deleting a saved reading, from the journal list or the reading's own page. It stays
- * open while the delete runs; the parent closes it when the delete ends.
+ * Asks before deleting something. It stays open while the delete runs; the parent closes it when
+ * the delete ends.
  */
-export default function DeleteReadingDialog({
-  reading,
-  deleting,
+export default function ConfirmDialog({
+  title,
+  body,
+  confirmLabel,
+  busy,
   onConfirm,
   onCancel,
 }: {
-  /** The reading's date (and person), as the journal shows it. */
-  reading: string;
-  deleting: boolean;
+  title: string;
+  body: string;
+  confirmLabel: string;
+  busy: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
   const { language } = useLanguage();
-  const copy = journalCopy[language];
 
   return (
     <Dialog
       open
       // Escape cancels, except while deleting: the delete can't be called back by then.
       onOpenChange={(open) => {
-        if (!open && !deleting) onCancel();
+        if (!open && !busy) onCancel();
       }}
       showCloseButton={false}
-      title={copy.confirmDeleteTitle}
-      description={copy.confirmDeleteBody(reading)}
-      className="max-w-sm"
+      title={title}
+      description={body}
+      // Names saved without spaces still wrap.
+      className="max-w-sm wrap-anywhere"
     >
       <div className="flex flex-wrap justify-end gap-2">
         <Button
@@ -42,10 +45,10 @@ export default function DeleteReadingDialog({
           size="sm"
           shape="pill"
           className="min-h-11"
-          disabled={deleting}
+          disabled={busy}
           onClick={onCancel}
         >
-          {copy.deleteCancel}
+          {profilesCopy[language].cancel}
         </Button>
         <Button
           type="button"
@@ -53,10 +56,10 @@ export default function DeleteReadingDialog({
           size="sm"
           shape="pill"
           className="min-h-11"
-          isLoading={deleting}
+          isLoading={busy}
           onClick={onConfirm}
         >
-          {copy.delete}
+          {confirmLabel}
         </Button>
       </div>
     </Dialog>

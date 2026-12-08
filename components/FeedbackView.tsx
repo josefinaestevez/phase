@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Button, TextField, inputVariants } from "@josefinaestevez/ui";
 import { useLanguage } from "@/components/LanguageProvider";
@@ -17,6 +17,12 @@ export default function FeedbackView() {
   const [message, setMessage] = useState("");
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<Status>("idle");
+  const successHeading = useRef<HTMLHeadingElement>(null);
+
+  // The form, with the button just pressed, gives way to the thanks: focus follows.
+  useEffect(() => {
+    if (status === "success") successHeading.current?.focus();
+  }, [status]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -39,7 +45,13 @@ export default function FeedbackView() {
       <main className="mx-auto max-w-lg px-4 py-12">
         {status === "success" ? (
           <div className="space-y-4 text-center">
-            <h1 className="font-serif text-2xl text-arcana-accent">{copy.successTitle}</h1>
+            <h1
+              ref={successHeading}
+              tabIndex={-1}
+              className="font-serif text-2xl text-arcana-accent focus:outline-none"
+            >
+              {copy.successTitle}
+            </h1>
             <p role="status" className="text-sm text-arcana-mist">
               {copy.successMessage}
             </p>

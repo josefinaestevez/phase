@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, Card } from "@josefinaestevez/ui";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import EditPersonDialog from "@/components/EditPersonDialog";
 import { useLanguage } from "@/components/LanguageProvider";
+import LoadFailed from "@/components/LoadFailed";
 import SiteHeader from "@/components/SiteHeader";
 import { profileLabel } from "@/components/ProfileFields";
 import { useAuthUser } from "@/components/useAuthUser";
@@ -52,22 +54,33 @@ function AccountData({ owner, summaryEnabled }: { owner: string; summaryEnabled:
   const [editing, setEditing] = useState<string>();
   const editingProfile = Array.isArray(profiles) ? profiles.find((p) => p.id === editing) : undefined;
 
-  async function run(key: string, confirmText: string, action: () => Promise<boolean>, done?: "deletedAll") {
-    if (busy || !window.confirm(confirmText)) return;
-    setBusy(key);
+  // What the dialog is asking about: a saved person, or everything.
+  const [confirming, setConfirming] = useState<Profile | "all">();
+  const peopleHeading = useRef<HTMLHeadingElement>(null);
+  const [focusPeople, setFocusPeople] = useState(0);
+
+  useEffect(() => {
+    if (focusPeople) peopleHeading.current?.focus();
+  }, [focusPeople]);
+
+  function ask(target: Profile | "all") {
+    if (busy) return;
     setMessage(undefined);
-    setMessage((await action()) ? done : `failed:${key}`);
+    setConfirming(target);
+  }
+
+  async function confirmDelete(target: Profile | "all") {
+    if (busy) return;
+    const key = target === "all" ? "all" : target.id;
+    setBusy(key);
+    const ok = target === "all" ? await deleteMyData() : await deleteProfile(owner, target.id);
+    setMessage(ok ? (target === "all" ? "deletedAll" : undefined) : `failed:${key}`);
     setBusy(undefined);
+    setConfirming(undefined);
+    // A deleted person's row, with the button that asked, is about to go. Otherwise closing the
+    // dialog returns focus to the button.
+    if (ok && target !== "all") setFocusPeople((n) => n + 1);
     reload();
-  }
-
-  function deletePerson(profile: Profile) {
-    const name = profileLabel(profile, language);
-    void run(profile.id, copy.confirmDeletePerson(name), () => deleteProfile(owner, profile.id));
-  }
-
-  function deleteAll() {
-    void run("all", copy.confirmDeleteAll, deleteMyData, "deletedAll");
   }
 
   return (
@@ -83,7 +96,13 @@ function AccountData({ owner, summaryEnabled }: { owner: string; summaryEnabled:
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-sans text-xs font-medium uppercase tracking-widest text-arcana-muted">{copy.people}</h2>
+        <h2
+          ref={peopleHeading}
+          tabIndex={-1}
+          className="font-sans text-xs font-medium uppercase tracking-widest text-arcana-muted focus:outline-none"
+        >
+          {copy.people}
+        </h2>
         {profiles === "loading" && (
           <p role="status" className="text-arcana-mist">
             {copy.loading}
@@ -95,9 +114,13 @@ function AccountData({ owner, summaryEnabled }: { owner: string; summaryEnabled:
           </p>
         )}
         {profiles === "error" && (
-          <p role="alert" className="text-arcana-danger">
-            {copy.loadFailed}
-          </p>
+          <LoadFailed
+            message={copy.loadFailed}
+            onRetry={() => {
+              peopleHeading.current?.focus();
+              reload();
+            }}
+          />
         )}
         {Array.isArray(profiles) && profiles.length === 0 && <p className="text-arcana-mist">{copy.noPeople}</p>}
         {Array.isArray(profiles) && profiles.length > 0 && (
@@ -148,7 +171,7 @@ function AccountData({ owner, summaryEnabled }: { owner: string; summaryEnabled:
                         className="min-h-11"
                         aria-label={copy.deletePerson(name)}
                         isLoading={busy === profile.id}
-                        onClick={() => deletePerson(profile)}
+                        onClick={() => ask(profile)}
                       >
                         ✕
                       </Button>
@@ -181,7 +204,7 @@ function AccountData({ owner, summaryEnabled }: { owner: string; summaryEnabled:
       </section>
 
       <section className="space-y-2 border-t border-arcana-accent/15 pt-6">
-        <Button variant="ghost" isLoading={busy === "all"} onClick={deleteAll}>
+        <Button variant="ghost" isLoading={busy === "all"} onClick={() => ask("all")}>
           {copy.deleteAll}
         </Button>
         <p className="text-xs text-arcana-mist">{copy.deleteAllHelp}</p>
@@ -196,6 +219,22 @@ function AccountData({ owner, summaryEnabled }: { owner: string; summaryEnabled:
           </p>
         )}
       </section>
+      {confirming && (
+        <ConfirmDialog
+          title={
+            confirming === "all"
+              ? copy.confirmDeleteAllTitle
+              : copy.confirmDeletePersonTitle(profileLabel(confirming, language))
+          }
+          body={
+            confirming === "all" ? copy.confirmDeleteAll : copy.confirmDeletePerson(profileLabel(confirming, language))
+          }
+          confirmLabel={confirming === "all" ? copy.deleteAll : copy.confirmDelete}
+          busy={Boolean(busy)}
+          onConfirm={() => void confirmDelete(confirming)}
+          onCancel={() => setConfirming(undefined)}
+        />
+      )}
     </>
   );
 }

@@ -11,7 +11,8 @@ import { Summary } from "@/components/SummaryCard";
 import TransitReading from "@/components/TransitReading";
 import ExplanationsProvider from "@/components/ExplanationsProvider";
 import { useAuthUser } from "@/components/useAuthUser";
-import DeleteReadingDialog from "@/components/DeleteReadingDialog";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import LoadFailed from "@/components/LoadFailed";
 import {
   afterReadingDeleted,
   journalPage,
@@ -56,7 +57,7 @@ export default function JournalView({ readingId }: { readingId?: string }) {
         {supabaseConfig && user === null && <p className="text-arcana-mist">{journal.signIn}</p>}
         {user &&
           (readingId ? (
-            <SavedReading key={`${user.id}:${readingId}`} owner={user.id} id={readingId} />
+            <SavedReading key={`${user.id}:${readingId}`} owner={user.id} id={readingId} heading={heading} />
           ) : (
             <ReadingList key={user.id} owner={user.id} heading={heading} />
           ))}
@@ -137,7 +138,8 @@ function ReadingPage({
   const latest = useRef(list);
   // Counts deletes started; a load that began before the latest one may still hold its row.
   const deletes = useRef(0);
-  // Bumped after a delete to reload the page quietly: the next page's first row may move up.
+  // Bumped to load the page again: on Try again, and quietly after a delete, when the next page's
+  // first row may move up.
   const [reload, setReload] = useState(0);
   const [confirming, setConfirming] = useState<ReadingEntry>();
   const [deleting, setDeleting] = useState(false);
@@ -181,9 +183,14 @@ function ReadingPage({
     );
   if (list === "error")
     return (
-      <p role="alert" className="text-arcana-danger">
-        {copy.unavailable}
-      </p>
+      <LoadFailed
+        message={copy.unavailable}
+        onRetry={() => {
+          heading.current?.focus();
+          setList(undefined);
+          setReload((n) => n + 1);
+        }}
+      />
     );
 
   const { rows } = list;
@@ -276,9 +283,11 @@ function ReadingPage({
         })}
       </ul>
       {confirming && (
-        <DeleteReadingDialog
-          reading={readingLabel(confirming.calculated_for, confirming.profile, language, locale)}
-          deleting={deleting}
+        <ConfirmDialog
+          title={copy.confirmDeleteTitle}
+          body={copy.confirmDeleteBody(readingLabel(confirming.calculated_for, confirming.profile, language, locale))}
+          confirmLabel={copy.delete}
+          busy={deleting}
           onConfirm={() => void confirmDelete(confirming)}
           onCancel={() => setConfirming(undefined)}
         />
@@ -301,7 +310,7 @@ function ReadingPage({
 
 type SavedSnapshot = { calculatedFor: string; reading: ReadingSnapshot; person: LinkedProfile };
 
-function SavedReading({ owner, id }: { owner: string; id: string }) {
+function SavedReading({ owner, id, heading }: { owner: string; id: string; heading: Heading }) {
   const base = useLanguage();
   const { language, locale } = base;
   const journal = journalCopy[language];
@@ -309,6 +318,7 @@ function SavedReading({ owner, id }: { owner: string; id: string }) {
   const [snapshot, setSnapshot] = useState<SavedSnapshot | "error">();
   const [deletion, setDeletion] = useState<"deleting" | "failed">();
   const [confirming, setConfirming] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const deletingRef = useRef(false);
 
   useEffect(() => {
@@ -324,7 +334,7 @@ function SavedReading({ owner, id }: { owner: string; id: string }) {
       );
     });
     return () => controller.abort();
-  }, [id, owner]);
+  }, [id, owner, attempt]);
 
   async function deleteReading() {
     if (deletingRef.current) return;
@@ -354,9 +364,14 @@ function SavedReading({ owner, id }: { owner: string; id: string }) {
         </p>
       )}
       {snapshot === "error" && (
-        <p role="alert" className="text-arcana-danger">
-          {journal.readFailed}
-        </p>
+        <LoadFailed
+          message={journal.readFailed}
+          onRetry={() => {
+            heading.current?.focus();
+            setSnapshot(undefined);
+            setAttempt((n) => n + 1);
+          }}
+        />
       )}
       {snapshot && snapshot !== "error" && (
         // Worded "your" only for the reader's own readings; unlinked ones aren't known to be theirs.
@@ -400,9 +415,13 @@ function SavedReading({ owner, id }: { owner: string; id: string }) {
               )}
             </div>
             {confirming && (
-              <DeleteReadingDialog
-                reading={readingLabel(snapshot.calculatedFor, snapshot.person, language, locale)}
-                deleting={deletion === "deleting"}
+              <ConfirmDialog
+                title={journal.confirmDeleteTitle}
+                body={journal.confirmDeleteBody(
+                  readingLabel(snapshot.calculatedFor, snapshot.person, language, locale)
+                )}
+                confirmLabel={journal.delete}
+                busy={deletion === "deleting"}
                 onConfirm={() => void deleteReading()}
                 onCancel={() => setConfirming(false)}
               />

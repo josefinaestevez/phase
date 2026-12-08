@@ -31,6 +31,8 @@ export interface GeocodeResult {
 
 const MIN_QUERY_LENGTH = 3;
 const ONE_DAY_SECONDS = 86_400;
+// A hung upstream would otherwise keep its inFlight entry, and every identical search with it.
+const UPSTREAM_TIMEOUT_MS = 8_000;
 
 const cache = new TtlCache<GeocodeResult[]>(500, ONE_DAY_SECONDS * 1000);
 const clientLimiter = new WindowRateLimiter(10, 60_000);
@@ -58,6 +60,7 @@ async function lookup(query: string, language: Language, wait: number): Promise<
       "Accept-Language": language,
     },
     next: { revalidate: ONE_DAY_SECONDS },
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`Nominatim responded ${res.status}`);
 

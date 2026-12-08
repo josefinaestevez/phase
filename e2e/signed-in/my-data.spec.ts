@@ -1,4 +1,4 @@
-import { expect, expectUnchanged, test } from "./fixtures";
+import { expect, expectUnchanged, signInFirst, test } from "./fixtures";
 import { AccountMenu, labels } from "../pages/account";
 
 test("Delete my data removes every saved person and reading, and only the reader's", async ({
@@ -27,17 +27,18 @@ test("Delete my data removes every saved person and reading, and only the reader
   await expect(page.getByText("Zoe")).toHaveCount(0);
 
   const deleteAll = page.getByRole("button", { name: "Delete my data", exact: true });
-  page.once("dialog", (dialog) => dialog.dismiss());
+  const dialog = page.getByRole("dialog", { name: "Delete all your data?" });
   await deleteAll.click();
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(deleteAll).toBeFocused();
   await expect(people).toHaveCount(2);
   await expectUnchanged(() => db.profiles().then((rows) => rows.length), 2);
   await expectUnchanged(() => db.readings().then((rows) => rows.length), 2);
 
-  page.once("dialog", (dialog) => {
-    expect(dialog.message()).toBe("Permanently delete all saved people and readings? This can’t be undone.");
-    void dialog.accept();
-  });
   await deleteAll.click();
+  await expect(dialog).toContainText("This can’t be undone.");
+  await dialog.getByRole("button", { name: "Delete my data", exact: true }).click();
   await expect(page.getByText("All your saved people and readings were deleted.")).toBeVisible();
   await expect(page.getByText("You haven’t saved anyone yet.", { exact: false })).toBeVisible();
   await expect(people).toHaveCount(0);
@@ -58,3 +59,51 @@ test("Delete my data removes every saved person and reading, and only the reader
   await expect(page.getByRole("radio", { name: labels.mine, exact: true })).toBeChecked();
   await expect(page.getByRole("textbox", { name: "Birth date", exact: true })).toHaveValue("");
 });
+
+for (const example of [
+  {
+    language: "en",
+    locale: "en-US",
+    remove: "Delete Bea",
+    title: "Delete Bea?",
+    cancel: "Cancel",
+    confirm: "Delete",
+    people: "Saved people",
+  },
+  {
+    language: "es",
+    locale: "es-AR",
+    remove: "Eliminar a Bea",
+    title: "¿Eliminar a Bea?",
+    cancel: "Cancelar",
+    confirm: "Eliminar",
+    people: "Personas guardadas",
+  },
+] as const) {
+  test.describe(`Deleting a person (${example.language})`, () => {
+    test.use({ locale: example.locale });
+
+    test("asks in the app, and keeps their readings", async ({ page, db, account }) => {
+      const bea = await db.addProfile({ name: "Bea", birth_date: "1985-03-02" });
+      await db.addReading(bea);
+      // Signed in through the English sign-in window, then read in the test's language.
+      await signInFirst(page, account);
+      await page.goto("/my-data");
+
+      const remove = page.getByRole("button", { name: example.remove, exact: true });
+      const dialog = page.getByRole("dialog", { name: example.title });
+      await remove.click();
+      await dialog.getByRole("button", { name: example.cancel, exact: true }).click();
+      await expect(dialog).toBeHidden();
+      await expect(remove).toBeFocused();
+      await expectUnchanged(() => db.profiles().then((rows) => rows.length), 1);
+
+      await remove.click();
+      await dialog.getByRole("button", { name: example.confirm, exact: true }).click();
+      await expect(remove).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: example.people, exact: true })).toBeFocused();
+      expect(await db.profiles()).toEqual([]);
+      expect(await db.readings()).toEqual([expect.objectContaining({ profile_id: null })]);
+    });
+  });
+}

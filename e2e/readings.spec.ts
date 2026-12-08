@@ -432,3 +432,45 @@ for (const example of [
     });
   });
 }
+
+for (const example of [
+  { language: "en", locale: "en-US", failed: "Place search failed. Please try again." },
+  { language: "es", locale: "es-AR", failed: "No pudimos buscar lugares. Vuelve a intentar." },
+] as const) {
+  test.describe(`Place search failures (${example.language})`, () => {
+    test.use({ locale: example.locale });
+
+    test("gives up on a search that never answers", async ({ page }) => {
+      await page.clock.install();
+      let asked = false;
+      // Never fulfilled.
+      await page.route(
+        (url) => url.pathname === "/api/geocode",
+        () => {
+          asked = true;
+        }
+      );
+      await page.goto("/transits");
+      const readings = new ReadingsPage(page, example.language);
+      await readings.waitForHydration();
+      await readings.searchPlace();
+      await expect.poll(() => asked).toBe(true);
+
+      await page.clock.fastForward(10_000);
+      await expect(page.getByRole("status").filter({ hasText: example.failed })).toBeVisible();
+      await expect(readings.searchButton).toBeEnabled();
+    });
+
+    test("reports an answer that isn't a list of places", async ({ page }) => {
+      await page.route(
+        (url) => url.pathname === "/api/geocode",
+        (route) => route.fulfill({ json: [{ placeId: 1 }] })
+      );
+      await page.goto("/transits");
+      const readings = new ReadingsPage(page, example.language);
+      await readings.waitForHydration();
+      await readings.searchPlace();
+      await expect(page.getByRole("status").filter({ hasText: example.failed })).toBeVisible();
+    });
+  });
+}

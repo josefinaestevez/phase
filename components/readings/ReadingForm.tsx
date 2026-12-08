@@ -1,10 +1,11 @@
 "use client";
 
-import type { Ref } from "react";
+import { useState, type RefObject } from "react";
 import { Card } from "@josefinaestevez/ui";
 import BirthForm from "@/components/BirthForm";
 import { personLanguage } from "@/components/ForSelf";
 import { useLanguage } from "@/components/LanguageProvider";
+import LoadFailed from "@/components/LoadFailed";
 import { KeepDetailsFields } from "@/components/ProfileFields";
 import { profileBirthData, type Profile } from "@/lib/profiles";
 import { profilesCopy } from "@/lib/profiles-copy";
@@ -23,21 +24,26 @@ export default function ReadingForm({
   signedIn,
   savedPeople,
   peopleFailed,
+  peopleLoading,
+  onRetryPeople,
   loading,
   onSubmit,
 }: {
   form: ReturnType<typeof useBirthFormState>;
   view: ReadingsView;
-  headingRef: Ref<HTMLHeadingElement>;
+  headingRef: RefObject<HTMLHeadingElement | null>;
   /** Known whether to show the form or open saved results; until then it says it's loading. */
   ready: boolean;
   signedIn: boolean;
   savedPeople: Profile[];
   peopleFailed: boolean;
+  peopleLoading: boolean;
+  onRetryPeople: () => void;
   loading: boolean;
   onSubmit: (data: BirthData) => void;
 }) {
   const base = useLanguage();
+  const [retried, setRetried] = useState(false);
   const { language } = base;
   // Worded by whose details are being entered.
   const { t, copy } = personLanguage(base, detailsForSelf(signedIn, form.activeProfile, form.keepIsMe));
@@ -57,6 +63,24 @@ export default function ReadingForm({
       <Card className="p-6 sm:p-8">
         {!ready && (
           <p role="status" className="text-center text-sm text-arcana-mist">
+            {profilesCopy[language].loading}
+          </p>
+        )}
+        {/* Above the form: it changes what the form can offer. */}
+        {ready && peopleFailed && (
+          <div className="mb-5">
+            <LoadFailed
+              message={profilesCopy[language].loadFailed}
+              onRetry={() => {
+                headingRef.current?.focus();
+                setRetried(true);
+                onRetryPeople();
+              }}
+            />
+          </div>
+        )}
+        {ready && retried && peopleLoading && (
+          <p role="status" className="mb-5 text-sm text-arcana-mist">
             {profilesCopy[language].loading}
           </p>
         )}
@@ -87,11 +111,6 @@ export default function ReadingForm({
               />
             )}
           </BirthForm>
-        )}
-        {peopleFailed && (
-          <p role="alert" className="mt-4 text-sm text-arcana-danger">
-            {profilesCopy[language].loadFailed}
-          </p>
         )}
       </Card>
     </>

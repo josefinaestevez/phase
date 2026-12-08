@@ -184,6 +184,19 @@ describe("POST /api/chart", () => {
   });
 });
 
+describe.each([
+  ["chart/summary", valid],
+  ["explain", { ...valid, section: { kind: "wheel" } }],
+  ["explain", { ...valid, section: { kind: "natalPositions" } }],
+] as const)("POST /api/%s calculation", (route, body) => {
+  it("answers a calculation failure with 500", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    failures.chart = true;
+    failures.transits = true;
+    await expectApiError(await post(route, body), 500);
+  });
+});
+
 describe.each(["summary", "chart/summary", "explain"] as const)("POST /api/%s", (route) => {
   // The explain route also needs the section to explain.
   const base = route === "explain" ? { ...valid, section: { kind: "wheel" } } : valid;
