@@ -16,6 +16,8 @@ export interface Translations {
     suggestion: string;
     disclaimer: string;
     privacy: string;
+    /** Next to the summary button, before anything is sent. */
+    requestNote: string;
     /** For someone else's details. */
     other: { title: string; loading: string; button: string; unavailable: string };
   };
@@ -102,6 +104,8 @@ export const translations: Record<Language, Translations> = {
         button: "Explain the day in plain words",
         unavailable: "Couldn't put the day into words right now. Try again in a minute.",
       },
+      requestNote:
+        "Summaries and “Explain this” send the calculated positions to Google Gemini. On the free tier we use, Google may use them to improve its products, and human reviewers may read them.",
       themes: "Themes",
       suggestion: "A gentle suggestion",
       disclaimer: "Written by an AI, inspired by today's transits. A prompt for reflection, not a prediction.",
@@ -234,6 +238,8 @@ export const translations: Record<Language, Translations> = {
         button: "Explicar el día en palabras sencillas",
         unavailable: "No pudimos poner el día en palabras. Vuelve a intentar en un minuto.",
       },
+      requestNote:
+        "Los resúmenes y «Explicar esto» envían las posiciones calculadas a Google Gemini. En el plan gratuito que usamos, Google puede utilizarlas para mejorar sus productos, y personas revisoras pueden leerlas.",
       themes: "Temas",
       suggestion: "Una sugerencia",
       disclaimer:
