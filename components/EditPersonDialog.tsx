@@ -5,18 +5,10 @@ import { Button, Dialog, TextField } from "@josefinaestevez/ui";
 import BirthForm from "@/components/BirthForm";
 import { useLanguage } from "@/components/LanguageProvider";
 import { EARLIEST_BIRTH_DATE, type BirthDateRangeError } from "@/lib/birth-date";
-import {
-  PROFILES_TABLE,
-  isDefaultMeName,
-  profileBirthData,
-  profileEdit,
-  profileUpdateOutcome,
-  sameBirthDetails,
-  type Profile,
-} from "@/lib/profiles";
+import { isDefaultMeName, profileBirthData, profileEdit, sameBirthDetails, type Profile } from "@/lib/profiles";
 import { profilesCopy } from "@/lib/profiles-copy";
-import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
-import { createAuthBrowserClient } from "@/lib/supabase/browser";
+import { checkBirthDetails } from "@/lib/readings/requests";
+import { updateProfile } from "@/lib/supabase/profiles";
 import type { BirthData, TransitInputField } from "@/types";
 
 /**
@@ -85,50 +77,30 @@ export default function EditPersonDialog({
       return;
     }
     if (edit.unchanged) return onClose();
-    const client = createAuthBrowserClient();
-    if (!client) return setState("failed");
     setState("saving");
     setCheckFailed(false);
     refocus.current = true;
 
     // New details get the same check as the form's before they're written.
     if (edit.detailsChanged) {
-      try {
-        const response = await fetch("/api/birth-details", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...data, language }),
-          signal: AbortSignal.timeout(READING_REQUEST_TIMEOUT_MS),
-        });
-        const checked: { field?: TransitInputField; birthDateError?: BirthDateRangeError } = await response.json();
-        if (response.status === 400 && checked.field) {
-          setState(undefined);
-          setInvalidField(checked.field);
-          setBirthDateError(checked.birthDateError);
-          return;
-        }
-        if (!response.ok) throw new Error("Birth details check failed");
-      } catch {
+      const check = await checkBirthDetails(data, language);
+      if (check.status === "invalid") {
+        setState(undefined);
+        setInvalidField(check.field);
+        setBirthDateError(check.birthDateError);
+        return;
+      }
+      if (check.status === "failed") {
         setState(undefined);
         setCheckFailed(true);
         return;
       }
     }
 
-    try {
-      const { data: rows, error } = await client
-        .from(PROFILES_TABLE)
-        .update({ ...edit.changes, updated_at: new Date().toISOString() })
-        .eq("id", profile.id)
-        .eq("user_id", owner)
-        .select("id");
-      const outcome = profileUpdateOutcome(error, rows);
-      if (outcome === "saved") return onSaved(edit.changes.name);
-      if (outcome === "gone") return onGone();
-      setState(outcome);
-    } catch {
-      setState("failed");
-    }
+    const outcome = await updateProfile(owner, profile.id, edit.changes);
+    if (outcome === "saved") return onSaved(edit.changes.name);
+    if (outcome === "gone") return onGone();
+    setState(outcome);
   }
 
   return (

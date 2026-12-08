@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { createAuthBrowserClient } from "@/lib/supabase/browser";
-import { PROFILE_COLUMNS, PROFILES_TABLE, parseProfiles, type Profile } from "@/lib/profiles";
+import type { Profile } from "@/lib/profiles";
+import { supabaseConfig } from "@/lib/supabase/config";
+import { listProfiles } from "@/lib/supabase/profiles";
 
 export type ProfilesState = Profile[] | "loading" | "error";
 
@@ -14,24 +15,11 @@ export function useProfiles(owner: string | null | undefined) {
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 
   useEffect(() => {
-    const client = createAuthBrowserClient();
-    if (!client || !owner) return;
+    if (!supabaseConfig || !owner) return;
     const controller = new AbortController();
-
-    const load = async () => {
-      try {
-        const { data, error } = await client
-          .from(PROFILES_TABLE)
-          .select(PROFILE_COLUMNS)
-          .eq("user_id", owner)
-          .abortSignal(controller.signal);
-        if (!controller.signal.aborted) setState({ owner, profiles: error ? "error" : parseProfiles(data), version });
-      } catch {
-        if (!controller.signal.aborted) setState({ owner, profiles: "error", version });
-      }
-    };
-
-    void load();
+    void listProfiles(owner, controller.signal).then((profiles) => {
+      if (!controller.signal.aborted) setState({ owner, profiles, version });
+    });
     return () => controller.abort();
   }, [owner, version]);
 

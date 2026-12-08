@@ -5,8 +5,8 @@ import { Button } from "@josefinaestevez/ui";
 import Link from "next/link";
 import { useLanguage } from "@/components/LanguageProvider";
 import { journalCopy, saveHelp } from "@/lib/journal-copy";
-import { ROW_LIMIT_ERROR, type ReadingSaveAttempt, type ReadingSnapshot } from "@/lib/journal";
-import { createAuthBrowserClient } from "@/lib/supabase/browser";
+import type { ReadingSaveAttempt, ReadingSnapshot } from "@/lib/journal";
+import { updateReading, upsertReading } from "@/lib/supabase/readings";
 
 export type SaveReadingHandle = {
   /** Saves the reading if it isn't saved yet; resolves true once it is. */
@@ -50,51 +50,26 @@ export default function SaveReading({
   // What's on screen: a summary that arrives later, or the person being saved, changes it.
   const version = useMemo(() => JSON.stringify({ reading, profileId: profileId ?? null }), [reading, profileId]);
 
-  async function insert(id: string) {
-    const client = createAuthBrowserClient();
-    if (!client) throw new Error("Supabase isn't configured");
-    const row = { id, reading, user_id: owner, calculated_for: calculatedFor, profile_id: profileId ?? null };
-    let { error } = await client.from("phase_saved_readings").upsert(row, { onConflict: "id" });
-    // 23503: the linked person was deleted meanwhile (e.g. in another tab). Save it unlinked.
-    if (error?.code === "23503" && row.profile_id) {
-      ({ error } = await client
-        .from("phase_saved_readings")
-        .upsert({ ...row, profile_id: null }, { onConflict: "id" }));
-    }
-    if (error) throw error;
-  }
-
-  /** Updates an already saved row; never recreates it. Returns false if it no longer exists. */
-  async function update(id: string, keptSummary?: ReadingSnapshot["summary"]) {
-    const client = createAuthBrowserClient();
-    if (!client) throw new Error("Supabase isn't configured");
-    // A summary hidden by a language switch stays in the saved reading; a new one replaces it.
-    const merged = reading.summary || !keptSummary ? reading : { ...reading, summary: keptSummary };
-    const patch = { reading: merged, profile_id: profileId ?? null };
-    const run = (values: typeof patch) =>
-      client.from("phase_saved_readings").update(values).eq("id", id).eq("user_id", owner).select("id");
-    let { data, error } = await run(patch);
-    if (error?.code === "23503" && patch.profile_id) ({ data, error } = await run({ ...patch, profile_id: null }));
-    if (error) throw error;
-    return (data?.length ?? 0) > 0;
-  }
-
   async function save() {
     if (state.status === "saved") return true;
     if (disabled || state.status === "saving") return false;
     setState({ status: "saving" });
     // Reuse the ID so a retry after a lost response replaces that row instead of adding another.
     const id = saveAttempt.getId();
-    try {
-      await insert(id);
+    const outcome = await upsertReading({
+      id,
+      reading,
+      user_id: owner,
+      calculated_for: calculatedFor,
+      profile_id: profileId ?? null,
+    });
+    if (outcome === "saved") {
       setState({ status: "saved", id, version, summary: reading.summary });
       return true;
-    } catch (error) {
-      const full = (error as { code?: string }).code === ROW_LIMIT_ERROR;
-      setState({ status: full ? "full" : "failed" });
-      onFullChange?.(full);
-      return false;
     }
+    setState({ status: outcome });
+    onFullChange?.(outcome === "full");
+    return false;
   }
   useImperativeHandle(ref, () => ({ save }));
 
@@ -111,20 +86,22 @@ export default function SaveReading({
     const { id } = state;
     const summary = reading.summary ?? state.summary;
     syncing.current = true;
-    update(id, state.summary)
-      .then((exists) => {
-        if (exists) return setState({ status: "saved", id, version, summary });
+    // A summary hidden by a language switch stays in the saved reading; a new one replaces it.
+    const merged = reading.summary || !state.summary ? reading : { ...reading, summary: state.summary };
+    updateReading(owner, id, { reading: merged, profile_id: profileId ?? null })
+      .then((outcome) => {
+        if (outcome === "saved") return setState({ status: "saved", id, version, summary });
+        if (outcome === "failed") {
+          return setState((current) => (current.status === "saved" ? { ...current, failedVersion: version } : current));
+        }
         // Deleted from the journal meanwhile: offer to save it again as a new reading.
         saveAttempt.reset();
         setState({ status: "idle" });
       })
-      .catch(() =>
-        setState((current) => (current.status === "saved" ? { ...current, failedVersion: version } : current))
-      )
       .finally(() => {
         syncing.current = false;
       });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `update` reads the same props `version` encodes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the update sends the same props `version` encodes.
   }, [state, version, disabled, saveAttempt]);
 
   return (

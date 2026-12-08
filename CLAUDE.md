@@ -36,7 +36,8 @@ CI (`.github/workflows/ci.yml`) runs lint, type check, Vitest with coverage (sum
 ## Structure
 
 - `app/`: routes; `(readings)` group for `/transits` and `/chart`, `journal/`, `my-data/`, `glossary/`, `feedback/`, `account/` (redirects home), `auth/callback/` and `auth/recovery/` (password reset), `error.tsx` and `not-found.tsx`, and `api/` route handlers
-- `components/`: React components (PascalCase `.tsx`) and hooks (`useX.ts`)
+- `components/`: React components (PascalCase `.tsx`) and hooks (`useX.ts`); `readings/` and `account/` hold the pieces of the readings pages and the account menu
+- Supabase queries live in `lib/supabase/` (`readings.ts`, `profiles.ts`) and return outcomes; components don't build queries
 - `lib/`: pure logic: `natal/`, `transits/` (provider behind `lib/transits/index.ts`), `geo/`, `supabase/`, validation, Gemini, rate limiting, translations and copy modules
 - `e2e/`: Playwright specs, `fixtures/` and `pages/`; `e2e/signed-in/`: signed-in specs and their fixtures (local Supabase)
 - `types/index.ts`: shared types
