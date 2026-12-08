@@ -56,7 +56,7 @@ function LocalizedSummaryOnRequest({
   const container = useRef<HTMLDivElement>(null);
   const retryButton = useRef<HTMLButtonElement>(null);
   const {
-    t: { chart: t },
+    t: { chart: t, summary },
   } = usePersonLanguage();
 
   useEffect(() => {
@@ -73,6 +73,7 @@ function LocalizedSummaryOnRequest({
           <Button variant="ghost" size="sm" shape="pill" className="min-h-11" onClick={() => setState("requested")}>
             {copy.button}
           </Button>
+          <p className="mt-2 font-sans text-xs text-arcana-muted">{summary.requestNote}</p>
         </div>
       )}
       {state === "requested" && (

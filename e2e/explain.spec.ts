@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, STUB_SUMMARY, stubExplanations, stubExplanationText, stubSummary, test } from "./fixtures/providers";
 import { ReadingsPage } from "./pages/readings";
+import { translations } from "../lib/translations";
 
 // Plain-words explanations (#23): the overviews are generated only when asked for, and every section
 // has a static "Explain this".
@@ -77,6 +78,8 @@ for (const example of [
 
       const button = page.getByRole("button", { name: example.dayButton, exact: true });
       await expect(button).toBeVisible();
+      // The data-use warning is there before anything is sent.
+      await expect(page.getByText(translations[example.language].summary.requestNote)).toBeVisible();
       // Give a stray automatic request time to show up before checking there was none.
       await page.waitForTimeout(500);
       expect(requests.bodies).toEqual([]);

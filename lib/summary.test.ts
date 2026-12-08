@@ -128,3 +128,16 @@ describe("msUntilEndOfDay", () => {
     expect(msUntilEndOfDay(new Date("2030-03-10T00:00:00Z"))).toBe(86_400_000);
   });
 });
+
+describe("wording for whose details these are", () => {
+  it("addresses the reader by default and never for someone else", () => {
+    expect(buildSummaryPrompt([transit()])).toContain("for the reader");
+    expect(buildSummaryPrompt([transit()], false)).toContain("for this person");
+  });
+
+  it("keeps separate cache entries", () => {
+    const request = { birthDate: "1990-06-15", birthPlace: "Madrid", lat: 40.4168, lon: -3.7038 };
+    const key = (forSelf: boolean) => summaryCacheKey(request, [transit()], new Date(0), "en", forSelf);
+    expect(key(true)).not.toBe(key(false));
+  });
+});

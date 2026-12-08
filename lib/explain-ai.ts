@@ -9,7 +9,7 @@ import { generateJson, geminiDeadline } from "@/lib/gemini";
 import { explain, plainText, type ExplainSection } from "@/lib/explain";
 import { chartSection, natalPositionsSection, transitSection } from "@/lib/explain-sections";
 import { sectionKey, type ExplainTarget } from "@/lib/explanations";
-import { summaryLanguageInstruction, type Language } from "@/lib/language";
+import { summaryLanguageInstruction, wordingInstruction, type Language } from "@/lib/language";
 import { toZodiacDegree } from "@/lib/natal/format";
 import { NATAL_SUMMARY_CACHE_TTL_MS, natalChartFacts } from "@/lib/natal/summary";
 import { explanationResponseSchema, type ExplanationResponse } from "@/lib/schemas";
@@ -37,12 +37,6 @@ You must respond with valid JSON only, matching this exact structure:
 }
 
 Return JSON only — no markdown, no code fences, no explanation.`;
-
-/** Whose details these are, so the paragraph is worded like the rest of the page (lib/readings/wording.ts). */
-export const wordingInstruction = (forSelf: boolean) =>
-  forSelf
-    ? 'These are the reader\'s own details: address them as "you" (in Spanish, "tú").'
-    : 'These are someone else\'s details, not the reader\'s: refer to "this person" (in Spanish, "esta persona") and never address the reader as "you".';
 
 /** Where a section's data comes from: today's transits, or the birth chart with the reader's settings. */
 export type ExplainSource =

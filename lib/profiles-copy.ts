@@ -58,7 +58,7 @@ export const profilesCopy = {
     // Shown only when Gemini is configured; see geminiNote. The `stored` readings line above always
     // mentions saved summaries: readings saved earlier keep them even if Gemini is turned off.
     gemini:
-      "Summaries are generated with the Google Gemini API free tier. We send it the calculated transits and chart positions, not your name or email.",
+      "The calculated transits and chart positions, never your name or email, are sent to Google Gemini to write summaries and explanations. On the free tier we use, Google may use prompts and responses to improve its products, and human reviewers may read them.",
     people: "Saved people",
     noPeople: "You haven’t saved anyone yet. After a calculation, choose “Save details”.",
     born: "Born",
@@ -132,7 +132,7 @@ export const profilesCopy = {
       "Las lecturas que guardaste en tu diario, con la fecha en que se calcularon, las posiciones de los planetas al nacer, un código corto generado a partir de los datos de nacimiento usados (para saber si una lectura corresponde a esos datos; los datos en sí no se guardan) y el resumen guardado con ellas, si lo hay (escrito con la API de Google Gemini). Eliminar a una persona no elimina sus lecturas: elimínalas en Mi diario o usa Eliminar mis datos.",
     ],
     gemini:
-      "Los resúmenes se generan con el nivel gratuito de la API de Google Gemini. Le enviamos los tránsitos y las posiciones de la carta calculados, no tu nombre ni tu correo.",
+      "Las posiciones calculadas de los tránsitos y de la carta, nunca tu nombre ni tu correo, se envían a Google Gemini para redactar los resúmenes y las explicaciones. En el plan gratuito que usamos, Google puede utilizar las consultas y respuestas para mejorar sus productos, y personas revisoras pueden leerlas.",
     people: "Personas guardadas",
     noPeople: "Todavía no guardaste a nadie. Después de un cálculo, elige “Guardar datos”.",
     born: "Nacimiento",

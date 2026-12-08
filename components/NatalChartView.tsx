@@ -138,9 +138,9 @@ export default function NatalChartView({
             key={settingsKey}
             birthData={birthData}
             settings={settings}
-            shown={summaries[`${language}-${settingsKey}`]}
+            shown={summaries[`${language}-${settingsKey}-${forSelf}`]}
             onResolved={(data, summaryLanguage) =>
-              setSummaries((all) => ({ ...all, [`${summaryLanguage}-${settingsKey}`]: data }))
+              setSummaries((all) => ({ ...all, [`${summaryLanguage}-${settingsKey}-${forSelf}`]: data }))
             }
           />
         )}

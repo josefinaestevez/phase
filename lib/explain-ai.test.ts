@@ -5,9 +5,9 @@ import {
   explanationCacheTtlMs,
   resolveExplanation,
   staticExplanationText,
-  wordingInstruction,
   type ExplainSource,
 } from "@/lib/explain-ai";
+import { wordingInstruction } from "@/lib/language";
 import { computeNatalChart } from "@/lib/natal/chart";
 import { NATAL_SUMMARY_CACHE_TTL_MS } from "@/lib/natal/summary";
 import { chartView, DEFAULT_SETTINGS } from "@/lib/natal/view";
