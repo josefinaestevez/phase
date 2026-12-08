@@ -122,7 +122,7 @@ docs/qa/             QA reports
 
 ## Technical decisions
 
-**Positions are calculated on the server, from a library rather than an API.** astronomy-engine runs in the route handlers, so there's no key, quota or ephemeris in the client bundle. The trade-off is owning the astrology maths: houses, angles and nodes are written here (`lib/natal/`) and checked against Swiss Ephemeris output on four reference charts (planets within 11″, nodes within 8″, angles and cusps within 0.3″). The transit source sits behind `lib/transits/index.ts`; if it throws, the app shows sample data and says so.
+**Positions are calculated on the server, from a library rather than an API.** astronomy-engine runs in the route handlers, so there's no key, quota or ephemeris in the client bundle. The trade-off is owning the astrology maths: houses, angles and nodes are written here (`lib/natal/`) and checked against Swiss Ephemeris output on four reference charts (planets within 11″, nodes within 8″, angles and cusps within 0.3″). The transit source sits behind `lib/transits/index.ts`; if it throws, the app says so and offers to try again.
 
 **The AI never sees what the user typed.** The server recomputes the transits or chart and builds the prompt from those values only: no names, places or birth details reach Gemini, and there's no free text to inject. The output is validated with Zod. The trade-off is less personal writing. Google may use free-tier prompts to improve its products.
 

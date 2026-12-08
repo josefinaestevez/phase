@@ -45,7 +45,6 @@ it.each([
   );
   expect(response.status).toBe(200);
   const { data }: TransitResponse = await response.json();
-  expect(data?.provider).toBe("ephemeris");
   const position = data?.natalPositions.find((position) => position.planet === planet);
   expect(position?.sign).toBe(sign);
   expect(position?.degreeInSign).toBeGreaterThanOrEqual(29);
@@ -77,7 +76,6 @@ describe("with the clock fixed at 2026-06-21T12:00:00Z", () => {
     expect(Object.keys(body)).toEqual(["data"]);
     const data = body.data!;
 
-    expect(data.provider).toBe("ephemeris");
     expect(data.calculatedFor).toBe("2026-06-21T12:00:00.000Z");
     expect(data.natalPositions.map(({ planet }) => planet)).toEqual([
       "Sun",

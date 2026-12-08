@@ -376,7 +376,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const resultsText = personLanguage(base, resultsForSelf);
   // Paragraphs are asked for only on live results: today's saved reading shows the ones it was saved
   // with, as it does its summary.
-  const explainLive = summaryEnabled && result?.provider === "ephemeris" && !savedToday;
+  const explainLive = summaryEnabled && Boolean(result) && !savedToday;
   const explainBody = useMemo(() => (explainLive ? submittedData : null), [explainLive, submittedData]);
 
   // Results calculated without a birth time explain what that changes and offer to add one (#19).
@@ -490,14 +490,6 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                         ? resultsText.copy.datedTitle(formatDate(new Date(result.calculatedFor), locale))
                         : resultsText.copy.title}
                   </h1>
-                  {result?.provider === "mock" && view === "transits" && (
-                    <p
-                      role="status"
-                      className="mt-3 inline-block rounded-lg border border-arcana-accent/30 bg-arcana-accent/5 px-3 py-1.5 font-sans text-xs text-arcana-accent"
-                    >
-                      {resultsText.copy.mock}
-                    </p>
-                  )}
                 </div>
 
                 <DetailsSaveMessage status={details.status} />
@@ -508,7 +500,6 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                     key={JSON.stringify(submittedData)}
                     busy={form.checking}
                     view={view}
-                    marked={view === "chart" || result?.provider !== "mock"}
                     signedIn={Boolean(user)}
                     saveTarget={timePlan.saveTarget}
                     onAdd={addBirthTime}

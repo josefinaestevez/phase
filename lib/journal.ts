@@ -87,7 +87,7 @@ export function birthDetailsKey(data: Pick<BirthData, "birthDate" | "birthTime" 
 }
 
 /**
- * Only save what was displayed, with no raw birth details or sample results: whether a birth time
+ * Only save what was displayed, with no raw birth details: whether a birth time
  * was known, and a fingerprint of the details (birthDetailsKey) to recognise them later.
  */
 export function readingSnapshot(
@@ -95,8 +95,7 @@ export function readingSnapshot(
   birthData: BirthData,
   summary?: ReadingSnapshot["summary"],
   explanations: Explanations = {}
-): ReadingSnapshot | null {
-  if (result.provider !== "ephemeris") return null;
+): ReadingSnapshot {
   const opened = readingExplanations(explanations, result.transits);
   return {
     version: 1,

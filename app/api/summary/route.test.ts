@@ -179,6 +179,15 @@ describe("POST /api/summary", () => {
     expect(gemini.generateJson).toHaveBeenCalledTimes(2);
   });
 
+  it("answers with a JSON error when the transits can't be calculated", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    transitService.fetchTransits.mockRejectedValueOnce(new Error("ephemeris detail"));
+    const response = await post(valid());
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: "Failed to calculate transits. Please try again." });
+    expect(gemini.generateJson).not.toHaveBeenCalled();
+  });
+
   it("joins concurrent identical requests to one model call", async () => {
     let resolve!: (value: unknown) => void;
     gemini.generateJson.mockReturnValue(new Promise((r) => (resolve = r)));

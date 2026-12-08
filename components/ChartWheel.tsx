@@ -15,7 +15,12 @@ const R_INNER = 92; // aspect lines live inside this circle
 const GLYPH_SEPARATION = 9; // degrees between planet glyphs
 
 /** Element colours for the sign glyphs: fire, earth, air, water. */
-const ELEMENT_CLASSES = ["fill-rose-300/70", "fill-emerald-300/70", "fill-sky-300/70", "fill-violet-300/70"];
+const ELEMENT_CLASSES = [
+  "fill-element-fire/70",
+  "fill-element-earth/70",
+  "fill-element-air/70",
+  "fill-element-water/70",
+];
 
 /**
  * The chart wheel. Decorative: every value it shows is also in the lists

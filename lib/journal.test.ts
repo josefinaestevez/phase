@@ -57,9 +57,8 @@ describe("saved transit readings", () => {
     expect(parsed.transits).toEqual(result.transits);
   });
 
-  it("excludes sample readings and rejects unsupported snapshots", async () => {
+  it("rejects unsupported snapshots", async () => {
     const result = await getTransits(birth, day);
-    expect(readingSnapshot({ ...result, provider: "mock" }, birth)).toBeNull();
     expect(readingSnapshotSchema.safeParse({ ...readingSnapshot(result, birth), version: 2 }).success).toBe(false);
     expect(
       readingSnapshotSchema.safeParse({ ...readingSnapshot(result, birth), detailsKey: "1990-06-15" }).success
@@ -68,7 +67,7 @@ describe("saved transit readings", () => {
 
   it("parses readings saved before the details fingerprint", async () => {
     const result = await getTransits(birth, day);
-    const { detailsKey, ...older } = readingSnapshot(result, { ...birth, birthTime: undefined })!;
+    const { detailsKey, ...older } = readingSnapshot(result, { ...birth, birthTime: undefined });
     expect(detailsKey).toBeDefined();
     expect(readingSnapshotSchema.parse(older)).toEqual({ ...older });
   });

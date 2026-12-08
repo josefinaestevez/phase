@@ -1,6 +1,18 @@
 @import "tailwindcss";
 @import "@josefinaestevez/ui/theme.css";
 
+/* Hues that tell aspects and elements apart, on top of the arcana tokens. */
+@theme inline {
+  --color-aspect-sextile: var(--color-emerald-400);
+  --color-aspect-square: var(--color-rose-400);
+  --color-aspect-trine: var(--color-sky-400);
+  --color-aspect-opposition: var(--color-violet-400);
+  --color-element-fire: var(--color-rose-300);
+  --color-element-earth: var(--color-emerald-300);
+  --color-element-air: var(--color-sky-300);
+  --color-element-water: var(--color-violet-300);
+}
+
 /*
  * iOS Safari draws date and time inputs natively: their own width (which can spill out of the form),
  * a collapsed height while empty and centred text. Make them look like the other fields (#120).

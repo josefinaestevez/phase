@@ -162,6 +162,5 @@ export async function getTransits(birthData: BirthData, today: Date = new Date()
     natalPositions,
     currentPositions,
     calculatedFor: today.toISOString(),
-    provider: "ephemeris",
   };
 }

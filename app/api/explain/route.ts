@@ -50,9 +50,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   let source: ExplainSource;
   try {
     if (isTransitTarget(target)) {
-      // Sample data is never explained, like the day summary.
       const result = await fetchTransits(validation.data, now);
-      if (result.provider !== "ephemeris") return summaryUnavailable();
       source = { kind: "transits", result, birthTimeKnown: Boolean(validation.data.birthTime) };
     } else {
       source = { kind: "chart", chart: chartView(computeNatalChart(validation.data), settings) };

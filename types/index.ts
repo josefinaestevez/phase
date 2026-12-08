@@ -67,7 +67,6 @@ export interface TransitResult {
   natalPositions: PlanetPosition[];
   currentPositions: PlanetPosition[];
   calculatedFor: string; // ISO timestamp; the client formats it in its own timezone
-  provider: "ephemeris" | "mock";
 }
 
 // API request / response shapes
