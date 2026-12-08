@@ -50,8 +50,8 @@ for (const example of [
     planets: "Planetas y nodos",
     transitLoading: "Calculando tus tránsitos planetarios…",
     chartLoading: "Calculando tu carta natal…",
-    transitError: "No pudimos calcular tus tránsitos. Vuelve a intentar.",
-    chartError: "No pudimos calcular tu carta natal en este momento.",
+    transitError: "No hemos podido calcular tus tránsitos. Inténtalo de nuevo.",
+    chartError: "No hemos podido calcular tu carta natal en este momento.",
     retry: "Volver a intentar",
     changeDetails: "Cambiar datos",
     formTitle: "Tus tránsitos de hoy",
@@ -66,10 +66,10 @@ for (const example of [
       houses: "Las casas, el Ascendente (signo ascendente) y el Medio Cielo, que no se pueden mostrar.",
       more: "Por qué importa la hora y dónde encontrarla",
       where: /partida de nacimiento/,
-      add: "Agregar hora de nacimiento",
+      add: "Añadir hora de nacimiento",
       time: "Hora de nacimiento",
       recalculate: "Recalcular con esta hora",
-      timeError: "Ingresa una hora entre las 00:00 y las 23:59.",
+      timeError: "Introduce una hora entre las 00:00 y las 23:59.",
       mark: "aproximado, depende de la hora de nacimiento",
       badge: "Aproximado",
       angles: "Ascendente y Medio Cielo",
@@ -435,7 +435,7 @@ for (const example of [
 
 for (const example of [
   { language: "en", locale: "en-US", failed: "Place search failed. Please try again." },
-  { language: "es", locale: "es-AR", failed: "No pudimos buscar lugares. Vuelve a intentar." },
+  { language: "es", locale: "es-AR", failed: "No hemos podido buscar lugares. Inténtalo de nuevo." },
 ] as const) {
   test.describe(`Place search failures (${example.language})`, () => {
     test.use({ locale: example.locale });

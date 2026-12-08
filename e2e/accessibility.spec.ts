@@ -49,7 +49,7 @@ for (const example of [
     chartResults: "Planetas y nodos",
     journal: "Mi diario",
     myData: "Mis datos",
-    addTime: "Agregar hora de nacimiento",
+    addTime: "Añadir hora de nacimiento",
     glossary: "Glosario",
     feedback: "Comentarios",
     explain: "Explicar esto",

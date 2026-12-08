@@ -175,7 +175,7 @@ const es: ExplainCopy = {
   personal: {
     label: (self) => (self ? "Qué puede significar para ti" : "Qué puede significar para esta persona"),
     loading: "Poniendo esto en palabras…",
-    unavailable: "No pudimos poner esto en palabras. Vuelve a intentar en un minuto.",
+    unavailable: "No hemos podido poner esto en palabras. Inténtalo de nuevo en un minuto.",
     note: "Escrito por una IA, inspirado en esta carta. Una invitación a reflexionar, no una predicción. Se genera con Google Gemini.",
   },
   wheelName: "rueda de la carta",
@@ -214,7 +214,7 @@ const es: ExplainCopy = {
   }),
 
   wheel: (hasHouses, self) => ({
-    what: `La rueda es un mapa del cielo en el momento en que ${self ? "naciste, visto desde tu lugar de nacimiento" : "nació esta persona, visto desde su lugar de nacimiento"}. El anillo exterior contiene los doce signos del zodíaco, los símbolos de adentro son los planetas y los [nodos lunares](lunar nodes), y las líneas que cruzan el centro son los [aspectos](aspect) entre planetas.${
+    what: `La rueda es un mapa del cielo en el momento en que ${self ? "naciste, visto desde tu lugar de nacimiento" : "nació esta persona, visto desde su lugar de nacimiento"}. El anillo exterior contiene los doce signos del zodíaco, los símbolos del interior son los planetas y los [nodos lunares](lunar nodes), y las líneas que cruzan el centro son los [aspectos](aspect) entre planetas.${
       hasHouses
         ? " Los números interiores son las doce [casas](house), y AC y MC marcan el [Ascendente](ascendant) y el [Medio Cielo](midheaven)."
         : " Sin casas, la rueda muestra solo los signos, los planetas y los aspectos."

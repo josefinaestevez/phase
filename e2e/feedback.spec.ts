@@ -29,7 +29,7 @@ for (const example of [
     submit: "Enviar comentarios",
     thanks: "Gracias",
     back: "Volver a Phase",
-    error: /no se enviaron tus comentarios/,
+    error: /no se han enviado tus comentarios/,
   },
 ] as const) {
   test.describe(`Feedback (${example.language})`, () => {

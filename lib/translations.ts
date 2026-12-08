@@ -231,12 +231,12 @@ export const translations: Record<Language, Translations> = {
       title: "Tu día en palabras sencillas",
       loading: "Poniendo tu día en palabras…",
       button: "Explicar mi día en palabras sencillas",
-      unavailable: "No pudimos poner tu día en palabras. Vuelve a intentar en un minuto.",
+      unavailable: "No hemos podido poner tu día en palabras. Inténtalo de nuevo en un minuto.",
       other: {
         title: "El día en palabras sencillas",
         loading: "Poniendo el día en palabras…",
         button: "Explicar el día en palabras sencillas",
-        unavailable: "No pudimos poner el día en palabras. Vuelve a intentar en un minuto.",
+        unavailable: "No hemos podido poner el día en palabras. Inténtalo de nuevo en un minuto.",
       },
       requestNote:
         "Los resúmenes y «Explicar esto» envían las posiciones calculadas a Google Gemini. En el plan gratuito que usamos, Google puede utilizarlas para mejorar sus productos, y personas revisoras pueden leerlas.",
@@ -276,7 +276,7 @@ export const translations: Record<Language, Translations> = {
         intro:
           "Una carta natal es un mapa del cielo en el momento en que nació una persona. Cada planeta representa un área de la vida, su signo indica cómo se expresa y su casa, en qué parte de la vida suele manifestarse.",
       },
-      error: "No pudimos calcular tu carta natal en este momento.",
+      error: "No hemos podido calcular tu carta natal en este momento.",
       retry: "Volver a intentar",
       wheelLabel: "Rueda con tus planetas, signos, casas y aspectos. Debajo se detallan los mismos datos.",
       wheelLabelNoHouses: "Rueda con tus planetas, signos y aspectos. Debajo se detallan los mismos datos.",
@@ -297,7 +297,7 @@ export const translations: Record<Language, Translations> = {
         "Orbes: 10° si interviene el Sol o la Luna (7° para sextiles); en los demás casos, 8° (6° para sextiles).",
       retrograde: "retrógrado",
       noTimezone:
-        "No pudimos determinar la zona horaria de tu lugar de nacimiento. Ocultamos las casas y los ángulos e interpretamos la hora como UTC.",
+        "No hemos podido determinar la zona horaria de tu lugar de nacimiento. Ocultamos las casas y los ángulos e interpretamos la hora como UTC.",
       houseNote: "Las casas usan el sistema {system}: {description}",
       fallbackNote:
         "No se pueden calcular casas con el sistema {system} tan cerca de los polos, donde algunos grados del zodíaco nunca salen ni se ponen. Usamos signos enteros: cada signo ocupa una casa, a partir de tu Ascendente.",
@@ -350,13 +350,13 @@ export const translations: Record<Language, Translations> = {
       button: "Describir mi carta en palabras sencillas",
       other: {
         button: "Describir esta carta en palabras sencillas",
-        unavailable: "No pudimos poner esta carta en palabras. Vuelve a intentar en un minuto.",
+        unavailable: "No hemos podido poner esta carta en palabras. Inténtalo de nuevo en un minuto.",
         title: "Esta carta en palabras sencillas",
         loading: "Poniendo esta carta en palabras…",
         disclaimer:
           "Escrito por una IA, inspirado en esta carta natal. Una invitación a reflexionar, no un veredicto sobre quién tiene que ser nadie.",
       },
-      unavailable: "No pudimos poner tu carta en palabras. Vuelve a intentar en un minuto.",
+      unavailable: "No hemos podido poner tu carta en palabras. Inténtalo de nuevo en un minuto.",
       title: "Tu carta en palabras sencillas",
       loading: "Poniendo tu carta en palabras…",
       disclaimer:
