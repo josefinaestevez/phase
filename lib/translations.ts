@@ -105,7 +105,8 @@ export const translations: Record<Language, Translations> = {
       themes: "Themes",
       suggestion: "A gentle suggestion",
       disclaimer: "Written by an AI, inspired by today's transits. A prompt for reflection, not a prediction.",
-      privacy: "The summary is generated with Google Gemini.",
+      privacy:
+        "The calculated transits and chart positions are sent to Google Gemini. On the free tier we use, Google may use prompts and responses to improve its products, and human reviewers may read them.",
     },
     howToRead: {
       title: "How to read this",
@@ -237,7 +238,8 @@ export const translations: Record<Language, Translations> = {
       suggestion: "Una sugerencia",
       disclaimer:
         "Escrito por una IA, inspirado en los tránsitos de hoy. Una invitación a reflexionar, no una predicción.",
-      privacy: "El resumen se genera con Google Gemini.",
+      privacy:
+        "Las posiciones calculadas de los tránsitos y de la carta se envían a Google Gemini. En el plan gratuito que usamos, Google puede utilizar las consultas y respuestas para mejorar sus productos, y personas revisoras pueden leerlas.",
     },
     howToRead: {
       title: "Cómo leer esto",

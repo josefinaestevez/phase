@@ -6,7 +6,7 @@
  * instance-wide call caps.
  */
 import { generateJson, geminiDeadline } from "@/lib/gemini";
-import { summaryLanguageInstruction, type Language } from "@/lib/language";
+import { summaryLanguageInstruction, wordingInstruction, type Language } from "@/lib/language";
 import { summaryResponseSchema, type SummaryResponse } from "@/lib/schemas";
 import type { ChartView, TransitRequest } from "@/types";
 import { toZodiacDegree } from "./format";
@@ -54,11 +54,17 @@ Return JSON only — no markdown, no code fences, no explanation.`;
  * system used (not the one requested) lets charts without houses, and
  * Placidus/Koch charts that fell back to Whole Sign, share entries.
  */
-export function natalSummaryCacheKey(input: TransitRequest, view: ChartView, language: Language = "en"): string {
+export function natalSummaryCacheKey(
+  input: TransitRequest,
+  view: ChartView,
+  language: Language = "en",
+  forSelf = true
+): string {
   const coordinate = (value: number | undefined) => (value == null ? "" : value.toFixed(4));
   return [
     "natal",
     language,
+    forSelf ? "self" : "other",
     input.birthDate,
     input.birthTime ?? "",
     coordinate(input.lat),
@@ -105,10 +111,10 @@ export function natalChartFacts(chart: ChartView): { placements: string; aspects
 }
 
 /** Builds the prompt from the computed chart only, as shown with the reader's settings. */
-export function buildNatalSummaryPrompt(chart: ChartView): string {
+export function buildNatalSummaryPrompt(chart: ChartView, forSelf = true): string {
   const { placements, aspects } = natalChartFacts(chart);
   return (
-    `The reader's birth chart.\n\nPlacements:\n${placements}` +
+    `${forSelf ? "The reader's" : "This person's"} birth chart.\n\nPlacements:\n${placements}` +
     `\n\nTightest aspects between planets:\n${aspects}` +
     `\n\nPlease write the summary of their chart.`
   );
@@ -117,11 +123,12 @@ export function buildNatalSummaryPrompt(chart: ChartView): string {
 export async function generateNatalSummary(
   chart: ChartView,
   deadline = geminiDeadline(),
-  language: Language = "en"
+  language: Language = "en",
+  forSelf = true
 ): Promise<SummaryResponse> {
   return generateJson({
-    prompt: buildNatalSummaryPrompt(chart),
-    systemInstruction: `${NATAL_SYSTEM_PROMPT}\n\n${summaryLanguageInstruction[language]}`,
+    prompt: buildNatalSummaryPrompt(chart, forSelf),
+    systemInstruction: `${NATAL_SYSTEM_PROMPT}\n\n${wordingInstruction(forSelf)}\n\n${summaryLanguageInstruction[language]}`,
     temperature: 0.8,
     schema: summaryResponseSchema,
     deadline,

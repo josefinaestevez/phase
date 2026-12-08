@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isGeminiConfigured } from "@/lib/gemini";
-import { summaryLanguage } from "@/lib/language";
+import { summaryForSelf, summaryLanguage } from "@/lib/language";
 import { TtlCache, WindowRateLimiter, rateLimit } from "@/lib/rate-limit";
 import type { SummaryResponse } from "@/lib/schemas";
 import { generateSummary, summaryCacheKey, summaryCacheTtlMs } from "@/lib/summary";
@@ -24,10 +24,11 @@ export async function POST(request: Request): Promise<NextResponse> {
   const now = new Date();
   const validation = validateTransitRequest(body, now);
   const language = summaryLanguage(body);
+  const forSelf = summaryForSelf(body);
   if (!validation.ok) {
     return NextResponse.json(validationErrorBody(validation), { status: 400 });
   }
-  if (!language) {
+  if (!language || forSelf === null) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
@@ -44,7 +45,7 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   // Repeats (including React StrictMode's double effect) are served from the
   // cache or joined to the pending call, so they cost no model quota.
-  const key = summaryCacheKey(validation.data, transits, now, language);
+  const key = summaryCacheKey(validation.data, transits, now, language, forSelf);
   const cached = cache.get(key);
   if (cached) return NextResponse.json(cached);
 
@@ -53,7 +54,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     const limited = rateLimit(request, limiter, unidentifiedLimiter);
     if (limited) return limited;
 
-    pending = generateSummary(transits, undefined, language)
+    pending = generateSummary(transits, undefined, language, forSelf)
       .then((summary) => {
         cache.set(key, summary, now.getTime(), summaryCacheTtlMs(now));
         return summary;

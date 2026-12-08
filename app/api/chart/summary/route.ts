@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isGeminiConfigured } from "@/lib/gemini";
-import { summaryLanguage } from "@/lib/language";
+import { summaryForSelf, summaryLanguage } from "@/lib/language";
 import { computeNatalChart } from "@/lib/natal/chart";
 import { chartView, parseChartSettings } from "@/lib/natal/view";
 import { NATAL_SUMMARY_CACHE_TTL_MS, generateNatalSummary, natalSummaryCacheKey } from "@/lib/natal/summary";
@@ -28,10 +28,11 @@ export async function POST(request: Request): Promise<NextResponse> {
   const body: unknown = await request.json().catch(() => undefined);
   const validation = validateTransitRequest(body);
   const language = summaryLanguage(body);
+  const forSelf = summaryForSelf(body);
   if (!validation.ok) {
     return NextResponse.json(validationErrorBody(validation), { status: 400 });
   }
-  if (!language) {
+  if (!language || forSelf === null) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
@@ -50,7 +51,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     console.error("[/api/chart/summary] Chart calculation failed:", err);
     return NextResponse.json({ error: "Failed to calculate your chart. Please try again." }, { status: 500 });
   }
-  const key = natalSummaryCacheKey(validation.data, view, language);
+  const key = natalSummaryCacheKey(validation.data, view, language, forSelf);
   const cached = cache.get(key);
   if (cached) return NextResponse.json(cached);
 
@@ -59,7 +60,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     const limited = rateLimit(request, limiter, unidentifiedLimiter);
     if (limited) return limited;
 
-    pending = generateNatalSummary(view, undefined, language)
+    pending = generateNatalSummary(view, undefined, language, forSelf)
       .then((summary) => {
         cache.set(key, summary);
         return summary;

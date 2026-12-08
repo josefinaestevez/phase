@@ -12,8 +12,9 @@ describe("My data copy", () => {
   it("says what is sent to Gemini and that it's the free tier", () => {
     expect(geminiNote("en", configured)).toContain("transits and chart positions");
     expect(geminiNote("en", configured)).toContain("free tier");
-    expect(geminiNote("es", configured)).toContain("posiciones de la carta");
-    expect(geminiNote("es", configured)).toContain("nivel gratuito");
+    expect(geminiNote("en", configured)).toContain("human reviewers");
+    expect(geminiNote("es", configured)).toContain("de la carta");
+    expect(geminiNote("es", configured)).toContain("plan gratuito");
   });
 
   it("has the same entries in English and Spanish", () => {

@@ -15,3 +15,15 @@ export const summaryLanguageInstruction: Record<Language, string> = {
   en: "Write every JSON value in English. Keep the JSON field names unchanged.",
   es: "Write every JSON value in Spanish. Keep the JSON field names unchanged.",
 };
+
+/** Whose details a summary is for: the reader's own unless the request says otherwise; null if invalid. */
+export function summaryForSelf(body: unknown): boolean | null {
+  const value = body && typeof body === "object" && "forSelf" in body ? body.forSelf : undefined;
+  return value === undefined ? true : typeof value === "boolean" ? value : null;
+}
+
+/** Whose details these are, so generated text is worded like the rest of the page (lib/readings/wording.ts). */
+export const wordingInstruction = (forSelf: boolean) =>
+  forSelf
+    ? 'These are the reader\'s own details: address them as "you" (in Spanish, "tú").'
+    : 'These are someone else\'s details, not the reader\'s: refer to "this person" (in Spanish, "esta persona") and never address the reader as "you".';

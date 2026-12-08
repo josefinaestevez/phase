@@ -216,3 +216,19 @@ describe("POST /api/summary", () => {
     expect(limited.headers.get("Retry-After")).toBeTruthy();
   });
 });
+
+describe("POST /api/summary wording", () => {
+  it("tells the model whose details these are, cached apart", async () => {
+    const body = valid();
+    expect((await post(body)).status).toBe(200);
+    expect((await post({ ...body, forSelf: false })).status).toBe(200);
+    expect(gemini.generateJson).toHaveBeenCalledTimes(2);
+    expect(gemini.generateJson.mock.calls[0][0].systemInstruction).toContain("the reader's own details");
+    expect(gemini.generateJson.mock.calls[1][0].systemInstruction).toContain('"this person"');
+  });
+
+  it("rejects a forSelf that isn't a boolean", async () => {
+    expect((await post({ ...valid(), forSelf: "no" })).status).toBe(400);
+    expect(gemini.generateJson).not.toHaveBeenCalled();
+  });
+});

@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useEffectEvent, useId, useState } from "react";
+import { useContext, useEffect, useEffectEvent, useId, useState } from "react";
 import { Card } from "@josefinaestevez/ui";
 import { summaryResponseSchema, type SummaryResponse } from "@/lib/schemas";
 import type { Language } from "@/lib/language";
-import { usePersonLanguage } from "@/components/ForSelf";
+import { ForSelfContext, usePersonLanguage } from "@/components/ForSelf";
 import type { BirthData } from "@/types";
 
 /** Copy that differs between the daily (transits) and the birth chart summary. */
@@ -50,6 +50,7 @@ function LocalizedSummaryCard({
   body,
 }: SummaryCardProps) {
   const { language, t } = usePersonLanguage();
+  const forSelf = useContext(ForSelfContext);
   const displayCopy = copy ?? t.summary;
   const [summary, setSummary] = useState<SummaryResponse | "loading" | "hidden">("loading");
   const reportUnavailable = useEffectEvent(() => onUnavailable?.());
@@ -66,7 +67,7 @@ function LocalizedSummaryCard({
     fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...(body ?? birthData), language }),
+      body: JSON.stringify({ ...(body ?? birthData), language, forSelf }),
       signal: controller.signal,
     })
       .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
@@ -89,7 +90,7 @@ function LocalizedSummaryCard({
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [birthData, body, endpoint, language]);
+  }, [birthData, body, endpoint, language, forSelf]);
 
   // The live region stays mounted so screen readers announce the summary when it arrives.
   return (

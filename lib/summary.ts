@@ -1,5 +1,5 @@
 import { generateJson, geminiDeadline } from "@/lib/gemini";
-import { summaryLanguageInstruction, type Language } from "@/lib/language";
+import { summaryLanguageInstruction, wordingInstruction, type Language } from "@/lib/language";
 import { summaryResponseSchema, type SummaryResponse } from "@/lib/schemas";
 import type { Transit, TransitRequest } from "@/types";
 
@@ -47,7 +47,7 @@ function promptTransits(transits: Transit[]): Transit[] {
 }
 
 /**
- * Cache key for a summary: the inputs that shape the transits (the place name
+ * Cache key for a summary: the wording (the reader's own or not), the inputs that shape the transits (the place name
  * is only a label and never reaches the calculation), the UTC calendar day,
  * and the transit set the summary describes (sorted ids, which name the
  * aspect, plus intensity bucket). A transit entering, leaving or changing
@@ -57,7 +57,8 @@ export function summaryCacheKey(
   input: TransitRequest,
   transits: Transit[],
   now: Date,
-  language: Language = "en"
+  language: Language = "en",
+  forSelf = true
 ): string {
   const coordinate = (value: number | undefined) => (value == null ? "" : value.toFixed(4));
   const transitSet = promptTransits(transits)
@@ -66,6 +67,7 @@ export function summaryCacheKey(
     .join(",");
   return [
     language,
+    forSelf ? "self" : "other",
     now.toISOString().slice(0, 10),
     input.birthDate,
     input.birthTime ?? "",
@@ -87,7 +89,7 @@ export function msUntilEndOfDay(now: Date): number {
 }
 
 /** Builds the prompt from server-computed transits only; no client text reaches the model. */
-export function buildSummaryPrompt(transits: Transit[]): string {
+export function buildSummaryPrompt(transits: Transit[], forSelf = true): string {
   const lines = promptTransits(transits)
     .map(
       ({ transitPlanet, aspect, natalPlanet, intensity }) =>
@@ -95,7 +97,8 @@ export function buildSummaryPrompt(transits: Transit[]): string {
     )
     .join("\n");
 
-  return `Today's active transits for the reader, strongest first:\n\n${lines}\n\nPlease write the summary of their day.`;
+  const whose = forSelf ? "the reader" : "this person";
+  return `Today's active transits for ${whose}, strongest first:\n\n${lines}\n\nPlease write the summary of their day.`;
 }
 
 /**
@@ -106,11 +109,12 @@ export function buildSummaryPrompt(transits: Transit[]): string {
 export async function generateSummary(
   transits: Transit[],
   deadline = geminiDeadline(),
-  language: Language = "en"
+  language: Language = "en",
+  forSelf = true
 ): Promise<SummaryResponse> {
   return generateJson({
-    prompt: buildSummaryPrompt(transits),
-    systemInstruction: `${SYSTEM_PROMPT}\n\n${summaryLanguageInstruction[language]}`,
+    prompt: buildSummaryPrompt(transits, forSelf),
+    systemInstruction: `${SYSTEM_PROMPT}\n\n${wordingInstruction(forSelf)}\n\n${summaryLanguageInstruction[language]}`,
     temperature: 0.8,
     schema: summaryResponseSchema,
     deadline,
