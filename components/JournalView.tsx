@@ -81,15 +81,18 @@ function ReadingList({ owner, heading }: { owner: string; heading: Heading }) {
     if (focusHeading) heading.current?.focus();
   }, [focusHeading, heading]);
 
+  /** Moves focus to the heading, since the list and the pager button pressed are replaced. */
+  function showPage(nextPage: number) {
+    setPage(nextPage);
+    setFocusHeading((n) => n + 1);
+  }
+
   function deleted(nextPage: number) {
     // Cleared first, so a second deletion in a row is announced again.
     setAnnounced(false);
     window.clearTimeout(announceTimer.current);
     announceTimer.current = window.setTimeout(() => setAnnounced(true), 100);
-    if (nextPage !== page) {
-      setPage(nextPage);
-      setFocusHeading((n) => n + 1);
-    }
+    if (nextPage !== page) showPage(nextPage);
   }
 
   return (
@@ -98,7 +101,7 @@ function ReadingList({ owner, heading }: { owner: string; heading: Heading }) {
       <p role="status" className="sr-only">
         {announced ? copy.deleted : ""}
       </p>
-      <ReadingPage key={page} owner={owner} page={page} heading={heading} onPage={setPage} onDeleted={deleted} />
+      <ReadingPage key={page} owner={owner} page={page} heading={heading} onPage={showPage} onDeleted={deleted} />
     </>
   );
 }
@@ -226,7 +229,7 @@ function ReadingPage({
                 <div className="flex items-center">
                   <Link
                     href={`/journal/${row.id}`}
-                    className="block min-w-0 flex-1 rounded-xl p-4 text-arcana-parchment hover:text-arcana-accent focus-ring"
+                    className="block min-w-0 flex-1 break-words rounded-xl p-4 text-arcana-parchment hover:text-arcana-accent focus-ring"
                   >
                     <time dateTime={row.calculated_for}>
                       {new Date(row.calculated_for).toLocaleString(locale, { dateStyle: "long", timeStyle: "short" })}
@@ -364,7 +367,9 @@ function SavedReading({ owner, id }: { owner: string; id: string }) {
                 new Date(snapshot.calculatedFor).toLocaleDateString(locale, { dateStyle: "long" })
               )}
             </h2>
-            {snapshot.person && <p className="-mt-4 mb-6 text-arcana-mist">{personLabel(snapshot.person, language)}</p>}
+            {snapshot.person && (
+              <p className="-mt-4 mb-6 break-words text-arcana-mist">{personLabel(snapshot.person, language)}</p>
+            )}
             {/* The summary the reader asked for before saving, shown as it was saved; reopening never calls Gemini. */}
             {snapshot.reading.summary && (
               <Summary
