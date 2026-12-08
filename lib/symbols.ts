@@ -41,19 +41,19 @@ export const ASPECT_SYMBOLS: Record<AspectType, string> = {
 
 export const ASPECT_COLORS: Record<AspectType, string> = {
   conjunction: "text-arcana-accent",
-  sextile: "text-emerald-400",
-  square: "text-rose-400",
-  trine: "text-sky-400",
-  opposition: "text-violet-400",
+  sextile: "text-aspect-sextile",
+  square: "text-aspect-square",
+  trine: "text-aspect-trine",
+  opposition: "text-aspect-opposition",
 };
 
 /** Same hues as ASPECT_COLORS, for SVG strokes. */
 export const ASPECT_STROKES: Record<AspectType, string> = {
   conjunction: "stroke-arcana-accent",
-  sextile: "stroke-emerald-400",
-  square: "stroke-rose-400",
-  trine: "stroke-sky-400",
-  opposition: "stroke-violet-400",
+  sextile: "stroke-aspect-sextile",
+  square: "stroke-aspect-square",
+  trine: "stroke-aspect-trine",
+  opposition: "stroke-aspect-opposition",
 };
 
 export const NODE_SYMBOLS: Record<LunarNode, string> = {

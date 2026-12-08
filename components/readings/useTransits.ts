@@ -92,7 +92,6 @@ export function useTransits({
       natalPositions: saved.reading.natalPositions,
       currentPositions: [],
       calculatedFor: saved.calculatedFor,
-      provider: "ephemeris",
     });
     onLoaded();
   }

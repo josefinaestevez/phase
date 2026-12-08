@@ -3,7 +3,6 @@ import type { Transit, TransitIntensity } from "@/types";
 import { define, type GlossaryTerm } from "@/lib/glossary";
 import GlossaryLink from "@/components/GlossaryLink";
 import { useLanguage } from "@/components/LanguageProvider";
-import { spanishTransitDescription } from "@/lib/transits/spanish";
 import { formatTransitDegree } from "@/lib/transits/format";
 import ApproximateMark from "@/components/ApproximateMark";
 import ExplainSection from "@/components/ExplainSection";
@@ -16,23 +15,18 @@ interface TransitCardProps {
   approximate?: boolean;
 }
 
-const INTENSITY_BADGES: Record<TransitIntensity, { label: string; class: string }> = {
-  strong: { label: "Strong", class: "bg-arcana-accent/10 text-arcana-accent border border-arcana-accent/30" },
-  moderate: { label: "Moderate", class: "bg-arcana-mist/10 text-arcana-mist border border-arcana-mist/20" },
-  mild: { label: "Mild", class: "text-arcana-mist border border-arcana-mist/10" },
+const INTENSITY_BADGES: Record<TransitIntensity, string> = {
+  strong: "bg-arcana-accent/10 text-arcana-accent border border-arcana-accent/30",
+  moderate: "bg-arcana-mist/10 text-arcana-mist border border-arcana-mist/20",
+  mild: "text-arcana-mist border border-arcana-mist/10",
 };
 
 export default function TransitCard({ transit, approximate = false }: TransitCardProps) {
   const { t, language, locale, names } = useLanguage();
   const { transitPlanet, natalPlanet, aspect, intensity } = transit;
-  const label =
-    language === "es"
-      ? `${names(transitPlanet)} en ${names(aspect.type)} con ${names(natalPlanet)} natal`
-      : transit.label;
-  const description =
-    language === "es" ? spanishTransitDescription(transitPlanet, aspect.type, natalPlanet) : transit.description;
+  const label = t.transitCard.label(transit);
+  const description = t.transitCard.description(transit);
   const aspectColor = ASPECT_COLORS[aspect.type];
-  const badge = INTENSITY_BADGES[intensity];
   const terms = new Map<GlossaryTerm, string>([
     [transitPlanet, names(transitPlanet)],
     [aspect.type, names(aspect.type)],
@@ -57,13 +51,13 @@ export default function TransitCard({ transit, approximate = false }: TransitCar
           </span>
           <span className="flex items-center gap-1.5 font-sans text-arcana-mist">
             <span aria-hidden>{PLANET_SYMBOLS[natalPlanet]}</span>
-            {language === "es" ? `${names(natalPlanet)} natal` : `natal ${natalPlanet}`}
+            {t.transitCard.natalPlanet(natalPlanet)}
           </span>
         </div>
         <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
           {approximate && <ApproximateMark badge />}
-          <span className={`rounded-full px-2.5 py-0.5 font-sans text-xs ${badge.class}`}>
-            {language === "es" ? names(intensity) : badge.label}
+          <span className={`rounded-full px-2.5 py-0.5 font-sans text-xs ${INTENSITY_BADGES[intensity]}`}>
+            {t.transitCard.intensity[intensity]}
           </span>
         </div>
       </div>

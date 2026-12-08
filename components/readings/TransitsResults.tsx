@@ -51,7 +51,6 @@ export default function TransitsResults({
         ? savedSummary && <Summary summary={savedSummary.data} copy={t.summary} language={savedSummary.language} />
         : opened &&
           summaryEnabled &&
-          result.provider === "ephemeris" &&
           result.transits.length > 0 && (
             <SummaryOnRequest
               birthData={birthData}
@@ -77,7 +76,7 @@ export default function TransitsResults({
         <TransitReading
           transits={result.transits}
           natalPositions={result.natalPositions}
-          birthTimeKnown={result.provider === "ephemeris" ? Boolean(birthData.birthTime) : undefined}
+          birthTimeKnown={Boolean(birthData.birthTime)}
           timeNoticeShown={timeNoticeShown}
           onOpenChart={onOpenChart}
         />

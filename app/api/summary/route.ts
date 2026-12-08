@@ -7,6 +7,7 @@ import { generateSummary, summaryCacheKey, summaryCacheTtlMs } from "@/lib/summa
 import { summaryErrorResponse, summaryUnavailable as unavailable } from "@/lib/summary-http";
 import { fetchTransits } from "@/lib/transits";
 import { validateTransitRequest, validationErrorBody } from "@/lib/validation";
+import type { Transit } from "@/types";
 
 const MAX_CACHED_SUMMARIES = 500;
 
@@ -31,10 +32,15 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   // The transits are computed first so the cache key names the exact set the
-  // summary describes. Sample data is never summarized.
-  const result = await fetchTransits(validation.data, now);
-  if (result.provider !== "ephemeris" || result.transits.length === 0) return unavailable();
-  const { transits } = result;
+  // summary describes.
+  let transits: Transit[];
+  try {
+    ({ transits } = await fetchTransits(validation.data, now));
+  } catch (err) {
+    console.error("[/api/summary] Calculation failed:", err);
+    return NextResponse.json({ error: "Failed to calculate transits. Please try again." }, { status: 500 });
+  }
+  if (transits.length === 0) return unavailable();
 
   // Repeats (including React StrictMode's double effect) are served from the
   // cache or joined to the pending call, so they cost no model quota.

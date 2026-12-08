@@ -221,7 +221,6 @@ function ChartSettingsPanel({
   hasHouses: boolean;
 }) {
   const {
-    language,
     t: { chart: t },
   } = usePersonLanguage();
   const option =
@@ -253,10 +252,7 @@ function ChartSettingsPanel({
               <span className="text-arcana-parchment/90">
                 {t.houseSystems[id].label}
                 {id === DEFAULT_SETTINGS.houseSystem && (
-                  <span className="text-xs text-arcana-muted">
-                    {" "}
-                    {language === "es" ? "(predeterminado)" : "(default)"}
-                  </span>
+                  <span className="text-xs text-arcana-muted"> {t.settings.defaultOption}</span>
                 )}
               </span>
             </label>

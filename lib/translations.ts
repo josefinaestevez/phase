@@ -1,6 +1,8 @@
-import type { HouseSystem, NodeType } from "@/types";
+import type { HouseSystem, NodeType, Planet, Transit, TransitIntensity } from "@/types";
 
 import type { Language } from "./language";
+import { names } from "./page-copy";
+import { spanishTransitDescription } from "./transits/spanish";
 export type { Language } from "./language";
 
 export interface Translations {
@@ -28,6 +30,12 @@ export interface Translations {
     toggle: string;
     natal: string;
     orb: string;
+  };
+  transitCard: {
+    label: (transit: Transit) => string;
+    description: (transit: Transit) => string;
+    natalPlanet: (planet: Planet) => string;
+    intensity: Record<TransitIntensity, string>;
   };
   /** Visually hidden heading above the transit cards. */
   transitList: { title: string };
@@ -63,6 +71,7 @@ export interface Translations {
       houseSystem: string;
       node: string;
       needsBirthTime: string;
+      defaultOption: string;
     };
     houseSystems: Record<HouseSystem, { label: string; description: string }>;
     nodeTypes: Record<NodeType, { label: string; description: string }>;
@@ -111,6 +120,12 @@ export const translations: Record<Language, Translations> = {
       natal: "natal",
       orb: "orb",
     },
+    transitCard: {
+      label: (transit) => transit.label,
+      description: (transit) => transit.description,
+      natalPlanet: (planet) => `natal ${planet}`,
+      intensity: { strong: "Strong", moderate: "Moderate", mild: "Mild" },
+    },
     transitList: { title: "Active transits" },
     chart: {
       openChart: "See your full birth chart",
@@ -153,6 +168,7 @@ export const translations: Record<Language, Translations> = {
         houseSystem: "House system",
         node: "Lunar node",
         needsBirthTime: "Needs a birth time.",
+        defaultOption: "(default)",
       },
       houseSystems: {
         placidus: {
@@ -233,6 +249,14 @@ export const translations: Record<Language, Translations> = {
         "Fuerte, moderado y leve describen el orbe. Tómalos como pistas para reflexionar, no como pronósticos.",
     },
     terms: { toggle: "¿Qué significan estos términos?", natal: "natal", orb: "orbe" },
+    transitCard: {
+      label: ({ transitPlanet, aspect, natalPlanet }) =>
+        `${names.es(transitPlanet)} en ${names.es(aspect.type)} con ${names.es(natalPlanet)} natal`,
+      description: ({ transitPlanet, aspect, natalPlanet }) =>
+        spanishTransitDescription(transitPlanet, aspect.type, natalPlanet),
+      natalPlanet: (planet) => `${names.es(planet)} natal`,
+      intensity: { strong: names.es("strong"), moderate: names.es("moderate"), mild: names.es("mild") },
+    },
     transitList: { title: "Tránsitos activos" },
     chart: {
       openChart: "Ver mi carta natal completa",
@@ -279,6 +303,7 @@ export const translations: Record<Language, Translations> = {
         houseSystem: "Sistema de casas",
         node: "Nodo lunar",
         needsBirthTime: "Requiere una hora de nacimiento.",
+        defaultOption: "(predeterminado)",
       },
       houseSystems: {
         placidus: {

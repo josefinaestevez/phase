@@ -31,8 +31,8 @@ describe("checkBirthDetails", () => {
 
 describe("requestTransits", () => {
   it("returns the result, a rejected field, or a failure", async () => {
-    answer(200, { data: { provider: "ephemeris" } });
-    expect(await requestTransits(details)).toEqual({ status: "ok", result: { provider: "ephemeris" } });
+    answer(200, { data: { transits: [] } });
+    expect(await requestTransits(details)).toEqual({ status: "ok", result: { transits: [] } });
     answer(400, { field: "birthPlace" });
     expect(await requestTransits(details)).toEqual({ status: "invalid", field: "birthPlace" });
     answer(200, {});

@@ -94,7 +94,7 @@ for (const example of [
       const response = await calculation;
 
       expect(response.status()).toBe(200);
-      expect(await response.json()).toMatchObject({ data: { provider: "ephemeris" } });
+      expect(await response.json()).toMatchObject({ data: { transits: expect.any(Array) } });
       await expect(page.getByRole("heading", { name: example.natalPositions, exact: true })).toBeVisible();
     });
 
