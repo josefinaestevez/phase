@@ -5,7 +5,7 @@ import { Button } from "@josefinaestevez/ui";
 import Link from "next/link";
 import { useLanguage } from "@/components/LanguageProvider";
 import { journalCopy, saveHelp } from "@/lib/journal-copy";
-import type { ReadingSaveAttempt, ReadingSnapshot } from "@/lib/journal";
+import { ROW_LIMIT_ERROR, type ReadingSaveAttempt, type ReadingSnapshot } from "@/lib/journal";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
 
 export type SaveReadingHandle = {
@@ -22,6 +22,7 @@ export default function SaveReading({
   profileId,
   disabled,
   onSavedChange,
+  onFullChange,
   summaryEnabled = false,
 }: {
   /** Whether the reader can ask for a day summary (Gemini configured), for the help text. */
@@ -36,12 +37,14 @@ export default function SaveReading({
   disabled?: boolean;
   /** Called with whether the reading on screen is saved in the journal. */
   onSavedChange?: (saved: boolean) => void;
+  /** Called with whether the last save was refused because the journal is full. */
+  onFullChange?: (full: boolean) => void;
 }) {
   const { language } = useLanguage();
   const copy = journalCopy[language];
   const helpId = useId();
   const [state, setState] = useState<
-    | { status: "idle" | "saving" | "failed" }
+    | { status: "idle" | "saving" | "failed" | "full" }
     | { status: "saved"; id: string; version: string; failedVersion?: string; summary?: ReadingSnapshot["summary"] }
   >({ status: "idle" });
   // What's on screen: a summary that arrives later, or the person being saved, changes it.
@@ -86,8 +89,10 @@ export default function SaveReading({
       await insert(id);
       setState({ status: "saved", id, version, summary: reading.summary });
       return true;
-    } catch {
-      setState({ status: "failed" });
+    } catch (error) {
+      const full = (error as { code?: string }).code === ROW_LIMIT_ERROR;
+      setState({ status: full ? "full" : "failed" });
+      onFullChange?.(full);
       return false;
     }
   }
@@ -152,9 +157,9 @@ export default function SaveReading({
           </p>
         </>
       )}
-      {state.status === "failed" && (
+      {(state.status === "failed" || state.status === "full") && (
         <p role="alert" className="text-sm text-arcana-danger">
-          {copy.saveFailed}
+          {state.status === "full" ? copy.journalFull : copy.saveFailed}
         </p>
       )}
       {state.status === "saved" && state.failedVersion === version && (

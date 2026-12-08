@@ -5,7 +5,7 @@ import { choosesMine, type KeepChoice } from "@/lib/readings/people";
 export type DetailsChoice = { isSelf: boolean; name: string };
 
 /** How saving the details on screen went. */
-export type DetailsSaveStatus = "saving" | "saved" | "failed" | "duplicate" | "selfExists";
+export type DetailsSaveStatus = "saving" | "saved" | "failed" | "duplicate" | "selfExists" | "full";
 
 /**
  * The details to save alongside a calculation, if any. Only form submits by a signed-in reader
