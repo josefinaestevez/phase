@@ -46,6 +46,7 @@ export const profilesCopy = {
       "We store the birth date, time (if given), place and its coordinates, so Phase can fill them in next time. Only you can see them, and you can delete them anytime in My data.",
     saved: "Details saved.",
     saveFailed: "Couldn’t save these details. Try again.",
+    peopleFull: "You’ve saved the most people an account can hold. Delete one in My data to save another.",
     selfExists: "Your own details are already saved. Pick “Me” to update them.",
     duplicateName: "You already saved someone with that name. Pick them from “Whose birth details?” to update them.",
     intro: "Everything Phase keeps for your account. Only you can see it.",
@@ -116,6 +117,7 @@ export const profilesCopy = {
       "Guardamos la fecha, la hora (si la indicas), el lugar de nacimiento y sus coordenadas para completarlos la próxima vez. Solo tú puedes verlos y puedes eliminarlos cuando quieras en Mis datos.",
     saved: "Datos guardados.",
     saveFailed: "No pudimos guardar estos datos. Vuelve a intentarlo.",
+    peopleFull: "Ya guardaste el máximo de personas por cuenta. Borra una en Mis datos para guardar otra.",
     selfExists: "Tus propios datos ya están guardados. Elige “Yo” para actualizarlos.",
     duplicateName:
       "Ya guardaste a alguien con ese nombre. Elígelo en “¿De quién son los datos de nacimiento?” para actualizarlo.",

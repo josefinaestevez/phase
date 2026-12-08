@@ -67,6 +67,7 @@ import {
   readingDateSchema,
   readingSnapshot,
   readingSnapshotSchema,
+  ROW_LIMIT_ERROR,
   type ReadingSnapshot,
 } from "@/lib/journal";
 import { journalCopy } from "@/lib/journal-copy";
@@ -218,6 +219,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   }
   // Ask before anything replaces or leaves what this page shows and isn't saved (see unsavedOnPage).
   const [readingSaved, setReadingSaved] = useState(false);
+  const [journalFull, setJournalFull] = useState(false);
   const unsavedKind = unsavedOnPage(view, {
     hasReading: Boolean(snapshot),
     readingSaved,
@@ -391,6 +393,10 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
         // 23505: unique violation, i.e. someone with this name (or a second "me") is already saved.
         if (error.code === "23505" && !active && current()) {
           setProfileSave(choice.isSelf ? "selfExists" : "duplicate");
+          return false;
+        }
+        if (error.code === ROW_LIMIT_ERROR && current()) {
+          setProfileSave("full");
           return false;
         }
         throw error;
@@ -939,6 +945,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                         failed: profilesCopy[language].saveFailed,
                         duplicate: profilesCopy[language].duplicateName,
                         selfExists: profilesCopy[language].selfExists,
+                        full: profilesCopy[language].peopleFull,
                       }[profileSave]
                     }
                   </p>
@@ -1045,6 +1052,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                           summaryEnabled={summaryEnabled}
                           ref={saveReading}
                           onSavedChange={setReadingSaved}
+                          onFullChange={setJournalFull}
                           key={user.id}
                           owner={user.id}
                           calculatedFor={result.calculatedFor}
@@ -1099,6 +1107,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       {leavePrompt && (
         <LeaveDialog
           kind={leavePrompt.kind}
+          journalFull={journalFull}
           // A details save in progress holds the reading save, so it can link to that person.
           saveDisabled={profileSave === "saving"}
           details={{
@@ -1129,12 +1138,14 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
 /** Asks whether to save what's on screen (today's transits, or the chart's birth details) first. */
 function LeaveDialog({
   kind,
+  journalFull,
   saveDisabled,
   details,
   onSave,
   onClose,
 }: {
   kind: ReadingsView;
+  journalFull: boolean;
   saveDisabled: boolean;
   details: {
     submitted: Profile | null;
@@ -1162,14 +1173,16 @@ function LeaveDialog({
   const [name, setName] = useState(details.defaultName ?? "");
   // A selected saved person whose details changed is updated, so it needs no name.
   const asksName = leaveAsksName(kind, details.submitted);
-  const errorKey = leaveError(kind, details.status, failed);
+  const errorKey = leaveError(kind, details.status, failed, journalFull);
   const error =
     errorKey &&
     {
       leaveChartFailed: copy.leaveChartFailed,
       duplicate: people.duplicateName,
       selfExists: people.selfExists,
+      full: people.peopleFull,
       saveFailed: copy.saveFailed,
+      journalFull: copy.journalFull,
     }[errorKey];
   const saveLabel = {
     saveReading: copy.save,

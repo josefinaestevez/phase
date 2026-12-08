@@ -85,13 +85,19 @@ export function leaveSaveAction(
  * The error the leave dialog shows, if any: on Birth chart, how the details save went; on Transits,
  * whether the reading save failed.
  */
-export function leaveError(kind: ReadingsView, detailsSave: DetailsSaveStatus | undefined, readingFailed: boolean) {
+export function leaveError(
+  kind: ReadingsView,
+  detailsSave: DetailsSaveStatus | undefined,
+  readingFailed: boolean,
+  journalFull = false
+) {
   if (kind === "chart") {
     return detailsSave === "failed"
       ? ("leaveChartFailed" as const)
-      : detailsSave === "duplicate" || detailsSave === "selfExists"
+      : detailsSave === "duplicate" || detailsSave === "selfExists" || detailsSave === "full"
         ? detailsSave
         : undefined;
   }
-  return readingFailed ? ("saveFailed" as const) : undefined;
+  if (!readingFailed) return undefined;
+  return journalFull ? ("journalFull" as const) : ("saveFailed" as const);
 }

@@ -21,6 +21,7 @@ export const journalCopy = {
     saveHelpWithSummary:
       "Saves these transits, and any summary and explanations shown, to your journal, with today’s date. It includes the planet positions at birth, which can reveal the birth date, so delete the reading too if you no longer want it kept.",
     saveFailed: "Couldn’t save this reading. Try again.",
+    journalFull: "Your journal is full. Delete a reading to save a new one.",
     readFailed: "Couldn’t open this reading.",
     delete: "Delete reading",
     // `reading` is the reading's date (and person) as the journal shows it.
@@ -63,6 +64,7 @@ export const journalCopy = {
     saveHelpWithSummary:
       "Guarda estos tránsitos, y el resumen y las explicaciones que aparezcan, en tu diario, con la fecha de hoy. Incluye las posiciones de los planetas al nacer, que pueden revelar la fecha de nacimiento: elimina también la lectura si ya no quieres guardarla.",
     saveFailed: "No pudimos guardar esta lectura. Vuelve a intentarlo.",
+    journalFull: "Tu diario está lleno. Borra una lectura para guardar una nueva.",
     readFailed: "No pudimos abrir esta lectura.",
     delete: "Eliminar lectura",
     deleteRow: (reading: string) => `Eliminar la lectura del ${reading}`,

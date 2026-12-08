@@ -110,6 +110,8 @@ describe("the leave dialog", () => {
       expect(leaveError("chart", status, true)).toBeUndefined();
     expect(leaveError("transits", "failed", false)).toBeUndefined();
     expect(leaveError("transits", undefined, true)).toBe("saveFailed");
+    expect(leaveError("chart", "full", false)).toBe("full");
+    expect(leaveError("transits", undefined, true, true)).toBe("journalFull");
   });
 });
 

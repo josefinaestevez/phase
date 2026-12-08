@@ -186,6 +186,7 @@ Don't paste migrations into the SQL Editor: the CLI wouldn't know they ran. The 
 1. `20261204000000_phase_saved_readings.sql` — the `phase_saved_readings` table.
 2. `20261204010000_phase_profiles.sql` — the `phase_profiles` table and the `phase_delete_my_data()` function.
 3. `20261204020000_phase_profiles_integrity.sql` — one saved person per name, longer place names, and unlinking readings when a person's birth details change.
+4. `20261208000000_phase_row_limits.sql` — at most 500 saved readings and 100 saved people per account.
 
 Row-level security restricts every row to the account that owns it. `phase_delete_my_data()` runs as the caller (`security invoker`), so it can only delete the caller's own rows.
 

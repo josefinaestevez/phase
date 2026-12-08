@@ -27,6 +27,9 @@ const transit = z.object({
   natalPosition: position,
 });
 
+/** SQLSTATE the database raises when an account is at its cap of saved readings or people. */
+export const ROW_LIMIT_ERROR = "PH001";
+
 export const readingDateSchema = z.iso.datetime({ offset: true });
 
 export const readingSnapshotSchema = z.object({
