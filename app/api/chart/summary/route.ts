@@ -43,7 +43,13 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   // Computing the chart is cheap (milliseconds) and the cache key depends on
   // the house system actually used.
-  const view = chartView(computeNatalChart(validation.data), settings);
+  let view: ReturnType<typeof chartView>;
+  try {
+    view = chartView(computeNatalChart(validation.data), settings);
+  } catch (err) {
+    console.error("[/api/chart/summary] Chart calculation failed:", err);
+    return NextResponse.json({ error: "Failed to calculate your chart. Please try again." }, { status: 500 });
+  }
   const key = natalSummaryCacheKey(validation.data, view, language);
   const cached = cache.get(key);
   if (cached) return NextResponse.json(cached);

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useId } from "react";
 import { Button, Spinner, inputVariants } from "@josefinaestevez/ui";
 import type { GeocodeResult } from "@/app/api/geocode/route";
 import type { Language } from "@/lib/language";
+import { geocodeResponseSchema } from "@/lib/schemas";
 import { useLanguage } from "./LanguageProvider";
 
 interface PlaceSearchProps {
@@ -20,6 +21,8 @@ interface PlaceSearchProps {
 
 // Nominatim's usage policy forbids search-as-you-type, so searches are explicit.
 const MIN_QUERY_LENGTH = 3;
+// Longer than the server's own limit on Nominatim (plus its queue), so its answer arrives first.
+const REQUEST_TIMEOUT_MS = 10_000;
 type SearchMessage = { kind: "noPlaces" | "placeFailed" } | { kind: "placeBusy"; seconds: number };
 
 function splitDisplayName(displayName: string): { primary: string; secondary: string } {
@@ -77,6 +80,11 @@ export default function PlaceSearch({
     searchRef.current?.abort();
     const controller = new AbortController();
     searchRef.current = controller;
+    // Aborted by a newer search or edit (through `controller`) or by the timeout, which still fails
+    // this search. Not AbortSignal.any, which older iOS Safari lacks.
+    const request = new AbortController();
+    controller.signal.addEventListener("abort", () => request.abort());
+    const timeout = setTimeout(() => request.abort(), REQUEST_TIMEOUT_MS);
     setSearchLanguage(language);
     setIsLoading(true);
     setSuggestions([]);
@@ -85,7 +93,7 @@ export default function PlaceSearch({
     try {
       const params = new URLSearchParams({ q: query, language });
       const res = await fetch(`/api/geocode?${params}`, {
-        signal: controller.signal,
+        signal: request.signal,
       });
       if (controller.signal.aborted) return;
       if (!res.ok) {
@@ -99,7 +107,7 @@ export default function PlaceSearch({
         return;
       }
 
-      const results: GeocodeResult[] = await res.json();
+      const results = geocodeResponseSchema.parse(await res.json());
       if (controller.signal.aborted) return;
       setSuggestions(results);
       setIsOpen(results.length > 0);
@@ -111,6 +119,7 @@ export default function PlaceSearch({
       setIsOpen(false);
       setMessage({ kind: "placeFailed" });
     } finally {
+      clearTimeout(timeout);
       if (!controller.signal.aborted) setIsLoading(false);
     }
   }

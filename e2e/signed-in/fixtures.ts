@@ -1,7 +1,9 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { test as base } from "../fixtures/providers";
 import { localSupabase } from "./local-supabase";
+import { AccountMenu } from "../pages/account";
+import { LANGUAGE_COOKIE } from "../../lib/language";
 
 /** Birth details matching the stubbed "Paris" place search, as the form submits and stores them. */
 export const PARIS = { birth_place: "Paris, Île-de-France, France", lat: 48.8566, lon: 2.3522 } as const;
@@ -177,6 +179,17 @@ export async function expectUnchanged<T>(
     await new Promise((resolve) => setTimeout(resolve, every));
   } while (Date.now() < end);
   expect((await read()) as unknown).toEqual(expected);
+}
+
+/**
+ * Signs in for a test run in another language: the labels AccountMenu knows are English, so it
+ * signs in with an English cookie and then removes it, leaving the browser's locale to decide.
+ */
+export async function signInFirst(page: Page, account: Account) {
+  await page.context().addCookies([{ name: LANGUAGE_COOKIE, value: "en", url: test.info().project.use.baseURL! }]);
+  await page.goto("/");
+  await new AccountMenu(page).signIn(account);
+  await page.context().clearCookies({ name: LANGUAGE_COOKIE });
 }
 
 export { expect };

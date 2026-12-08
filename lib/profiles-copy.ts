@@ -63,11 +63,15 @@ export const profilesCopy = {
     noPeople: "You haven’t saved anyone yet. After a calculation, choose “Save details”.",
     born: "Born",
     deletePerson: (name: string) => `Delete ${name}`,
-    confirmDeletePerson: (name: string) => `Delete the saved details for ${name}?`,
+    confirmDeletePersonTitle: (name: string) => `Delete ${name}?`,
+    confirmDeletePerson: (name: string) =>
+      `The saved details for ${name} will be deleted permanently. Readings saved with them stay in your journal, without the name.`,
+    confirmDelete: "Delete",
     deleteFailed: "Couldn’t delete. Try again.",
     deleteAll: "Delete my data",
     deleteAllHelp: "Removes every saved person and journal reading. Your sign-in stays, so you can start again.",
-    confirmDeleteAll: "Permanently delete all saved people and readings? This can’t be undone.",
+    confirmDeleteAllTitle: "Delete all your data?",
+    confirmDeleteAll: "All saved people and readings will be deleted permanently. This can’t be undone.",
     deletedAll: "All your saved people and readings were deleted.",
   },
   es: {
@@ -133,12 +137,16 @@ export const profilesCopy = {
     noPeople: "Todavía no guardaste a nadie. Después de un cálculo, elige “Guardar datos”.",
     born: "Nacimiento",
     deletePerson: (name: string) => `Eliminar a ${name}`,
-    confirmDeletePerson: (name: string) => `¿Eliminar los datos guardados de ${name}?`,
+    confirmDeletePersonTitle: (name: string) => `¿Eliminar a ${name}?`,
+    confirmDeletePerson: (name: string) =>
+      `Los datos guardados de ${name} se eliminarán permanentemente. Las lecturas guardadas con esos datos seguirán en tu diario, sin el nombre.`,
+    confirmDelete: "Eliminar",
     deleteFailed: "No pudimos eliminar. Vuelve a intentarlo.",
     deleteAll: "Eliminar mis datos",
     deleteAllHelp:
       "Elimina todas las personas y lecturas guardadas. Tu cuenta sigue activa para que puedas empezar de nuevo.",
-    confirmDeleteAll: "¿Eliminar permanentemente todas las personas y lecturas guardadas? No se puede deshacer.",
+    confirmDeleteAllTitle: "¿Eliminar todos tus datos?",
+    confirmDeleteAll: "Todas las personas y lecturas guardadas se eliminarán permanentemente. No se puede deshacer.",
     deletedAll: "Se eliminaron todas tus personas y lecturas guardadas.",
   },
 } as const;

@@ -29,7 +29,6 @@ export const journalCopy = {
     confirmDeleteTitle: "Delete this reading?",
     confirmDeleteBody: (reading: string) =>
       `The reading from ${reading} will be deleted permanently. This can’t be undone.`,
-    deleteCancel: "Cancel",
     deleted: "Reading deleted.",
     deleteFailed: "Couldn’t delete this reading. Try again.",
     back: "Back to my journal",
@@ -71,7 +70,6 @@ export const journalCopy = {
     confirmDeleteTitle: "¿Eliminar esta lectura?",
     confirmDeleteBody: (reading: string) =>
       `La lectura del ${reading} se eliminará permanentemente. No se puede deshacer.`,
-    deleteCancel: "Cancelar",
     deleted: "Lectura eliminada.",
     deleteFailed: "No pudimos eliminar esta lectura. Vuelve a intentarlo.",
     back: "Volver a mi diario",

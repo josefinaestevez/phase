@@ -48,13 +48,18 @@ export async function POST(request: Request): Promise<NextResponse> {
   const { section: target, language, forSelf } = parsed.data;
 
   let source: ExplainSource;
-  if (isTransitTarget(target)) {
-    // Sample data is never explained, like the day summary.
-    const result = await fetchTransits(validation.data, now);
-    if (result.provider !== "ephemeris") return summaryUnavailable();
-    source = { kind: "transits", result, birthTimeKnown: Boolean(validation.data.birthTime) };
-  } else {
-    source = { kind: "chart", chart: chartView(computeNatalChart(validation.data), settings) };
+  try {
+    if (isTransitTarget(target)) {
+      // Sample data is never explained, like the day summary.
+      const result = await fetchTransits(validation.data, now);
+      if (result.provider !== "ephemeris") return summaryUnavailable();
+      source = { kind: "transits", result, birthTimeKnown: Boolean(validation.data.birthTime) };
+    } else {
+      source = { kind: "chart", chart: chartView(computeNatalChart(validation.data), settings) };
+    }
+  } catch (err) {
+    console.error("[/api/explain] Calculation failed:", err);
+    return NextResponse.json({ error: "Failed to calculate your chart. Please try again." }, { status: 500 });
   }
   const resolved = resolveExplanation(target, source);
   if (!resolved) return NextResponse.json({ error: "Section not found" }, { status: 404 });
