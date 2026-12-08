@@ -1,0 +1,73 @@
+/** The readings pages' requests, each answering with an outcome the page switches on. */
+import type { BirthDateRangeError } from "@/lib/birth-date";
+import { readingDateSchema, readingSnapshotSchema } from "@/lib/journal";
+import type { Language } from "@/lib/language";
+import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
+import { savedReadingFits } from "@/lib/readings/birth-time";
+import { findLatestReading } from "@/lib/supabase/readings";
+import type { BirthData, TransitInputField, TransitResponse, TransitResult } from "@/types";
+
+/** How long to look for today's saved reading before calculating instead. */
+const SAVED_LOOKUP_MS = 2500;
+
+/** A rejected field is "invalid": the reader has to change it, retrying can't help. */
+export type DetailsCheck =
+  | { status: "ok" }
+  | { status: "invalid"; field: TransitInputField; birthDateError?: BirthDateRangeError }
+  | { status: "failed" };
+
+export async function checkBirthDetails(data: BirthData, language: Language): Promise<DetailsCheck> {
+  try {
+    const response = await fetch("/api/birth-details", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...data, language }),
+      signal: AbortSignal.timeout(READING_REQUEST_TIMEOUT_MS),
+    });
+    const checked: { field?: TransitInputField; birthDateError?: BirthDateRangeError } = await response.json();
+    if (response.status === 400 && checked.field) {
+      return { status: "invalid", field: checked.field, birthDateError: checked.birthDateError };
+    }
+    return { status: response.ok ? "ok" : "failed" };
+  } catch {
+    return { status: "failed" };
+  }
+}
+
+export type TransitsOutcome =
+  { status: "ok"; result: TransitResult } | { status: "invalid"; field: TransitInputField } | { status: "failed" };
+
+export async function requestTransits(data: BirthData): Promise<TransitsOutcome> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), READING_REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch("/api/transits", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+      signal: controller.signal,
+    });
+    const json = (await response.json().catch(() => null)) as TransitResponse | null;
+    if (response.status === 400 && json?.field) return { status: "invalid", field: json.field };
+    if (!response.ok || !json?.data) return { status: "failed" };
+    return { status: "ok", result: json.data };
+  } catch {
+    return { status: "failed" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** The person's reading saved earlier today for these details, if any. Failures just mean "recalculate". */
+export async function findSavedToday(owner: string, profileId: string, birthData: BirthData) {
+  // Never hold up the calculation: after SAVED_LOOKUP_MS, just calculate.
+  const data = await findLatestReading(owner, profileId, AbortSignal.timeout(SAVED_LOOKUP_MS));
+  const date = readingDateSchema.safeParse(data?.calculated_for);
+  const reading = readingSnapshotSchema.safeParse(data?.reading);
+  if (!data || !date.success || !reading.success) return null;
+  // Calculated for other details (e.g. before a birth time was added): calculate anew.
+  if (!savedReadingFits(reading.data, birthData)) return null;
+  // "Today" in the reader's own timezone, like the results title.
+  if (new Date(date.data).toDateString() !== new Date().toDateString()) return null;
+  return { id: String(data.id), calculatedFor: date.data, reading: reading.data };
+}

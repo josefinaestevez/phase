@@ -23,11 +23,16 @@ import {
 import { journalCopy } from "@/lib/journal-copy";
 import type { Language } from "@/lib/language";
 import { profileLabel } from "@/components/ProfileFields";
-import { createAuthBrowserClient } from "@/lib/supabase/browser";
 import { supabaseConfig } from "@/lib/supabase/config";
+import {
+  deleteReading as deleteStoredReading,
+  getReading,
+  listReadings,
+  type LinkedProfile,
+  type ReadingEntry,
+} from "@/lib/supabase/readings";
 
 const PAGE_SIZE = 20;
-const TABLE = "phase_saved_readings";
 
 export default function JournalView({ readingId }: { readingId?: string }) {
   const { language } = useLanguage();
@@ -58,18 +63,6 @@ export default function JournalView({ readingId }: { readingId?: string }) {
       </main>
     </div>
   );
-}
-
-/** Deletes one of the owner's readings; row-level security also limits deletes to the owner's rows. */
-async function deleteSavedReading(owner: string, id: string): Promise<boolean> {
-  const client = createAuthBrowserClient();
-  if (!client) return false;
-  try {
-    const { error } = await client.from(TABLE).delete().eq("id", id).eq("user_id", owner);
-    return !error;
-  } catch {
-    return false;
-  }
 }
 
 type Heading = RefObject<HTMLHeadingElement | null>;
@@ -108,19 +101,6 @@ function ReadingList({ owner, heading }: { owner: string; heading: Heading }) {
       <ReadingPage key={page} owner={owner} page={page} heading={heading} onPage={setPage} onDeleted={deleted} />
     </>
   );
-}
-
-// The person comes from phase_profiles; deleting them unlinks the reading, so no name lingers.
-const PROFILE_EMBED = "profile:phase_profiles!phase_saved_readings_profile_fkey(name, is_self)";
-type LinkedProfile = { name: string; is_self: boolean } | null;
-type ReadingEntry = { id: string; calculated_for: string; profile: LinkedProfile };
-
-/** PostgREST returns the linked person as an object; untyped clients may model it as a list. */
-function linkedProfile(value: unknown): LinkedProfile {
-  const row: unknown = Array.isArray(value) ? value[0] : value;
-  if (typeof row !== "object" || row === null) return null;
-  const { name, is_self } = row as Record<string, unknown>;
-  return typeof name === "string" && typeof is_self === "boolean" ? { name, is_self } : null;
 }
 
 function personLabel(profile: LinkedProfile, language: Language) {
@@ -175,42 +155,18 @@ function ReadingPage({
   }, [list]);
 
   useEffect(() => {
-    const client = createAuthBrowserClient();
-    if (!client) return;
     const controller = new AbortController();
     const first = page * PAGE_SIZE;
     const started = deletes.current;
     // Superseded: aborted, or a delete began meanwhile (a successful one loads again after it).
     const stale = () => controller.signal.aborted || deletes.current !== started;
-
-    const load = async () => {
-      try {
-        const { data, error } = await client
-          .from(TABLE)
-          .select(`id, calculated_for, ${PROFILE_EMBED}`)
-          .eq("user_id", owner)
-          .order("calculated_for", { ascending: false })
-          .order("id", { ascending: false })
-          .range(first, first + PAGE_SIZE)
-          .abortSignal(controller.signal);
-        if (stale()) return;
-        if (error) failed();
-        else
-          setList(
-            journalPage(
-              data.map((row) => ({ ...row, profile: linkedProfile(row.profile) })),
-              PAGE_SIZE
-            )
-          );
-      } catch {
-        if (!stale()) failed();
-      }
-    };
-    // A failed reload after a delete keeps the list on screen: it's up to date, and still offers
-    // the next page if there was one (afterReadingDeleted).
-    const failed = () => setList((current) => (reload > 0 && current && current !== "error" ? current : "error"));
-
-    void load();
+    void listReadings(owner, first, first + PAGE_SIZE, controller.signal).then((rows) => {
+      if (stale()) return;
+      if (rows) setList(journalPage(rows, PAGE_SIZE));
+      // A failed reload after a delete keeps the list on screen: it's up to date, and still offers
+      // the next page if there was one (afterReadingDeleted).
+      else setList((current) => (reload > 0 && current && current !== "error" ? current : "error"));
+    });
     return () => controller.abort();
   }, [owner, page, reload]);
 
@@ -235,7 +191,7 @@ function ReadingPage({
     deletes.current += 1;
     setDeleting(true);
     setFailedId(undefined);
-    const ok = await deleteSavedReading(owner, row.id);
+    const ok = await deleteStoredReading(owner, row.id);
     deletingRef.current = false;
     setDeleting(false);
     setConfirming(undefined);
@@ -353,38 +309,17 @@ function SavedReading({ owner, id }: { owner: string; id: string }) {
   const deletingRef = useRef(false);
 
   useEffect(() => {
-    const client = createAuthBrowserClient();
-    if (!client) return;
     const controller = new AbortController();
-
-    const load = async () => {
-      try {
-        const { data, error } = await client
-          .from(TABLE)
-          .select(`calculated_for, reading, ${PROFILE_EMBED}`)
-          .eq("id", id)
-          .eq("user_id", owner)
-          .abortSignal(controller.signal)
-          .maybeSingle();
-        if (controller.signal.aborted) return;
-
-        const date = readingDateSchema.safeParse(data?.calculated_for);
-        const reading = readingSnapshotSchema.safeParse(data?.reading);
-        setSnapshot(
-          !error && date.success && reading.success
-            ? {
-                calculatedFor: date.data,
-                reading: reading.data,
-                person: linkedProfile(data?.profile),
-              }
-            : "error"
-        );
-      } catch {
-        if (!controller.signal.aborted) setSnapshot("error");
-      }
-    };
-
-    void load();
+    void getReading(owner, id, controller.signal).then((data) => {
+      if (controller.signal.aborted) return;
+      const date = readingDateSchema.safeParse(data?.calculatedFor);
+      const reading = readingSnapshotSchema.safeParse(data?.reading);
+      setSnapshot(
+        data && date.success && reading.success
+          ? { calculatedFor: date.data, reading: reading.data, person: data.person }
+          : "error"
+      );
+    });
     return () => controller.abort();
   }, [id, owner]);
 
@@ -393,7 +328,7 @@ function SavedReading({ owner, id }: { owner: string; id: string }) {
     deletingRef.current = true;
     setDeletion("deleting");
     // The dialog stays open while leaving; on failure it closes and focus returns to Delete reading.
-    if (await deleteSavedReading(owner, id)) {
+    if (await deleteStoredReading(owner, id)) {
       router.replace("/journal");
       return;
     }

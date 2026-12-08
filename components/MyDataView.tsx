@@ -9,10 +9,10 @@ import { profileLabel } from "@/components/ProfileFields";
 import { useAuthUser } from "@/components/useAuthUser";
 import { useProfiles } from "@/components/useProfiles";
 import { journalCopy } from "@/lib/journal-copy";
-import { PROFILES_TABLE, type Profile } from "@/lib/profiles";
+import type { Profile } from "@/lib/profiles";
 import { geminiNote, profilesCopy } from "@/lib/profiles-copy";
-import { createAuthBrowserClient } from "@/lib/supabase/browser";
 import { supabaseConfig } from "@/lib/supabase/config";
+import { deleteMyData, deleteProfile } from "@/lib/supabase/profiles";
 
 /** `summaryEnabled` is decided on the server (GEMINI_API_KEY), as on the readings pages. */
 export default function MyDataView({ summaryEnabled }: { summaryEnabled: boolean }) {
@@ -52,40 +52,22 @@ function AccountData({ owner, summaryEnabled }: { owner: string; summaryEnabled:
   const [editing, setEditing] = useState<string>();
   const editingProfile = Array.isArray(profiles) ? profiles.find((p) => p.id === editing) : undefined;
 
-  async function run(
-    key: string,
-    confirmText: string,
-    action: () => PromiseLike<{ error: unknown }>,
-    done?: "deletedAll"
-  ) {
+  async function run(key: string, confirmText: string, action: () => Promise<boolean>, done?: "deletedAll") {
     if (busy || !window.confirm(confirmText)) return;
     setBusy(key);
     setMessage(undefined);
-    try {
-      const { error } = await action();
-      if (error) throw error;
-      setMessage(done);
-    } catch {
-      setMessage(`failed:${key}`);
-    } finally {
-      setBusy(undefined);
-      reload();
-    }
+    setMessage((await action()) ? done : `failed:${key}`);
+    setBusy(undefined);
+    reload();
   }
 
   function deletePerson(profile: Profile) {
-    const client = createAuthBrowserClient();
-    if (!client) return;
     const name = profileLabel(profile, language);
-    void run(profile.id, copy.confirmDeletePerson(name), () =>
-      client.from(PROFILES_TABLE).delete().eq("id", profile.id).eq("user_id", owner)
-    );
+    void run(profile.id, copy.confirmDeletePerson(name), () => deleteProfile(owner, profile.id));
   }
 
   function deleteAll() {
-    const client = createAuthBrowserClient();
-    if (!client) return;
-    void run("all", copy.confirmDeleteAll, () => client.rpc("phase_delete_my_data"), "deletedAll");
+    void run("all", copy.confirmDeleteAll, deleteMyData, "deletedAll");
   }
 
   return (

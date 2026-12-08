@@ -87,3 +87,22 @@ test("Birth chart asks before leaving unsaved details: Cancel, Don't save, Save"
     expect.objectContaining({ name: "Cleo M.", is_self: false, birth_date: "1979-11-23" }),
   ]);
 });
+
+test("Back and Forward bring back an unsaved reading", async ({ page, db }) => {
+  await db.addProfile({ name: "Ada", is_self: true, birth_date: "1990-06-15" });
+  const save = page.getByRole("button", { name: labels.saveReading, exact: true });
+
+  // Reached through the header, so Back stays inside the app (no page load, no prompt).
+  await page.getByRole("link", { name: "See my transits" }).click();
+  await expect(save).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL("/");
+
+  let calculated = false;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/transits")) calculated = true;
+  });
+  await page.goForward();
+  await expect(save).toBeVisible();
+  expect(calculated).toBe(false);
+});
