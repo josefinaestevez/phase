@@ -8,7 +8,9 @@ An astrology-based reflection app: today's planetary transits against your birth
 
 **Live:** https://phase-sandy.vercel.app/ (an MVP, built to explore the idea end to end).
 
-TODO: add screenshots of the transits results and the birth chart wheel.
+![Today's transits: the strongest aspects to a natal chart, each described in plain language](docs/images/transits.png)
+
+![Birth chart: the SVG wheel with planets, houses and aspect lines](docs/images/chart.png)
 
 ## What it does
 
