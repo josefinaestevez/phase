@@ -155,6 +155,8 @@ Other things worth knowing:
 
 ## Contributing and security
 
+User-facing copy and AI prompts follow the [voice and tone guide](https://github.com/josefinaestevez/veyra/blob/main/docs/voice.md), shared with Veyra.
+
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
 ## License
