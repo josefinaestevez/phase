@@ -8,10 +8,6 @@ import { profilesCopy } from "@/lib/profiles-copy";
 import { formatDate, formatTime, parseIsoDate } from "@/lib/readings/format";
 import type { BirthData } from "@/types";
 
-/** The look of a text action in the bar (Change details, and a page's own such as Change place). */
-export const resultsBarAction =
-  "inline-flex min-h-11 cursor-pointer items-center rounded-sm text-arcana-accent underline-offset-4 hover:underline focus-ring";
-
 /**
  * Whose readings these are, shared by Transits and Birth chart: pick a saved person and press
  * Show; Change details goes back to the form with these details.
@@ -24,7 +20,6 @@ export default function ResultsBar({
   onSwitch,
   onChangeDetails,
   renderAction,
-  onActionSlot,
 }: {
   people: Profile[];
   personId?: string;
@@ -38,11 +33,6 @@ export default function ResultsBar({
    * longer note (help, an error) goes to `noteTarget`, a full-width row below, with createPortal.
    */
   renderAction?: (noteTarget: HTMLElement | null) => ReactNode;
-  /**
-   * Gets the element a page can portal its own text actions into (after `renderAction`, before Change
-   * details), for controls that belong to the page's state, like the Solar return's place.
-   */
-  onActionSlot?: (slot: HTMLElement | null) => void;
 }) {
   const { language, locale } = useLanguage();
   const [noteTarget, setNoteTarget] = useState<HTMLElement | null>(null);
@@ -63,8 +53,11 @@ export default function ResultsBar({
         {/* One group, so Save and Change details wrap together rather than onto different rows. */}
         <div className="ml-auto flex shrink-0 items-center gap-x-4">
           {renderAction?.(noteTarget)}
-          <span ref={onActionSlot} className="contents" />
-          <button type="button" onClick={onChangeDetails} className={resultsBarAction}>
+          <button
+            type="button"
+            onClick={onChangeDetails}
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-sm text-arcana-accent underline-offset-4 hover:underline focus-ring"
+          >
             {profilesCopy[language].changeDetails}
           </button>
         </div>

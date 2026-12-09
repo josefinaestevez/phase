@@ -1,6 +1,5 @@
 "use client";
 
-import { createPortal } from "react-dom";
 import { useCallback, useContext, useEffect, useId, useMemo, useState } from "react";
 import { Button, Card, inputVariants } from "@josefinaestevez/ui";
 import type { GeocodeResult } from "@/app/api/geocode/route";
@@ -17,7 +16,6 @@ import {
   Terms,
 } from "@/components/NatalChartView";
 import PlaceSearch from "@/components/PlaceSearch";
-import { resultsBarAction } from "@/components/readings/ResultsBar";
 import SummaryOnRequest from "@/components/SummaryOnRequest";
 import type { Language } from "@/lib/language";
 import { chartView } from "@/lib/natal/view";
@@ -41,7 +39,6 @@ const label = "font-sans text-xs font-medium uppercase tracking-widest text-arca
 export default function SolarReturnView({
   birthData,
   summaryEnabled,
-  placeSlot,
   settings,
   onSettingsChange,
   onResult,
@@ -49,8 +46,6 @@ export default function SolarReturnView({
   birthData: BirthData;
   /** Decided on the server: without a Gemini key no summary is offered. */
   summaryEnabled: boolean;
-  /** Where "Change place" goes: the results bar's action slot (null while another tab shows). */
-  placeSlot: HTMLElement | null;
   settings: ChartSettings;
   onSettingsChange: (settings: ChartSettings) => void;
   /** Told what's on screen (null while it loads or after a failure), so the page can save it. */
@@ -146,18 +141,6 @@ export default function SolarReturnView({
 
   return (
     <ChartExplainContext.Provider value={false}>
-      {placeSlot &&
-        createPortal(
-          <button
-            type="button"
-            aria-expanded={changingPlace}
-            onClick={() => setChangingPlace((open) => !open)}
-            className={resultsBarAction}
-          >
-            {t.changePlace}
-          </button>,
-          placeSlot
-        )}
       <div className="space-y-10">
         <p className="font-sans text-sm leading-relaxed text-arcana-mist">{t.intro(forSelf)}</p>
 
@@ -214,11 +197,23 @@ export default function SolarReturnView({
                 {!place && <span className="text-arcana-muted"> ({t.birthplace})</span>}
               </p>
             )}
-            {place && (
-              <button type="button" onClick={() => choosePlace(null)} className={`${resultsBarAction} self-start`}>
-                {t.useBirthplace}
-              </button>
-            )}
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                shape="pill"
+                className="min-h-11"
+                aria-expanded={changingPlace}
+                onClick={() => setChangingPlace((open) => !open)}
+              >
+                {t.changePlace}
+              </Button>
+              {place && (
+                <Button variant="ghost" size="sm" shape="pill" className="min-h-11" onClick={() => choosePlace(null)}>
+                  {t.useBirthplace}
+                </Button>
+              )}
+            </div>
           </div>
         </Card>
 
