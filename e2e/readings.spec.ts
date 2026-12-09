@@ -1,5 +1,5 @@
 import { READING_REQUEST_TIMEOUT_MS } from "../lib/reading-request";
-import { expect, test } from "./fixtures/providers";
+import { expect, placeQuery, test } from "./fixtures/providers";
 import { ReadingsPage } from "./pages/readings";
 
 const transitsApi = "**/api/transits";
@@ -322,6 +322,14 @@ for (const example of [
       await expect(planets.getByText(noTime.badge, { exact: false })).toHaveCount(0);
     });
 
+    test("shows places as the reader types, without pressing Search", async ({ page }) => {
+      await page.goto("/transits");
+      const readings = new ReadingsPage(page, example.language);
+      await readings.waitForHydration();
+      await readings.place.fill(placeQuery);
+      await expect(readings.placeOption).toBeVisible();
+    });
+
     test("closes the list of places when focus leaves the search", async ({ page }) => {
       // Counted where the stub answers, so every search that reaches the network is included.
       let searches = 0;
@@ -344,12 +352,10 @@ for (const example of [
       const places = page.getByRole("listbox");
       await expect(readings.placeOption).toBeVisible();
       expect(await settledSearches()).toBe(1);
-      // Search hands focus to the field, where the results are browsed (it's disabled while it runs).
       await expect(readings.place).toBeFocused();
 
       await page.keyboard.press("Tab");
       await expect(places).toBeHidden();
-      await expect(readings.searchButton).toBeFocused();
       await expect(readings.place).toHaveAttribute("aria-expanded", "false");
 
       // Back in the field the list returns with nothing highlighted; Enter highlights the first
@@ -471,7 +477,6 @@ for (const example of [
 
       await page.clock.fastForward(10_000);
       await expect(page.getByRole("status").filter({ hasText: example.failed })).toBeVisible();
-      await expect(readings.searchButton).toBeEnabled();
     });
 
     test("reports an answer that isn't a list of places", async ({ page }) => {

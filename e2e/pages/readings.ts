@@ -8,7 +8,6 @@ const formLabels = {
     time: "Birth time (optional)",
     place: "Birth place",
     option: "Paris Île-de-France, France",
-    search: "Search",
     transits: "Show my transits",
     chart: "Show my birth chart",
   },
@@ -17,7 +16,6 @@ const formLabels = {
     time: "Hora de nacimiento (opcional)",
     place: "Lugar de nacimiento",
     option: "París Isla de Francia, Francia",
-    search: "Buscar",
     transits: "Mostrar mis tránsitos",
     chart: "Mostrar mi carta natal",
   },
@@ -41,18 +39,13 @@ export class ReadingsPage {
     return this.page.getByRole("combobox", { name: formLabels[this.language].place, exact: true });
   }
 
-  get searchButton() {
-    return this.page.getByRole("button", { name: formLabels[this.language].search, exact: true });
-  }
-
   get placeOption() {
     return this.page.getByRole("option", { name: formLabels[this.language].option, exact: true });
   }
 
-  /** Types the stubbed place query and searches, leaving the list of places open. */
+  /** Types the stubbed place query, which searches once typing pauses, leaving the list open. */
   async searchPlace() {
     await this.place.fill(placeQuery);
-    await this.searchButton.click();
   }
 
   /** Waits until React has hydrated the form, so typed values aren't reset by hydration. */

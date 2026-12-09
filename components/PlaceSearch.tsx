@@ -1,10 +1,9 @@
 "use client";
 
 import { useState, useEffect, useRef, useId } from "react";
-import { Button, Spinner, inputVariants } from "@josefinaestevez/ui";
+import { Spinner, inputVariants } from "@josefinaestevez/ui";
 import type { GeocodeResult } from "@/app/api/geocode/route";
 import type { Language } from "@/lib/language";
-import { placeDetails } from "@/lib/geo/place-labels";
 import { geocodeResponseSchema } from "@/lib/schemas";
 import { useLanguage } from "./LanguageProvider";
 
@@ -20,9 +19,10 @@ interface PlaceSearchProps {
   onClear: () => void;
 }
 
-// Nominatim's usage policy forbids search-as-you-type, so searches are explicit.
+// Places are searched for once the reader pauses typing; Enter searches straight away (and retries).
 const MIN_QUERY_LENGTH = 3;
-// Longer than the server's own limit on Nominatim (plus its queue), so its answer arrives first.
+const TYPING_PAUSE_MS = 350;
+// Longer than the server's own limit on the place search, so its answer arrives first.
 const REQUEST_TIMEOUT_MS = 10_000;
 type SearchMessage = { kind: "noPlaces" | "placeFailed" } | { kind: "placeBusy"; seconds: number };
 
@@ -76,7 +76,21 @@ export default function PlaceSearch({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // Search once the reader pauses typing. `search` is read through a ref, so a pending timer runs
+  // the latest one; only a changed query, language or choice restarts the wait.
+  const pauseRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const searchNow = useRef<() => Promise<void>>(async () => {});
+  useEffect(() => {
+    searchNow.current = search;
+  });
+  useEffect(() => {
+    if (query.length < MIN_QUERY_LENGTH || isConfirmed) return;
+    pauseRef.current = setTimeout(() => void searchNow.current(), TYPING_PAUSE_MS);
+    return () => clearTimeout(pauseRef.current);
+  }, [query, language, isConfirmed]);
+
   async function search() {
+    clearTimeout(pauseRef.current);
     if (!canSearch) return;
     searchRef.current?.abort();
     const controller = new AbortController();
@@ -177,7 +191,7 @@ export default function PlaceSearch({
     }
     if (!isOpen) return;
     if (e.key === "Tab") {
-      // Tabbing on (to Search or past it) leaves the list behind; a choice needs Enter or a click.
+      // Tabbing on leaves the list behind; a choice needs Enter or a click.
       closeList();
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -187,8 +201,6 @@ export default function PlaceSearch({
       setActiveIndex((i) => Math.max(i - 1, 0));
     }
   }
-
-  const details = placeDetails(suggestions, searchLanguage ?? language);
 
   const statusText =
     message?.kind === "placeBusy" && Number.isFinite(message.seconds) && message.seconds > 0
@@ -205,7 +217,7 @@ export default function PlaceSearch({
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) closeList();
       }}
-      // Escape in the field or on Search closes only the list, not a dialog the search is in.
+      // Escape in the field closes only the list, not a dialog the search is in.
       onKeyDown={(event) => {
         if (event.key !== "Escape" || !isOpen) return;
         event.preventDefault();
@@ -243,22 +255,6 @@ export default function PlaceSearch({
             {!isSearching && isConfirmed && <span className="text-arcana-accent">✓</span>}
           </div>
         </div>
-
-        <Button
-          variant="ghost"
-          // Search is disabled while it runs: if it has focus, that would drop focus to the page
-          // (or, in a dialog, let Escape close it), so focus moves to the field, where the results
-          // are browsed. Otherwise (e.g. a tap that doesn't focus the button) focus is left alone,
-          // so touch devices don't pop up the keyboard.
-          onClick={(event) => {
-            if (document.activeElement === event.currentTarget) inputRef.current?.focus();
-            void search();
-          }}
-          disabled={!canSearch}
-          className="px-4"
-        >
-          {copy.search}
-        </Button>
       </div>
 
       <p role="status" className={isSearching ? "sr-only" : "empty:hidden mt-1.5 font-sans text-xs text-arcana-muted"}>
@@ -276,8 +272,7 @@ export default function PlaceSearch({
         className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-arcana-accent/20 bg-arcana-ink shadow-xl"
       >
         {suggestions.map((result, index) => {
-          const primary = splitDisplayName(result.displayName).primary;
-          const secondary = details[index];
+          const { primary, secondary } = splitDisplayName(result.displayName);
           return (
             <li
               key={result.placeId}

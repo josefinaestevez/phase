@@ -52,7 +52,6 @@ export const geocodeResponseSchema = z.array(
     displayName: z.string(),
     lat: z.number(),
     lon: z.number(),
-    kind: z.string().optional(),
   })
 );
 

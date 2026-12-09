@@ -113,7 +113,6 @@ export class SignedInReadings {
     await this.birthDate.fill(date);
     await this.birthTime.fill(time);
     await this.page.getByRole("combobox", { name: "Birth place", exact: true }).fill(placeQuery);
-    await this.page.getByRole("button", { name: "Search", exact: true }).click();
     await this.page.getByRole("option", { name: "Paris Île-de-France, France", exact: true }).click();
   }
 

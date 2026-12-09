@@ -165,7 +165,13 @@ export default function BirthForm({
               {errorMessage("birthPlace")}
             </p>
           )}
-          <p className="mt-1.5 font-sans text-xs text-arcana-muted">{copy.placeHint}</p>
+          <p className="mt-1.5 font-sans text-xs text-arcana-muted">
+            {copy.placeHint} {copy.placeCredit}{" "}
+            <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" className="underline">
+              Open-Meteo.com
+            </a>
+            .
+          </p>
         </div>
 
         {children}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IntervalScheduler, SlidingWindowLimiter, TtlCache, WindowRateLimiter, normalizeQuery } from "./rate-limit";
+import { SlidingWindowLimiter, TtlCache, WindowRateLimiter, normalizeQuery } from "./rate-limit";
 
 describe("normalizeQuery", () => {
   it("trims, lowercases and collapses whitespace", () => {
@@ -123,24 +123,5 @@ describe("SlidingWindowLimiter", () => {
     expect(limiter.tryAcquire(0)).toBe(true);
     limiter.release();
     expect(limiter.tryAcquire(1)).toBe(true);
-  });
-});
-
-describe("IntervalScheduler", () => {
-  it("spaces slots by the interval and rejects waits beyond the maximum", () => {
-    const scheduler = new IntervalScheduler(1_000, 1_000);
-    expect(scheduler.reserve(0)).toBe(0);
-    expect(scheduler.reserve(200)).toBe(800);
-    expect(scheduler.reserve(300)).toBeNull();
-    expect(scheduler.reserve(2_000)).toBe(0);
-  });
-
-  it("reports how long until the queue drains", () => {
-    const scheduler = new IntervalScheduler(1_000, 1_000);
-    expect(scheduler.pendingMs(0)).toBe(0);
-    scheduler.reserve(0);
-    scheduler.reserve(200);
-    expect(scheduler.pendingMs(300)).toBe(1_700);
-    expect(scheduler.pendingMs(5_000)).toBe(0);
   });
 });
