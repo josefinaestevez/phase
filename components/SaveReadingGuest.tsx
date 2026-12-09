@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@josefinaestevez/ui";
 import { useLanguage } from "@/components/LanguageProvider";
 import SignInDialog from "@/components/account/SignInDialog";
@@ -14,7 +15,14 @@ import { supabaseConfig } from "@/lib/supabase/config";
  * rendered into the results bar: it opens the sign-in window (sign in or create an account) instead
  * of saving. Once signed in, the page swaps it for the real SaveReading.
  */
-export default function SaveReadingGuest({ kind = "reading" }: { kind?: "reading" | "details" }) {
+export default function SaveReadingGuest({
+  kind = "reading",
+  noteTarget,
+}: {
+  kind?: "reading" | "details";
+  /** Where the help line goes: a full-width row of the results bar. */
+  noteTarget?: HTMLElement | null;
+}) {
   const { language } = useLanguage();
   const label = kind === "details" ? profilesCopy[language].saveDetails : journalCopy[language].save;
   const help = kind === "details" ? profilesCopy[language].saveDetailsSignIn : journalCopy[language].saveSignIn;
@@ -28,9 +36,13 @@ export default function SaveReadingGuest({ kind = "reading" }: { kind?: "reading
       <Button size="sm" shape="rounded" className="min-h-11" aria-describedby={helpId} onClick={() => setOpen(true)}>
         {label}
       </Button>
-      <p id={helpId} className="order-last basis-full text-xs text-arcana-mist">
-        {help}
-      </p>
+      {noteTarget &&
+        createPortal(
+          <p id={helpId} className="text-xs text-arcana-mist">
+            {help}
+          </p>,
+          noteTarget
+        )}
       {open && <SignInDialog user={user} callbackFailed={false} recovering={false} onClose={() => setOpen(false)} />}
     </>
   );

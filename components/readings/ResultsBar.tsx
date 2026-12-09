@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { PersonSwitcher } from "@/components/ProfileFields";
 import type { Profile } from "@/lib/profiles";
@@ -19,7 +19,7 @@ export default function ResultsBar({
   birthData,
   onSwitch,
   onChangeDetails,
-  action,
+  renderAction,
 }: {
   people: Profile[];
   personId?: string;
@@ -28,10 +28,14 @@ export default function ResultsBar({
   birthData: BirthData;
   onSwitch: (id: string) => void;
   onChangeDetails: () => void;
-  /** A control beside Change details, e.g. Save reading; it may add full-width lines below. */
-  action?: ReactNode;
+  /**
+   * A control beside Change details, e.g. Save reading. It stays on one row with Change details; a
+   * longer note (help, an error) goes to `noteTarget`, a full-width row below, with createPortal.
+   */
+  renderAction?: (noteTarget: HTMLElement | null) => ReactNode;
 }) {
   const { language, locale } = useLanguage();
+  const [noteTarget, setNoteTarget] = useState<HTMLElement | null>(null);
   return (
     <div className="border-b border-arcana-accent/10 bg-arcana-ink/60">
       <div className="mx-auto flex max-w-2xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 font-sans text-sm text-arcana-muted">
@@ -40,20 +44,24 @@ export default function ResultsBar({
         ) : (
           name && <p className="max-w-1/2 wrap-anywhere text-arcana-parchment">{name}</p>
         )}
-        <p className="order-last min-w-0 basis-full wrap-anywhere sm:order-none sm:flex-[1_1_14rem]">
+        <p className="order-last min-w-0 basis-full wrap-anywhere">
           <time dateTime={birthData.birthDate} className="whitespace-nowrap">
             {formatDate(parseIsoDate(birthData.birthDate), locale)}
           </time>
           {birthData.birthTime && <> · {formatTime(birthData.birthTime, locale)}</>} · {birthData.birthPlace}
         </p>
-        {action}
-        <button
-          type="button"
-          onClick={onChangeDetails}
-          className="ml-auto inline-flex min-h-11 cursor-pointer items-center rounded-sm text-arcana-accent underline-offset-4 hover:underline focus-ring"
-        >
-          {profilesCopy[language].changeDetails}
-        </button>
+        {/* One group, so Save and Change details wrap together rather than onto different rows. */}
+        <div className="ml-auto flex shrink-0 items-center gap-x-4">
+          {renderAction?.(noteTarget)}
+          <button
+            type="button"
+            onClick={onChangeDetails}
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-sm text-arcana-accent underline-offset-4 hover:underline focus-ring"
+          >
+            {profilesCopy[language].changeDetails}
+          </button>
+        </div>
+        <div ref={setNoteTarget} className="order-last basis-full space-y-1 empty:hidden" />
       </div>
     </div>
   );

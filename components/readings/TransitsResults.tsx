@@ -1,7 +1,6 @@
 "use client";
 
 import { useContext, type ReactNode } from "react";
-import Link from "next/link";
 import ExplanationsProvider from "@/components/ExplanationsProvider";
 import { useLanguage } from "@/components/LanguageProvider";
 import { Card } from "@josefinaestevez/ui";
@@ -75,17 +74,7 @@ export default function TransitsResults({
           {forSelf && <ReflectionPrompt transits={result.transits} />}
         </Card>
       )}
-      {savedToday && (
-        <p className="mb-6 text-center text-sm text-arcana-mist">
-          {journalCopy[language].savedToday}{" "}
-          <Link
-            href={`/journal/${savedToday.id}`}
-            className="rounded-sm text-arcana-accent underline underline-offset-4 focus-ring"
-          >
-            {journalCopy[language].open}
-          </Link>
-        </p>
-      )}
+      {savedToday && <p className="mb-6 text-center text-sm text-arcana-mist">{journalCopy[language].savedToday}</p>}
       {children}
       <ExplanationsProvider body={explainBody} texts={explanations} onResolved={transits.keepExplanation}>
         <TransitReading

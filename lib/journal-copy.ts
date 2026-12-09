@@ -14,7 +14,6 @@ export const journalCopy = {
     loading: "Loading your journal…",
     save: "Save reading",
     saved: "Reading saved.",
-    open: "Open saved reading",
     // saveHelp without Gemini (no summaries can be asked for), saveHelpWithSummary with it; see saveHelp().
     saveHelp:
       "Saves these transits to your journal, with today’s date. It includes the planet positions at birth, which can reveal the birth date, so delete the reading too if you no longer want it kept.",
@@ -60,7 +59,6 @@ export const journalCopy = {
     loading: "Cargando tu diario…",
     save: "Guardar lectura",
     saved: "Lectura guardada.",
-    open: "Abrir lectura guardada",
     saveHelp:
       "Guarda estos tránsitos en tu diario, con la fecha de hoy. Incluye las posiciones de los planetas al nacer, que pueden revelar la fecha de nacimiento: elimina también la lectura si ya no quieres guardarla.",
     saveHelpWithSummary:

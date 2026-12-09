@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
+import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@josefinaestevez/ui";
-import Link from "next/link";
 import { useLanguage } from "@/components/LanguageProvider";
 import { journalCopy, saveHelp } from "@/lib/journal-copy";
 import type { ReadingSaveAttempt, ReadingSnapshot } from "@/lib/journal";
@@ -24,9 +24,12 @@ export default function SaveReading({
   onSavedChange,
   onFullChange,
   summaryEnabled = false,
+  noteTarget,
 }: {
   /** Whether the reader can ask for a day summary (Gemini configured), for the help text. */
   summaryEnabled?: boolean;
+  /** Where the help and error lines go: a full-width row of the results bar. */
+  noteTarget?: HTMLElement | null;
   ref?: Ref<SaveReadingHandle>;
   owner: string;
   calculatedFor: string;
@@ -73,6 +76,7 @@ export default function SaveReading({
   }
   useImperativeHandle(ref, () => ({ save }));
 
+  const note = (node: ReactNode) => (noteTarget ? createPortal(node, noteTarget) : null);
   const saved = state.status === "saved";
   useEffect(() => onSavedChange?.(saved), [saved, onSavedChange]);
 
@@ -110,13 +114,7 @@ export default function SaveReading({
     <>
       {state.status === "saved" ? (
         <p role="status" className="text-sm text-arcana-mist">
-          {copy.saved}{" "}
-          <Link
-            href={`/journal/${state.id}`}
-            className="rounded-sm text-arcana-accent underline underline-offset-4 focus-ring"
-          >
-            {copy.open}
-          </Link>
+          {copy.saved}
         </p>
       ) : (
         <>
@@ -131,21 +129,26 @@ export default function SaveReading({
           >
             {copy.save}
           </Button>
-          <p id={helpId} className="order-last basis-full text-xs text-arcana-mist">
-            {saveHelp(language, summaryEnabled)}
-          </p>
+          {note(
+            <p id={helpId} className="text-xs text-arcana-mist">
+              {saveHelp(language, summaryEnabled)}
+            </p>
+          )}
         </>
       )}
-      {(state.status === "failed" || state.status === "full") && (
-        <p role="alert" className="order-last basis-full text-sm text-arcana-danger">
-          {state.status === "full" ? copy.journalFull : copy.saveFailed}
-        </p>
-      )}
-      {state.status === "saved" && state.failedVersion === version && (
-        <p role="alert" className="order-last basis-full text-sm text-arcana-danger">
-          {copy.syncFailed}
-        </p>
-      )}
+      {(state.status === "failed" || state.status === "full") &&
+        note(
+          <p role="alert" className="text-sm text-arcana-danger">
+            {state.status === "full" ? copy.journalFull : copy.saveFailed}
+          </p>
+        )}
+      {state.status === "saved" &&
+        state.failedVersion === version &&
+        note(
+          <p role="alert" className="text-sm text-arcana-danger">
+            {copy.syncFailed}
+          </p>
+        )}
     </>
   );
 }
