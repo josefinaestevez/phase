@@ -63,6 +63,12 @@ const en = {
     future: "The birth date can't be later than today at the birthplace.",
   },
   birthDetailsCheckFailed: "We couldn't check the birth details. Please try again.",
+  solarReturnErrors: {
+    year: (birthYear: number, latestYear: number) =>
+      `The year must be a whole year between ${birthYear + 1} and ${latestYear}.`,
+    placePair: "Send both the latitude and the longitude of the return place.",
+    placeRange: "The return place's coordinates are not valid.",
+  },
   areaOfLife: "Area of life",
   houseLabel: (house: string) => `${house} house`,
   inHouse: (house: string, theme: string) => `In the ${house} house: ${theme}.`,
@@ -146,6 +152,12 @@ export const pageCopy: Record<Language, typeof en> = {
       future: "La fecha de nacimiento no puede ser posterior a hoy en el lugar de nacimiento.",
     },
     birthDetailsCheckFailed: "No hemos podido verificar los datos de nacimiento. Inténtalo de nuevo.",
+    solarReturnErrors: {
+      year: (birthYear: number, latestYear: number) =>
+        `El año debe ser un año completo entre ${birthYear + 1} y ${latestYear}.`,
+      placePair: "Envía la latitud y la longitud del lugar de la revolución solar.",
+      placeRange: "Las coordenadas del lugar de la revolución solar no son válidas.",
+    },
     areaOfLife: "Área de la vida",
     houseLabel: (house: string) => `Casa ${house}`,
     inHouse: (house: string, theme: string) => `En la casa ${house}: ${theme}.`,

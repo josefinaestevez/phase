@@ -11,20 +11,25 @@ export function resolveTimezone(lat: number, lon: number): string {
   return zones[0] ?? "UTC";
 }
 
+/** The timezone of a place, or undefined if the lookup fails or the runtime doesn't know the zone. */
+export function usableTimezone(lat: number, lon: number): string | undefined {
+  try {
+    const timezone = resolveTimezone(lat, lon);
+    // The boundary data can know a zone the runtime's ICU version doesn't.
+    new Intl.DateTimeFormat("en", { timeZone: timezone });
+    return timezone;
+  } catch (err) {
+    console.error("[timezone] Lookup failed:", err);
+    return undefined;
+  }
+}
+
 /** Adds the birthplace timezone to validated input; leaves it unset if the lookup fails. */
 export function toBirthData(input: TransitRequest): BirthData {
   const { lat, lon } = input;
   if (lat == null || lon == null) return { ...input };
-  try {
-    const timezone = resolveTimezone(lat, lon);
-    // The boundary data can know a zone the runtime's ICU version doesn't.
-    // Check here so validation and calculation both fall back to UTC.
-    new Intl.DateTimeFormat("en", { timeZone: timezone });
-    return { ...input, timezone };
-  } catch (err) {
-    console.error("[timezone] Lookup failed:", err);
-    return { ...input };
-  }
+  const timezone = usableTimezone(lat, lon);
+  return timezone ? { ...input, timezone } : { ...input };
 }
 
 /**

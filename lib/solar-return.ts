@@ -8,7 +8,7 @@
  */
 import type { BirthData, NatalChart } from "@/types";
 import { PLANET_TO_BODY, buildBirthDate, getEclipticLongitude } from "@/lib/transits/ephemeris-provider";
-import { resolveTimezone } from "@/lib/geo/timezone";
+import { usableTimezone } from "@/lib/geo/timezone";
 import { castChart } from "@/lib/natal/chart";
 
 const DAY_MS = 86_400_000;
@@ -25,7 +25,7 @@ function signedDifference(to: number, from: number): number {
   return diff === -180 ? 180 : diff;
 }
 
-/** The moment in `year` when the Sun is at `natalSunLongitude`, starting from the birthday. */
+/** The moment in `year` when the Sun is at its natal longitude, starting from the birthday. Throws if it doesn't settle. */
 export function solarReturnMoment(birthMoment: Date, year: number): Date {
   const target = sunLongitude(birthMoment);
   const guess = new Date(birthMoment);
@@ -33,10 +33,10 @@ export function solarReturnMoment(birthMoment: Date, year: number): Date {
   let time = guess.getTime();
   for (let step = 0; step < MAX_STEPS; step++) {
     const diff = signedDifference(target, sunLongitude(new Date(time)));
-    if (Math.abs(diff) < TOLERANCE_DEGREES) break;
+    if (Math.abs(diff) < TOLERANCE_DEGREES) return new Date(time);
     time += (diff / SUN_DEGREES_PER_DAY) * DAY_MS;
   }
-  return new Date(time);
+  throw new Error(`Solar return for ${year} did not converge`);
 }
 
 /**
@@ -73,8 +73,8 @@ export function computeSolarReturn(
   return {
     year,
     moment: moment.toISOString(),
-    timezone: place ? resolveTimezone(place.lat, place.lon) : "UTC",
-    chart: castChart(moment, place, true),
+    timezone: (place && usableTimezone(place.lat, place.lon)) || "UTC",
+    chart: castChart(moment, place, Boolean(birthData.birthTime)),
     approximate: !birthData.birthTime,
   };
 }

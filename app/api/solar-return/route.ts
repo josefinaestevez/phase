@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { buildBirthDate } from "@/lib/transits/ephemeris-provider";
 import { computeSolarReturn, currentSolarReturnYear, type SolarReturn } from "@/lib/solar-return";
+import { summaryLanguage, type Language } from "@/lib/language";
+import { pageCopy } from "@/lib/page-copy";
 import { validateTransitRequest, validationErrorBody } from "@/lib/validation";
 import type { TransitInputField } from "@/types";
 
@@ -13,25 +15,31 @@ export interface SolarReturnResponse {
 /** How far past the current year a return may be asked for. */
 const YEARS_AHEAD = 5;
 
-type Extras = { year?: number; place: { lat: number; lon: number } | null } | { error: string };
+type Extras =
+  { year?: number; place: { lat: number; lon: number } | null } | { error: string; field?: TransitInputField };
 
-function readExtras(body: unknown, fallback: { lat?: number; lon?: number }, now: Date): Extras {
+function readExtras(
+  body: unknown,
+  birth: { birthDate: string; lat?: number; lon?: number },
+  now: Date,
+  language: Language
+): Extras {
   const { year, returnLat, returnLon } = body as Record<string, unknown>;
-  if (
-    year != null &&
-    (!Number.isInteger(year) || (year as number) < 1800 || (year as number) > now.getUTCFullYear() + YEARS_AHEAD)
-  ) {
-    return { error: "year must be a whole year, at most five years from now." };
+  const copy = pageCopy[language].solarReturnErrors;
+  const birthYear = Number(birth.birthDate.slice(0, 4));
+  const latestYear = now.getUTCFullYear() + YEARS_AHEAD;
+  // The return in the birth year is the birth itself, so the first one is the next year's.
+  if (year != null && (!Number.isInteger(year) || (year as number) <= birthYear || (year as number) > latestYear)) {
+    return { error: copy.year(birthYear, latestYear), field: "birthDate" };
   }
-  if ((returnLat == null) !== (returnLon == null))
-    return { error: "returnLat and returnLon must be provided together." };
+  if ((returnLat == null) !== (returnLon == null)) return { error: copy.placePair };
   if (returnLat != null) {
     const validLat = typeof returnLat === "number" && Math.abs(returnLat) <= 90;
     const validLon = typeof returnLon === "number" && Math.abs(returnLon) <= 180;
-    if (!validLat || !validLon) return { error: "returnLat and returnLon must be valid coordinates." };
+    if (!validLat || !validLon) return { error: copy.placeRange };
     return { year: year as number | undefined, place: { lat: returnLat, lon: returnLon } };
   }
-  const place = fallback.lat != null && fallback.lon != null ? { lat: fallback.lat, lon: fallback.lon } : null;
+  const place = birth.lat != null && birth.lon != null ? { lat: birth.lat, lon: birth.lon } : null;
   return { year: year as number | undefined, place };
 }
 
@@ -47,8 +55,10 @@ export async function POST(request: Request) {
   }
 
   const now = new Date();
-  const extras = readExtras(body, validation.data, now);
-  if ("error" in extras) return NextResponse.json<SolarReturnResponse>({ error: extras.error }, { status: 400 });
+  const extras = readExtras(body, validation.data, now, summaryLanguage(body) ?? "en");
+  if ("error" in extras) {
+    return NextResponse.json<SolarReturnResponse>({ error: extras.error, field: extras.field }, { status: 400 });
+  }
 
   try {
     const year = extras.year ?? currentSolarReturnYear(buildBirthDate(validation.data), now);
