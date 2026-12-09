@@ -33,9 +33,9 @@ export const feedbackCopy: Record<Language, typeof en> = {
     emailHint: "Solo si quieres una respuesta. No lo usamos para nada más.",
     submit: "Enviar comentarios",
     sending: "Enviando…",
-    error: "Algo salió mal y no se enviaron tus comentarios. Inténtalo de nuevo en un momento.",
+    error: "Algo salió mal y no se han enviado tus comentarios. Inténtalo de nuevo en un momento.",
     successTitle: "Gracias",
-    successMessage: "Tus comentarios nos llegaron. Leemos cada mensaje.",
+    successMessage: "Nos han llegado tus comentarios. Leemos cada mensaje.",
     back: "Volver a Phase",
   },
 };

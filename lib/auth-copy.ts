@@ -66,27 +66,27 @@ export const authCopy: Record<Language, typeof en> = {
     orEmail: "o usa tu correo electrónico",
     allRequired: "Todos los campos son obligatorios.",
     loading: "Comprobando tu sesión…",
-    signedIn: "Iniciaste sesión.",
+    signedIn: "Has iniciado sesión.",
     checkEmail:
       "Busca el enlace de confirmación en tu correo. Ábrelo en el mismo navegador para terminar de crear tu cuenta.",
     alreadyHaveAccount:
-      "¿No te llegó el correo en unos minutos? Puede que ya tengas una cuenta: inicia sesión con tu contraseña, o con Google si lo usaste antes.",
+      "¿No te ha llegado el correo en unos minutos? Puede que ya tengas una cuenta: inicia sesión con tu contraseña, o con Google si lo has usado antes.",
     signInInstead: "Iniciar sesión con este correo",
     signInFailed:
-      "No pudimos iniciar sesión. Revisa tu correo y contraseña. Si te acabas de registrar, confirma tu correo.",
-    signUpFailed: "No pudimos crear tu cuenta. Revisa tu correo e inténtalo con una contraseña más segura.",
-    googleFailed: "No pudimos iniciar sesión con Google. Vuelve a intentar.",
-    signOutFailed: "No pudimos cerrar sesión. Vuelve a intentar.",
+      "No hemos podido iniciar sesión. Revisa tu correo y contraseña. Si te acabas de registrar, confirma tu correo.",
+    signUpFailed: "No hemos podido crear tu cuenta. Revisa tu correo e inténtalo con una contraseña más segura.",
+    googleFailed: "No hemos podido iniciar sesión con Google. Inténtalo de nuevo.",
+    signOutFailed: "No hemos podido cerrar sesión. Inténtalo de nuevo.",
     callbackFailed:
-      "No pudimos completar el inicio de sesión. El enlace puede haber caducado o haberse abierto en otro navegador. Vuelve a intentar.",
-    forgotPassword: "¿Olvidaste tu contraseña?",
+      "No hemos podido completar el inicio de sesión. El enlace puede haber caducado o haberse abierto en otro navegador. Inténtalo de nuevo.",
+    forgotPassword: "¿Has olvidado tu contraseña?",
     resetPassword: "Restablece tu contraseña",
     resetIntro: "Escribe el correo electrónico que usas para iniciar sesión en Phase.",
     sendResetLink: "Enviar enlace",
     backToSignIn: "Volver al inicio de sesión",
     resetEmail:
       "Si existe una cuenta con ese correo, recibirás un enlace para restablecer tu contraseña. Ábrelo en este mismo navegador.",
-    resetRequestFailed: "No pudimos solicitar el enlace. Vuelve a intentar.",
+    resetRequestFailed: "No hemos podido solicitar el enlace. Inténtalo de nuevo.",
     invalidResetLink:
       "No se puede usar este enlace. Puede haber caducado, haberse usado ya o haberse abierto en otro navegador. Solicita un enlace nuevo para volver a intentar.",
     requestAnotherLink: "Solicitar un enlace nuevo",
@@ -95,7 +95,7 @@ export const authCopy: Record<Language, typeof en> = {
     savePassword: "Guardar la nueva contraseña",
     passwordsMismatch: "Las contraseñas no coinciden.",
     passwordRejected: "Prueba con una contraseña más segura que no hayas usado antes en esta cuenta.",
-    passwordUpdateFailed: "No pudimos guardar tu nueva contraseña. Vuelve a intentar.",
-    passwordUpdated: "Se actualizó tu contraseña. Ya puedes iniciar sesión con tu nueva contraseña.",
+    passwordUpdateFailed: "No hemos podido guardar tu nueva contraseña. Inténtalo de nuevo.",
+    passwordUpdated: "Se ha actualizado tu contraseña. Ya puedes iniciar sesión con tu nueva contraseña.",
   },
 };

@@ -13,7 +13,7 @@ export function summaryLanguage(body: unknown): Language | null {
 
 export const summaryLanguageInstruction: Record<Language, string> = {
   en: "Write every JSON value in English. Keep the JSON field names unchanged.",
-  es: "Write every JSON value in Spanish. Keep the JSON field names unchanged.",
+  es: "Write every JSON value in Spanish from Spain (español de España), never using vos or usted. Keep the JSON field names unchanged.",
 };
 
 /** Whose details a summary is for: the reader's own unless the request says otherwise; null if invalid. */
