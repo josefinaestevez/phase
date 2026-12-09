@@ -7,6 +7,7 @@ import {
   readingDateSchema,
   readingSnapshot,
   readingSnapshotSchema,
+  solarReturnId,
   solarReturnSnapshot,
   solarReturnSnapshotSchema,
 } from "@/lib/journal";
@@ -197,5 +198,26 @@ describe("saved solar returns", () => {
     expect(solarReturnSnapshotSchema.safeParse({ ...saved, chart: { ...saved.chart, planets: "x" } }).success).toBe(
       false
     );
+  });
+
+  it("has one journal row for the same account, details, year and place", () => {
+    const snapshot = (year: number, placeName: string | null) =>
+      solarReturnSnapshot(computeSolarReturn(birth, year, place), birth, placeName);
+    const id = solarReturnId("user-1", snapshot(2026, null));
+    expect(solarReturnId("user-1", snapshot(2026, null))).toBe(id);
+    expect(solarReturnId("user-1", snapshot(2027, null))).not.toBe(id);
+    expect(solarReturnId("user-1", snapshot(2026, "Madrid"))).not.toBe(id);
+    expect(solarReturnId("user-2", snapshot(2026, null))).not.toBe(id);
+    expect(
+      solarReturnId(
+        "user-1",
+        solarReturnSnapshot(computeSolarReturn(birth, 2026, place), { ...birth, birthDate: "1991-06-15" }, null)
+      )
+    ).not.toBe(id);
+    // A save attempt for it keeps that ID, even after a reset.
+    const attempt = createReadingSaveAttempt(id);
+    expect(attempt.getId()).toBe(id);
+    attempt.reset();
+    expect(attempt.getId()).toBe(id);
   });
 });

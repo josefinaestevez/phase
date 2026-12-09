@@ -20,6 +20,7 @@ export const labels = {
   readingSaved: "Reading saved.",
   leaveTransits: "Save today’s transits first?",
   leaveChart: "Save these birth details first?",
+  leaveSolarReturn: "Save this solar return first?",
   cancel: "Cancel",
   dontSave: "Don’t save",
   saveDetails: "Save details",
@@ -128,8 +129,13 @@ export class SignedInReadings {
     await this.showPerson.click();
   }
 
-  leaveDialog(view: "transits" | "chart") {
-    return this.page.getByRole("dialog", { name: view === "transits" ? labels.leaveTransits : labels.leaveChart });
+  leaveDialog(view: "transits" | "chart" | "solar-return") {
+    const names = {
+      transits: labels.leaveTransits,
+      chart: labels.leaveChart,
+      "solar-return": labels.leaveSolarReturn,
+    };
+    return this.page.getByRole("dialog", { name: names[view] });
   }
 }
 

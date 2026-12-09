@@ -117,6 +117,8 @@ export default function SolarReturnView({
   }, [birthData.birthDate, shownYear]);
   useEffect(() => {
     onResult?.(typeof state === "object" ? { solarReturn: state, placeName: place?.displayName ?? null } : null);
+    // Nothing is shown once this goes (another person's details, or back to the form), so nothing can be saved.
+    return () => onResult?.(null);
   }, [state, place, onResult]);
 
   return (

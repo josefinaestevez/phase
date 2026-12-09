@@ -27,8 +27,12 @@ export const journalCopy = {
       saveHelp:
         "Saves this solar return to your journal, dated by its return moment. The Sun in it sits where it was at birth, which can reveal the birthday, so delete it too if you no longer want it kept.",
       label: (year: number) => `Solar return ${year}`,
-      // The row's date, as the journal names a row to delete it.
+      // `label` is the return as the journal names it (year, date and person).
       deleteRow: (label: string) => `Delete ${label}`,
+      confirmDeleteBody: (label: string) => `${label} will be deleted permanently. This can’t be undone.`,
+      leaveTitle: "Save this solar return first?",
+      leaveBody:
+        "This solar return isn’t in your journal yet. If you continue without saving, you’ll have to pick its year and place again. Your saved birth details aren’t affected.",
     },
     saveFailed: "Couldn’t save this reading. Try again.",
     journalFull: "Your journal is full. Delete a reading to save a new one.",
@@ -82,6 +86,10 @@ export const journalCopy = {
         "Guarda esta revolución solar en tu diario, con la fecha de su momento de retorno. El Sol está donde estaba al nacer, lo que puede revelar el cumpleaños, así que bórrala también si ya no quieres conservarla.",
       label: (year: number) => `Revolución solar ${year}`,
       deleteRow: (label: string) => `Borrar ${label}`,
+      confirmDeleteBody: (label: string) => `${label} se borrará de forma permanente. No se puede deshacer.`,
+      leaveTitle: "¿Guardar antes esta revolución solar?",
+      leaveBody:
+        "Esta revolución solar todavía no está en tu diario. Si continúas sin guardar, tendrás que elegir de nuevo su año y su lugar. Tus datos de nacimiento guardados no se ven afectados.",
     },
     saveFailed: "No hemos podido guardar esta lectura. Inténtalo de nuevo.",
     journalFull: "Tu diario está lleno. Elimina una lectura para guardar una nueva.",

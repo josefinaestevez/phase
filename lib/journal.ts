@@ -4,7 +4,7 @@ import { summaryResponseSchema } from "@/lib/schemas";
 import { ZODIAC_SIGNS } from "@/lib/zodiac";
 import type { SolarReturn } from "@/lib/solar-return";
 import type { BirthData, TransitResult } from "@/types";
-import { randomUuid } from "./uuid";
+import { randomUuid, uuidFromText } from "./uuid";
 
 const planet = z.enum(["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]);
 const position = z.object({
@@ -116,6 +116,16 @@ export type SolarReturnSnapshot = z.infer<typeof solarReturnSnapshotSchema>;
 /** What a journal row can hold. */
 export type SavedSnapshot = ReadingSnapshot | SolarReturnSnapshot;
 
+/**
+ * The journal row of a solar return: the same for the same account, details, year and place, so
+ * saving it again (after switching years and back, or reloading) replaces it instead of adding one.
+ */
+export function solarReturnId(owner: string, snapshot: SolarReturnSnapshot): string {
+  return uuidFromText(
+    ["solar-return", owner, snapshot.detailsKey ?? "", snapshot.year, snapshot.placeName ?? ""].join("|")
+  );
+}
+
 /** The snapshot of a solar return as shown: with no raw birth details, like a transit reading's. */
 export function solarReturnSnapshot(
   solarReturn: SolarReturn,
@@ -135,11 +145,14 @@ export function solarReturnSnapshot(
   };
 }
 
-/** Reuse the journal ID even if the save button unmounts while a request is in flight. */
-export function createReadingSaveAttempt() {
+/**
+ * Reuse the journal ID even if the save button unmounts while a request is in flight. With
+ * `fixedId`, the reading always has that ID (a solar return: saving it again replaces its row).
+ */
+export function createReadingSaveAttempt(fixedId?: string) {
   let id: string | undefined;
   return {
-    getId: () => (id ??= randomUuid()),
+    getId: () => (id ??= fixedId ?? randomUuid()),
     reset: () => {
       id = undefined;
     },

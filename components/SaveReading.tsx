@@ -23,9 +23,12 @@ export default function SaveReading({
   disabled,
   onSavedChange,
   onFullChange,
+  alreadySaved = false,
   summaryEnabled = false,
   noteTarget,
 }: {
+  /** Starts as saved: this exact reading was saved earlier on this page (the saved ID is `saveAttempt`'s). */
+  alreadySaved?: boolean;
   /** Whether the reader can ask for a day summary (Gemini configured), for the help text. */
   summaryEnabled?: boolean;
   /** Where the help and error lines go: a full-width row of the results bar. */
@@ -56,12 +59,21 @@ export default function SaveReading({
       }
     : { save: copy.save, saved: copy.saved, help: saveHelp(language, summaryEnabled) };
   const readingSummary = "summary" in reading ? reading.summary : undefined;
+  // What's on screen: a summary that arrives later, or the person being saved, changes it.
+  const version = useMemo(() => JSON.stringify({ reading, profileId: profileId ?? null }), [reading, profileId]);
   const [state, setState] = useState<
     | { status: "idle" | "saving" | "failed" | "full" }
     | { status: "saved"; id: string; version: string; failedVersion?: string; summary?: ReadingSnapshot["summary"] }
-  >({ status: "idle" });
-  // What's on screen: a summary that arrives later, or the person being saved, changes it.
-  const version = useMemo(() => JSON.stringify({ reading, profileId: profileId ?? null }), [reading, profileId]);
+  >(() =>
+    alreadySaved
+      ? {
+          status: "saved",
+          id: saveAttempt.getId(),
+          version,
+          summary: "summary" in reading ? reading.summary : undefined,
+        }
+      : { status: "idle" }
+  );
 
   async function save() {
     if (state.status === "saved") return true;

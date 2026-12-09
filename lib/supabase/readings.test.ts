@@ -77,7 +77,7 @@ describe("reading the journal", () => {
     answerWith({
       data: [
         { id: "1", profile: null },
-        { id: "2", profile: null, kind: "solar-return", year: "2026" },
+        { id: "2", profile: null, kind: "solar-return", year: "2026", tz: "Europe/Madrid" },
         { id: "3", profile: null, kind: "solar-return", year: "soon" },
         { id: "4", profile: null, kind: "other" },
       ],
@@ -89,7 +89,7 @@ describe("reading the journal", () => {
       ["3", "transits"],
       ["4", "transits"],
     ]);
-    expect(rows?.[1]).toMatchObject({ year: 2026 });
+    expect(rows?.[1]).toMatchObject({ year: 2026, timezone: "Europe/Madrid" });
   });
 
   it("looks for today's transits among transit readings only", async () => {

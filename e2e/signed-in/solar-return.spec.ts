@@ -1,5 +1,5 @@
 import { expect, expectUnchanged, test } from "./fixtures";
-import { AccountMenu, labels } from "../pages/account";
+import { AccountMenu, labels, SignedInReadings } from "../pages/account";
 
 test.beforeEach(async ({ page, account }) => {
   await page.goto("/");
@@ -32,9 +32,14 @@ test("saves a solar return, then opens and deletes it in the journal", async ({ 
   await page.getByLabel("Year", { exact: true }).selectOption(String(year + 1));
   await expect(page.getByRole("button", { name: "Save solar return", exact: true })).toBeVisible();
   await expectUnchanged(() => db.readings().then((rows) => rows.length), 1);
+  // Back to the saved one: it shows as saved, and saving it never adds a second row.
+  await page.getByLabel("Year", { exact: true }).selectOption(String(year));
+  await expect(page.getByText("Solar return saved.")).toBeVisible();
+  expect(await db.readings()).toHaveLength(1);
 
   // A return dated ahead doesn't hide today's transits: they can still be saved.
-  await page.goto("/transits");
+  await page.getByRole("navigation").getByRole("link", { name: "Transits", exact: true }).click();
+  await expect(page).toHaveURL("/transits");
   await expect(page.getByRole("button", { name: labels.saveReading, exact: true })).toBeVisible();
   await expect(page.getByText("You saved this reading today.")).toBeHidden();
 
@@ -81,4 +86,45 @@ test("a saved transit reading is still found when a solar return is saved after 
   await page.clock.setFixedTime(new Date(transitReading.calculated_for));
   await page.goto("/transits");
   await expect(page.getByText("You saved this reading today.")).toBeVisible();
+});
+
+test("Solar return asks before leaving an unsaved return: Cancel, Don't save, Save", async ({ page, db }) => {
+  await db.addProfile({ name: "Ada", is_self: true, birth_date: "1990-06-15" });
+  const readings = new SignedInReadings(page);
+  const nav = page.getByRole("navigation");
+  const dialog = readings.leaveDialog("solar-return");
+
+  await page.goto("/solar-return");
+  await expect(page.getByText("Moment of the return", { exact: true })).toBeVisible();
+
+  // Cancel: stays on the return, nothing saved.
+  await nav.getByRole("link", { name: "Birth chart", exact: true }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: labels.cancel, exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL("/solar-return");
+  await expectUnchanged(() => db.readings(), []);
+
+  // Don't save: leaves, nothing saved.
+  await nav.getByRole("link", { name: "Birth chart", exact: true }).click();
+  await dialog.getByRole("button", { name: labels.dontSave, exact: true }).click();
+  await expect(page).toHaveURL("/chart");
+  await expectUnchanged(() => db.readings(), []);
+
+  // Back on the return it is still unsaved. Save: saves it, then leaves.
+  await nav.getByRole("link", { name: "Solar return", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Save solar return", exact: true })).toBeVisible();
+  await nav.getByRole("link", { name: "Birth chart", exact: true }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Save solar return", exact: true }).click();
+  await expect(page).toHaveURL("/chart");
+  expect(await db.readings()).toEqual([expect.objectContaining({ calculated_for: expect.any(String) })]);
+
+  // Saved, so coming back and leaving again asks nothing.
+  await nav.getByRole("link", { name: "Solar return", exact: true }).click();
+  await expect(page.getByText("Solar return saved.")).toBeVisible();
+  await nav.getByRole("link", { name: "Birth chart", exact: true }).click();
+  await expect(page).toHaveURL("/chart");
+  await expect(dialog).toBeHidden();
+  expect(await db.readings()).toHaveLength(1);
 });

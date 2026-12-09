@@ -26,6 +26,7 @@ import {
 } from "@/lib/journal";
 import { journalCopy } from "@/lib/journal-copy";
 import { DEFAULT_SETTINGS } from "@/lib/natal/view";
+import { formatReturnDate } from "@/lib/readings/solar-return";
 import { solarReturnCopy } from "@/lib/solar-return-copy";
 import type { Language } from "@/lib/language";
 import { profileLabel } from "@/components/ProfileFields";
@@ -117,6 +118,13 @@ function personLabel(profile: LinkedProfile, language: Language) {
   return profile ? profileLabel(profile, language) : undefined;
 }
 
+/** A reading's date: a day of transits in the reader's time; a solar return on the date at its place. */
+function entryDate(entry: { calculated_for: string } & ReadingKind, locale: string) {
+  return entry.kind === "solar-return"
+    ? formatReturnDate(entry.calculated_for, entry.timezone, locale)
+    : new Date(entry.calculated_for).toLocaleString(locale, { dateStyle: "long", timeStyle: "short" });
+}
+
 /**
  * A reading as the journal list shows it and names it to delete it: a day of transits by its date
  * and time, a solar return by its year and date; then the person.
@@ -126,10 +134,7 @@ function readingLabel(
   language: Language,
   locale: string
 ) {
-  const date = new Date(entry.calculated_for).toLocaleString(
-    locale,
-    entry.kind === "solar-return" ? { dateStyle: "long" } : { dateStyle: "long", timeStyle: "short" }
-  );
+  const date = entryDate(entry, locale);
   const title =
     entry.kind === "solar-return" ? `${journalCopy[language].solarReturn.label(entry.year)} · ${date}` : date;
   return entry.profile ? `${title} · ${personLabel(entry.profile, language)}` : title;
@@ -257,12 +262,7 @@ function ReadingPage({
                     className="block min-w-0 flex-1 break-words rounded-xl p-4 text-arcana-parchment hover:text-arcana-accent focus-ring"
                   >
                     {row.kind === "solar-return" && <span>{copy.solarReturn.label(row.year)} · </span>}
-                    <time dateTime={row.calculated_for}>
-                      {new Date(row.calculated_for).toLocaleString(
-                        locale,
-                        row.kind === "solar-return" ? { dateStyle: "long" } : { dateStyle: "long", timeStyle: "short" }
-                      )}
-                    </time>
+                    <time dateTime={row.calculated_for}>{entryDate(row, locale)}</time>
                     {row.profile && <span className="text-arcana-mist"> · {personLabel(row.profile, language)}</span>}
                   </Link>
                   <button
@@ -271,8 +271,8 @@ function ReadingPage({
                       if (button) deleteButtons.current.set(row.id, button);
                       else deleteButtons.current.delete(row.id);
                     }}
-                    aria-label={copy.deleteRow(label)}
-                    title={copy.deleteRow(label)}
+                    aria-label={row.kind === "solar-return" ? copy.solarReturn.deleteRow(label) : copy.deleteRow(label)}
+                    title={row.kind === "solar-return" ? copy.solarReturn.deleteRow(label) : copy.deleteRow(label)}
                     onClick={() => {
                       setFailedId(undefined);
                       setConfirming(row);
@@ -307,7 +307,11 @@ function ReadingPage({
       {confirming && (
         <ConfirmDialog
           title={copy.confirmDeleteTitle}
-          body={copy.confirmDeleteBody(readingLabel(confirming, language, locale))}
+          body={
+            confirming.kind === "solar-return"
+              ? copy.solarReturn.confirmDeleteBody(readingLabel(confirming, language, locale))
+              : copy.confirmDeleteBody(readingLabel(confirming, language, locale))
+          }
           confirmLabel={copy.delete}
           busy={deleting}
           onConfirm={() => void confirmDelete(confirming)}
@@ -454,20 +458,29 @@ function SavedReading({ owner, id, heading }: { owner: string; id: string; headi
             {confirming && (
               <ConfirmDialog
                 title={journal.confirmDeleteTitle}
-                body={journal.confirmDeleteBody(
-                  readingLabel(
-                    snapshot.kind === "solar-return"
-                      ? {
-                          kind: "solar-return",
-                          year: snapshot.reading.year,
-                          calculated_for: snapshot.calculatedFor,
-                          profile: snapshot.person,
-                        }
-                      : { kind: "transits", calculated_for: snapshot.calculatedFor, profile: snapshot.person },
-                    language,
-                    locale
-                  )
-                )}
+                body={
+                  snapshot.kind === "solar-return"
+                    ? journal.solarReturn.confirmDeleteBody(
+                        readingLabel(
+                          {
+                            kind: "solar-return",
+                            year: snapshot.reading.year,
+                            timezone: snapshot.reading.timezone,
+                            calculated_for: snapshot.reading.moment,
+                            profile: snapshot.person,
+                          },
+                          language,
+                          locale
+                        )
+                      )
+                    : journal.confirmDeleteBody(
+                        readingLabel(
+                          { kind: "transits", calculated_for: snapshot.calculatedFor, profile: snapshot.person },
+                          language,
+                          locale
+                        )
+                      )
+                }
                 confirmLabel={journal.delete}
                 busy={deletion === "deleting"}
                 onConfirm={() => void deleteReading()}

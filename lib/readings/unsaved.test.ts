@@ -52,6 +52,35 @@ describe("what's unsaved", () => {
   });
 });
 
+describe("what's unsaved on Solar return", () => {
+  const withReturn = { ...page, hasReturn: true, returnSaved: false };
+
+  it("asks about the return until it's in the journal, before the birth details", () => {
+    expect(unsavedOnPage("solar-return", withReturn)).toBe("solar-return");
+    // Once it's saved, unsaved birth details are asked about as on Birth chart.
+    expect(unsavedOnPage("solar-return", { ...withReturn, returnSaved: true })).toBe("chart");
+    expect(unsavedOnPage("solar-return", { ...withReturn, returnSaved: true, linkedPersonId: alex.id })).toBeNull();
+  });
+
+  it("asks only about the details when there's no return to save", () => {
+    expect(unsavedOnPage("solar-return", page)).toBe("chart");
+    expect(unsavedOnPage("solar-return", { ...page, signedIn: false })).toBeNull();
+  });
+
+  it("doesn't ask on the other pages", () => {
+    expect(unsavedOnPage("transits", { ...withReturn, hasReading: false })).toBeNull();
+    expect(unsavedOnPage("chart", { ...withReturn, linkedPersonId: alex.id })).toBeNull();
+  });
+
+  it("saves the return, with no details, from the dialog", () => {
+    expect(leaveSaveAction("solar-return", null)).toBe("saveReading");
+    expect(leaveSaveChoice("solar-return", null, { isMe: true, canBeMe: true, name: "x" })).toBeUndefined();
+    expect(leaveAsksName("solar-return", null)).toBe(false);
+    expect(leaveError("solar-return", undefined, true)).toBe("saveFailed");
+    expect(leaveError("solar-return", undefined, true, true)).toBe("journalFull");
+  });
+});
+
 describe("the leave dialog", () => {
   it("asks the question of the page it opened on (#14: the question changed under the reader)", () => {
     // Opened on Birth chart with unsaved details; the page then reports unsaved transits.

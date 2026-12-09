@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import BirthTimeNotice from "@/components/BirthTimeNotice";
 import { ForSelfContext, personLanguage } from "@/components/ForSelf";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import NatalChartView from "@/components/NatalChartView";
 import SaveReading, { type SaveReadingHandle } from "@/components/SaveReading";
-import SaveSolarReturn from "@/components/SaveSolarReturn";
+import SaveSolarReturn, { solarReturnKey } from "@/components/SaveSolarReturn";
 import SolarReturnView, { type ShownReturn } from "@/components/SolarReturnView";
 import SaveReadingGuest from "@/components/SaveReadingGuest";
 import SiteHeader from "@/components/SiteHeader";
@@ -43,12 +43,11 @@ import { useLanguage } from "./LanguageProvider";
 import type { BirthData } from "@/types";
 
 type PageState = "form" | "loading" | "results" | "error";
-type Page = ReadingsView | "solar-return";
 
 /** The page a path shows, for the three readings paths. */
-const pageOf = (path: string): Page | null =>
+const pageOf = (path: string): ReadingsView | null =>
   path === "/chart" ? "chart" : path === "/solar-return" ? "solar-return" : path === "/transits" ? "transits" : null;
-const openOnly = (page: Page): Record<Page, boolean> => ({
+const openOnly = (page: ReadingsView): Record<ReadingsView, boolean> => ({
   transits: page === "transits",
   chart: page === "chart",
   "solar-return": page === "solar-return",
@@ -79,9 +78,9 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
  */
 function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const pathname = usePathname();
-  const view: Page = pageOf(pathname) ?? "transits";
-  // The leave question is asked as on Transits or as on Birth chart; the solar return keeps the details.
-  const guardView: ReadingsView = view === "transits" ? "transits" : "chart";
+  // Written out, not through pageOf: the React Compiler can't tell a call's result from shared state.
+  const view: ReadingsView =
+    pathname === "/chart" ? "chart" : pathname === "/solar-return" ? "solar-return" : "transits";
   const router = useRouter();
   const base = useLanguage();
   const { copy, locale, language } = base;
@@ -161,10 +160,23 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
         : null,
     [shownReturn, submittedData]
   );
+  // Which solar return is in the journal (by its key), so a different year or place counts as unsaved.
+  const [savedReturnKeys, setSavedReturnKeys] = useState<string[]>([]);
+  const returnKey = useMemo(
+    () => (user && returnSnapshot ? solarReturnKey(user.id, returnSnapshot) : null),
+    [user, returnSnapshot]
+  );
+  const markReturnSaved = useCallback(
+    (saved: boolean, key: string) =>
+      setSavedReturnKeys((keys) =>
+        saved ? (keys.includes(key) ? keys : [...keys, key]) : keys.filter((saved) => saved !== key)
+      ),
+    []
+  );
   // Ask before anything replaces or leaves what this page shows and isn't saved (see unsavedOnPage).
   const [readingSaved, setReadingSaved] = useState(false);
   const [journalFull, setJournalFull] = useState(false);
-  const unsavedKind = unsavedOnPage(guardView, {
+  const unsavedKind = unsavedOnPage(view, {
     hasReading: Boolean(snapshot),
     readingSaved,
     signedIn: Boolean(user),
@@ -172,11 +184,14 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     peopleLoaded: Array.isArray(profiles),
     linkedPersonId: linkedProfile,
     detailsSave: details.status,
+    hasReturn: Boolean(returnKey),
+    returnSaved: returnKey !== null && savedReturnKeys.includes(returnKey),
   });
   // Today's transits unsaved, whichever page is shown: Add birth time asks about them (#19).
   const timeQuestion = addingTimeAsks({ hasReading: Boolean(snapshot), readingSaved });
   const leave = useLeaveGuard({ unsavedKind, timeQuestion });
   const saveReading = useRef<SaveReadingHandle>(null);
+  const saveReturn = useRef<SaveReadingHandle>(null);
 
   const keptDraft = useMemo(
     () =>
@@ -236,7 +251,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   });
 
   // Each view's content (and its Gemini summary) loads the first time it's shown, then stays mounted.
-  const [opened, setOpened] = useState<Record<Page, boolean>>(() => openOnly(view));
+  const [opened, setOpened] = useState<Record<ReadingsView, boolean>>(() => openOnly(view));
   if (!opened[view]) setOpened({ ...opened, [view]: true });
 
   // The chart and the solar return don't depend on transits: they show while transits load or after they fail.
@@ -479,7 +494,11 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                   )}
                   {returnSnapshot && opened["solar-return"] && user && (
                     <SaveSolarReturn
-                      key={`${user.id}|${returnSnapshot.detailsKey}|${returnSnapshot.year}|${returnSnapshot.placeName}`}
+                      key={solarReturnKey(user.id, returnSnapshot)}
+                      ref={saveReturn}
+                      alreadySaved={savedReturnKeys.includes(solarReturnKey(user.id, returnSnapshot))}
+                      onSavedChange={markReturnSaved}
+                      onFullChange={setJournalFull}
                       owner={user.id}
                       snapshot={returnSnapshot}
                       profileId={linkedProfile}
@@ -583,7 +602,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                     // Other details (e.g. another person picked) start with the time field closed.
                     key={JSON.stringify(submittedData)}
                     busy={form.checking}
-                    view={guardView}
+                    view={view}
                     signedIn={Boolean(user)}
                     saveTarget={timePlan.saveTarget}
                     onAdd={addBirthTime}
@@ -678,11 +697,13 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
             ...leaveDetailsDefaults(savedPeople, submittedForSelf, submittedName),
             status: details.status,
           }}
-          onSave={(choice) =>
-            leave.prompt?.kind === "chart"
-              ? details.save(choice ?? { isSelf: false, name: "" }, submittedData, submittedProfile)
-              : (saveReading.current?.save() ?? Promise.resolve(false))
-          }
+          onSave={(choice) => {
+            if (leave.prompt?.kind === "chart") {
+              return details.save(choice ?? { isSelf: false, name: "" }, submittedData, submittedProfile);
+            }
+            const handle = leave.prompt?.kind === "solar-return" ? saveReturn.current : saveReading.current;
+            return handle?.save() ?? Promise.resolve(false);
+          }}
           onClose={(ok) => {
             if (ok) draftCopy.discard();
             leave.answer(ok);
