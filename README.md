@@ -29,7 +29,7 @@ Transits are meant for reflection, not prediction.
 
 - Next.js 16 (App Router), React 19, TypeScript (strict)
 - Tailwind CSS 4
-- [astronomy-engine](https://github.com/cosinekitty/astronomy-engine) for positions, `geo-tz` for birthplace time zones, Nominatim (OpenStreetMap) for place search
+- [astronomy-engine](https://github.com/cosinekitty/astronomy-engine) for positions, `geo-tz` for birthplace time zones, Open-Meteo geocoding (GeoNames) for place search
 - Supabase (auth and Postgres with row-level security), optional
 - Gemini (`gemini-3.5-flash-lite`) for the AI text, Resend for feedback email, both optional
 - Zod for validation; Vitest, Playwright and pgTAP for tests
@@ -151,7 +151,7 @@ Other things worth knowing:
 - Without a birth time, local noon is assumed, houses and angles are hidden, and results that depend on the Moon are marked ≈.
 - Placidus and Koch fall back to Whole Sign beyond the polar circles.
 - Aspect orbs are 8° (6° for sextiles); in the birth chart, 10° (7°) with the Sun or Moon.
-- Place search is explicit, cached and rate-limited, to respect Nominatim's usage policy.
+- Place search runs as the reader types (after a short pause), cached and rate-limited per client; Open-Meteo's geocoding API is free for non-commercial use with attribution (CC BY 4.0).
 - Security headers, including a CSP that allows inline scripts rather than per-request nonces, are set in `lib/security-headers.ts`.
 
 ## Contributing and security

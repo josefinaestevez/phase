@@ -301,34 +301,16 @@ describe("GET /api/geocode", () => {
   });
 
   it("answers 429 with Retry-After when the client is over its limit", async () => {
-    vi.useFakeTimers();
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => Response.json([]))
+      vi.fn(async () => Response.json({}))
     );
     const GET = await freshGeocode();
-    for (let i = 0; i < 10; i++) {
-      const pending = GET(search(`Place ${i}`, "198.51.100.2"));
-      await vi.advanceTimersByTimeAsync(1_000);
-      expect((await pending).status).toBe(200);
+    for (let i = 0; i < 40; i++) {
+      expect((await GET(search(`Place ${i}`, "198.51.100.2"))).status).toBe(200);
     }
-    const res = await GET(search("Place 10", "198.51.100.2"));
+    const res = await GET(search("Place 40", "198.51.100.2"));
     await expectApiError(res, 429);
     expect(res.headers.get("Retry-After")).toBeTruthy();
-  });
-
-  it("answers 429 when the shared upstream queue is full", async () => {
-    vi.useFakeTimers();
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => Response.json([]))
-    );
-    const GET = await freshGeocode();
-    const pending = [GET(search("Queued A", "198.51.100.3")), GET(search("Queued B", "198.51.100.4"))];
-    const res = await GET(search("Queued C", "198.51.100.5"));
-    await expectApiError(res, 429);
-    expect(res.headers.get("Retry-After")).toBeTruthy();
-    await vi.advanceTimersByTimeAsync(2_000);
-    await Promise.all(pending);
   });
 });

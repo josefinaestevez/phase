@@ -1,26 +1,20 @@
 /**
- * Proxy for Nominatim (OpenStreetMap) place search.
- * Runs server-side to set an identifying User-Agent, cache results and
- * keep upstream traffic within the Nominatim usage policy (max 1 req/s).
- * A per-client limit stops one caller from consuming the shared budget.
+ * Proxy for Open-Meteo's place search (GeoNames data), which is built for search-as-you-type and
+ * lists towns and cities only. Runs server-side to cache results and share identical searches; a
+ * per-client limit stops one caller from consuming the shared budget.
  */
 import { NextRequest, NextResponse } from "next/server";
 import { isLanguage, type Language } from "@/lib/language";
-import {
-  IntervalScheduler,
-  TtlCache,
-  WindowRateLimiter,
-  clientIp,
-  normalizeQuery,
-  tooManyRequests,
-} from "@/lib/rate-limit";
+import { TtlCache, WindowRateLimiter, clientIp, normalizeQuery, tooManyRequests } from "@/lib/rate-limit";
 
-interface NominatimResult {
-  place_id: number;
-  display_name: string;
-  lat: string;
-  lon: string;
-  addresstype?: string;
+interface OpenMeteoPlace {
+  id: number;
+  name: string;
+  latitude: number;
+  longitude: number;
+  admin1?: string;
+  admin2?: string;
+  country?: string;
 }
 
 export interface GeocodeResult {
@@ -28,8 +22,6 @@ export interface GeocodeResult {
   displayName: string;
   lat: number;
   lon: number;
-  /** Nominatim's kind of place (city, province, state…), to tell same-named results apart. */
-  kind?: string;
 }
 
 const MIN_QUERY_LENGTH = 3;
@@ -38,9 +30,9 @@ const ONE_DAY_SECONDS = 86_400;
 const UPSTREAM_TIMEOUT_MS = 8_000;
 
 const cache = new TtlCache<GeocodeResult[]>(500, ONE_DAY_SECONDS * 1000);
-const clientLimiter = new WindowRateLimiter(10, 60_000);
-const unidentifiedClientLimiter = new WindowRateLimiter(5, 60_000);
-const upstream = new IntervalScheduler(1_000, 1_000);
+// Searches run as the reader types, so a client gets more of them than with an explicit Search.
+const clientLimiter = new WindowRateLimiter(40, 60_000);
+const unidentifiedClientLimiter = new WindowRateLimiter(10, 60_000);
 const inFlight = new Map<string, Promise<GeocodeResult[]>>();
 const CACHE_HEADERS = { "Cache-Control": `public, s-maxage=${ONE_DAY_SECONDS}` };
 
@@ -49,31 +41,33 @@ function clientQuota(req: NextRequest): { limiter: WindowRateLimiter; key: strin
   return ip ? { limiter: clientLimiter, key: ip } : { limiter: unidentifiedClientLimiter, key: "unknown" };
 }
 
-async function lookup(query: string, language: Language, wait: number): Promise<GeocodeResult[]> {
-  if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+/** "Córdoba, Andalucía, España": the name, then its region and country, without repeating a part. */
+function displayName(place: OpenMeteoPlace): string {
+  const parts = [place.name, place.admin1, place.admin2, place.country].filter((part): part is string => Boolean(part));
+  return parts.filter((part, index) => parts.indexOf(part) === index).join(", ");
+}
 
-  const url = new URL("https://nominatim.openstreetmap.org/search");
-  url.searchParams.set("q", query);
+async function lookup(query: string, language: Language): Promise<GeocodeResult[]> {
+  const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
+  url.searchParams.set("name", query);
+  url.searchParams.set("count", "6");
+  url.searchParams.set("language", language);
   url.searchParams.set("format", "json");
-  url.searchParams.set("limit", "5");
 
   const res = await fetch(url, {
-    headers: {
-      "User-Agent": "Phase/0.1 (+https://phase-sandy.vercel.app)",
-      "Accept-Language": language,
-    },
+    headers: { "User-Agent": "Phase/0.1 (+https://phase-sandy.vercel.app)" },
     next: { revalidate: ONE_DAY_SECONDS },
     signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
-  if (!res.ok) throw new Error(`Nominatim responded ${res.status}`);
+  if (!res.ok) throw new Error(`Open-Meteo responded ${res.status}`);
 
-  const data: NominatimResult[] = await res.json();
-  return data.map((item) => ({
-    placeId: item.place_id,
-    displayName: item.display_name,
-    lat: parseFloat(item.lat),
-    lon: parseFloat(item.lon),
-    kind: item.addresstype,
+  // No matches: the answer has no `results` at all.
+  const data: { results?: OpenMeteoPlace[] } = await res.json();
+  return (data.results ?? []).map((item) => ({
+    placeId: item.id,
+    displayName: displayName(item),
+    lat: item.latitude,
+    lon: item.longitude,
   }));
 }
 
@@ -107,13 +101,7 @@ export async function GET(req: NextRequest) {
     return tooManyRequests("Too many searches. Please try again in a moment.", limiter.retryAfterMs(key));
   }
 
-  const wait = upstream.reserve();
-  if (wait === null) {
-    limiter.release(key);
-    return tooManyRequests("Place search is busy — please try again in a moment.", upstream.pendingMs());
-  }
-
-  const results = lookup(query, language, wait)
+  const results = lookup(query, language)
     .then((places) => {
       cache.set(cacheKey, places);
       return places;

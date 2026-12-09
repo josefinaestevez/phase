@@ -1,5 +1,5 @@
 import { READING_REQUEST_TIMEOUT_MS } from "../lib/reading-request";
-import { expect, test } from "./fixtures/providers";
+import { expect, placeQuery, test } from "./fixtures/providers";
 import { ReadingsPage } from "./pages/readings";
 
 const transitsApi = "**/api/transits";
@@ -320,6 +320,14 @@ for (const example of [
       await expect(page.getByRole("heading", { name: noTime.angles, exact: true })).toBeVisible();
       await expect(notice).toHaveCount(0);
       await expect(planets.getByText(noTime.badge, { exact: false })).toHaveCount(0);
+    });
+
+    test("shows places as the reader types, without pressing Search", async ({ page }) => {
+      await page.goto("/transits");
+      const readings = new ReadingsPage(page, example.language);
+      await readings.waitForHydration();
+      await readings.place.fill(placeQuery);
+      await expect(readings.placeOption).toBeVisible();
     });
 
     test("closes the list of places when focus leaves the search", async ({ page }) => {

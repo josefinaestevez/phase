@@ -8,7 +8,7 @@ const places = {
 };
 
 async function mockProviders(page: Page) {
-  // Nominatim and Gemini are called server-side. Intercept the browser-facing
+  // Open-Meteo and Gemini are called server-side. Intercept the browser-facing
   // proxy routes, leaving Next.js pages and the calculation APIs real.
   await page.route(
     (url) => url.pathname === "/api/geocode",

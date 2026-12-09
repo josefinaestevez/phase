@@ -4,7 +4,6 @@ import { useState, useEffect, useRef, useId } from "react";
 import { Button, Spinner, inputVariants } from "@josefinaestevez/ui";
 import type { GeocodeResult } from "@/app/api/geocode/route";
 import type { Language } from "@/lib/language";
-import { placeDetails } from "@/lib/geo/place-labels";
 import { geocodeResponseSchema } from "@/lib/schemas";
 import { useLanguage } from "./LanguageProvider";
 
@@ -20,9 +19,10 @@ interface PlaceSearchProps {
   onClear: () => void;
 }
 
-// Nominatim's usage policy forbids search-as-you-type, so searches are explicit.
+// Places are searched for once the reader pauses typing; Search or Enter searches straight away.
 const MIN_QUERY_LENGTH = 3;
-// Longer than the server's own limit on Nominatim (plus its queue), so its answer arrives first.
+const TYPING_PAUSE_MS = 350;
+// Longer than the server's own limit on the place search, so its answer arrives first.
 const REQUEST_TIMEOUT_MS = 10_000;
 type SearchMessage = { kind: "noPlaces" | "placeFailed" } | { kind: "placeBusy"; seconds: number };
 
@@ -76,7 +76,21 @@ export default function PlaceSearch({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // Search once the reader pauses typing. `search` is read through a ref, so a pending timer runs
+  // the latest one; only a changed query, language or choice restarts the wait.
+  const pauseRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const searchNow = useRef<() => Promise<void>>(async () => {});
+  useEffect(() => {
+    searchNow.current = search;
+  });
+  useEffect(() => {
+    if (query.length < MIN_QUERY_LENGTH || isConfirmed) return;
+    pauseRef.current = setTimeout(() => void searchNow.current(), TYPING_PAUSE_MS);
+    return () => clearTimeout(pauseRef.current);
+  }, [query, language, isConfirmed]);
+
   async function search() {
+    clearTimeout(pauseRef.current);
     if (!canSearch) return;
     searchRef.current?.abort();
     const controller = new AbortController();
@@ -188,8 +202,6 @@ export default function PlaceSearch({
     }
   }
 
-  const details = placeDetails(suggestions, searchLanguage ?? language);
-
   const statusText =
     message?.kind === "placeBusy" && Number.isFinite(message.seconds) && message.seconds > 0
       ? copy.placeRetryAfter(
@@ -276,8 +288,7 @@ export default function PlaceSearch({
         className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-arcana-accent/20 bg-arcana-ink shadow-xl"
       >
         {suggestions.map((result, index) => {
-          const primary = splitDisplayName(result.displayName).primary;
-          const secondary = details[index];
+          const { primary, secondary } = splitDisplayName(result.displayName);
           return (
             <li
               key={result.placeId}
