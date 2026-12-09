@@ -49,15 +49,15 @@ export default function SaveReading({
   const { language } = useLanguage();
   const copy = journalCopy[language];
   const helpId = useId();
-  // A solar return is worded for itself, and has no summary yet.
-  const isReturn = "kind" in reading;
-  const words = isReturn
-    ? {
-        save: copy.solarReturn.save,
-        saved: copy.solarReturn.saved,
-        help: copy.solarReturn.saveHelp,
-      }
-    : { save: copy.save, saved: copy.saved, help: saveHelp(language, summaryEnabled) };
+  // A solar return is worded for itself.
+  const words =
+    "kind" in reading
+      ? {
+          save: copy.solarReturn.save,
+          saved: copy.solarReturn.saved,
+          help: summaryEnabled ? copy.solarReturn.saveHelpWithSummary : copy.solarReturn.saveHelp,
+        }
+      : { save: copy.save, saved: copy.saved, help: saveHelp(language, summaryEnabled) };
   const readingSummary = "summary" in reading ? reading.summary : undefined;
   // What's on screen: a summary that arrives later, or the person being saved, changes it.
   const version = useMemo(() => JSON.stringify({ reading, profileId: profileId ?? null }), [reading, profileId]);
@@ -113,7 +113,7 @@ export default function SaveReading({
     const summary = readingSummary ?? state.summary;
     syncing.current = true;
     // A summary hidden by a language switch stays in the saved reading; a new one replaces it.
-    const merged = readingSummary || !state.summary || isReturn ? reading : { ...reading, summary: state.summary };
+    const merged = readingSummary || !state.summary ? reading : { ...reading, summary: state.summary };
     updateReading(owner, id, { reading: merged, profile_id: profileId ?? null })
       .then((outcome) => {
         if (outcome === "saved") return setState({ status: "saved", id, version, summary });

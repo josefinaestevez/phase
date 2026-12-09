@@ -26,8 +26,15 @@ import type { SummaryResponse } from "@/lib/schemas";
 import type { SolarReturn } from "@/lib/solar-return";
 import type { BirthData, ChartSettings } from "@/types";
 
-/** The solar return on screen, with the place it was cast for (null: the birthplace), for saving it. */
-export type ShownReturn = { solarReturn: SolarReturn; placeName: string | null };
+/**
+ * The solar return on screen, with the place it was cast for (null: the birthplace) and the summary
+ * the reader asked for, if any (in the language shown), for saving it.
+ */
+export type ShownReturn = {
+  solarReturn: SolarReturn;
+  placeName: string | null;
+  summary?: { language: Language; data: SummaryResponse };
+};
 
 /** A text action beside a value, as Change details is in the results bar. */
 const textAction =
@@ -136,11 +143,20 @@ export default function SolarReturnView({
         : { ...birthData, ...settings },
     [birthData, state, place, settings]
   );
+  const shownSummary = summaries[`${language}-${returnKey}-${forSelf}`];
   useEffect(() => {
-    onResult?.(typeof state === "object" ? { solarReturn: state, placeName: place?.displayName ?? null } : null);
+    onResult?.(
+      typeof state === "object"
+        ? {
+            solarReturn: state,
+            placeName: place?.displayName ?? null,
+            ...(shownSummary && { summary: { language, data: shownSummary } }),
+          }
+        : null
+    );
     // Nothing is shown once this goes (another person's details, or back to the form), so nothing can be saved.
     return () => onResult?.(null);
-  }, [state, place, onResult]);
+  }, [state, place, shownSummary, language, onResult]);
 
   return (
     <ChartExplainContext.Provider value={false}>
@@ -234,7 +250,7 @@ export default function SolarReturnView({
             key={returnKey}
             body={summaryBody}
             birthData={birthData}
-            shown={summaries[`${language}-${returnKey}-${forSelf}`]}
+            shown={shownSummary}
             onResolved={(data, summaryLanguage) =>
               setSummaries((all) => ({ ...all, [`${summaryLanguage}-${returnKey}-${forSelf}`]: data }))
             }
@@ -245,7 +261,7 @@ export default function SolarReturnView({
           <SolarReturnChart solarReturn={state} settings={settings} onSettingsChange={onSettingsChange} />
         )}
 
-        {typeof state === "object" && summaryEnabled && summaries[`${language}-${returnKey}-${forSelf}`] && (
+        {typeof state === "object" && summaryEnabled && shownSummary && (
           <p className="font-sans text-xs text-arcana-muted">
             * {summaryCopy.disclaimer} {base.summary.privacy}
           </p>

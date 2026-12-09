@@ -191,6 +191,24 @@ describe("saved solar returns", () => {
     expect(parsed.chart.houses).toBeUndefined();
   });
 
+  it("keeps the summary the reader asked for, and drops nothing else", () => {
+    const summary = {
+      language: "es" as const,
+      data: { headline: "Un año firme", summary: "Una. Dos.", themes: ["calma"], gentle_suggestion: "Respira." },
+    };
+    const solarReturn = computeSolarReturn(birth, 2026, place);
+    const withSummary = solarReturnSnapshot(solarReturn, birth, null, summary);
+    const saved = JSON.parse(JSON.stringify(withSummary));
+    expect(solarReturnSnapshotSchema.parse(saved).summary).toEqual(summary);
+    expect(solarReturnSnapshotSchema.parse(saved).chart).toEqual(solarReturn.chart);
+    // Without one, the snapshot has no summary key at all (and older saved returns still parse).
+    expect(solarReturnSnapshot(solarReturn, birth, null)).not.toHaveProperty("summary");
+    expect(solarReturnSnapshotSchema.safeParse({ ...saved, summary: { language: "fr", data: {} } }).success).toBe(
+      false
+    );
+    expect(JSON.stringify(saved).length).toBeLessThan(131072 / 2);
+  });
+
   it("is told apart from a transit reading by its kind", async () => {
     const saved = JSON.parse(JSON.stringify(solarReturnSnapshot(computeSolarReturn(birth, 2026, place), birth, null)));
     expect(readingSnapshotSchema.safeParse(saved).success).toBe(false);
