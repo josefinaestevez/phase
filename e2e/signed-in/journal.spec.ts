@@ -101,7 +101,7 @@ test("saves the explanations the reader opened, and the journal shows them witho
 
   await page.goto("/transits");
   const card = page.getByRole("article").first();
-  await card.locator("summary").filter({ hasText: "Explain this" }).click();
+  await card.locator("summary").filter({ hasText: "What this means" }).click();
   await expect(card.getByText("What it may mean for you.")).toBeVisible();
   expect(requests.bodies).toHaveLength(1);
   const [transit] = requests.bodies;
@@ -116,7 +116,7 @@ test("saves the explanations the reader opened, and the journal shows them witho
 
   // One opened after saving is added to the saved reading too, as a summary would be.
   const positions = natalPositions(page);
-  await positions.locator("summary").filter({ hasText: "Explain this" }).click();
+  await positions.locator("summary").filter({ hasText: "What this means" }).click();
   const positionsText = stubExplanationText({ section: { kind: "natalPositions" }, language: "en" });
   await expect(positions.getByText(positionsText, { exact: true })).toBeVisible();
   await expect
@@ -130,14 +130,14 @@ test("saves the explanations the reader opened, and the journal shows them witho
   const asked = requests.bodies.length;
   await page.goto(`/journal/${saved.id}`);
   const savedCard = page.getByRole("article").first();
-  await savedCard.locator("summary").filter({ hasText: "Explain this" }).click();
+  await savedCard.locator("summary").filter({ hasText: "What this means" }).click();
   await expect(savedCard.getByText(transitText, { exact: true })).toBeVisible();
   const savedPositions = natalPositions(page);
-  await savedPositions.locator("summary").filter({ hasText: "Explain this" }).click();
+  await savedPositions.locator("summary").filter({ hasText: "What this means" }).click();
   await expect(savedPositions.getByText(positionsText, { exact: true })).toBeVisible();
   // A section not opened before shows only its static text: a saved reading never asks.
   const other = page.getByRole("article").nth(1);
-  await other.locator("summary").filter({ hasText: "Explain this" }).click();
+  await other.locator("summary").filter({ hasText: "What this means" }).click();
   await expect(other.locator("details[open]")).toContainText("What it is.");
   await expect(other.getByText("What it may mean for you.")).toHaveCount(0);
   await page.waitForTimeout(500);

@@ -239,7 +239,7 @@ describe("explain", () => {
 
   it("has the same labels in English and Spanish", () => {
     expect(Object.keys(explainCopy.es).sort()).toEqual(Object.keys(explainCopy.en).sort());
-    expect(explainCopy.es.toggle).toBe("Explicar esto");
+    expect(explainCopy.es.toggle).toBe("Qué significa esto");
   });
 });
 

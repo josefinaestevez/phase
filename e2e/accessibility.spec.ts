@@ -37,7 +37,7 @@ for (const example of [
     addTime: "Add birth time",
     glossary: "Glossary",
     feedback: "Feedback",
-    explain: "Explain this",
+    explain: "What this means",
   },
   {
     language: "es",
@@ -52,7 +52,7 @@ for (const example of [
     addTime: "Añadir hora de nacimiento",
     glossary: "Glosario",
     feedback: "Comentarios",
-    explain: "Explicar esto",
+    explain: "Qué significa esto",
   },
 ] as const) {
   test.describe(`Accessibility (${example.language})`, () => {
@@ -94,7 +94,7 @@ for (const example of [
         await expect(page.getByRole("heading", { name: result, exact: true })).toBeVisible();
         await expectNoSeriousViolations(page, testInfo, `/${view} results (${example.language})`);
 
-        // With every "Explain this" open, so its text and glossary links are checked too.
+        // With every "What this means" open, so its text and glossary links are checked too.
         const toggles = page.locator("summary").filter({ hasText: example.explain });
         for (const toggle of await toggles.all()) await toggle.click();
         await expect(page.locator("details[open]")).toHaveCount(await toggles.count());
