@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Button, Card } from "@josefinaestevez/ui";
-import SummaryCard, { Summary, type SummaryCopy } from "@/components/SummaryCard";
+import { Button } from "@josefinaestevez/ui";
+import SummaryCard, { Summary, Wrapper, type SummaryCopy } from "@/components/SummaryCard";
 import { usePersonLanguage } from "@/components/ForSelf";
 import type { Language } from "@/lib/language";
 import type { SummaryResponse } from "@/lib/schemas";
@@ -24,6 +24,8 @@ interface SummaryOnRequestProps {
   shown?: SummaryResponse;
   onResolved?: (data: SummaryResponse, language: Language) => void;
   onUnavailable?: () => void;
+  /** Inside a card of the page's own: see `Summary`. */
+  embedded?: boolean;
 }
 
 type RequestState = "idle" | "requested" | "failed";
@@ -50,6 +52,7 @@ function LocalizedSummaryOnRequest({
   shown,
   onResolved,
   onUnavailable,
+  embedded,
 }: SummaryOnRequestProps) {
   const [state, setState] = useState<RequestState>("idle");
   const [attempt, setAttempt] = useState(0);
@@ -64,11 +67,33 @@ function LocalizedSummaryOnRequest({
     if (state === "failed") retryButton.current?.focus();
   }, [state]);
 
-  if (state === "idle" && shown) return <Summary summary={shown} copy={copy} />;
+  if (state === "idle" && shown) return <Summary summary={shown} copy={copy} embedded={embedded} />;
 
   return (
     <div ref={container} tabIndex={-1} className="focus:outline-none">
-      {state === "idle" && (
+      {state === "idle" && embedded && (
+        <div>
+          <button
+            type="button"
+            onClick={() => setState("requested")}
+            className="flex min-h-11 w-full items-center justify-between gap-3 rounded-sm text-left font-sans text-xs font-medium uppercase tracking-widest text-arcana-accent focus-ring"
+          >
+            {copy.title}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 20 20"
+              className="size-4 shrink-0"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            >
+              <path d="m7 4 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <p className="mt-1 font-sans text-xs text-arcana-muted">{summary.requestNote}</p>
+        </div>
+      )}
+      {state === "idle" && !embedded && (
         <div className="mb-6 text-center">
           <Button variant="ghost" size="sm" shape="pill" className="min-h-11" onClick={() => setState("requested")}>
             {copy.button}
@@ -84,6 +109,7 @@ function LocalizedSummaryOnRequest({
           endpoint={endpoint}
           copy={copy}
           onResolved={onResolved}
+          embedded={embedded}
           onUnavailable={() => {
             setState("failed");
             onUnavailable?.();
@@ -92,7 +118,7 @@ function LocalizedSummaryOnRequest({
       )}
       <div role="status" aria-live="polite">
         {state === "failed" && (
-          <Card className="mb-6 text-center">
+          <Wrapper embedded={embedded} className="mb-6 text-center" embeddedClassName="text-center">
             <p className="mb-4 font-sans text-sm text-arcana-mist">{copy.unavailable}</p>
             <Button
               variant="ghost"
@@ -107,7 +133,7 @@ function LocalizedSummaryOnRequest({
             >
               {t.retry}
             </Button>
-          </Card>
+          </Wrapper>
         )}
       </div>
     </div>

@@ -9,7 +9,7 @@ Astrology reflection app: today's planetary transits against the user's natal ch
 - Next.js 16 (App Router), React 19, TypeScript (strict)
 - Tailwind CSS v4; shared `arcana` tokens and components from `@josefinaestevez/ui` (shared with Veyra)
 - `astronomy-engine` for ephemeris calculations, `geo-tz` for timezones, Zod for validation
-- Gemini (`@google/genai`) for optional plain-words summaries, generated only when the reader presses their button, and "Explain this" paragraphs, generated when a section is first opened (#23); Supabase (auth + Postgres with RLS) for optional accounts
+- Gemini (`@google/genai`) for optional plain-words summaries generated only when the reader asks for them (a button, or the title row on Transits), and "Explain this" paragraphs, generated when a section is first opened (#23); Supabase (auth + Postgres with RLS) for optional accounts
 - Vitest for unit and API tests, Playwright for browser smoke tests; GitHub Actions CI
 
 ## Commands

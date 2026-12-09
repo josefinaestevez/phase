@@ -11,9 +11,7 @@ for (const example of [
     locale: "en-US",
     natalPositions: "Your natal positions",
     planets: "Planets and nodes",
-    dayButton: "Explain my day in plain words",
     dayTitle: "Your day in plain words",
-    chartButton: "Describe my chart in plain words",
     chartTitle: "Your chart in plain words",
     chartUnavailable: "Couldn't put your chart into words right now. Try again in a minute.",
     retry: "Try again",
@@ -38,9 +36,7 @@ for (const example of [
     locale: "es-AR",
     natalPositions: "Tus posiciones natales",
     planets: "Planetas y nodos",
-    dayButton: "Explicar mi día en palabras sencillas",
     dayTitle: "Tu día en palabras sencillas",
-    chartButton: "Describir mi carta en palabras sencillas",
     chartTitle: "Tu carta en palabras sencillas",
     chartUnavailable: "No hemos podido poner tu carta en palabras. Inténtalo de nuevo en un minuto.",
     retry: "Volver a intentar",
@@ -72,24 +68,25 @@ for (const example of [
       await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
     }
 
-    test("explains the day only after the reader asks", async ({ page }) => {
+    test("explains the day only after the reader opens it, with the AI note in a footnote", async ({ page }) => {
       const requests = await stubSummary(page, "/api/summary");
       await showResults(page, "transits");
 
-      const button = page.getByRole("button", { name: example.dayButton, exact: true });
-      await expect(button).toBeVisible();
+      const opener = page.getByRole("button", { name: example.dayTitle, exact: true });
       // The data-use warning is there before anything is sent.
       await expect(page.getByText(translations[example.language].summary.requestNote)).toBeVisible();
       // Give a stray automatic request time to show up before checking there was none.
       await page.waitForTimeout(500);
       expect(requests.bodies).toEqual([]);
 
-      await button.click();
+      await opener.click();
       const summary = page.getByRole("region", { name: example.dayTitle, exact: true });
       await expect(summary).toContainText(STUB_SUMMARY.headline);
-      await expect(button).toBeHidden();
-      expect(requests.bodies.length).toBeGreaterThan(0);
+      await expect(opener).toBeHidden();
       expect(requests.bodies[0]).toMatchObject({ birthDate: "1990-06-15", language: example.language });
+      // The note about AI text and what is sent to Gemini is at the bottom of the page.
+      const { disclaimer, privacy } = translations[example.language].summary;
+      await expect(page.getByText(`* ${disclaimer} ${privacy}`)).toBeVisible();
     });
 
     test("treats a summary in the wrong shape as a failure", async ({ page }) => {
@@ -98,7 +95,7 @@ for (const example of [
         (route) => route.fulfill({ json: { headline: "No summary here" } })
       );
       await showResults(page, "transits");
-      await page.getByRole("button", { name: example.dayButton, exact: true }).click();
+      await page.getByRole("button", { name: example.dayTitle, exact: true }).click();
       await expect(page.getByRole("button", { name: example.retry, exact: true })).toBeFocused();
       await expect(page.getByText("No summary here")).toHaveCount(0);
     });
@@ -110,7 +107,7 @@ for (const example of [
       });
       await showResults(page, "chart");
 
-      const button = page.getByRole("button", { name: example.chartButton, exact: true });
+      const button = page.getByRole("button", { name: example.chartTitle, exact: true });
       await expect(button).toBeVisible();
       await page.waitForTimeout(500);
       expect(requests).toEqual([]);

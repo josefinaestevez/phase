@@ -15,10 +15,13 @@ export default function LeaveDialog({
   journalFull,
   saveDisabled,
   details,
+  saveOnly,
   onSave,
   onClose,
 }: {
   kind: ReadingsView;
+  /** Opened by a Save button, not by leaving: asks only whether to save, with no Don't save. */
+  saveOnly?: boolean;
   journalFull: boolean;
   saveDisabled: boolean;
   details: {
@@ -84,8 +87,8 @@ export default function LeaveDialog({
       }}
       showCloseButton={false}
       closeOnBackdropClick={false}
-      title={kind === "chart" ? copy.leaveChartTitle : copy.leaveTitle}
-      description={kind === "chart" ? copy.leaveChartBody : copy.leaveBody}
+      title={kind === "chart" ? (saveOnly ? copy.saveChartTitle : copy.leaveChartTitle) : copy.leaveTitle}
+      description={kind === "chart" ? (saveOnly ? copy.saveChartBody : copy.leaveChartBody) : copy.leaveBody}
       className="max-w-sm"
     >
       <form
@@ -134,9 +137,18 @@ export default function LeaveDialog({
           >
             {copy.leaveCancel}
           </Button>
-          <Button type="button" variant="ghost" size="sm" shape="pill" className="min-h-11" onClick={() => close(true)}>
-            {copy.leaveDiscard}
-          </Button>
+          {!saveOnly && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              shape="pill"
+              className="min-h-11"
+              onClick={() => close(true)}
+            >
+              {copy.leaveDiscard}
+            </Button>
+          )}
           <Button type="submit" size="sm" shape="pill" className="min-h-11" disabled={saveDisabled} isLoading={saving}>
             {saveLabel}
           </Button>

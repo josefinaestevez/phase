@@ -14,12 +14,12 @@ export const journalCopy = {
     loading: "Loading your journal…",
     save: "Save reading",
     saved: "Reading saved.",
-    open: "Open saved reading",
     // saveHelp without Gemini (no summaries can be asked for), saveHelpWithSummary with it; see saveHelp().
     saveHelp:
       "Saves these transits to your journal, with today’s date. It includes the planet positions at birth, which can reveal the birth date, so delete the reading too if you no longer want it kept.",
     saveHelpWithSummary:
       "Saves these transits, and any summary and explanations shown, to your journal, with today’s date. It includes the planet positions at birth, which can reveal the birth date, so delete the reading too if you no longer want it kept.",
+    saveSignIn: "Sign in or create an account to save this reading to your journal.",
     saveFailed: "Couldn’t save this reading. Try again.",
     journalFull: "Your journal is full. Delete a reading to save a new one.",
     readFailed: "Couldn’t open this reading.",
@@ -40,6 +40,8 @@ export const journalCopy = {
     leaveChartTitle: "Save these birth details first?",
     leaveChartBody:
       "This chart’s birth details aren’t saved. If you continue without saving, you’ll have to enter them again to see this chart.",
+    saveChartTitle: "Save these birth details?",
+    saveChartBody: "They’ll be in My data, so you can see this chart again without entering them.",
     leaveChartFailed: "Couldn’t save these details. Try again.",
     leaveDiscard: "Don’t save",
     leaveCancel: "Cancel",
@@ -57,11 +59,11 @@ export const journalCopy = {
     loading: "Cargando tu diario…",
     save: "Guardar lectura",
     saved: "Lectura guardada.",
-    open: "Abrir lectura guardada",
     saveHelp:
       "Guarda estos tránsitos en tu diario, con la fecha de hoy. Incluye las posiciones de los planetas al nacer, que pueden revelar la fecha de nacimiento: elimina también la lectura si ya no quieres guardarla.",
     saveHelpWithSummary:
       "Guarda estos tránsitos, y el resumen y las explicaciones que aparezcan, en tu diario, con la fecha de hoy. Incluye las posiciones de los planetas al nacer, que pueden revelar la fecha de nacimiento: elimina también la lectura si ya no quieres guardarla.",
+    saveSignIn: "Inicia sesión o crea una cuenta para guardar esta lectura en tu diario.",
     saveFailed: "No hemos podido guardar esta lectura. Inténtalo de nuevo.",
     journalFull: "Tu diario está lleno. Elimina una lectura para guardar una nueva.",
     readFailed: "No hemos podido abrir esta lectura.",
@@ -81,6 +83,8 @@ export const journalCopy = {
     leaveChartTitle: "¿Guardar antes estos datos de nacimiento?",
     leaveChartBody:
       "Los datos de nacimiento de esta carta no están guardados. Si sigues sin guardarlos, tendrás que volver a introducirlos para ver esta carta.",
+    saveChartTitle: "¿Guardar estos datos de nacimiento?",
+    saveChartBody: "Estarán en Mis datos, así podrás ver esta carta de nuevo sin volver a introducirlos.",
     leaveChartFailed: "No hemos podido guardar estos datos. Inténtalo de nuevo.",
     leaveDiscard: "No guardar",
     leaveCancel: "Cancelar",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { Button, Disclosure, cardVariants } from "@josefinaestevez/ui";
+import { Button, Card, Disclosure, cardVariants } from "@josefinaestevez/ui";
 import ApproximateMark from "@/components/ApproximateMark";
 import ChartWheel from "@/components/ChartWheel";
 import ExplainSection from "@/components/ExplainSection";
@@ -44,7 +44,7 @@ export default function NatalChartView({
 }) {
   const {
     language,
-    t: { chart: t },
+    t: { chart: t, chartSummary, summary: summaryT },
   } = usePersonLanguage();
   const forSelf = useContext(ForSelfContext);
   const [state, setState] = useState<NatalChart | "loading" | "error">("loading");
@@ -166,6 +166,11 @@ export default function NatalChartView({
         {chart.angles && chart.houses && <AnglesAndHouses chart={chart} />}
         <Aspects chart={chart} />
         <Terms />
+        {summaryEnabled && summaries[`${language}-${settingsKey}-${forSelf}`] && (
+          <p className="font-sans text-xs text-arcana-muted">
+            * {chartSummary.disclaimer} {summaryT.privacy}
+          </p>
+        )}
       </div>
     </ExplanationsProvider>
   );
@@ -188,14 +193,17 @@ function ChartSummary({
   } = usePersonLanguage();
   const body = useMemo(() => ({ ...birthData, ...settings }), [birthData, settings]);
   return (
-    <SummaryOnRequest
-      birthData={birthData}
-      body={body}
-      endpoint="/api/chart/summary"
-      copy={copy}
-      shown={shown}
-      onResolved={onResolved}
-    />
+    <Card>
+      <SummaryOnRequest
+        birthData={birthData}
+        body={body}
+        endpoint="/api/chart/summary"
+        copy={copy}
+        shown={shown}
+        onResolved={onResolved}
+        embedded
+      />
+    </Card>
   );
 }
 

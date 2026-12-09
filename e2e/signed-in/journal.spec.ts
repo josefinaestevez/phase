@@ -69,7 +69,7 @@ test("saves the day summary the reader asked for, and the journal shows it", asy
   const requests = await stubSummary(page, "/api/summary");
 
   await page.goto("/transits");
-  const ask = page.getByRole("button", { name: "Explain my day in plain words", exact: true });
+  const ask = page.getByRole("button", { name: "Your day in plain words", exact: true });
   await expect(ask).toBeVisible();
   expect(requests.bodies).toEqual([]);
   await ask.click();

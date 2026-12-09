@@ -7,7 +7,7 @@ const specific: Partial<Record<SpecificKey, string>> = {
   "Saturn|conjunction|Sun":
     "Saturno se encuentra con tu Sol natal. Es un momento para revisar tu identidad y tu propósito: ¿qué estructuras estás construyendo en torno a quién eres? Puede sentirse pesado, pero vale la pena mirarte con honestidad.",
   "Saturn|square|Sun":
-    "Saturno forma una cuadratura con tu Sol natal. Tal vez sientas que avanzas con lentitud o que las exigencias externas afectan tu identidad. Pregúntate qué quieres y con qué estás dispuesto a comprometerte.",
+    "Saturno forma una cuadratura con tu Sol natal. Tal vez sientas que avanzas con lentitud o que las exigencias externas afectan tu identidad. Pregúntate qué quieres y a qué te quieres comprometer.",
   "Saturn|opposition|Sun":
     "Saturno está frente a tu Sol natal. Puede haber tensión entre tus impulsos y tus responsabilidades. Busca un equilibrio entre la ambición y la paciencia.",
   "Saturn|conjunction|Moon":
