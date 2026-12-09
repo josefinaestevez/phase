@@ -16,10 +16,13 @@ import {
   Terms,
 } from "@/components/NatalChartView";
 import PlaceSearch from "@/components/PlaceSearch";
+import SummaryOnRequest from "@/components/SummaryOnRequest";
+import type { Language } from "@/lib/language";
 import { chartView } from "@/lib/natal/view";
 import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
 import { formatReturnMoment, returnYears, solarReturnRequest } from "@/lib/readings/solar-return";
 import { solarReturnCopy } from "@/lib/solar-return-copy";
+import type { SummaryResponse } from "@/lib/schemas";
 import type { SolarReturn } from "@/lib/solar-return";
 import type { BirthData, ChartSettings } from "@/types";
 
@@ -37,19 +40,23 @@ const select =
  */
 export default function SolarReturnView({
   birthData,
+  summaryEnabled,
   settings,
   onSettingsChange,
   onResult,
 }: {
   birthData: BirthData;
+  /** Decided on the server: without a Gemini key no summary is offered. */
+  summaryEnabled: boolean;
   settings: ChartSettings;
   onSettingsChange: (settings: ChartSettings) => void;
   /** Told what's on screen (null while it loads or after a failure), so the page can save it. */
   onResult?: (shown: ShownReturn | null) => void;
 }) {
-  const { language } = usePersonLanguage();
+  const { language, t: base } = usePersonLanguage();
   const forSelf = useContext(ForSelfContext);
   const t = solarReturnCopy[language];
+  const summaryCopy = forSelf ? t.summary : t.summary.other;
   const yearId = useId();
   const [state, setState] = useState<SolarReturn | "loading" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
@@ -57,6 +64,9 @@ export default function SolarReturnView({
   const [year, setYear] = useState<number>();
   const [place, setPlace] = useState<GeocodeResult | null>(null);
   const [changingPlace, setChangingPlace] = useState(false);
+  // Summaries the reader asked for, per return, settings, language and wording, so coming back to one
+  // shows it again instead of asking Gemini twice. New details start over.
+  const [summaries, setSummaries] = useState<Record<string, SummaryResponse>>({});
   // Other details (another person, or a birth time just added) start over.
   const [returnFor, setReturnFor] = useState(birthData);
   if (returnFor !== birthData) {
@@ -65,6 +75,7 @@ export default function SolarReturnView({
     setYear(undefined);
     setPlace(null);
     setChangingPlace(false);
+    setSummaries({});
   }
 
   useEffect(() => {
@@ -115,6 +126,15 @@ export default function SolarReturnView({
       ? listed
       : [...listed, shownYear].sort((a, b) => b - a);
   }, [birthData.birthDate, shownYear]);
+  const returnKey = `${typeof state === "object" ? state.year : ""}|${place?.lat}|${place?.lon}|${settings.houseSystem}-${settings.nodeType}`;
+  // What the summary route needs to cast the same return again: the year and place shown, and the settings.
+  const summaryBody = useMemo(
+    () =>
+      typeof state === "object"
+        ? { ...solarReturnRequest(birthData, state.year, place), ...settings }
+        : { ...birthData, ...settings },
+    [birthData, state, place, settings]
+  );
   useEffect(() => {
     onResult?.(typeof state === "object" ? { solarReturn: state, placeName: place?.displayName ?? null } : null);
     // Nothing is shown once this goes (another person's details, or back to the form), so nothing can be saved.
@@ -192,11 +212,60 @@ export default function SolarReturnView({
           </div>
         )}
 
+        {typeof state === "object" && summaryEnabled && (
+          <ReturnSummary
+            // Another year, place or chart setting starts over, so the summary always matches the chart shown.
+            key={returnKey}
+            body={summaryBody}
+            birthData={birthData}
+            shown={summaries[`${language}-${returnKey}-${forSelf}`]}
+            onResolved={(data, summaryLanguage) =>
+              setSummaries((all) => ({ ...all, [`${summaryLanguage}-${returnKey}-${forSelf}`]: data }))
+            }
+          />
+        )}
+
         {typeof state === "object" && (
           <SolarReturnChart solarReturn={state} settings={settings} onSettingsChange={onSettingsChange} />
         )}
+
+        {typeof state === "object" && summaryEnabled && summaries[`${language}-${returnKey}-${forSelf}`] && (
+          <p className="font-sans text-xs text-arcana-muted">
+            * {summaryCopy.disclaimer} {base.summary.privacy}
+          </p>
+        )}
       </div>
     </ChartExplainContext.Provider>
+  );
+}
+
+/** "Describe this year in plain words": asked for by the reader, for the return and settings shown. */
+function ReturnSummary({
+  body,
+  birthData,
+  shown,
+  onResolved,
+}: {
+  body: object;
+  birthData: BirthData;
+  shown?: SummaryResponse;
+  onResolved: (data: SummaryResponse, language: Language) => void;
+}) {
+  const { language } = usePersonLanguage();
+  const forSelf = useContext(ForSelfContext);
+  const { summary } = solarReturnCopy[language];
+  return (
+    <Card>
+      <SummaryOnRequest
+        birthData={birthData}
+        body={body}
+        endpoint="/api/solar-return/summary"
+        copy={forSelf ? summary : summary.other}
+        shown={shown}
+        onResolved={onResolved}
+        embedded
+      />
+    </Card>
   );
 }
 

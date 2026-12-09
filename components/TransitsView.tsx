@@ -673,6 +673,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                   {opened["solar-return"] && (
                     <SolarReturnView
                       birthData={submittedData}
+                      summaryEnabled={summaryEnabled}
                       settings={chartSettings}
                       onSettingsChange={setChartSettings}
                       onResult={setShownReturn}

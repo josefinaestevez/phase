@@ -47,6 +47,7 @@ const API_ROUTES = [
   "feedback",
   "geocode",
   "solar-return",
+  "solar-return/summary",
   "summary",
   "transits",
 ] as const;
@@ -99,6 +100,7 @@ const routeModules: Record<PostRoute, () => Promise<{ POST: (req: NextRequest) =
   "birth-details": () => import("./birth-details/route"),
   chart: () => import("./chart/route"),
   "solar-return": () => import("./solar-return/route"),
+  "solar-return/summary": () => import("./solar-return/summary/route"),
   "chart/summary": () => import("./chart/summary/route"),
   explain: () => import("./explain/route"),
   feedback: () => import("./feedback/route"),
@@ -149,26 +151,32 @@ it("covers every route under app/api", () => {
   expect(routes).toEqual([...API_ROUTES].sort());
 });
 
-describe.each(["birth-details", "chart", "solar-return", "transits", "summary", "chart/summary", "explain"] as const)(
-  "POST /api/%s validation errors",
-  (route) => {
-    it.each(INVALID_BIRTH_DETAILS)("rejects %s with 400", async (_case, body, field) => {
-      const res = await post(route, body);
-      const json = await expectApiError(res, 400, field);
-      if (!field) expect(json.field).toBeUndefined();
-    });
+describe.each([
+  "birth-details",
+  "chart",
+  "solar-return",
+  "transits",
+  "summary",
+  "chart/summary",
+  "solar-return/summary",
+  "explain",
+] as const)("POST /api/%s validation errors", (route) => {
+  it.each(INVALID_BIRTH_DETAILS)("rejects %s with 400", async (_case, body, field) => {
+    const res = await post(route, body);
+    const json = await expectApiError(res, 400, field);
+    if (!field) expect(json.field).toBeUndefined();
+  });
 
-    it("localizes the date-range message and names the range error", async () => {
-      const json = await expectApiError(
-        await post(route, { ...valid, birthDate: "2999-01-01", language: "es" }),
-        400,
-        "birthDate"
-      );
-      expect(json.birthDateError).toBe("future");
-      expect(json.error).toMatch(/fecha de nacimiento/);
-    });
-  }
-);
+  it("localizes the date-range message and names the range error", async () => {
+    const json = await expectApiError(
+      await post(route, { ...valid, birthDate: "2999-01-01", language: "es" }),
+      400,
+      "birthDate"
+    );
+    expect(json.birthDateError).toBe("future");
+    expect(json.error).toMatch(/fecha de nacimiento/);
+  });
+});
 
 describe("POST /api/transits", () => {
   it("answers a calculation failure with 500", async () => {
@@ -199,7 +207,7 @@ describe.each([
   });
 });
 
-describe.each(["summary", "chart/summary", "explain"] as const)("POST /api/%s", (route) => {
+describe.each(["summary", "chart/summary", "solar-return/summary", "explain"] as const)("POST /api/%s", (route) => {
   // The explain route also needs the section to explain.
   const base = route === "explain" ? { ...valid, section: { kind: "wheel" } } : valid;
 
@@ -225,7 +233,9 @@ describe.each(["summary", "chart/summary", "explain"] as const)("POST /api/%s", 
   });
 
   it("answers 429 with Retry-After once a client is over its limit", async () => {
-    const headers = { "x-real-ip": `192.0.2.${{ summary: 50, "chart/summary": 51, explain: 52 }[route]}` };
+    const headers = {
+      "x-real-ip": `192.0.2.${{ summary: 50, "chart/summary": 51, explain: 52, "solar-return/summary": 53 }[route]}`,
+    };
     let res: Response | undefined;
     for (let i = 0; i < 11; i++) res = await post(route, { ...base, lat: 10 + i / 100 }, headers);
     await expectApiError(res!, 429);
