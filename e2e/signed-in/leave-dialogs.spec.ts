@@ -106,3 +106,34 @@ test("Back and Forward bring back an unsaved reading", async ({ page, db }) => {
   await expect(save).toBeVisible();
   expect(calculated).toBe(false);
 });
+
+test("Save details on Birth chart saves the details without leaving", async ({ page, db }) => {
+  await db.addProfile({ name: "Ada", is_self: true, birth_date: "1990-06-15" });
+  const readings = new SignedInReadings(page);
+
+  await page.goto("/chart");
+  await expect.poll(() => readings.shownPerson()).toBe("Ada (you)");
+  // Ada's details are saved already, so there is nothing to save.
+  await expect(page.getByRole("button", { name: labels.saveDetails, exact: true })).toBeHidden();
+
+  await readings.switchTo(labels.someoneElse);
+  await readings.fillBirthDetails("1979-11-23");
+  await readings.name.fill("Cleo");
+  await readings.submit("chart");
+  await expect.poll(() => readings.shownPerson()).toBe("Cleo");
+
+  // Next to Change details; the dialog only asks whether to save, with no way to "leave".
+  await page.getByRole("button", { name: labels.saveDetails, exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Save these birth details?" });
+  await expect(dialog.getByRole("button", { name: labels.dontSave, exact: true })).toBeHidden();
+  await dialog.getByRole("textbox", { name: /^Name/ }).fill("Cleo M.");
+  await dialog.getByRole("button", { name: labels.saveDetails, exact: true }).click();
+  await expect(dialog).toBeHidden();
+
+  await expect(page).toHaveURL("/chart");
+  await expect(page.getByRole("button", { name: labels.saveDetails, exact: true })).toBeHidden();
+  expect(await db.profiles()).toEqual([
+    expect.objectContaining({ name: "Ada", is_self: true }),
+    expect.objectContaining({ name: "Cleo M.", is_self: false, birth_date: "1979-11-23" }),
+  ]);
+});

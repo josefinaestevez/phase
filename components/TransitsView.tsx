@@ -7,11 +7,13 @@ import { ForSelfContext, personLanguage } from "@/components/ForSelf";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import NatalChartView from "@/components/NatalChartView";
 import SaveReading, { type SaveReadingHandle } from "@/components/SaveReading";
+import SaveReadingGuest from "@/components/SaveReadingGuest";
 import SiteHeader from "@/components/SiteHeader";
 import DetailsSaveMessage from "@/components/readings/DetailsSaveMessage";
 import ErrorActions from "@/components/readings/ErrorActions";
 import LeaveDialog from "@/components/readings/LeaveDialog";
 import ReadingForm from "@/components/readings/ReadingForm";
+import { Button } from "@josefinaestevez/ui";
 import ResultsBar from "@/components/readings/ResultsBar";
 import TransitsResults from "@/components/readings/TransitsResults";
 import { useArrival } from "@/components/readings/useArrival";
@@ -424,6 +426,51 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
             birthData={submittedData}
             onSwitch={(id) => leave.afterConfirm(() => switchPerson(id))}
             onChangeDetails={() => leave.afterConfirm(changeDetails)}
+            action={
+              // Kept mounted on the Birth chart tab (hidden), so what it knows about the save isn't lost.
+              <>
+                <div className={view === "transits" ? "contents" : "hidden"}>
+                  {result && opened.transits && user === null && <SaveReadingGuest />}
+                  {result && opened.transits && user && snapshot && (
+                    <SaveReading
+                      summaryEnabled={summaryEnabled}
+                      ref={saveReading}
+                      onSavedChange={setReadingSaved}
+                      onFullChange={setJournalFull}
+                      key={user.id}
+                      owner={user.id}
+                      calculatedFor={result.calculatedFor}
+                      reading={snapshot}
+                      saveAttempt={transits.saveAttempt}
+                      profileId={linkedProfile}
+                      // Wait for a pending person save, so the reading links to them.
+                      disabled={details.status === "saving"}
+                    />
+                  )}
+                </div>
+                {/* Birth chart: the birth details, which the chart is drawn from. */}
+                <div className={view === "chart" ? "contents" : "hidden"}>
+                  {user === null && <SaveReadingGuest kind="details" />}
+                  {user && unsavedKind === "chart" && (
+                    <Button
+                      size="sm"
+                      shape="rounded"
+                      className="min-h-11"
+                      disabled={details.status === "saving"}
+                      isLoading={details.status === "saving"}
+                      onClick={() => void leave.askToLeave("chart", true)}
+                    >
+                      {profilesCopy[language].saveDetails}
+                    </Button>
+                  )}
+                  {user && details.status === "saved" && (
+                    <p role="status" className="text-sm text-arcana-mist">
+                      {profilesCopy[language].saved}
+                    </p>
+                  )}
+                </div>
+              </>
+            }
           />
         )}
 
@@ -551,24 +598,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                           requestAnimationFrame(() => focus.refs.results.current?.focus());
                         })
                       }
-                    >
-                      {opened.transits && user && snapshot && (
-                        <SaveReading
-                          summaryEnabled={summaryEnabled}
-                          ref={saveReading}
-                          onSavedChange={setReadingSaved}
-                          onFullChange={setJournalFull}
-                          key={user.id}
-                          owner={user.id}
-                          calculatedFor={result.calculatedFor}
-                          reading={snapshot}
-                          saveAttempt={transits.saveAttempt}
-                          profileId={linkedProfile}
-                          // Wait for a pending person save, so the reading links to them.
-                          disabled={details.status === "saving"}
-                        />
-                      )}
-                    </TransitsResults>
+                    ></TransitsResults>
                   )}
                 </div>
 
@@ -590,6 +620,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       {leave.prompt && (
         <LeaveDialog
           kind={leave.prompt.kind}
+          saveOnly={leave.prompt.saveOnly}
           journalFull={journalFull}
           // A details save in progress holds the reading save, so it can link to that person.
           saveDisabled={details.status === "saving"}

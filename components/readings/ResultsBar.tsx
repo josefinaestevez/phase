@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { PersonSwitcher } from "@/components/ProfileFields";
 import type { Profile } from "@/lib/profiles";
@@ -18,6 +19,7 @@ export default function ResultsBar({
   birthData,
   onSwitch,
   onChangeDetails,
+  action,
 }: {
   people: Profile[];
   personId?: string;
@@ -26,6 +28,8 @@ export default function ResultsBar({
   birthData: BirthData;
   onSwitch: (id: string) => void;
   onChangeDetails: () => void;
+  /** A control beside Change details, e.g. Save reading; it may add full-width lines below. */
+  action?: ReactNode;
 }) {
   const { language, locale } = useLanguage();
   return (
@@ -42,6 +46,7 @@ export default function ResultsBar({
           </time>
           {birthData.birthTime && <> · {formatTime(birthData.birthTime, locale)}</>} · {birthData.birthPlace}
         </p>
+        {action}
         <button
           type="button"
           onClick={onChangeDetails}

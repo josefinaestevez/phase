@@ -17,7 +17,7 @@ An astrology-based reflection app: today's planetary transits against your birth
 - **Transits** (`/transits`): today's aspects from the moving planets to your natal planets, each with a description and its terms explained.
 - **Birth chart** (`/chart`): SVG wheel, planets, lunar nodes, Ascendant and Midheaven, houses in six systems and natal aspects.
 - **Explain this**: every section opens a static explanation built from the glossary, then a short AI paragraph.
-- **Plain-words overview**: an AI summary of the day or the chart, only when you press the button.
+- **Plain-words overview**: an AI summary of the day, or of the chart, only when you ask for it.
 - **A question for today**: a curated reflection question (English and Spanish, no AI) chosen from your strongest transit; not shown on someone else's reading.
 - **Glossary** (`/glossary`) and **feedback** form (`/feedback`).
 - **Optional accounts**: save birth details for yourself and others, keep transit readings in **My journal** (`/journal`), and see, edit or delete what's stored in **My data** (`/my-data`).
@@ -139,7 +139,7 @@ docs/qa/             QA reports
 
 **The AI never sees what the user typed.** The server recomputes the transits or chart and builds the prompt from those values only: no names, places or birth details reach Gemini, and there's no free text to inject. The output is validated with Zod. The trade-off is less personal writing. Google may use free-tier prompts to improve its products.
 
-**AI text is on demand, with hard limits.** Summaries need a button press and each "Explain this" paragraph loads on first open, which keeps a free-tier key within quota. Each client gets 10 requests a minute, each instance 8 model calls a minute and 200 a day, with caching and one retry within an 18 s deadline. These limits are in memory, so on serverless hosting they are best-effort per instance.
+**AI text is on demand, with hard limits.** Summaries need a press (a button, or the title row on Transits) and each "Explain this" paragraph loads on first open, which keeps a free-tier key within quota. Each client gets 10 requests a minute, each instance 8 model calls a minute and 200 a day, with caching and one retry within an 18 s deadline. These limits are in memory, so on serverless hosting they are best-effort per instance.
 
 **Authorization lives in the database.** The browser talks to Supabase with a publishable key, and row-level security decides what each account can touch; per-account caps are a database trigger, because a client-side limit could be skipped. That's why the policies and functions have their own tests (`supabase/tests/`).
 

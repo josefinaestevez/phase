@@ -22,9 +22,9 @@ export function useLeaveGuard({
   const router = useRouter();
   const unsaved = unsavedKind !== null;
   // The question is fixed when the dialog opens, so its wording and Save can't change under the reader.
-  const [prompt, setPrompt] = useState<{ resolve: (ok: boolean) => void; kind: ReadingsView }>();
-  const askToLeave = (kind = leaveQuestion(unsavedKind)) =>
-    new Promise<boolean>((resolve) => setPrompt({ resolve, kind }));
+  const [prompt, setPrompt] = useState<{ resolve: (ok: boolean) => void; kind: ReadingsView; saveOnly: boolean }>();
+  const askToLeave = (kind = leaveQuestion(unsavedKind), saveOnly = false) =>
+    new Promise<boolean>((resolve) => setPrompt({ resolve, kind, saveOnly }));
 
   function answer(ok: boolean) {
     setPrompt(undefined);

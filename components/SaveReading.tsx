@@ -104,8 +104,10 @@ export default function SaveReading({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the update sends the same props `version` encodes.
   }, [state, version, disabled, saveAttempt]);
 
+  // Rendered into the results bar (a wrapping flex row): the button or status sits beside Change
+  // details, and the help and error lines take a row of their own below.
   return (
-    <div className="mb-6 space-y-2 text-center">
+    <>
       {state.status === "saved" ? (
         <p role="status" className="text-sm text-arcana-mist">
           {copy.saved}{" "}
@@ -120,7 +122,7 @@ export default function SaveReading({
         <>
           <Button
             size="sm"
-            shape="pill"
+            shape="rounded"
             className="min-h-11"
             aria-describedby={helpId}
             onClick={save}
@@ -129,21 +131,21 @@ export default function SaveReading({
           >
             {copy.save}
           </Button>
-          <p id={helpId} className="text-xs text-arcana-mist">
+          <p id={helpId} className="order-last basis-full text-xs text-arcana-mist">
             {saveHelp(language, summaryEnabled)}
           </p>
         </>
       )}
       {(state.status === "failed" || state.status === "full") && (
-        <p role="alert" className="text-sm text-arcana-danger">
+        <p role="alert" className="order-last basis-full text-sm text-arcana-danger">
           {state.status === "full" ? copy.journalFull : copy.saveFailed}
         </p>
       )}
       {state.status === "saved" && state.failedVersion === version && (
-        <p role="alert" className="text-sm text-arcana-danger">
+        <p role="alert" className="order-last basis-full text-sm text-arcana-danger">
           {copy.syncFailed}
         </p>
       )}
-    </div>
+    </>
   );
 }

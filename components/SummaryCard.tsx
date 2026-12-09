@@ -1,6 +1,7 @@
 "use client";
 
 import { useContext, useEffect, useEffectEvent, useId, useState } from "react";
+import type { ReactNode } from "react";
 import { Card } from "@josefinaestevez/ui";
 import { summaryResponseSchema, type SummaryResponse } from "@/lib/schemas";
 import type { Language } from "@/lib/language";
@@ -39,6 +40,8 @@ interface SummaryCardProps {
   copy?: SummaryCopy;
   onUnavailable?: () => void;
   onResolved?: (data: SummaryResponse, language: Language) => void;
+  /** Inside a card of the page's own: no card or disclaimer of its own (the page shows a footnote). */
+  embedded?: boolean;
 }
 
 function LocalizedSummaryCard({
@@ -48,6 +51,7 @@ function LocalizedSummaryCard({
   onUnavailable,
   onResolved,
   body,
+  embedded,
 }: SummaryCardProps) {
   const { language, t } = usePersonLanguage();
   const forSelf = useContext(ForSelfContext);
@@ -96,37 +100,62 @@ function LocalizedSummaryCard({
   return (
     <div aria-live="polite" aria-busy={summary === "loading"}>
       {summary === "loading" && (
-        <Card className="mb-6">
+        <Wrapper embedded={embedded} className="mb-6">
           <p className="mb-4 font-sans text-xs text-arcana-muted">{displayCopy.loading}</p>
           <div className="space-y-2 motion-safe:animate-pulse" aria-hidden>
             <div className="h-3 w-2/3 rounded bg-arcana-mist/10" />
             <div className="h-3 w-full rounded bg-arcana-mist/10" />
             <div className="h-3 w-5/6 rounded bg-arcana-mist/10" />
           </div>
-        </Card>
+        </Wrapper>
       )}
-      {summary !== "loading" && summary !== "hidden" && <Summary summary={summary} copy={displayCopy} />}
+      {summary !== "loading" && summary !== "hidden" && (
+        <Summary summary={summary} copy={displayCopy} embedded={embedded} />
+      )}
     </div>
   );
+}
+
+/** The id of the page's footnote that an embedded summary's asterisk points to. */
+export const AI_NOTE_ID = "ai-note";
+
+/** A card of its own, or, when `embedded`, just a block inside the page's card. */
+export function Wrapper({
+  embedded,
+  className,
+  embeddedClassName,
+  children,
+}: {
+  embedded?: boolean;
+  className?: string;
+  embeddedClassName?: string;
+  children: ReactNode;
+}) {
+  return embedded ? <div className={embeddedClassName}>{children}</div> : <Card className={className}>{children}</Card>;
 }
 
 export function Summary({
   summary,
   copy,
   language,
+  embedded,
 }: {
   summary: SummaryResponse;
   copy: SummaryCopy;
   language?: Language;
+  /** Inside a card of the page's own: no card or disclaimer here, an asterisk points to the page's footnote. */
+  embedded?: boolean;
 }) {
   const {
     t: { summary: t },
   } = usePersonLanguage();
   const titleId = useId();
+  const Container = embedded ? EmbeddedSection : AccentCard;
   return (
-    <Card as="section" variant="accent" aria-labelledby={titleId} className="mb-6">
+    <Container titleId={titleId}>
       <h2 id={titleId} className="mb-3 font-sans text-xs font-medium uppercase tracking-widest text-arcana-accent">
         {copy.title}
+        {embedded && <span aria-hidden="true">*</span>}
       </h2>
       {summary.headline && (
         <p lang={language} className="mb-2 font-serif text-xl font-light text-arcana-parchment">
@@ -159,9 +188,27 @@ export function Summary({
         </p>
       )}
 
-      <p className="mt-4 font-sans text-xs text-arcana-muted">
-        {copy.disclaimer} {t.privacy}
-      </p>
+      {!embedded && (
+        <p className="mt-4 font-sans text-xs text-arcana-muted">
+          {copy.disclaimer} {t.privacy}
+        </p>
+      )}
+    </Container>
+  );
+}
+
+function AccentCard({ titleId, children }: { titleId: string; children: ReactNode }) {
+  return (
+    <Card as="section" variant="accent" aria-labelledby={titleId} className="mb-6">
+      {children}
     </Card>
+  );
+}
+
+function EmbeddedSection({ titleId, children }: { titleId: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={titleId} aria-describedby={AI_NOTE_ID}>
+      {children}
+    </section>
   );
 }
