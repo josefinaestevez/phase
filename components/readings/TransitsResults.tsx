@@ -11,6 +11,7 @@ import { usePersonLanguage } from "@/components/ForSelf";
 import type { Explanations } from "@/lib/explanations";
 import { journalCopy } from "@/lib/journal-copy";
 import type { BirthData, TransitResult } from "@/types";
+import ReflectionPrompt from "./ReflectionPrompt";
 import type { useTransits } from "./useTransits";
 
 /** Today's transits: the day summary, the journal controls (`children`) and the reading itself. */
@@ -71,6 +72,7 @@ export default function TransitsResults({
           </Link>
         </p>
       )}
+      <ReflectionPrompt transits={result.transits} />
       {children}
       <ExplanationsProvider body={explainBody} texts={explanations} onResolved={transits.keepExplanation}>
         <TransitReading

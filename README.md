@@ -18,6 +18,7 @@ An astrology-based reflection app: today's planetary transits against your birth
 - **Birth chart** (`/chart`): SVG wheel, planets, lunar nodes, Ascendant and Midheaven, houses in six systems and natal aspects.
 - **Explain this**: every section opens a static explanation built from the glossary, then a short AI paragraph.
 - **Plain-words overview**: an AI summary of the day or the chart, only when you press the button.
+- **A question for today**: a curated reflection question (English and Spanish, no AI) chosen from your strongest transit; not shown on someone else's reading.
 - **Glossary** (`/glossary`) and **feedback** form (`/feedback`).
 - **Optional accounts**: save birth details for yourself and others, keep transit readings in **My journal** (`/journal`), and see, edit or delete what's stored in **My data** (`/my-data`).
 - English and Spanish. Everything except accounts, AI text and feedback works with no environment variables.

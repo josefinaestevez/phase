@@ -22,6 +22,7 @@ for (const example of [
     changeDetails: "Change details",
     formTitle: "Your transits for today",
     resultsTitle: /^Your transits for /,
+    promptTitle: "A question for today",
     chartTitle: "Your birth chart",
     place: "Birth place",
     placeName: "Paris, Île-de-France, France",
@@ -56,6 +57,7 @@ for (const example of [
     changeDetails: "Cambiar datos",
     formTitle: "Tus tránsitos de hoy",
     resultsTitle: /^Tus tránsitos del /,
+    promptTitle: "Una pregunta para hoy",
     chartTitle: "Tu carta natal",
     place: "Lugar de nacimiento",
     placeName: "París, Isla de Francia, Francia",
@@ -203,6 +205,17 @@ for (const example of [
         await expect(readings.birthDate).toHaveValue(birthDate);
       });
     }
+
+    test("shows a question for today with the transits", async ({ page }) => {
+      await page.goto("/transits");
+      const readings = new ReadingsPage(page, example.language);
+      await readings.fillBirthDetails();
+      await readings.submit("transits");
+
+      const prompt = page.getByRole("region", { name: example.promptTitle, exact: true });
+      await expect(prompt).toBeVisible();
+      await expect(prompt.getByText(/\?$/)).toBeVisible();
+    });
 
     test("moves focus to the results after submitting, and to the form after Change details", async ({ page }) => {
       await page.goto("/transits");
