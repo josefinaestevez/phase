@@ -38,7 +38,12 @@ test("saves a solar return, then opens and deletes it in the journal", async ({ 
   await expect(page.getByRole("button", { name: labels.saveReading, exact: true })).toBeVisible();
   await expect(page.getByText("You saved this reading today.")).toBeHidden();
 
+  // Today's transits aren't saved, so leaving Transits asks first.
   await new AccountMenu(page).choose("My journal");
+  await page
+    .getByRole("dialog", { name: labels.leaveTransits })
+    .getByRole("button", { name: labels.dontSave, exact: true })
+    .click();
   const entry = page.getByRole("link", { name: new RegExp(`^Solar return ${year} · .* · Ada \\(you\\)$`) });
   await expect(entry).toHaveCount(1);
   await entry.click();
