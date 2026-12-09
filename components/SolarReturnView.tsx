@@ -29,6 +29,9 @@ import type { BirthData, ChartSettings } from "@/types";
 /** The solar return on screen, with the place it was cast for (null: the birthplace), for saving it. */
 export type ShownReturn = { solarReturn: SolarReturn; placeName: string | null };
 
+/** A text action beside a value, as Change details is in the results bar. */
+const textAction =
+  "inline-flex min-h-11 cursor-pointer items-center rounded-sm font-sans text-sm text-arcana-accent underline-offset-4 hover:underline focus-ring";
 const label = "font-sans text-xs font-medium uppercase tracking-widest text-arcana-muted";
 
 /**
@@ -178,7 +181,26 @@ export default function SolarReturnView({
 
           <div className="flex flex-col gap-2">
             <span className={label}>{t.place}</span>
-            {changingPlace ? (
+            <div className="flex flex-wrap items-center gap-x-4">
+              <p className="font-sans text-sm text-arcana-parchment/90">
+                {place?.displayName ?? birthData.birthPlace}
+                {!place && <span className="text-arcana-muted"> ({t.birthplace})</span>}
+              </p>
+              <button
+                type="button"
+                aria-expanded={changingPlace}
+                onClick={() => setChangingPlace((open) => !open)}
+                className={textAction}
+              >
+                {t.changePlace}
+              </button>
+              {place && (
+                <button type="button" onClick={() => choosePlace(null)} className={textAction}>
+                  {t.useBirthplace}
+                </button>
+              )}
+            </div>
+            {changingPlace && (
               <>
                 <PlaceSearch
                   id="solar-return-place"
@@ -191,29 +213,7 @@ export default function SolarReturnView({
                   {t.placeHelp}
                 </p>
               </>
-            ) : (
-              <p className="font-sans text-sm text-arcana-parchment/90">
-                {place?.displayName ?? birthData.birthPlace}
-                {!place && <span className="text-arcana-muted"> ({t.birthplace})</span>}
-              </p>
             )}
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                shape="pill"
-                className="min-h-11"
-                aria-expanded={changingPlace}
-                onClick={() => setChangingPlace((open) => !open)}
-              >
-                {t.changePlace}
-              </Button>
-              {place && (
-                <Button variant="ghost" size="sm" shape="pill" className="min-h-11" onClick={() => choosePlace(null)}>
-                  {t.useBirthplace}
-                </Button>
-              )}
-            </div>
           </div>
         </Card>
 
