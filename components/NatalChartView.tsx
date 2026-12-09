@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Button, Card, Disclosure, cardVariants } from "@josefinaestevez/ui";
 import ApproximateMark from "@/components/ApproximateMark";
 import ChartWheel from "@/components/ChartWheel";
@@ -219,14 +219,17 @@ function houseSystemNote(chart: ChartView, t: Translations["chart"]): string {
  * Expert options, collapsed by default so they don't get in a beginner's way.
  * Every option is already in the /api/chart response, so switching is instant.
  */
-function ChartSettingsPanel({
+export function ChartSettingsPanel({
   settings,
   onChange,
   hasHouses,
+  idPrefix = "chart",
 }: {
   settings: ChartSettings;
   onChange: (settings: ChartSettings) => void;
   hasHouses: boolean;
+  /** Keeps ids and radio names apart when two charts are mounted at once (the birth chart and the solar return). */
+  idPrefix?: string;
 }) {
   const {
     t: { chart: t },
@@ -237,12 +240,12 @@ function ChartSettingsPanel({
     <Disclosure variant="card" summary={t.settings.title}>
       <p className="text-xs leading-relaxed text-arcana-muted">{t.settings.hint}</p>
       <div className="mt-4 grid gap-5 sm:grid-cols-2">
-        <fieldset disabled={!hasHouses} aria-describedby={hasHouses ? undefined : "house-system-hint"}>
+        <fieldset disabled={!hasHouses} aria-describedby={hasHouses ? undefined : `${idPrefix}-house-system-hint`}>
           <legend className="mb-2 text-xs font-medium uppercase tracking-widest text-arcana-muted">
             {t.settings.houseSystem}
           </legend>
           {!hasHouses && (
-            <p id="house-system-hint" className="mb-2 text-xs text-arcana-mist">
+            <p id={`${idPrefix}-house-system-hint`} className="mb-2 text-xs text-arcana-mist">
               {t.settings.needsBirthTime}
             </p>
           )}
@@ -251,7 +254,7 @@ function ChartSettingsPanel({
             <label key={id} className={hasHouses ? option : `${option} cursor-not-allowed opacity-60`}>
               <input
                 type="radio"
-                name="house-system"
+                name={`${idPrefix}-house-system`}
                 value={id}
                 checked={settings.houseSystem === id}
                 onChange={() => onChange({ ...settings, houseSystem: id })}
@@ -274,7 +277,7 @@ function ChartSettingsPanel({
             <label key={id} className={option}>
               <input
                 type="radio"
-                name="node-type"
+                name={`${idPrefix}-node-type`}
                 value={id}
                 checked={settings.nodeType === id}
                 onChange={() => onChange({ ...settings, nodeType: id })}
@@ -293,7 +296,7 @@ function ChartSettingsPanel({
 }
 
 /** A known time without houses means the birthplace timezone was not found. A missing time is explained by BirthTimeNotice. */
-function ChartNotes({ chart }: { chart: ChartView }) {
+export function ChartNotes({ chart }: { chart: ChartView }) {
   const {
     t: { chart: t },
   } = usePersonLanguage();
@@ -308,6 +311,9 @@ function ChartNotes({ chart }: { chart: ChartView }) {
   );
 }
 
+/** Whether the chart's sections offer "Explain this": off for charts other than the birth chart (the solar return). */
+export const ChartExplainContext = createContext(true);
+
 /** "Explain this" for a part of the chart, with the section built from the chart shown (lib/explain-sections.ts). */
 function ChartExplain({
   chart,
@@ -320,11 +326,12 @@ function ChartExplain({
   context: string;
   className?: string;
 }) {
-  const section = chartSection(chart, target);
+  const enabled = useContext(ChartExplainContext);
+  const section = enabled ? chartSection(chart, target) : null;
   return section ? <ExplainSection className={className} context={context} target={target} section={section} /> : null;
 }
 
-function Planets({ chart }: { chart: ChartView }) {
+export function Planets({ chart, idPrefix = "chart" }: { chart: ChartView; idPrefix?: string }) {
   const {
     copy,
     language,
@@ -332,8 +339,8 @@ function Planets({ chart }: { chart: ChartView }) {
     t: { chart: t },
   } = usePersonLanguage();
   return (
-    <section aria-labelledby="chart-planets">
-      <h2 id="chart-planets" className={sectionTitle}>
+    <section aria-labelledby={`${idPrefix}-planets`}>
+      <h2 id={`${idPrefix}-planets`} className={sectionTitle}>
         {t.planets}
       </h2>
       <ul
@@ -420,7 +427,7 @@ function Planets({ chart }: { chart: ChartView }) {
   );
 }
 
-function AnglesAndHouses({ chart }: { chart: ChartView }) {
+export function AnglesAndHouses({ chart, idPrefix = "chart" }: { chart: ChartView; idPrefix?: string }) {
   const {
     copy,
     language,
@@ -434,8 +441,8 @@ function AnglesAndHouses({ chart }: { chart: ChartView }) {
 
   return (
     <>
-      <section aria-labelledby="chart-angles">
-        <h2 id="chart-angles" className={sectionTitle}>
+      <section aria-labelledby={`${idPrefix}-angles`}>
+        <h2 id={`${idPrefix}-angles`} className={sectionTitle}>
           {t.angles}
         </h2>
         <div className={panel}>
@@ -460,8 +467,8 @@ function AnglesAndHouses({ chart }: { chart: ChartView }) {
         </div>
       </section>
 
-      <section aria-labelledby="chart-houses">
-        <h2 id="chart-houses" className={sectionTitle}>
+      <section aria-labelledby={`${idPrefix}-houses`}>
+        <h2 id={`${idPrefix}-houses`} className={sectionTitle}>
           {t.houses}
         </h2>
         <div className={panel}>
@@ -504,15 +511,15 @@ function AnglesAndHouses({ chart }: { chart: ChartView }) {
   );
 }
 
-function Aspects({ chart }: { chart: ChartView }) {
+export function Aspects({ chart, idPrefix = "chart" }: { chart: ChartView; idPrefix?: string }) {
   const {
     locale,
     names,
     t: { chart: t, terms },
   } = usePersonLanguage();
   return (
-    <section aria-labelledby="chart-aspects">
-      <h2 id="chart-aspects" className={sectionTitle}>
+    <section aria-labelledby={`${idPrefix}-aspects`}>
+      <h2 id={`${idPrefix}-aspects`} className={sectionTitle}>
         {t.aspects}
       </h2>
       <div className={panel}>
@@ -590,7 +597,7 @@ const TERMS = [
   "opposition",
 ] as const satisfies readonly GlossaryTerm[];
 
-function Terms() {
+export function Terms() {
   const { language, names, t } = usePersonLanguage();
   return (
     <Disclosure variant="card" summary={t.terms.toggle}>

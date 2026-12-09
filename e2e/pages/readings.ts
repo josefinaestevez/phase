@@ -10,6 +10,7 @@ const formLabels = {
     option: "Paris Île-de-France, France",
     transits: "Show my transits",
     chart: "Show my birth chart",
+    solarReturn: "Show my solar return",
   },
   es: {
     date: "Fecha de nacimiento",
@@ -18,6 +19,7 @@ const formLabels = {
     option: "París Isla de Francia, Francia",
     transits: "Mostrar mis tránsitos",
     chart: "Mostrar mi carta natal",
+    solarReturn: "Mostrar mi revolución solar",
   },
 } as const;
 
@@ -65,7 +67,7 @@ export class ReadingsPage {
     await this.placeOption.click();
   }
 
-  async submit(view: "transits" | "chart") {
+  async submit(view: "transits" | "chart" | "solarReturn") {
     await this.page.getByRole("button", { name: formLabels[this.language][view], exact: true }).click();
   }
 }

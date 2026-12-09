@@ -1,0 +1,246 @@
+"use client";
+
+import { useCallback, useContext, useEffect, useId, useMemo, useState } from "react";
+import { Button, Card } from "@josefinaestevez/ui";
+import type { GeocodeResult } from "@/app/api/geocode/route";
+import type { SolarReturnResponse } from "@/app/api/solar-return/route";
+import ChartWheel from "@/components/ChartWheel";
+import { ForSelfContext, usePersonLanguage } from "@/components/ForSelf";
+import LoadingSpinner from "@/components/LoadingSpinner";
+import {
+  AnglesAndHouses,
+  Aspects,
+  ChartExplainContext,
+  ChartNotes,
+  ChartSettingsPanel,
+  Planets,
+  Terms,
+} from "@/components/NatalChartView";
+import PlaceSearch from "@/components/PlaceSearch";
+import { chartView } from "@/lib/natal/view";
+import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
+import { formatReturnMoment, returnYears, solarReturnRequest } from "@/lib/readings/solar-return";
+import { solarReturnCopy } from "@/lib/solar-return-copy";
+import type { SolarReturn } from "@/lib/solar-return";
+import type { BirthData, ChartSettings, ChartView } from "@/types";
+
+const label = "font-sans text-xs font-medium uppercase tracking-widest text-arcana-muted";
+const select =
+  "min-h-11 w-32 rounded-lg border border-arcana-accent/20 bg-arcana-surface px-3 font-sans text-sm text-arcana-parchment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-arcana-accent";
+
+/**
+ * The solar return for the submitted birth details: the chart for the moment the Sun returns to its
+ * natal longitude, in a year the reader picks (default: the current one) and a place they can change
+ * (default: the birthplace). Fetched when the tab is first opened, and again when year or place change.
+ */
+export default function SolarReturnView({
+  birthData,
+  settings,
+  onSettingsChange,
+}: {
+  birthData: BirthData;
+  settings: ChartSettings;
+  onSettingsChange: (settings: ChartSettings) => void;
+}) {
+  const { language } = usePersonLanguage();
+  const forSelf = useContext(ForSelfContext);
+  const t = solarReturnCopy[language];
+  const yearId = useId();
+  const [state, setState] = useState<SolarReturn | "loading" | "error">("loading");
+  const [attempt, setAttempt] = useState(0);
+  // Undefined year: the current solar year, which the answer then names. Null place: the birthplace.
+  const [year, setYear] = useState<number>();
+  const [place, setPlace] = useState<GeocodeResult | null>(null);
+  const [changingPlace, setChangingPlace] = useState(false);
+  // Other details (another person, or a birth time just added) start over.
+  const [returnFor, setReturnFor] = useState(birthData);
+  if (returnFor !== birthData) {
+    setReturnFor(birthData);
+    setState("loading");
+    setYear(undefined);
+    setPlace(null);
+    setChangingPlace(false);
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), READING_REQUEST_TIMEOUT_MS);
+    let active = true;
+    fetch("/api/solar-return", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(solarReturnRequest(birthData, year, place)),
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        const json = (await res.json().catch(() => null)) as SolarReturnResponse | null;
+        if (!res.ok || !json?.data) throw new Error(json?.error);
+        if (active) setState(json.data);
+      })
+      .catch(() => {
+        if (active) setState("error");
+      })
+      .finally(() => clearTimeout(timer));
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [birthData, year, place, attempt]);
+
+  const retry = useCallback(() => {
+    setState("loading");
+    setAttempt((n) => n + 1);
+  }, []);
+  const chooseYear = (next: number) => {
+    setState("loading");
+    setYear(next);
+  };
+  const choosePlace = (next: GeocodeResult | null) => {
+    setState("loading");
+    setPlace(next);
+    setChangingPlace(false);
+  };
+
+  const shownYear = year ?? (typeof state === "object" ? state.year : undefined);
+  const years = useMemo(() => {
+    const listed = returnYears(birthData.birthDate);
+    // The default year always shows, even where the list wouldn't have it (someone born this year).
+    return shownYear === undefined || listed.includes(shownYear)
+      ? listed
+      : [...listed, shownYear].sort((a, b) => b - a);
+  }, [birthData.birthDate, shownYear]);
+  const view = useMemo(() => (typeof state === "object" ? chartView(state.chart, settings) : null), [state, settings]);
+
+  return (
+    <ChartExplainContext.Provider value={false}>
+      <div className="space-y-10">
+        <p className="font-sans text-sm leading-relaxed text-arcana-mist">{t.intro(forSelf)}</p>
+
+        <Card className="space-y-5 p-5 sm:p-6">
+          <div className="flex flex-col gap-2">
+            <label htmlFor={yearId} className={label}>
+              {t.year}
+            </label>
+            <select
+              id={yearId}
+              className={select}
+              value={shownYear ?? ""}
+              disabled={shownYear === undefined && state === "loading"}
+              onChange={(event) => chooseYear(Number(event.target.value))}
+            >
+              {shownYear === undefined && <option value="" />}
+              {years.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <span className={label}>{t.place}</span>
+            {changingPlace ? (
+              <>
+                <PlaceSearch
+                  id="solar-return-place"
+                  placeholder={t.placeLabel}
+                  describedBy="solar-return-place-help"
+                  onSelect={choosePlace}
+                  onClear={() => {}}
+                />
+                <p id="solar-return-place-help" className="font-sans text-xs text-arcana-muted">
+                  {t.placeHelp}
+                </p>
+              </>
+            ) : (
+              <p className="font-sans text-sm text-arcana-parchment/90">
+                {place?.displayName ?? birthData.birthPlace}
+                {!place && <span className="text-arcana-muted"> ({t.birthplace})</span>}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <Button variant="ghost" size="sm" shape="pill" onClick={() => setChangingPlace((open) => !open)}>
+                {t.changePlace}
+              </Button>
+              {place && (
+                <Button variant="ghost" size="sm" shape="pill" onClick={() => choosePlace(null)}>
+                  {t.useBirthplace}
+                </Button>
+              )}
+            </div>
+          </div>
+        </Card>
+
+        {state === "loading" && <LoadingSpinner label={t.loading} />}
+
+        {state === "error" && (
+          <div className="text-center" role="alert">
+            <p className="mb-6 font-sans text-sm text-arcana-mist">{t.error}</p>
+            <Button variant="ghost" shape="pill" onClick={retry}>
+              {t.retry}
+            </Button>
+          </div>
+        )}
+
+        {typeof state === "object" && view && (
+          <ReturnChart solarReturn={state} chart={view} settings={settings} onSettingsChange={onSettingsChange} />
+        )}
+      </div>
+    </ChartExplainContext.Provider>
+  );
+}
+
+function ReturnChart({
+  solarReturn,
+  chart,
+  settings,
+  onSettingsChange,
+}: {
+  solarReturn: SolarReturn;
+  chart: ChartView;
+  settings: ChartSettings;
+  onSettingsChange: (settings: ChartSettings) => void;
+}) {
+  const { language, locale, t: base } = usePersonLanguage();
+  const t = solarReturnCopy[language];
+  return (
+    <div className="space-y-10">
+      <div>
+        <h2 className="mb-1 font-sans text-xs font-medium uppercase tracking-widest text-arcana-muted">
+          {t.momentLabel}
+        </h2>
+        <p className="font-serif text-lg text-arcana-parchment">
+          {formatReturnMoment(solarReturn.moment, solarReturn.timezone, locale)}
+        </p>
+        {solarReturn.approximate && (
+          <p
+            role="note"
+            className="mt-3 rounded-lg border border-arcana-accent/20 bg-arcana-accent/5 px-4 py-3 font-sans text-xs leading-relaxed text-arcana-parchment/80"
+          >
+            {t.approximate}
+          </p>
+        )}
+      </div>
+
+      <figure>
+        <ChartWheel chart={chart} label={chart.houses ? t.wheelLabel : t.wheelLabelNoHouses} />
+        <figcaption className="mt-3 text-center font-sans text-xs text-arcana-muted">
+          {chart.angles ? base.chart.wheelLegend : base.chart.wheelLegendNoHouses}
+        </figcaption>
+      </figure>
+
+      <ChartSettingsPanel
+        settings={settings}
+        onChange={onSettingsChange}
+        hasHouses={Boolean(chart.houses)}
+        idPrefix="solar-return"
+      />
+      <ChartNotes chart={chart} />
+      <Planets chart={chart} idPrefix="solar-return" />
+      {chart.angles && chart.houses && <AnglesAndHouses chart={chart} idPrefix="solar-return" />}
+      <Aspects chart={chart} idPrefix="solar-return" />
+      <Terms />
+    </div>
+  );
+}
