@@ -88,6 +88,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const owner = user?.id;
 
   const [pageState, setPageState] = useState<PageState>("form");
+  // The results bar's slot for a page's own text actions (the Solar return's Change place).
+  const [barSlot, setBarSlot] = useState<HTMLElement | null>(null);
   const [submittedData, setSubmittedData] = useState<BirthData | null>(null);
   const [submittedName, setSubmittedName] = useState<string>();
   // The saved person selected at submit, and the one whose exact details produced this result, if any.
@@ -462,6 +464,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
             birthData={submittedData}
             onSwitch={(id) => leave.afterConfirm(() => switchPerson(id))}
             onChangeDetails={() => leave.afterConfirm(changeDetails)}
+            onActionSlot={setBarSlot}
             renderAction={(noteTarget) => (
               // Kept mounted on the Birth chart tab (hidden), so what it knows about the save isn't lost.
               <>
@@ -674,6 +677,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                     <SolarReturnView
                       birthData={submittedData}
                       summaryEnabled={summaryEnabled}
+                      // The place is changed from the results bar, like the details; only while this tab shows.
+                      placeSlot={view === "solar-return" ? barSlot : null}
                       settings={chartSettings}
                       onSettingsChange={setChartSettings}
                       onResult={setShownReturn}
