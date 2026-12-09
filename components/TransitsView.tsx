@@ -7,7 +7,8 @@ import { ForSelfContext, personLanguage } from "@/components/ForSelf";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import NatalChartView from "@/components/NatalChartView";
 import SaveReading, { type SaveReadingHandle } from "@/components/SaveReading";
-import SolarReturnView from "@/components/SolarReturnView";
+import SaveSolarReturn from "@/components/SaveSolarReturn";
+import SolarReturnView, { type ShownReturn } from "@/components/SolarReturnView";
 import SaveReadingGuest from "@/components/SaveReadingGuest";
 import SiteHeader from "@/components/SiteHeader";
 import DetailsSaveMessage from "@/components/readings/DetailsSaveMessage";
@@ -26,7 +27,7 @@ import { useScreenFocus } from "@/components/readings/useScreenFocus";
 import { useTransits } from "@/components/readings/useTransits";
 import { useAuthUser } from "@/components/useAuthUser";
 import { useProfiles } from "@/components/useProfiles";
-import { readingSnapshot } from "@/lib/journal";
+import { readingSnapshot, solarReturnSnapshot } from "@/lib/journal";
 import { DEFAULT_SETTINGS } from "@/lib/natal/view";
 import { NEW_PROFILE, profileBirthData, sameBirthDetails, type Profile } from "@/lib/profiles";
 import { profilesCopy } from "@/lib/profiles-copy";
@@ -150,6 +151,15 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
         ? readingSnapshot(result, submittedData, transits.shownSummary, transits.explanations)
         : null,
     [user, result, submittedData, savedToday, transits.shownSummary, transits.explanations]
+  );
+  // The solar return on screen, for the Save button; its snapshot is what the journal keeps.
+  const [shownReturn, setShownReturn] = useState<ShownReturn | null>(null);
+  const returnSnapshot = useMemo(
+    () =>
+      shownReturn && submittedData
+        ? solarReturnSnapshot(shownReturn.solarReturn, submittedData, shownReturn.placeName)
+        : null,
+    [shownReturn, submittedData]
   );
   // Ask before anything replaces or leaves what this page shows and isn't saved (see unsavedOnPage).
   const [readingSaved, setReadingSaved] = useState(false);
@@ -462,11 +472,25 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                     />
                   )}
                 </div>
+                {/* Solar return: the return shown, kept as it is; each year and place is its own reading. */}
+                <div className={view === "solar-return" ? "contents" : "hidden"}>
+                  {returnSnapshot && opened["solar-return"] && user === null && (
+                    <SaveReadingGuest kind="solar-return" noteTarget={view === "solar-return" ? noteTarget : null} />
+                  )}
+                  {returnSnapshot && opened["solar-return"] && user && (
+                    <SaveSolarReturn
+                      key={`${user.id}|${returnSnapshot.detailsKey}|${returnSnapshot.year}|${returnSnapshot.placeName}`}
+                      owner={user.id}
+                      snapshot={returnSnapshot}
+                      profileId={linkedProfile}
+                      disabled={details.status === "saving"}
+                      noteTarget={view === "solar-return" ? noteTarget : null}
+                    />
+                  )}
+                </div>
                 {/* Birth chart: the birth details, which the chart is drawn from. */}
                 <div className={view !== "transits" ? "contents" : "hidden"}>
-                  {user === null && (
-                    <SaveReadingGuest kind="details" noteTarget={view !== "transits" ? noteTarget : null} />
-                  )}
+                  {user === null && view === "chart" && <SaveReadingGuest kind="details" noteTarget={noteTarget} />}
                   {user && unsavedKind === "chart" && (
                     <Button
                       size="sm"
@@ -632,6 +656,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                       birthData={submittedData}
                       settings={chartSettings}
                       onSettingsChange={setChartSettings}
+                      onResult={setShownReturn}
                     />
                   )}
                 </div>

@@ -4,7 +4,7 @@ export const journalCopy = {
   en: {
     title: "My journal",
     readingTitle: "Saved reading",
-    intro: "Revisit the transit readings you’ve chosen to save.",
+    intro: "Revisit the transit readings and solar returns you’ve chosen to save.",
     empty: "You haven’t saved any readings yet.",
     noMore: "No more readings here.",
     savedToday: "You saved this reading today.",
@@ -20,6 +20,16 @@ export const journalCopy = {
     saveHelpWithSummary:
       "Saves these transits, and any summary and explanations shown, to your journal, with today’s date. It includes the planet positions at birth, which can reveal the birth date, so delete the reading too if you no longer want it kept.",
     saveSignIn: "Sign in or create an account to save this reading to your journal.",
+    solarReturn: {
+      save: "Save solar return",
+      saved: "Solar return saved.",
+      saveSignIn: "Sign in or create an account to save this solar return to your journal.",
+      saveHelp:
+        "Saves this solar return to your journal, dated by its return moment. The Sun in it sits where it was at birth, which can reveal the birthday, so delete it too if you no longer want it kept.",
+      label: (year: number) => `Solar return ${year}`,
+      // The row's date, as the journal names a row to delete it.
+      deleteRow: (label: string) => `Delete ${label}`,
+    },
     saveFailed: "Couldn’t save this reading. Try again.",
     journalFull: "Your journal is full. Delete a reading to save a new one.",
     readFailed: "Couldn’t open this reading.",
@@ -49,7 +59,7 @@ export const journalCopy = {
   es: {
     title: "Mi diario",
     readingTitle: "Lectura guardada",
-    intro: "Vuelve a las lecturas de tránsitos que has elegido guardar.",
+    intro: "Vuelve a las lecturas de tránsitos y a las revoluciones solares que has elegido guardar.",
     empty: "Todavía no has guardado ninguna lectura.",
     noMore: "No hay más lecturas aquí.",
     savedToday: "Has guardado esta lectura hoy.",
@@ -64,6 +74,15 @@ export const journalCopy = {
     saveHelpWithSummary:
       "Guarda estos tránsitos, y el resumen y las explicaciones que aparezcan, en tu diario, con la fecha de hoy. Incluye las posiciones de los planetas al nacer, que pueden revelar la fecha de nacimiento: elimina también la lectura si ya no quieres guardarla.",
     saveSignIn: "Inicia sesión o crea una cuenta para guardar esta lectura en tu diario.",
+    solarReturn: {
+      save: "Guardar revolución solar",
+      saved: "Revolución solar guardada.",
+      saveSignIn: "Inicia sesión o crea una cuenta para guardar esta revolución solar en tu diario.",
+      saveHelp:
+        "Guarda esta revolución solar en tu diario, con la fecha de su momento de retorno. El Sol está donde estaba al nacer, lo que puede revelar el cumpleaños, así que bórrala también si ya no quieres conservarla.",
+      label: (year: number) => `Revolución solar ${year}`,
+      deleteRow: (label: string) => `Borrar ${label}`,
+    },
     saveFailed: "No hemos podido guardar esta lectura. Inténtalo de nuevo.",
     journalFull: "Tu diario está lleno. Elimina una lectura para guardar una nueva.",
     readFailed: "No hemos podido abrir esta lectura.",

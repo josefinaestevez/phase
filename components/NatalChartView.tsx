@@ -296,7 +296,7 @@ export function ChartSettingsPanel({
 }
 
 /** A known time without houses means the birthplace timezone was not found. A missing time is explained by BirthTimeNotice. */
-export function ChartNotes({ chart }: { chart: ChartView }) {
+function ChartNotes({ chart }: { chart: ChartView }) {
   const {
     t: { chart: t },
   } = usePersonLanguage();

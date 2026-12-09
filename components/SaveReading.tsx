@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { Button } from "@josefinaestevez/ui";
 import { useLanguage } from "@/components/LanguageProvider";
 import { journalCopy, saveHelp } from "@/lib/journal-copy";
-import type { ReadingSaveAttempt, ReadingSnapshot } from "@/lib/journal";
+import type { ReadingSaveAttempt, ReadingSnapshot, SavedSnapshot } from "@/lib/journal";
 import { updateReading, upsertReading } from "@/lib/supabase/readings";
 
 export type SaveReadingHandle = {
@@ -33,7 +33,7 @@ export default function SaveReading({
   ref?: Ref<SaveReadingHandle>;
   owner: string;
   calculatedFor: string;
-  reading: ReadingSnapshot;
+  reading: SavedSnapshot;
   saveAttempt: ReadingSaveAttempt;
   /** The saved person these exact details belong to, if any. */
   profileId?: string;
@@ -46,6 +46,16 @@ export default function SaveReading({
   const { language } = useLanguage();
   const copy = journalCopy[language];
   const helpId = useId();
+  // A solar return is worded for itself, and has no summary yet.
+  const isReturn = "kind" in reading;
+  const words = isReturn
+    ? {
+        save: copy.solarReturn.save,
+        saved: copy.solarReturn.saved,
+        help: copy.solarReturn.saveHelp,
+      }
+    : { save: copy.save, saved: copy.saved, help: saveHelp(language, summaryEnabled) };
+  const readingSummary = "summary" in reading ? reading.summary : undefined;
   const [state, setState] = useState<
     | { status: "idle" | "saving" | "failed" | "full" }
     | { status: "saved"; id: string; version: string; failedVersion?: string; summary?: ReadingSnapshot["summary"] }
@@ -67,7 +77,7 @@ export default function SaveReading({
       profile_id: profileId ?? null,
     });
     if (outcome === "saved") {
-      setState({ status: "saved", id, version, summary: reading.summary });
+      setState({ status: "saved", id, version, summary: readingSummary });
       return true;
     }
     setState({ status: outcome });
@@ -88,10 +98,10 @@ export default function SaveReading({
     if (state.status !== "saved" || disabled || syncing.current) return;
     if (state.version === version || state.failedVersion === version) return;
     const { id } = state;
-    const summary = reading.summary ?? state.summary;
+    const summary = readingSummary ?? state.summary;
     syncing.current = true;
     // A summary hidden by a language switch stays in the saved reading; a new one replaces it.
-    const merged = reading.summary || !state.summary ? reading : { ...reading, summary: state.summary };
+    const merged = readingSummary || !state.summary || isReturn ? reading : { ...reading, summary: state.summary };
     updateReading(owner, id, { reading: merged, profile_id: profileId ?? null })
       .then((outcome) => {
         if (outcome === "saved") return setState({ status: "saved", id, version, summary });
@@ -114,7 +124,7 @@ export default function SaveReading({
     <>
       {state.status === "saved" ? (
         <p role="status" className="text-sm text-arcana-mist">
-          {copy.saved}
+          {words.saved}
         </p>
       ) : (
         <>
@@ -127,11 +137,11 @@ export default function SaveReading({
             disabled={disabled}
             isLoading={state.status === "saving"}
           >
-            {copy.save}
+            {words.save}
           </Button>
           {note(
             <p id={helpId} className="text-xs text-arcana-mist">
-              {saveHelp(language, summaryEnabled)}
+              {words.help}
             </p>
           )}
         </>

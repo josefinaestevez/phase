@@ -11,7 +11,6 @@ import {
   AnglesAndHouses,
   Aspects,
   ChartExplainContext,
-  ChartNotes,
   ChartSettingsPanel,
   Planets,
   Terms,
@@ -22,7 +21,10 @@ import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
 import { formatReturnMoment, returnYears, solarReturnRequest } from "@/lib/readings/solar-return";
 import { solarReturnCopy } from "@/lib/solar-return-copy";
 import type { SolarReturn } from "@/lib/solar-return";
-import type { BirthData, ChartSettings, ChartView } from "@/types";
+import type { BirthData, ChartSettings } from "@/types";
+
+/** The solar return on screen, with the place it was cast for (null: the birthplace), for saving it. */
+export type ShownReturn = { solarReturn: SolarReturn; placeName: string | null };
 
 const label = "font-sans text-xs font-medium uppercase tracking-widest text-arcana-muted";
 const select =
@@ -37,10 +39,13 @@ export default function SolarReturnView({
   birthData,
   settings,
   onSettingsChange,
+  onResult,
 }: {
   birthData: BirthData;
   settings: ChartSettings;
   onSettingsChange: (settings: ChartSettings) => void;
+  /** Told what's on screen (null while it loads or after a failure), so the page can save it. */
+  onResult?: (shown: ShownReturn | null) => void;
 }) {
   const { language } = usePersonLanguage();
   const forSelf = useContext(ForSelfContext);
@@ -110,7 +115,9 @@ export default function SolarReturnView({
       ? listed
       : [...listed, shownYear].sort((a, b) => b - a);
   }, [birthData.birthDate, shownYear]);
-  const view = useMemo(() => (typeof state === "object" ? chartView(state.chart, settings) : null), [state, settings]);
+  useEffect(() => {
+    onResult?.(typeof state === "object" ? { solarReturn: state, placeName: place?.displayName ?? null } : null);
+  }, [state, place, onResult]);
 
   return (
     <ChartExplainContext.Provider value={false}>
@@ -183,64 +190,73 @@ export default function SolarReturnView({
           </div>
         )}
 
-        {typeof state === "object" && view && (
-          <ReturnChart solarReturn={state} chart={view} settings={settings} onSettingsChange={onSettingsChange} />
+        {typeof state === "object" && (
+          <SolarReturnChart solarReturn={state} settings={settings} onSettingsChange={onSettingsChange} />
         )}
       </div>
     </ChartExplainContext.Provider>
   );
 }
 
-function ReturnChart({
+/** A solar return on screen, or opened from the journal: its moment, wheel and positions. */
+export function SolarReturnChart({
   solarReturn,
-  chart,
   settings,
   onSettingsChange,
 }: {
   solarReturn: SolarReturn;
-  chart: ChartView;
   settings: ChartSettings;
   onSettingsChange: (settings: ChartSettings) => void;
 }) {
   const { language, locale, t: base } = usePersonLanguage();
   const t = solarReturnCopy[language];
+  const chart = useMemo(() => chartView(solarReturn.chart, settings), [solarReturn, settings]);
   return (
-    <div className="space-y-10">
-      <div>
-        <h2 className="mb-1 font-sans text-xs font-medium uppercase tracking-widest text-arcana-muted">
-          {t.momentLabel}
-        </h2>
-        <p className="font-serif text-lg text-arcana-parchment">
-          {formatReturnMoment(solarReturn.moment, solarReturn.timezone, locale)}
-        </p>
-        {solarReturn.approximate && (
+    <ChartExplainContext.Provider value={false}>
+      <div className="space-y-10">
+        <div>
+          <h2 className="mb-1 font-sans text-xs font-medium uppercase tracking-widest text-arcana-muted">
+            {t.momentLabel}
+          </h2>
+          <p className="font-serif text-lg text-arcana-parchment">
+            {formatReturnMoment(solarReturn.moment, solarReturn.timezone, locale)}
+          </p>
+          {solarReturn.approximate && (
+            <p
+              role="note"
+              className="mt-3 rounded-lg border border-arcana-accent/20 bg-arcana-accent/5 px-4 py-3 font-sans text-xs leading-relaxed text-arcana-parchment/80"
+            >
+              {t.approximate}
+            </p>
+          )}
+        </div>
+
+        <figure>
+          <ChartWheel chart={chart} label={chart.houses ? t.wheelLabel : t.wheelLabelNoHouses} />
+          <figcaption className="mt-3 text-center font-sans text-xs text-arcana-muted">
+            {chart.angles ? base.chart.wheelLegend : base.chart.wheelLegendNoHouses}
+          </figcaption>
+        </figure>
+
+        <ChartSettingsPanel
+          settings={settings}
+          onChange={onSettingsChange}
+          hasHouses={Boolean(chart.houses)}
+          idPrefix="solar-return"
+        />
+        {!chart.houses && (
           <p
             role="note"
-            className="mt-3 rounded-lg border border-arcana-accent/20 bg-arcana-accent/5 px-4 py-3 font-sans text-xs leading-relaxed text-arcana-parchment/80"
+            className="rounded-lg border border-arcana-accent/20 bg-arcana-accent/5 px-4 py-3 font-sans text-xs leading-relaxed text-arcana-parchment/80"
           >
-            {t.approximate}
+            {t.noHouses}
           </p>
         )}
+        <Planets chart={chart} idPrefix="solar-return" />
+        {chart.angles && chart.houses && <AnglesAndHouses chart={chart} idPrefix="solar-return" />}
+        <Aspects chart={chart} idPrefix="solar-return" />
+        <Terms />
       </div>
-
-      <figure>
-        <ChartWheel chart={chart} label={chart.houses ? t.wheelLabel : t.wheelLabelNoHouses} />
-        <figcaption className="mt-3 text-center font-sans text-xs text-arcana-muted">
-          {chart.angles ? base.chart.wheelLegend : base.chart.wheelLegendNoHouses}
-        </figcaption>
-      </figure>
-
-      <ChartSettingsPanel
-        settings={settings}
-        onChange={onSettingsChange}
-        hasHouses={Boolean(chart.houses)}
-        idPrefix="solar-return"
-      />
-      <ChartNotes chart={chart} />
-      <Planets chart={chart} idPrefix="solar-return" />
-      {chart.angles && chart.houses && <AnglesAndHouses chart={chart} idPrefix="solar-return" />}
-      <Aspects chart={chart} idPrefix="solar-return" />
-      <Terms />
-    </div>
+    </ChartExplainContext.Provider>
   );
 }

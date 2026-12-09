@@ -17,11 +17,11 @@ An astrology-based reflection app: today's planetary transits against your birth
 - **Transits** (`/transits`): today's aspects from the moving planets to your natal planets, each with a description and its terms explained.
 - **Birth chart** (`/chart`): SVG wheel, planets, lunar nodes, Ascendant and Midheaven, houses in six systems and natal aspects.
 - **What this means**: every section opens a static explanation built from the glossary, then a short AI paragraph.
-- **Solar return** (`/solar-return`): the chart for the exact moment the Sun returns to its natal longitude in a year you pick, cast for the birthplace or another place, with the wheel, planets, houses and aspects. No comparison with the birth chart yet.
+- **Solar return** (`/solar-return`): the chart for the exact moment the Sun returns to its natal longitude in a year you pick, cast for the birthplace or another place, with the wheel, planets, houses and aspects. Signed-in readers can save a return to the journal (each year and place is its own entry). No comparison with the birth chart yet.
 - **Plain-words overview**: an AI summary of the day, or of the chart, only when you ask for it.
 - **A question for today**: a curated reflection question (English and Spanish, no AI) chosen from your strongest transit; not shown on someone else's reading.
 - **Glossary** (`/glossary`) and **feedback** form (`/feedback`).
-- **Optional accounts**: save birth details for yourself and others, keep transit readings in **My journal** (`/journal`), and see, edit or delete what's stored in **My data** (`/my-data`).
+- **Optional accounts**: save birth details for yourself and others, keep transit readings and solar returns in **My journal** (`/journal`), and see, edit or delete what's stored in **My data** (`/my-data`).
 - English and Spanish. Everything except accounts, AI text and feedback works with no environment variables.
 
 Transits are meant for reflection, not prediction.

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { explanationsSchema, readingExplanations, type Explanations } from "@/lib/explanations";
 import { summaryResponseSchema } from "@/lib/schemas";
 import { ZODIAC_SIGNS } from "@/lib/zodiac";
+import type { SolarReturn } from "@/lib/solar-return";
 import type { BirthData, TransitResult } from "@/types";
 import { randomUuid } from "./uuid";
 
@@ -53,6 +54,86 @@ export const readingSnapshotSchema = z.object({
 });
 
 export type ReadingSnapshot = z.infer<typeof readingSnapshotSchema>;
+
+const nodeContact = z.object({ id: z.string(), planet, node: z.enum(["North Node", "South Node"]), orb: z.number() });
+const nodeLongitudes = z.object({
+  north: z.number(),
+  south: z.number(),
+  contacts: z.array(nodeContact).max(20),
+});
+const houseSystem = z.enum(["placidus", "koch", "whole-sign", "equal", "porphyry", "regiomontanus"]);
+const houses = z.object({
+  requested: houseSystem,
+  system: houseSystem,
+  fallback: z.boolean(),
+  cusps: z.array(z.number()).length(12),
+});
+
+/** The solar return chart as /api/solar-return computes it, so a saved return opens without calculating. */
+const returnChart = z.object({
+  planets: z
+    .array(position.extend({ retrograde: z.boolean(), house: z.number().int().min(1).max(12).optional() }))
+    .max(10),
+  aspects: z
+    .array(
+      z.object({
+        id: z.string(),
+        planetA: planet,
+        planetB: planet,
+        aspect: z.object({
+          type: z.enum(["conjunction", "sextile", "square", "trine", "opposition"]),
+          orb: z.number(),
+        }),
+      })
+    )
+    .max(100),
+  nodes: z.object({ true: nodeLongitudes, mean: nodeLongitudes }),
+  angles: z.object({ ascendant: z.number(), midheaven: z.number() }).optional(),
+  houses: z.record(houseSystem, houses).optional(),
+  birthTimeKnown: z.boolean(),
+  calculatedFor: z.string(),
+});
+
+/** A saved solar return: told apart from a transit reading by `kind`, which those never have. */
+export const solarReturnSnapshotSchema = z.object({
+  version: z.literal(1),
+  kind: z.literal("solar-return"),
+  year: z.number().int(),
+  /** The exact return moment (UTC), and the zone of the place it was cast for, to show it in local time. */
+  moment: readingDateSchema,
+  timezone: z.string().max(100),
+  approximate: z.boolean(),
+  /** The name of the place when the reader changed it; null for the birthplace, whose name isn't kept. */
+  placeName: z.string().max(300).nullable(),
+  detailsKey: z
+    .string()
+    .regex(/^[0-9a-f]{14}$/)
+    .optional(),
+  chart: returnChart,
+});
+
+export type SolarReturnSnapshot = z.infer<typeof solarReturnSnapshotSchema>;
+/** What a journal row can hold. */
+export type SavedSnapshot = ReadingSnapshot | SolarReturnSnapshot;
+
+/** The snapshot of a solar return as shown: with no raw birth details, like a transit reading's. */
+export function solarReturnSnapshot(
+  solarReturn: SolarReturn,
+  birthData: BirthData,
+  placeName: string | null
+): SolarReturnSnapshot {
+  return {
+    version: 1,
+    kind: "solar-return",
+    year: solarReturn.year,
+    moment: solarReturn.moment,
+    timezone: solarReturn.timezone,
+    approximate: solarReturn.approximate,
+    placeName,
+    detailsKey: birthDetailsKey(birthData),
+    chart: solarReturn.chart,
+  };
+}
 
 /** Reuse the journal ID even if the save button unmounts while a request is in flight. */
 export function createReadingSaveAttempt() {

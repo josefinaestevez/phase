@@ -50,6 +50,13 @@ export class Database {
     return data;
   }
 
+  /** A reading's stored snapshot, as saved. */
+  async readingSnapshot(id: string): Promise<Record<string, unknown>> {
+    const { data, error } = await this.admin.from("phase_saved_readings").select("reading").eq("id", id).single();
+    if (error) throw error;
+    return data.reading as Record<string, unknown>;
+  }
+
   /** The summary saved with a reading, if any. */
   async readingSummary(id: string): Promise<unknown> {
     const { data, error } = await this.admin.from("phase_saved_readings").select("reading").eq("id", id).single();
