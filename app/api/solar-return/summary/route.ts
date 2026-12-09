@@ -1,0 +1,87 @@
+import { NextResponse } from "next/server";
+import { isGeminiConfigured } from "@/lib/gemini";
+import { summaryForSelf, summaryLanguage } from "@/lib/language";
+import { chartView, parseChartSettings } from "@/lib/natal/view";
+import { TtlCache, WindowRateLimiter, rateLimit } from "@/lib/rate-limit";
+import type { SummaryResponse } from "@/lib/schemas";
+import { computeSolarReturn, currentSolarReturnYear } from "@/lib/solar-return";
+import { readSolarReturnExtras } from "@/lib/solar-return-request";
+import {
+  SOLAR_RETURN_SUMMARY_CACHE_TTL_MS,
+  generateSolarReturnSummary,
+  solarReturnSummaryCacheKey,
+} from "@/lib/solar-return-summary";
+import { summaryErrorResponse, summaryUnavailable } from "@/lib/summary-http";
+import { buildBirthDate } from "@/lib/transits/ephemeris-provider";
+import { validateTransitRequest, validationErrorBody } from "@/lib/validation";
+
+const MAX_CACHED_SUMMARIES = 500;
+
+// Same per-client limits as the other summary routes; the instance-wide Gemini caps in lib/gemini.ts
+// are shared by all of them, so this adds no extra budget.
+const limiter = new WindowRateLimiter(10, 60_000);
+const unidentifiedLimiter = new WindowRateLimiter(5, 60_000);
+const cache = new TtlCache<SummaryResponse>(MAX_CACHED_SUMMARIES, SOLAR_RETURN_SUMMARY_CACHE_TTL_MS);
+const inFlight = new Map<string, Promise<SummaryResponse>>();
+
+/**
+ * POST /api/solar-return/summary: plain-language summary of a solar return, for the same body as
+ * /api/solar-return plus the chart settings. Only requested when the reader asks for it.
+ */
+export async function POST(request: Request): Promise<NextResponse> {
+  if (!isGeminiConfigured()) return summaryUnavailable();
+
+  const body: unknown = await request.json().catch(() => undefined);
+  const validation = validateTransitRequest(body);
+  const language = summaryLanguage(body);
+  const forSelf = summaryForSelf(body);
+  if (!validation.ok) {
+    return NextResponse.json(validationErrorBody(validation), { status: 400 });
+  }
+  if (!language || forSelf === null) {
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
+  const settings = parseChartSettings(body);
+  if (!settings) {
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
+  const now = new Date();
+  const extras = readSolarReturnExtras(body, validation.data, now, language);
+  if ("error" in extras) {
+    return NextResponse.json({ error: extras.error, field: extras.field }, { status: 400 });
+  }
+
+  // Casting the return is cheap (milliseconds), and the cache key depends on the house system actually used.
+  let year: number;
+  let view: ReturnType<typeof chartView>;
+  try {
+    year = extras.year ?? currentSolarReturnYear(buildBirthDate(validation.data), now);
+    view = chartView(computeSolarReturn(validation.data, year, extras.place).chart, settings);
+  } catch (err) {
+    console.error("[/api/solar-return/summary] Calculation failed:", err);
+    return NextResponse.json({ error: "Failed to calculate your solar return. Please try again." }, { status: 500 });
+  }
+  const key = solarReturnSummaryCacheKey(validation.data, year, extras.place, view, language, forSelf);
+  const cached = cache.get(key);
+  if (cached) return NextResponse.json(cached);
+
+  let pending = inFlight.get(key);
+  if (!pending) {
+    const limited = rateLimit(request, limiter, unidentifiedLimiter);
+    if (limited) return limited;
+
+    pending = generateSolarReturnSummary(view, year, undefined, language, forSelf)
+      .then((summary) => {
+        cache.set(key, summary);
+        return summary;
+      })
+      .finally(() => inFlight.delete(key));
+    inFlight.set(key, pending);
+  }
+
+  try {
+    return NextResponse.json(await pending);
+  } catch (err) {
+    return summaryErrorResponse(err, "Solar return summary");
+  }
+}

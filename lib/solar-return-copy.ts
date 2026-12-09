@@ -28,6 +28,22 @@ export const solarReturnCopy = {
       "Chart wheel of the solar return: planets, signs, houses and aspects. The same details are listed below.",
     wheelLabelNoHouses:
       "Chart wheel of the solar return: planets, signs and aspects. The same details are listed below.",
+    summary: {
+      button: "Describe this year in plain words",
+      unavailable: "Couldn't put this year into words right now. Try again in a minute.",
+      title: "Your year in plain words",
+      loading: "Putting your year into words…",
+      disclaimer:
+        "Written by an AI, inspired by your solar return. A prompt for reflection, not a forecast of what will happen.",
+      other: {
+        button: "Describe this year in plain words",
+        unavailable: "Couldn't put this year into words right now. Try again in a minute.",
+        title: "This year in plain words",
+        loading: "Putting this year into words…",
+        disclaimer:
+          "Written by an AI, inspired by this solar return. A prompt for reflection, not a forecast of what will happen.",
+      },
+    },
   },
   es: {
     title: (forSelf: boolean) => (forSelf ? "Tu revolución solar" : "Revolución solar"),
@@ -56,5 +72,21 @@ export const solarReturnCopy = {
       "Rueda de la revolución solar con planetas, signos, casas y aspectos. Debajo se detallan los mismos datos.",
     wheelLabelNoHouses:
       "Rueda de la revolución solar con planetas, signos y aspectos. Debajo se detallan los mismos datos.",
+    summary: {
+      button: "Describir este año en palabras sencillas",
+      unavailable: "No hemos podido poner este año en palabras. Inténtalo de nuevo en un minuto.",
+      title: "Tu año en palabras sencillas",
+      loading: "Poniendo tu año en palabras…",
+      disclaimer:
+        "Escrito por una IA, inspirado en tu revolución solar. Una invitación a reflexionar, no un pronóstico de lo que va a pasar.",
+      other: {
+        button: "Describir este año en palabras sencillas",
+        unavailable: "No hemos podido poner este año en palabras. Inténtalo de nuevo en un minuto.",
+        title: "Este año en palabras sencillas",
+        loading: "Poniendo este año en palabras…",
+        disclaimer:
+          "Escrito por una IA, inspirado en esta revolución solar. Una invitación a reflexionar, no un pronóstico de lo que va a pasar.",
+      },
+    },
   },
 } as const satisfies Record<Language, unknown>;
