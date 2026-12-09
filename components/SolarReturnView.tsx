@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useContext, useEffect, useId, useMemo, useState } from "react";
-import { Button, Card } from "@josefinaestevez/ui";
+import { Button, Card, inputVariants } from "@josefinaestevez/ui";
 import type { GeocodeResult } from "@/app/api/geocode/route";
 import type { SolarReturnResponse } from "@/app/api/solar-return/route";
 import ChartWheel from "@/components/ChartWheel";
@@ -29,9 +29,10 @@ import type { BirthData, ChartSettings } from "@/types";
 /** The solar return on screen, with the place it was cast for (null: the birthplace), for saving it. */
 export type ShownReturn = { solarReturn: SolarReturn; placeName: string | null };
 
+/** A text action beside a value, as Change details is in the results bar. */
+const textAction =
+  "inline-flex min-h-11 cursor-pointer items-center rounded-sm font-sans text-sm text-arcana-accent underline-offset-4 hover:underline focus-ring";
 const label = "font-sans text-xs font-medium uppercase tracking-widest text-arcana-muted";
-const select =
-  "min-h-11 w-32 rounded-lg border border-arcana-accent/20 bg-arcana-surface px-3 font-sans text-sm text-arcana-parchment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-arcana-accent";
 
 /**
  * The solar return for the submitted birth details: the chart for the moment the Sun returns to its
@@ -151,25 +152,55 @@ export default function SolarReturnView({
             <label htmlFor={yearId} className={label}>
               {t.year}
             </label>
-            <select
-              id={yearId}
-              className={select}
-              value={shownYear ?? ""}
-              disabled={shownYear === undefined && state === "loading"}
-              onChange={(event) => chooseYear(Number(event.target.value))}
-            >
-              {shownYear === undefined && <option value="" />}
-              {years.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
+            <div className="relative w-36">
+              <select
+                id={yearId}
+                // The native arrow ignores the dark theme, so it's replaced by the chevron below.
+                className={inputVariants({ className: "min-h-11 cursor-pointer appearance-none pr-11" })}
+                value={shownYear ?? ""}
+                disabled={shownYear === undefined && state === "loading"}
+                onChange={(event) => chooseYear(Number(event.target.value))}
+              >
+                {shownYear === undefined && <option value="" />}
+                {years.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 16 16"
+                fill="none"
+                className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 stroke-current text-arcana-mist"
+              >
+                <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
+              </svg>
+            </div>
           </div>
 
           <div className="flex flex-col gap-2">
             <span className={label}>{t.place}</span>
-            {changingPlace ? (
+            <div className="flex flex-wrap items-center gap-x-4">
+              <p className="font-sans text-sm text-arcana-parchment/90">
+                {place?.displayName ?? birthData.birthPlace}
+                {!place && <span className="text-arcana-muted"> ({t.birthplace})</span>}
+              </p>
+              <button
+                type="button"
+                aria-expanded={changingPlace}
+                onClick={() => setChangingPlace((open) => !open)}
+                className={textAction}
+              >
+                {t.changePlace}
+              </button>
+              {place && (
+                <button type="button" onClick={() => choosePlace(null)} className={textAction}>
+                  {t.useBirthplace}
+                </button>
+              )}
+            </div>
+            {changingPlace && (
               <>
                 <PlaceSearch
                   id="solar-return-place"
@@ -182,22 +213,7 @@ export default function SolarReturnView({
                   {t.placeHelp}
                 </p>
               </>
-            ) : (
-              <p className="font-sans text-sm text-arcana-parchment/90">
-                {place?.displayName ?? birthData.birthPlace}
-                {!place && <span className="text-arcana-muted"> ({t.birthplace})</span>}
-              </p>
             )}
-            <div className="flex flex-wrap gap-2">
-              <Button variant="ghost" size="sm" shape="pill" onClick={() => setChangingPlace((open) => !open)}>
-                {t.changePlace}
-              </Button>
-              {place && (
-                <Button variant="ghost" size="sm" shape="pill" onClick={() => choosePlace(null)}>
-                  {t.useBirthplace}
-                </Button>
-              )}
-            </div>
           </div>
         </Card>
 
