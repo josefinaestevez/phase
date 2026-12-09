@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useId } from "react";
 import { Button, Spinner, inputVariants } from "@josefinaestevez/ui";
 import type { GeocodeResult } from "@/app/api/geocode/route";
 import type { Language } from "@/lib/language";
+import { placeDetails } from "@/lib/geo/place-labels";
 import { geocodeResponseSchema } from "@/lib/schemas";
 import { useLanguage } from "./LanguageProvider";
 
@@ -187,6 +188,8 @@ export default function PlaceSearch({
     }
   }
 
+  const details = placeDetails(suggestions, searchLanguage ?? language);
+
   const statusText =
     message?.kind === "placeBusy" && Number.isFinite(message.seconds) && message.seconds > 0
       ? copy.placeRetryAfter(
@@ -273,7 +276,8 @@ export default function PlaceSearch({
         className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-arcana-accent/20 bg-arcana-ink shadow-xl"
       >
         {suggestions.map((result, index) => {
-          const { primary, secondary } = splitDisplayName(result.displayName);
+          const primary = splitDisplayName(result.displayName).primary;
+          const secondary = details[index];
           return (
             <li
               key={result.placeId}
