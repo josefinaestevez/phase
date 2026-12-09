@@ -116,9 +116,6 @@ function LocalizedSummaryCard({
   );
 }
 
-/** The id of the page's footnote that an embedded summary's asterisk points to. */
-export const AI_NOTE_ID = "ai-note";
-
 /** A card of its own, or, when `embedded`, just a block inside the page's card. */
 export function Wrapper({
   embedded,
@@ -206,9 +203,5 @@ function AccentCard({ titleId, children }: { titleId: string; children: ReactNod
 }
 
 function EmbeddedSection({ titleId, children }: { titleId: string; children: ReactNode }) {
-  return (
-    <section aria-labelledby={titleId} aria-describedby={AI_NOTE_ID}>
-      {children}
-    </section>
-  );
+  return <section aria-labelledby={titleId}>{children}</section>;
 }

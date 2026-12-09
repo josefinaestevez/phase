@@ -430,10 +430,12 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
               // Kept mounted on the Birth chart tab (hidden), so what it knows about the save isn't lost.
               <>
                 <div className={view === "transits" ? "contents" : "hidden"}>
-                  {result && opened.transits && user === null && <SaveReadingGuest noteTarget={noteTarget} />}
+                  {result && opened.transits && user === null && (
+                    <SaveReadingGuest noteTarget={view === "transits" ? noteTarget : null} />
+                  )}
                   {result && opened.transits && user && snapshot && (
                     <SaveReading
-                      noteTarget={noteTarget}
+                      noteTarget={view === "transits" ? noteTarget : null}
                       summaryEnabled={summaryEnabled}
                       ref={saveReading}
                       onSavedChange={setReadingSaved}
@@ -451,7 +453,9 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                 </div>
                 {/* Birth chart: the birth details, which the chart is drawn from. */}
                 <div className={view === "chart" ? "contents" : "hidden"}>
-                  {user === null && <SaveReadingGuest kind="details" noteTarget={noteTarget} />}
+                  {user === null && (
+                    <SaveReadingGuest kind="details" noteTarget={view === "chart" ? noteTarget : null} />
+                  )}
                   {user && unsavedKind === "chart" && (
                     <Button
                       size="sm"

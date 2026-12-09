@@ -75,7 +75,6 @@ function LocalizedSummaryOnRequest({
         <div>
           <button
             type="button"
-            aria-expanded={false}
             onClick={() => setState("requested")}
             className="flex min-h-11 w-full items-center justify-between gap-3 rounded-sm text-left font-sans text-xs font-medium uppercase tracking-widest text-arcana-accent focus-ring"
           >

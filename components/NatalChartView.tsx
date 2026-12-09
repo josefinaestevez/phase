@@ -10,7 +10,6 @@ import { chartApproximate as approximate, chartSection } from "@/lib/explain-sec
 import { withExplanation, type ExplainTarget, type Explanations } from "@/lib/explanations";
 import { explainCopy } from "@/lib/explain-copy";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { AI_NOTE_ID } from "@/components/SummaryCard";
 import SummaryOnRequest from "@/components/SummaryOnRequest";
 import { define, type GlossaryTerm } from "@/lib/glossary";
 import GlossaryLink from "@/components/GlossaryLink";
@@ -168,7 +167,7 @@ export default function NatalChartView({
         <Aspects chart={chart} />
         <Terms />
         {summaryEnabled && summaries[`${language}-${settingsKey}-${forSelf}`] && (
-          <p id={AI_NOTE_ID} className="font-sans text-xs text-arcana-muted">
+          <p className="font-sans text-xs text-arcana-muted">
             * {chartSummary.disclaimer} {summaryT.privacy}
           </p>
         )}

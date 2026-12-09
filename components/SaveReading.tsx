@@ -76,7 +76,7 @@ export default function SaveReading({
   }
   useImperativeHandle(ref, () => ({ save }));
 
-  const note = (node: ReactNode) => (noteTarget ? createPortal(node, noteTarget) : null);
+  const note = (node: ReactNode) => (noteTarget === undefined ? node : noteTarget && createPortal(node, noteTarget));
   const saved = state.status === "saved";
   useEffect(() => onSavedChange?.(saved), [saved, onSavedChange]);
 

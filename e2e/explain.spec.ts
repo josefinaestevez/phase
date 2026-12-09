@@ -73,7 +73,6 @@ for (const example of [
       await showResults(page, "transits");
 
       const opener = page.getByRole("button", { name: example.dayTitle, exact: true });
-      await expect(opener).toHaveAttribute("aria-expanded", "false");
       // The data-use warning is there before anything is sent.
       await expect(page.getByText(translations[example.language].summary.requestNote)).toBeVisible();
       // Give a stray automatic request time to show up before checking there was none.

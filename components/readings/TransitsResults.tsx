@@ -4,7 +4,7 @@ import { useContext, type ReactNode } from "react";
 import ExplanationsProvider from "@/components/ExplanationsProvider";
 import { useLanguage } from "@/components/LanguageProvider";
 import { Card } from "@josefinaestevez/ui";
-import { AI_NOTE_ID, Summary } from "@/components/SummaryCard";
+import { Summary } from "@/components/SummaryCard";
 import SummaryOnRequest from "@/components/SummaryOnRequest";
 import TransitReading from "@/components/TransitReading";
 import { ForSelfContext, usePersonLanguage } from "@/components/ForSelf";
@@ -86,7 +86,7 @@ export default function TransitsResults({
         />
       </ExplanationsProvider>
       {aiNote && (
-        <p id={AI_NOTE_ID} className="mt-8 font-sans text-xs text-arcana-muted">
+        <p className="mt-8 font-sans text-xs text-arcana-muted">
           * {t.summary.disclaimer} {t.summary.privacy}
         </p>
       )}
