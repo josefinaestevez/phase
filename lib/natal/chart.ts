@@ -120,6 +120,35 @@ function nodeLongitudes(type: NodeType, date: Date, planets: { planet: Planet; l
 }
 
 /**
+ * Casts a chart for a moment: planets, nodes and aspects always, and angles and houses when a
+ * place is given. The natal chart and the solar return (lib/solar-return.ts) are both cast
+ * this way, so the two agree.
+ */
+export function castChart(moment: Date, place: { lat: number; lon: number } | null, timeKnown: boolean): NatalChart {
+  const frame = place ? computeAnglesAndHouses(moment, place.lat, place.lon) : null;
+
+  const planets: NatalPlanet[] = CHART_PLANETS.map((planet) => ({
+    ...longitudeToPosition(planet, getEclipticLongitude(PLANET_TO_BODY[planet], moment)),
+    retrograde: isRetrograde(planet, moment),
+  }));
+
+  return {
+    planets,
+    aspects: findNatalAspects(planets),
+    nodes: {
+      true: nodeLongitudes("true", moment, planets),
+      mean: nodeLongitudes("mean", moment, planets),
+    },
+    ...(frame && {
+      angles: { ascendant: frame.ascendant, midheaven: frame.midheaven },
+      houses: frame.houses,
+    }),
+    birthTimeKnown: timeKnown,
+    calculatedFor: moment.toISOString(),
+  };
+}
+
+/**
  * Casts the natal chart with every house system and both node conventions,
  * so the client can switch settings without another request (see
  * lib/natal/view.ts). Angles and houses need both the birth time and the
@@ -127,28 +156,7 @@ function nodeLongitudes(type: NodeType, date: Date, planets: { planet: Planet; l
  * aspects are returned (planets for local noon, as in the transits view).
  */
 export function computeNatalChart(birthData: BirthData): NatalChart {
-  const birthMoment = buildBirthDate(birthData);
   const { lat, lon, timezone, birthTime } = birthData;
-  const frame =
-    birthTime && timezone != null && lat != null && lon != null ? computeAnglesAndHouses(birthMoment, lat, lon) : null;
-
-  const planets: NatalPlanet[] = CHART_PLANETS.map((planet) => ({
-    ...longitudeToPosition(planet, getEclipticLongitude(PLANET_TO_BODY[planet], birthMoment)),
-    retrograde: isRetrograde(planet, birthMoment),
-  }));
-
-  return {
-    planets,
-    aspects: findNatalAspects(planets),
-    nodes: {
-      true: nodeLongitudes("true", birthMoment, planets),
-      mean: nodeLongitudes("mean", birthMoment, planets),
-    },
-    ...(frame && {
-      angles: { ascendant: frame.ascendant, midheaven: frame.midheaven },
-      houses: frame.houses,
-    }),
-    birthTimeKnown: Boolean(birthTime),
-    calculatedFor: birthMoment.toISOString(),
-  };
+  const hasPlace = birthTime && timezone != null && lat != null && lon != null;
+  return castChart(buildBirthDate(birthData), hasPlace ? { lat, lon } : null, Boolean(birthTime));
 }

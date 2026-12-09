@@ -46,6 +46,7 @@ const API_ROUTES = [
   "explain",
   "feedback",
   "geocode",
+  "solar-return",
   "summary",
   "transits",
 ] as const;
@@ -97,6 +98,7 @@ type PostRoute = Exclude<ApiRoute, "geocode">;
 const routeModules: Record<PostRoute, () => Promise<{ POST: (req: NextRequest) => Promise<Response> }>> = {
   "birth-details": () => import("./birth-details/route"),
   chart: () => import("./chart/route"),
+  "solar-return": () => import("./solar-return/route"),
   "chart/summary": () => import("./chart/summary/route"),
   explain: () => import("./explain/route"),
   feedback: () => import("./feedback/route"),
@@ -147,7 +149,7 @@ it("covers every route under app/api", () => {
   expect(routes).toEqual([...API_ROUTES].sort());
 });
 
-describe.each(["birth-details", "chart", "transits", "summary", "chart/summary", "explain"] as const)(
+describe.each(["birth-details", "chart", "solar-return", "transits", "summary", "chart/summary", "explain"] as const)(
   "POST /api/%s validation errors",
   (route) => {
     it.each(INVALID_BIRTH_DETAILS)("rejects %s with 400", async (_case, body, field) => {
