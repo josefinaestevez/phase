@@ -11,6 +11,7 @@ import {
   AnglesAndHouses,
   Aspects,
   ChartExplainContext,
+  ChartNotes,
   ChartSettingsPanel,
   Planets,
   Terms,
@@ -102,7 +103,13 @@ export default function SolarReturnView({
   };
 
   const shownYear = year ?? (typeof state === "object" ? state.year : undefined);
-  const years = useMemo(() => returnYears(birthData.birthDate), [birthData.birthDate]);
+  const years = useMemo(() => {
+    const listed = returnYears(birthData.birthDate);
+    // The default year always shows, even where the list wouldn't have it (someone born this year).
+    return shownYear === undefined || listed.includes(shownYear)
+      ? listed
+      : [...listed, shownYear].sort((a, b) => b - a);
+  }, [birthData.birthDate, shownYear]);
   const view = useMemo(() => (typeof state === "object" ? chartView(state.chart, settings) : null), [state, settings]);
 
   return (
@@ -119,7 +126,7 @@ export default function SolarReturnView({
               id={yearId}
               className={select}
               value={shownYear ?? ""}
-              disabled={shownYear === undefined}
+              disabled={shownYear === undefined && state === "loading"}
               onChange={(event) => chooseYear(Number(event.target.value))}
             >
               {shownYear === undefined && <option value="" />}
@@ -223,10 +230,16 @@ function ReturnChart({
         </figcaption>
       </figure>
 
-      <ChartSettingsPanel settings={settings} onChange={onSettingsChange} hasHouses={Boolean(chart.houses)} />
-      <Planets chart={chart} />
-      {chart.angles && chart.houses && <AnglesAndHouses chart={chart} />}
-      <Aspects chart={chart} />
+      <ChartSettingsPanel
+        settings={settings}
+        onChange={onSettingsChange}
+        hasHouses={Boolean(chart.houses)}
+        idPrefix="solar-return"
+      />
+      <ChartNotes chart={chart} />
+      <Planets chart={chart} idPrefix="solar-return" />
+      {chart.angles && chart.houses && <AnglesAndHouses chart={chart} idPrefix="solar-return" />}
+      <Aspects chart={chart} idPrefix="solar-return" />
       <Terms />
     </div>
   );
