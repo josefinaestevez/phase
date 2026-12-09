@@ -4,7 +4,7 @@ import { ReadingsPage } from "./pages/readings";
 import { translations } from "../lib/translations";
 
 // Plain-words explanations (#23): the overviews are generated only when asked for, and every section
-// has a static "Explain this".
+// has a static "What this means".
 for (const example of [
   {
     language: "en",
@@ -15,7 +15,7 @@ for (const example of [
     chartTitle: "Your chart in plain words",
     chartUnavailable: "Couldn't put your chart into words right now. Try again in a minute.",
     retry: "Try again",
-    explain: "Explain this",
+    explain: "What this means",
     what: "What it is.",
     why: "Why it matters.",
     // Explanations link terms to the glossary, so these stop short of the links.
@@ -40,7 +40,7 @@ for (const example of [
     chartTitle: "Tu carta en palabras sencillas",
     chartUnavailable: "No hemos podido poner tu carta en palabras. Inténtalo de nuevo en un minuto.",
     retry: "Volver a intentar",
-    explain: "Explicar esto",
+    explain: "Qué significa esto",
     what: "Qué es.",
     why: "Por qué importa.",
     transitText: "Esta tarjeta muestra un",
@@ -126,7 +126,7 @@ for (const example of [
       );
     });
 
-    test("opens and closes Explain this on transit cards and the natal positions", async ({ page }) => {
+    test("opens and closes What this means on transit cards and the natal positions", async ({ page }) => {
       await showResults(page, "transits");
 
       const card = page.getByRole("article").first();

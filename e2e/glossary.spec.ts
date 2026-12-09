@@ -27,7 +27,7 @@ for (const example of [
     footer: "Glossary",
     howToRead: "How to read this",
     open: "Open the glossary (opens in a new tab)",
-    terms: "What do these terms mean?",
+    terms: "Words used here",
   },
   {
     language: "es",
@@ -45,7 +45,7 @@ for (const example of [
     footer: "Glosario",
     howToRead: "Cómo leer esto",
     open: "Abrir el glosario (se abre en una pestaña nueva)",
-    terms: "¿Qué significan estos términos?",
+    terms: "Palabras de esta lectura",
   },
 ] as const) {
   test.describe(`Glossary (${example.language})`, () => {

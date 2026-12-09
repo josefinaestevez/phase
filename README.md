@@ -16,7 +16,7 @@ An astrology-based reflection app: today's planetary transits against your birth
 
 - **Transits** (`/transits`): today's aspects from the moving planets to your natal planets, each with a description and its terms explained.
 - **Birth chart** (`/chart`): SVG wheel, planets, lunar nodes, Ascendant and Midheaven, houses in six systems and natal aspects.
-- **Explain this**: every section opens a static explanation built from the glossary, then a short AI paragraph.
+- **What this means**: every section opens a static explanation built from the glossary, then a short AI paragraph.
 - **Plain-words overview**: an AI summary of the day, or of the chart, only when you ask for it.
 - **A question for today**: a curated reflection question (English and Spanish, no AI) chosen from your strongest transit; not shown on someone else's reading.
 - **Glossary** (`/glossary`) and **feedback** form (`/feedback`).

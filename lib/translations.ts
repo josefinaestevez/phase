@@ -105,7 +105,7 @@ export const translations: Record<Language, Translations> = {
         unavailable: "Couldn't put the day into words right now. Try again in a minute.",
       },
       requestNote:
-        "Summaries and “Explain this” send the calculated positions to Google Gemini. On the free tier we use, Google may use them to improve its products, and human reviewers may read them.",
+        "Summaries and “What this means” send the calculated positions to Google Gemini. On the free tier we use, Google may use them to improve its products, and human reviewers may read them.",
       themes: "Themes",
       suggestion: "A gentle suggestion",
       disclaimer: "Written by an AI, inspired by today's transits. A prompt for reflection, not a prediction.",
@@ -121,7 +121,7 @@ export const translations: Record<Language, Translations> = {
       intensity: "Strong, moderate and mild reflect the orb. Treat them as cues for what to notice, not as forecasts.",
     },
     terms: {
-      toggle: "What do these terms mean?",
+      toggle: "Words used here",
       natal: "natal",
       orb: "orb",
     },
@@ -239,7 +239,7 @@ export const translations: Record<Language, Translations> = {
         unavailable: "No hemos podido poner el día en palabras. Inténtalo de nuevo en un minuto.",
       },
       requestNote:
-        "Los resúmenes y «Explicar esto» envían las posiciones calculadas a Google Gemini. En el plan gratuito que usamos, Google puede utilizarlas para mejorar sus productos, y personas revisoras pueden leerlas.",
+        "Los resúmenes y «Qué significa esto» envían las posiciones calculadas a Google Gemini. En el plan gratuito que usamos, Google puede utilizarlas para mejorar sus productos, y personas revisoras pueden leerlas.",
       themes: "Temas",
       suggestion: "Una sugerencia",
       disclaimer:
@@ -256,7 +256,7 @@ export const translations: Record<Language, Translations> = {
       intensity:
         "Fuerte, moderado y leve describen el orbe. Tómalos como pistas para reflexionar, no como pronósticos.",
     },
-    terms: { toggle: "¿Qué significan estos términos?", natal: "natal", orb: "orbe" },
+    terms: { toggle: "Palabras de esta lectura", natal: "natal", orb: "orbe" },
     transitCard: {
       label: ({ transitPlanet, aspect, natalPlanet }) =>
         `${names.es(transitPlanet)} en ${names.es(aspect.type)} con ${names.es(natalPlanet)} natal`,

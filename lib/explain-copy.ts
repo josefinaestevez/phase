@@ -3,7 +3,7 @@ import { ordinal } from "@/lib/natal/interpretations";
 import type { AspectType, Planet } from "@/types";
 
 /**
- * Static "Explain this" framing for each section of a reading (#23), in English and Spanish. What a
+ * Static "What this means" framing for each section of a reading (#23), in English and Spanish. What a
  * term means comes from lib/glossary.ts (the single source), passed in by lib/explain.ts as points or
  * values; this module only says what each section shows and how its parts fit together.
  *
@@ -65,7 +65,7 @@ export interface HouseVars {
 }
 
 const en = {
-  toggle: "Explain this",
+  toggle: "What this means",
   what: "What it is",
   how: "How to read it",
   why: "Why it matters",
@@ -76,7 +76,7 @@ const en = {
     unavailable: "Couldn't put this into words right now. Try again in a minute.",
     note: "Written by an AI, inspired by this chart. A prompt for reflection, not a prediction. Generated with Google Gemini.",
   },
-  /** Names the wheel's "Explain this" for screen readers. */
+  /** Names the wheel's "What this means" for screen readers. */
   wheelName: "chart wheel",
   roles: {
     today: "today",
@@ -168,7 +168,7 @@ const en = {
 type ExplainCopy = typeof en;
 
 const es: ExplainCopy = {
-  toggle: "Explicar esto",
+  toggle: "Qué significa esto",
   what: "Qué es",
   how: "Cómo leerlo",
   why: "Por qué importa",

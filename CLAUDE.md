@@ -9,7 +9,7 @@ Astrology reflection app: today's planetary transits against the user's natal ch
 - Next.js 16 (App Router), React 19, TypeScript (strict)
 - Tailwind CSS v4; shared `arcana` tokens and components from `@josefinaestevez/ui` (shared with Veyra)
 - `astronomy-engine` for ephemeris calculations, `geo-tz` for timezones, Zod for validation
-- Gemini (`@google/genai`) for optional plain-words summaries generated only when the reader asks for them (a button, or the title row on Transits), and "Explain this" paragraphs, generated when a section is first opened (#23); Supabase (auth + Postgres with RLS) for optional accounts
+- Gemini (`@google/genai`) for optional plain-words summaries generated only when the reader asks for them (a button, or the title row on Transits), and "What this means" paragraphs, generated when a section is first opened (#23); Supabase (auth + Postgres with RLS) for optional accounts
 - Vitest for unit and API tests, Playwright for browser smoke tests; GitHub Actions CI
 
 ## Commands
@@ -55,7 +55,7 @@ CI (`.github/workflows/ci.yml`) runs lint, type check, Vitest with coverage (sum
 - Signed-in browser tests live in `e2e/signed-in/` and run only with `playwright.auth.config.ts` (the guest config ignores that folder). Import `test` from `e2e/signed-in/fixtures.ts`: each worker gets its own local test accounts, whose rows are cleared before every test; sign in with `AccountMenu` from `e2e/pages/account.ts`. Every flow checks the database (the `db` fixture, service role) as well as the screen. Keys come from `supabase status`; never point these tests at the linked project.
 - Styling is Tailwind utility classes with `arcana-*` tokens; hard-coded colors only for third-party brand marks (e.g. the Google logo)
 - User-facing copy and AI prompts follow the [voice and tone guide](https://github.com/josefinaestevez/veyra/blob/main/docs/voice.md) shared with Veyra (in the Veyra repo)
-- User-facing strings go through `lib/translations.ts` or the copy modules (`lib/page-copy.ts`, `auth-copy.ts`, `journal-copy.ts`, `profiles-copy.ts`, `glossary-copy.ts`, `explain-copy.ts`), in English and Spanish. Term definitions live only in `lib/glossary.ts`; other copy (e.g. "Explain this" in `lib/explain.ts`) reuses them rather than restating them
+- User-facing strings go through `lib/translations.ts` or the copy modules (`lib/page-copy.ts`, `auth-copy.ts`, `journal-copy.ts`, `profiles-copy.ts`, `glossary-copy.ts`, `explain-copy.ts`), in English and Spanish. Term definitions live only in `lib/glossary.ts`; other copy (e.g. "What this means" in `lib/explain.ts`) reuses them rather than restating them
 - Calculations run server-side in API routes, not in the client bundle
 - Pull requests are squash-merged and the PR title is the commit title, written as a conventional commit (`feat:`, `fix:`, `chore:`, `ci:`, `docs:`) in the imperative; the branch commits go in the body (from `project-template`)
 
