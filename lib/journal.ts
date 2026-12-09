@@ -30,6 +30,12 @@ const transit = z.object({
 
 export const readingDateSchema = z.iso.datetime({ offset: true });
 
+/** A plain-words summary kept with a saved reading, in the language it was asked in. */
+const savedSummarySchema = z.object({
+  language: z.enum(["en", "es"]),
+  data: summaryResponseSchema,
+});
+
 export const readingSnapshotSchema = z.object({
   version: z.literal(1),
   transits: z.array(transit).max(100),
@@ -40,12 +46,7 @@ export const readingSnapshotSchema = z.object({
     .string()
     .regex(/^[0-9a-f]{14}$/)
     .optional(),
-  summary: z
-    .object({
-      language: z.enum(["en", "es"]),
-      data: summaryResponseSchema,
-    })
-    .optional(),
+  summary: savedSummarySchema.optional(),
   /**
    * "Explain this" paragraphs the reader opened before (or after) saving, per section and language
    * (#23). Absent in older readings; a malformed value is dropped rather than losing the reading.
@@ -110,6 +111,8 @@ export const solarReturnSnapshotSchema = z.object({
     .regex(/^[0-9a-f]{14}$/)
     .optional(),
   chart: returnChart,
+  /** The summary the reader asked for before saving, shown as it was saved; reopening never calls Gemini. */
+  summary: savedSummarySchema.optional(),
 });
 
 export type SolarReturnSnapshot = z.infer<typeof solarReturnSnapshotSchema>;
@@ -130,7 +133,8 @@ export function solarReturnId(owner: string, snapshot: SolarReturnSnapshot): str
 export function solarReturnSnapshot(
   solarReturn: SolarReturn,
   birthData: BirthData,
-  placeName: string | null
+  placeName: string | null,
+  summary?: SolarReturnSnapshot["summary"]
 ): SolarReturnSnapshot {
   return {
     version: 1,
@@ -142,6 +146,7 @@ export function solarReturnSnapshot(
     placeName,
     detailsKey: birthDetailsKey(birthData),
     chart: solarReturn.chart,
+    ...(summary && { summary }),
   };
 }
 

@@ -156,7 +156,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const returnSnapshot = useMemo(
     () =>
       shownReturn && submittedData
-        ? solarReturnSnapshot(shownReturn.solarReturn, submittedData, shownReturn.placeName)
+        ? solarReturnSnapshot(shownReturn.solarReturn, submittedData, shownReturn.placeName, shownReturn.summary)
         : null,
     [shownReturn, submittedData]
   );
@@ -501,6 +501,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                       onFullChange={setJournalFull}
                       owner={user.id}
                       snapshot={returnSnapshot}
+                      summaryEnabled={summaryEnabled}
                       profileId={linkedProfile}
                       disabled={details.status === "saving"}
                       noteTarget={view === "solar-return" ? noteTarget : null}

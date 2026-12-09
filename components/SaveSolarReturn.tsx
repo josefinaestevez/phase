@@ -18,6 +18,7 @@ export default function SaveSolarReturn({
   ref,
   owner,
   snapshot,
+  summaryEnabled,
   profileId,
   disabled,
   noteTarget,
@@ -30,6 +31,8 @@ export default function SaveSolarReturn({
   ref?: Ref<SaveReadingHandle>;
   owner: string;
   snapshot: SolarReturnSnapshot;
+  /** Whether the reader can ask for a summary (Gemini configured), for the help text. */
+  summaryEnabled?: boolean;
   profileId?: string;
   disabled?: boolean;
   noteTarget?: HTMLElement | null;
@@ -46,6 +49,7 @@ export default function SaveSolarReturn({
       owner={owner}
       calculatedFor={snapshot.moment}
       reading={snapshot}
+      summaryEnabled={summaryEnabled}
       saveAttempt={saveAttempt}
       profileId={profileId}
       disabled={disabled}

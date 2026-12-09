@@ -421,7 +421,7 @@ function SavedReading({ owner, id, heading }: { owner: string; id: string; headi
               <p className="-mt-4 mb-6 break-words text-arcana-mist">{personLabel(snapshot.person, language)}</p>
             )}
             {snapshot.kind === "solar-return" ? (
-              <SavedSolarReturn snapshot={snapshot.reading} />
+              <SavedSolarReturn snapshot={snapshot.reading} forSelf={snapshot.person?.is_self ?? false} />
             ) : (
               <>
                 {/* The summary the reader asked for before saving, shown as it was saved; reopening never calls Gemini. */}
@@ -495,12 +495,20 @@ function SavedReading({ owner, id, heading }: { owner: string; id: string; headi
 }
 
 /** A saved solar return, as it was when saved: the wheel and positions, with no calculation. */
-function SavedSolarReturn({ snapshot }: { snapshot: SolarReturnSnapshot }) {
+function SavedSolarReturn({ snapshot, forSelf }: { snapshot: SolarReturnSnapshot; forSelf: boolean }) {
   const { language } = useLanguage();
   const t = solarReturnCopy[language];
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   return (
     <>
+      {/* The summary the reader asked for before saving, shown as it was saved; reopening never calls Gemini. */}
+      {snapshot.summary && (
+        <Summary
+          summary={snapshot.summary.data}
+          copy={forSelf ? t.summary : t.summary.other}
+          language={snapshot.summary.language}
+        />
+      )}
       <p className="-mt-2 mb-6 font-sans text-sm text-arcana-mist">
         {t.place}: {snapshot.placeName ?? t.birthplace}
       </p>

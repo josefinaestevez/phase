@@ -26,6 +26,8 @@ export const journalCopy = {
       saveSignIn: "Sign in or create an account to save this solar return to your journal.",
       saveHelp:
         "Saves this solar return to your journal, dated by its return moment. The Sun in it sits where it was at birth, which can reveal the birthday, so delete it too if you no longer want it kept.",
+      saveHelpWithSummary:
+        "Saves this solar return, and any summary shown, to your journal, dated by its return moment. The Sun in it sits where it was at birth, which can reveal the birthday, so delete it too if you no longer want it kept.",
       label: (year: number) => `Solar return ${year}`,
       // `label` is the return as the journal names it (year, date and person).
       deleteRow: (label: string) => `Delete ${label}`,
@@ -84,6 +86,8 @@ export const journalCopy = {
       saveSignIn: "Inicia sesión o crea una cuenta para guardar esta revolución solar en tu diario.",
       saveHelp:
         "Guarda esta revolución solar en tu diario, con la fecha de su momento de retorno. El Sol está donde estaba al nacer, lo que puede revelar el cumpleaños, así que bórrala también si ya no quieres conservarla.",
+      saveHelpWithSummary:
+        "Guarda esta revolución solar, y el resumen que aparezca, en tu diario, con la fecha de su momento de retorno. El Sol está donde estaba al nacer, lo que puede revelar el cumpleaños, así que bórrala también si ya no quieres conservarla.",
       label: (year: number) => `Revolución solar ${year}`,
       deleteRow: (label: string) => `Borrar ${label}`,
       confirmDeleteBody: (label: string) => `${label} se borrará de forma permanente. No se puede deshacer.`,
