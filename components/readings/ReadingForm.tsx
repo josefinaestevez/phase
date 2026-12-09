@@ -10,6 +10,7 @@ import { KeepDetailsFields } from "@/components/ProfileFields";
 import { profileBirthData, type Profile } from "@/lib/profiles";
 import { profilesCopy } from "@/lib/profiles-copy";
 import { ownDetails } from "@/lib/readings/people";
+import { solarReturnCopy } from "@/lib/solar-return-copy";
 import type { ReadingsView } from "@/lib/readings/unsaved";
 import { detailsForSelf } from "@/lib/readings/wording";
 import type { BirthData } from "@/types";
@@ -30,7 +31,7 @@ export default function ReadingForm({
   onSubmit,
 }: {
   form: ReturnType<typeof useBirthFormState>;
-  view: ReadingsView;
+  view: ReadingsView | "solar-return";
   headingRef: RefObject<HTMLHeadingElement | null>;
   /** Known whether to show the form or open saved results; until then it says it's loading. */
   ready: boolean;
@@ -46,7 +47,8 @@ export default function ReadingForm({
   const [retried, setRetried] = useState(false);
   const { language } = base;
   // Worded by whose details are being entered.
-  const { t, copy } = personLanguage(base, detailsForSelf(signedIn, form.activeProfile, form.keepIsMe));
+  const forSelf = detailsForSelf(signedIn, form.activeProfile, form.keepIsMe);
+  const { t, copy } = personLanguage(base, forSelf);
 
   return (
     <>
@@ -56,9 +58,15 @@ export default function ReadingForm({
           tabIndex={-1}
           className="mb-2 font-serif font-light text-3xl text-arcana-parchment focus:outline-none"
         >
-          {view === "chart" ? t.chart.title : copy.title}
+          {view === "chart"
+            ? t.chart.title
+            : view === "solar-return"
+              ? solarReturnCopy[language].title(forSelf)
+              : copy.title}
         </h1>
-        <p className="font-sans text-arcana-mist">{view === "chart" ? copy.chartIntro : copy.intro}</p>
+        <p className="font-sans text-arcana-mist">
+          {view === "chart" ? copy.chartIntro : view === "solar-return" ? copy.solarReturnIntro : copy.intro}
+        </p>
       </div>
       <Card className="p-6 sm:p-8">
         {!ready && (
@@ -89,7 +97,9 @@ export default function ReadingForm({
             // Changes only when the reader picks someone, so typed input is never replaced.
             key={form.profileId}
             initial={form.initial ?? (form.activeProfile ? profileBirthData(form.activeProfile) : undefined)}
-            submitLabel={view === "chart" ? copy.showChart : copy.showTransits}
+            submitLabel={
+              view === "chart" ? copy.showChart : view === "solar-return" ? copy.showSolarReturn : copy.showTransits
+            }
             onSubmit={onSubmit}
             isLoading={form.checking || loading}
             invalidField={form.invalidField}

@@ -14,7 +14,10 @@ const en = {
   heroCta: "See my transits",
   heroChartCta: "See my birth chart",
   birthChart: "Birth chart",
+  solarReturn: "Solar return",
   chartIntro: "Enter your birth details to cast your birth chart: where every planet was when you were born.",
+  solarReturnIntro:
+    "Enter your birth details to cast your solar return: the chart for the moment the Sun comes back to where it was when you were born.",
   privacy:
     "No sign-up required. If you sign in, we store your email. Birth details and readings are saved only if you choose to save them.",
   title: "Your transits for today",
@@ -45,6 +48,7 @@ const en = {
   placeHint: "Start typing, then pick a result so we can detect the timezone.",
   showTransits: "Show my transits",
   showChart: "Show my birth chart",
+  showSolarReturn: "Show my solar return",
   shortCalculating: "Calculating…",
   placePlaceholder: "e.g. New York, NY",
   searching: "Searching for places…",
@@ -77,6 +81,8 @@ const en = {
     title: "Transits for today",
     intro: "Enter their birth details to see what's active in their sky right now.",
     chartIntro: "Enter their birth details to cast their birth chart: where every planet was when they were born.",
+    solarReturnIntro:
+      "Enter their birth details to cast their solar return: the chart for the moment the Sun comes back to where it was when they were born.",
     calculating: "Calculating planetary transits…",
     computing: "Computing positions for today and the birth date.",
     transitError: "We couldn't calculate these transits. Please try again.",
@@ -84,6 +90,7 @@ const en = {
     natalPositions: "Natal positions",
     showTransits: "Show transits",
     showChart: "Show birth chart",
+    showSolarReturn: "Show solar return",
   },
 };
 
@@ -102,6 +109,9 @@ export const pageCopy: Record<Language, typeof en> = {
     heroCta: "Ver mis tránsitos",
     heroChartCta: "Ver mi carta natal",
     birthChart: "Carta natal",
+    solarReturn: "Revolución solar",
+    solarReturnIntro:
+      "Introduce tus datos de nacimiento para calcular tu revolución solar: la carta del momento en que el Sol vuelve a donde estaba cuando naciste.",
     chartIntro:
       "Introduce tus datos de nacimiento para calcular tu carta natal: dónde estaba cada planeta cuando naciste.",
     privacy:
@@ -134,6 +144,7 @@ export const pageCopy: Record<Language, typeof en> = {
     placeHint: "Empieza a escribir y elige un resultado para que podamos detectar la zona horaria.",
     showTransits: "Mostrar mis tránsitos",
     showChart: "Mostrar mi carta natal",
+    showSolarReturn: "Mostrar mi revolución solar",
     shortCalculating: "Calculando…",
     placePlaceholder: "p. ej., Buenos Aires",
     searching: "Buscando lugares…",
@@ -166,6 +177,8 @@ export const pageCopy: Record<Language, typeof en> = {
       intro: "Introduce sus datos de nacimiento para ver qué está pasando en su cielo ahora.",
       chartIntro:
         "Introduce sus datos de nacimiento para calcular su carta natal: dónde estaba cada planeta cuando nació.",
+      solarReturnIntro:
+        "Introduce sus datos de nacimiento para calcular su revolución solar: la carta del momento en que el Sol vuelve a donde estaba cuando nació.",
       calculating: "Calculando los tránsitos planetarios…",
       computing: "Calculando las posiciones de hoy y las de la fecha de nacimiento.",
       transitError: "No hemos podido calcular estos tránsitos. Inténtalo de nuevo.",
@@ -173,6 +186,7 @@ export const pageCopy: Record<Language, typeof en> = {
       natalPositions: "Posiciones natales",
       showTransits: "Mostrar tránsitos",
       showChart: "Mostrar carta natal",
+      showSolarReturn: "Mostrar revolución solar",
     },
   },
 };

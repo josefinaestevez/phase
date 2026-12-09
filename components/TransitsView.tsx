@@ -7,6 +7,7 @@ import { ForSelfContext, personLanguage } from "@/components/ForSelf";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import NatalChartView from "@/components/NatalChartView";
 import SaveReading, { type SaveReadingHandle } from "@/components/SaveReading";
+import SolarReturnView from "@/components/SolarReturnView";
 import SaveReadingGuest from "@/components/SaveReadingGuest";
 import SiteHeader from "@/components/SiteHeader";
 import DetailsSaveMessage from "@/components/readings/DetailsSaveMessage";
@@ -36,14 +37,25 @@ import { checkBirthDetails } from "@/lib/readings/requests";
 import { detailsToKeep, type DetailsChoice } from "@/lib/readings/save";
 import { leaveDetailsDefaults, unsavedOnPage, type ReadingsView } from "@/lib/readings/unsaved";
 import { detailsForSelf, ownResults } from "@/lib/readings/wording";
+import { solarReturnCopy } from "@/lib/solar-return-copy";
 import { useLanguage } from "./LanguageProvider";
 import type { BirthData } from "@/types";
 
 type PageState = "form" | "loading" | "results" | "error";
+type Page = ReadingsView | "solar-return";
+
+/** The page a path shows, for the three readings paths. */
+const pageOf = (path: string): Page | null =>
+  path === "/chart" ? "chart" : path === "/solar-return" ? "solar-return" : path === "/transits" ? "transits" : null;
+const openOnly = (page: Page): Record<Page, boolean> => ({
+  transits: page === "transits",
+  chart: page === "chart",
+  "solar-return": page === "solar-return",
+});
 
 /**
  * `summaryEnabled` is decided on the server, so no summary is requested when Gemini is off.
- * The view comes from the path: /transits or /chart. Both pages share this component through
+ * The view comes from the path: /transits, /chart or /solar-return. These pages share this component through
  * their layout, so moving between them keeps the results on screen.
  */
 export default function TransitsView({ summaryEnabled }: { summaryEnabled: boolean }) {
@@ -65,7 +77,10 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
  * components/readings/; this component decides what happens on submit, reset and switching person.
  */
 function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
-  const view: ReadingsView = usePathname() === "/chart" ? "chart" : "transits";
+  const pathname = usePathname();
+  const view: Page = pageOf(pathname) ?? "transits";
+  // The leave question is asked as on Transits or as on Birth chart; the solar return keeps the details.
+  const guardView: ReadingsView = view === "transits" ? "transits" : "chart";
   const router = useRouter();
   const base = useLanguage();
   const { copy, locale, language } = base;
@@ -139,7 +154,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   // Ask before anything replaces or leaves what this page shows and isn't saved (see unsavedOnPage).
   const [readingSaved, setReadingSaved] = useState(false);
   const [journalFull, setJournalFull] = useState(false);
-  const unsavedKind = unsavedOnPage(view, {
+  const unsavedKind = unsavedOnPage(guardView, {
     hasReading: Boolean(snapshot),
     readingSaved,
     signedIn: Boolean(user),
@@ -211,16 +226,13 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   });
 
   // Each view's content (and its Gemini summary) loads the first time it's shown, then stays mounted.
-  const [opened, setOpened] = useState<Record<ReadingsView, boolean>>({
-    transits: view === "transits",
-    chart: view === "chart",
-  });
+  const [opened, setOpened] = useState<Record<Page, boolean>>(() => openOnly(view));
   if (!opened[view]) setOpened({ ...opened, [view]: true });
 
-  // The chart doesn't depend on transits: the chart page shows it while they load or after they fail.
+  // The chart and the solar return don't depend on transits: they show while transits load or after they fail.
   const showResults =
     Boolean(submittedData) &&
-    (pageState === "results" || (view === "chart" && (pageState === "loading" || pageState === "error")));
+    (pageState === "results" || (view !== "transits" && (pageState === "loading" || pageState === "error")));
   const focus = useScreenFocus({
     showResults,
     showError: pageState === "error",
@@ -266,9 +278,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
 
     // The readings layout can stay mounted if the reader changes tabs while
     // validation is in flight. Start only the calculation they're looking at.
-    const path = window.location.pathname;
-    if (path !== "/chart" && path !== "/transits") return;
-    const submittedView = path === "/chart" ? "chart" : "transits";
+    const submittedView = pageOf(window.location.pathname);
+    if (!submittedView) return;
 
     const name = same ? submittedName : typedName(active, form.keepChoice.name);
     // Saved alongside the calculation: the reader's own new details always ("Mine"); someone
@@ -296,14 +307,14 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     // Committed: the form gives way to the results, so focus follows once they show.
     if (refocus) focus.move("results");
     setSubmittedData(data);
-    setOpened({ transits: submittedView === "transits", chart: submittedView === "chart" });
+    setOpened(openOnly(submittedView));
     if (submittedView === "transits") setChartSettings(DEFAULT_SETTINGS);
     transits.startOver();
     form.setInvalidField(null);
     if (keep) void details.save(keep, data, active);
-    // Each page calculates only what it shows: the chart loads on its own, and transits wait until
-    // the Transits page is opened.
-    if (submittedView === "chart") return setPageState("results");
+    // Each page calculates only what it shows: the chart and the solar return load on their own, and
+    // transits wait until the Transits page is opened.
+    if (submittedView !== "transits") return setPageState("results");
     setPageState("loading");
     transitsRequested.current = token;
     await transits.load(data, matching?.id, token);
@@ -341,7 +352,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
     form.setChecking(false);
     setSubmittedData(null);
     setChartSettings(DEFAULT_SETTINGS);
-    setOpened({ transits: view === "transits", chart: view === "chart" });
+    setOpened(openOnly(view));
   }
 
   // Opens the arrival person's results once. Deferred so it starts outside the effect body; the
@@ -452,9 +463,9 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                   )}
                 </div>
                 {/* Birth chart: the birth details, which the chart is drawn from. */}
-                <div className={view === "chart" ? "contents" : "hidden"}>
+                <div className={view !== "transits" ? "contents" : "hidden"}>
                   {user === null && (
-                    <SaveReadingGuest kind="details" noteTarget={view === "chart" ? noteTarget : null} />
+                    <SaveReadingGuest kind="details" noteTarget={view !== "transits" ? noteTarget : null} />
                   )}
                   {user && unsavedKind === "chart" && (
                     <Button
@@ -533,9 +544,11 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                   >
                     {view === "chart"
                       ? resultsText.t.chart.title
-                      : result
-                        ? resultsText.copy.datedTitle(formatDate(new Date(result.calculatedFor), locale))
-                        : resultsText.copy.title}
+                      : view === "solar-return"
+                        ? solarReturnCopy[language].title(resultsForSelf)
+                        : result
+                          ? resultsText.copy.datedTitle(formatDate(new Date(result.calculatedFor), locale))
+                          : resultsText.copy.title}
                   </h1>
                 </div>
 
@@ -546,7 +559,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                     // Other details (e.g. another person picked) start with the time field closed.
                     key={JSON.stringify(submittedData)}
                     busy={form.checking}
-                    view={view}
+                    view={guardView}
                     signedIn={Boolean(user)}
                     saveTarget={timePlan.saveTarget}
                     onAdd={addBirthTime}
@@ -607,6 +620,16 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                     <NatalChartView
                       birthData={submittedData}
                       summaryEnabled={summaryEnabled}
+                      settings={chartSettings}
+                      onSettingsChange={setChartSettings}
+                    />
+                  )}
+                </div>
+
+                <div hidden={view !== "solar-return"}>
+                  {opened["solar-return"] && (
+                    <SolarReturnView
+                      birthData={submittedData}
                       settings={chartSettings}
                       onSettingsChange={setChartSettings}
                     />

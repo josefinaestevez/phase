@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { buildBirthDate } from "@/lib/transits/ephemeris-provider";
 import { computeSolarReturn, currentSolarReturnYear, type SolarReturn } from "@/lib/solar-return";
+import { YEARS_AHEAD } from "@/lib/readings/solar-return";
 import { summaryLanguage, type Language } from "@/lib/language";
 import { pageCopy } from "@/lib/page-copy";
 import { validateTransitRequest, validationErrorBody } from "@/lib/validation";
@@ -11,9 +12,6 @@ export interface SolarReturnResponse {
   error?: string;
   field?: TransitInputField;
 }
-
-/** How far past the current year a return may be asked for. */
-const YEARS_AHEAD = 5;
 
 type Extras =
   { year?: number; place: { lat: number; lon: number } | null } | { error: string; field?: TransitInputField };

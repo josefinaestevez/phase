@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Button, Card, Disclosure, cardVariants } from "@josefinaestevez/ui";
 import ApproximateMark from "@/components/ApproximateMark";
 import ChartWheel from "@/components/ChartWheel";
@@ -219,7 +219,7 @@ function houseSystemNote(chart: ChartView, t: Translations["chart"]): string {
  * Expert options, collapsed by default so they don't get in a beginner's way.
  * Every option is already in the /api/chart response, so switching is instant.
  */
-function ChartSettingsPanel({
+export function ChartSettingsPanel({
   settings,
   onChange,
   hasHouses,
@@ -308,6 +308,9 @@ function ChartNotes({ chart }: { chart: ChartView }) {
   );
 }
 
+/** Whether the chart's sections offer "Explain this": off for charts other than the birth chart (the solar return). */
+export const ChartExplainContext = createContext(true);
+
 /** "Explain this" for a part of the chart, with the section built from the chart shown (lib/explain-sections.ts). */
 function ChartExplain({
   chart,
@@ -320,11 +323,12 @@ function ChartExplain({
   context: string;
   className?: string;
 }) {
-  const section = chartSection(chart, target);
+  const enabled = useContext(ChartExplainContext);
+  const section = enabled ? chartSection(chart, target) : null;
   return section ? <ExplainSection className={className} context={context} target={target} section={section} /> : null;
 }
 
-function Planets({ chart }: { chart: ChartView }) {
+export function Planets({ chart }: { chart: ChartView }) {
   const {
     copy,
     language,
@@ -420,7 +424,7 @@ function Planets({ chart }: { chart: ChartView }) {
   );
 }
 
-function AnglesAndHouses({ chart }: { chart: ChartView }) {
+export function AnglesAndHouses({ chart }: { chart: ChartView }) {
   const {
     copy,
     language,
@@ -504,7 +508,7 @@ function AnglesAndHouses({ chart }: { chart: ChartView }) {
   );
 }
 
-function Aspects({ chart }: { chart: ChartView }) {
+export function Aspects({ chart }: { chart: ChartView }) {
   const {
     locale,
     names,
@@ -590,7 +594,7 @@ const TERMS = [
   "opposition",
 ] as const satisfies readonly GlossaryTerm[];
 
-function Terms() {
+export function Terms() {
   const { language, names, t } = usePersonLanguage();
   return (
     <Disclosure variant="card" summary={t.terms.toggle}>
