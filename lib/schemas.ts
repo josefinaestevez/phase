@@ -47,7 +47,13 @@ export type ExplanationResponse = z.infer<typeof explanationResponseSchema>;
 
 /** What /api/geocode answers. */
 export const geocodeResponseSchema = z.array(
-  z.object({ placeId: z.number(), displayName: z.string(), lat: z.number(), lon: z.number() })
+  z.object({
+    placeId: z.number(),
+    displayName: z.string(),
+    lat: z.number(),
+    lon: z.number(),
+    kind: z.string().optional(),
+  })
 );
 
 /** What the feedback form posts (#76). */

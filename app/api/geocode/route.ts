@@ -20,6 +20,7 @@ interface NominatimResult {
   display_name: string;
   lat: string;
   lon: string;
+  addresstype?: string;
 }
 
 export interface GeocodeResult {
@@ -27,6 +28,8 @@ export interface GeocodeResult {
   displayName: string;
   lat: number;
   lon: number;
+  /** Nominatim's kind of place (city, province, state…), to tell same-named results apart. */
+  kind?: string;
 }
 
 const MIN_QUERY_LENGTH = 3;
@@ -70,6 +73,7 @@ async function lookup(query: string, language: Language, wait: number): Promise<
     displayName: item.display_name,
     lat: parseFloat(item.lat),
     lon: parseFloat(item.lon),
+    kind: item.addresstype,
   }));
 }
 
