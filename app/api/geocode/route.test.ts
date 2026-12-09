@@ -91,4 +91,29 @@ describe("GET /api/geocode", () => {
     ]);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it("adds coordinates to places that would read the same", async () => {
+    vi.resetModules();
+    const { GET } = await import("./route");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          results: [
+            { id: 1, name: "San José", admin1: "Alajuela", country: "Costa Rica", latitude: 10.0, longitude: -84.2 },
+            { id: 2, name: "San José", admin1: "Alajuela", country: "Costa Rica", latitude: 10.4, longitude: -84.5 },
+            { id: 3, name: "San José", admin1: "San José", country: "Costa Rica", latitude: 9.93, longitude: -84.08 },
+          ],
+        })
+      )
+    );
+    const res = await GET(
+      new NextRequest("http://localhost/api/geocode?q=San%20Jose", { headers: { "x-real-ip": "7.7.7.7" } })
+    );
+    expect((await res.json()).map((place: { displayName: string }) => place.displayName)).toEqual([
+      "San José, Alajuela, Costa Rica (10.00, -84.20)",
+      "San José, Alajuela, Costa Rica (10.40, -84.50)",
+      "San José, Costa Rica",
+    ]);
+  });
 });

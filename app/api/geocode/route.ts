@@ -32,7 +32,7 @@ const UPSTREAM_TIMEOUT_MS = 8_000;
 const cache = new TtlCache<GeocodeResult[]>(500, ONE_DAY_SECONDS * 1000);
 // Searches run as the reader types, so a client gets more of them than with an explicit Search.
 const clientLimiter = new WindowRateLimiter(40, 60_000);
-const unidentifiedClientLimiter = new WindowRateLimiter(10, 60_000);
+const unidentifiedClientLimiter = new WindowRateLimiter(20, 60_000);
 const inFlight = new Map<string, Promise<GeocodeResult[]>>();
 const CACHE_HEADERS = { "Cache-Control": `public, s-maxage=${ONE_DAY_SECONDS}` };
 
@@ -63,12 +63,18 @@ async function lookup(query: string, language: Language): Promise<GeocodeResult[
 
   // No matches: the answer has no `results` at all.
   const data: { results?: OpenMeteoPlace[] } = await res.json();
-  return (data.results ?? []).map((item) => ({
+  const places = (data.results ?? []).map((item) => ({
     placeId: item.id,
     displayName: displayName(item),
     lat: item.latitude,
     lon: item.longitude,
   }));
+  // Places that read the same (two "San José" in one province) get their coordinates, to tell them apart.
+  return places.map((place) =>
+    places.filter((other) => other.displayName === place.displayName).length > 1
+      ? { ...place, displayName: `${place.displayName} (${place.lat.toFixed(2)}, ${place.lon.toFixed(2)})` }
+      : place
+  );
 }
 
 async function respond(results: Promise<GeocodeResult[]>) {
