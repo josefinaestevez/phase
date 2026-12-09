@@ -63,7 +63,7 @@ export const journalCopy = {
     saveHelpWithSummary:
       "Guarda estos tránsitos, y el resumen y las explicaciones que aparezcan, en tu diario, con la fecha de hoy. Incluye las posiciones de los planetas al nacer, que pueden revelar la fecha de nacimiento: elimina también la lectura si ya no quieres guardarla.",
     saveFailed: "No hemos podido guardar esta lectura. Inténtalo de nuevo.",
-    journalFull: "Tu diario está lleno. Borra una lectura para guardar una nueva.",
+    journalFull: "Tu diario está lleno. Elimina una lectura para guardar una nueva.",
     readFailed: "No hemos podido abrir esta lectura.",
     delete: "Eliminar lectura",
     deleteRow: (reading: string) => `Eliminar la lectura del ${reading}`,

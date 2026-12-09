@@ -121,10 +121,10 @@ export const profilesCopy = {
       "Guardamos la fecha, la hora (si la indicas), el lugar de nacimiento y sus coordenadas para completarlos la próxima vez. Solo tú puedes verlos y puedes eliminarlos cuando quieras en Mis datos.",
     saved: "Datos guardados.",
     saveFailed: "No hemos podido guardar estos datos. Inténtalo de nuevo.",
-    peopleFull: "Ya has guardado el máximo de personas por cuenta. Borra una en Mis datos para guardar otra.",
+    peopleFull: "Ya has guardado el máximo de personas por cuenta. Elimina una en Mis datos para guardar otra.",
     selfExists: "Tus propios datos ya están guardados. Elige “Yo” para actualizarlos.",
     duplicateName:
-      "Ya has guardado a alguien con ese nombre. Elígelo en “¿De quién son los datos de nacimiento?” para actualizarlo.",
+      "Ya has guardado a alguien con ese nombre. Elige a esa persona en “¿De quién son los datos de nacimiento?” para actualizar sus datos.",
     intro: "Todo lo que Phase guarda en tu cuenta. Solo tú puedes verlo.",
     stored: [
       "Tu correo electrónico, para iniciar sesión.",
