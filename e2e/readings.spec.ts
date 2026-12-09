@@ -352,12 +352,10 @@ for (const example of [
       const places = page.getByRole("listbox");
       await expect(readings.placeOption).toBeVisible();
       expect(await settledSearches()).toBe(1);
-      // Search hands focus to the field, where the results are browsed (it's disabled while it runs).
       await expect(readings.place).toBeFocused();
 
       await page.keyboard.press("Tab");
       await expect(places).toBeHidden();
-      await expect(readings.searchButton).toBeFocused();
       await expect(readings.place).toHaveAttribute("aria-expanded", "false");
 
       // Back in the field the list returns with nothing highlighted; Enter highlights the first
@@ -479,7 +477,6 @@ for (const example of [
 
       await page.clock.fastForward(10_000);
       await expect(page.getByRole("status").filter({ hasText: example.failed })).toBeVisible();
-      await expect(readings.searchButton).toBeEnabled();
     });
 
     test("reports an answer that isn't a list of places", async ({ page }) => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useId } from "react";
-import { Button, Spinner, inputVariants } from "@josefinaestevez/ui";
+import { Spinner, inputVariants } from "@josefinaestevez/ui";
 import type { GeocodeResult } from "@/app/api/geocode/route";
 import type { Language } from "@/lib/language";
 import { geocodeResponseSchema } from "@/lib/schemas";
@@ -19,7 +19,7 @@ interface PlaceSearchProps {
   onClear: () => void;
 }
 
-// Places are searched for once the reader pauses typing; Search or Enter searches straight away.
+// Places are searched for once the reader pauses typing; Enter searches straight away (and retries).
 const MIN_QUERY_LENGTH = 3;
 const TYPING_PAUSE_MS = 350;
 // Longer than the server's own limit on the place search, so its answer arrives first.
@@ -191,7 +191,7 @@ export default function PlaceSearch({
     }
     if (!isOpen) return;
     if (e.key === "Tab") {
-      // Tabbing on (to Search or past it) leaves the list behind; a choice needs Enter or a click.
+      // Tabbing on leaves the list behind; a choice needs Enter or a click.
       closeList();
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -217,7 +217,7 @@ export default function PlaceSearch({
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) closeList();
       }}
-      // Escape in the field or on Search closes only the list, not a dialog the search is in.
+      // Escape in the field closes only the list, not a dialog the search is in.
       onKeyDown={(event) => {
         if (event.key !== "Escape" || !isOpen) return;
         event.preventDefault();
@@ -255,22 +255,6 @@ export default function PlaceSearch({
             {!isSearching && isConfirmed && <span className="text-arcana-accent">✓</span>}
           </div>
         </div>
-
-        <Button
-          variant="ghost"
-          // Search is disabled while it runs: if it has focus, that would drop focus to the page
-          // (or, in a dialog, let Escape close it), so focus moves to the field, where the results
-          // are browsed. Otherwise (e.g. a tap that doesn't focus the button) focus is left alone,
-          // so touch devices don't pop up the keyboard.
-          onClick={(event) => {
-            if (document.activeElement === event.currentTarget) inputRef.current?.focus();
-            void search();
-          }}
-          disabled={!canSearch}
-          className="px-4"
-        >
-          {copy.search}
-        </Button>
       </div>
 
       <p role="status" className={isSearching ? "sr-only" : "empty:hidden mt-1.5 font-sans text-xs text-arcana-muted"}>
