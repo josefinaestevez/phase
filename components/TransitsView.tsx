@@ -468,11 +468,6 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                       {profilesCopy[language].saveDetails}
                     </Button>
                   )}
-                  {user && details.status === "saved" && (
-                    <p role="status" className="text-sm text-arcana-mist">
-                      {profilesCopy[language].saved}
-                    </p>
-                  )}
                 </div>
               </>
             )}
