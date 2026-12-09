@@ -4,14 +4,24 @@
  */
 import { createAuthBrowserClient } from "./browser";
 import { FOREIGN_KEY_VIOLATION, ROW_LIMIT_ERROR } from "./errors";
-import type { ReadingSnapshot } from "@/lib/journal";
+import type { SavedSnapshot } from "@/lib/journal";
 
 const TABLE = "phase_saved_readings";
 // The person comes from phase_profiles; deleting them unlinks the reading, so no name lingers.
 const PROFILE_EMBED = "profile:phase_profiles!phase_saved_readings_profile_fkey(name, is_self)";
 
 export type LinkedProfile = { name: string; is_self: boolean } | null;
-export type ReadingEntry = { id: string; calculated_for: string; profile: LinkedProfile };
+/** What a journal row is: a day of transits, or a solar return (of `year`). */
+export type ReadingKind = { kind: "transits" } | { kind: "solar-return"; year: number; timezone: string };
+export type ReadingEntry = { id: string; calculated_for: string; profile: LinkedProfile } & ReadingKind;
+
+/** The journal row's kind, read from the columns `kind`, `year` and `tz` that the list asks the snapshot for. */
+function readingKind(kind: unknown, year: unknown, timezone: unknown): ReadingKind {
+  const value = typeof year === "string" ? Number(year) : year;
+  return kind === "solar-return" && typeof value === "number" && Number.isInteger(value)
+    ? { kind, year: value, timezone: typeof timezone === "string" && timezone ? timezone : "UTC" }
+    : { kind: "transits" };
+}
 
 /** PostgREST returns the linked person as an object; untyped clients may model it as a list. */
 function linkedProfile(value: unknown): LinkedProfile {
@@ -21,7 +31,10 @@ function linkedProfile(value: unknown): LinkedProfile {
   return typeof name === "string" && typeof is_self === "boolean" ? { name, is_self } : null;
 }
 
-/** The newest reading saved for a person, as stored (unchecked); null if none or on failure. */
+/**
+ * The newest transit reading saved for a person, as stored (unchecked); null if none or on failure.
+ * Solar returns are left out: one dated in the future would hide today's transits.
+ */
 export async function findLatestReading(owner: string, profileId: string, signal: AbortSignal) {
   const client = createAuthBrowserClient();
   if (!client) return null;
@@ -31,6 +44,7 @@ export async function findLatestReading(owner: string, profileId: string, signal
       .select("id, calculated_for, reading")
       .eq("user_id", owner)
       .eq("profile_id", profileId)
+      .is("reading->>kind", null)
       .order("calculated_for", { ascending: false })
       .limit(1)
       .abortSignal(signal)
@@ -53,14 +67,19 @@ export async function listReadings(
   try {
     const { data, error } = await client
       .from(TABLE)
-      .select(`id, calculated_for, ${PROFILE_EMBED}`)
+      .select(`id, calculated_for, kind:reading->>kind, year:reading->>year, tz:reading->>timezone, ${PROFILE_EMBED}`)
       .eq("user_id", owner)
       .order("calculated_for", { ascending: false })
       .order("id", { ascending: false })
       .range(from, to)
       .abortSignal(signal);
     if (error) return null;
-    return data.map((row) => ({ ...row, profile: linkedProfile(row.profile) }));
+    return data.map((row) => ({
+      id: row.id,
+      calculated_for: row.calculated_for,
+      profile: linkedProfile(row.profile),
+      ...readingKind(row.kind, row.year, row.tz),
+    }));
   } catch {
     return null;
   }
@@ -93,7 +112,7 @@ export async function upsertReading(row: {
   id: string;
   user_id: string;
   calculated_for: string;
-  reading: ReadingSnapshot;
+  reading: SavedSnapshot;
   profile_id: string | null;
 }): Promise<"saved" | "full" | "failed"> {
   const client = createAuthBrowserClient();
@@ -114,7 +133,7 @@ export async function upsertReading(row: {
 export async function updateReading(
   owner: string,
   id: string,
-  patch: { reading: ReadingSnapshot; profile_id: string | null }
+  patch: { reading: SavedSnapshot; profile_id: string | null }
 ): Promise<"saved" | "gone" | "failed"> {
   const client = createAuthBrowserClient();
   if (!client) return "failed";

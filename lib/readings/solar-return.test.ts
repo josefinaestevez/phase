@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatReturnMoment, returnYears, solarReturnRequest } from "./solar-return";
+import { formatReturnDate, formatReturnMoment, returnYears, solarReturnRequest } from "./solar-return";
 
 describe("returnYears", () => {
   it("lists the years after birth up to five years from now, newest first", () => {
@@ -34,5 +34,17 @@ describe("formatReturnMoment", () => {
     const text = formatReturnMoment("2026-06-15T12:30:00Z", "Asia/Tokyo", "en-US");
     expect(text).toContain("June 15, 2026");
     expect(text).toContain("09:30 PM");
+  });
+});
+
+describe("formatReturnDate", () => {
+  it("names the date at the place, not where the reader is", () => {
+    // 01:30 on 15 June in Buenos Aires is 04:30Z: still the 14th in Honolulu.
+    expect(formatReturnDate("2026-06-15T04:30:00Z", "America/Argentina/Buenos_Aires", "en-US")).toBe("June 15, 2026");
+    expect(formatReturnDate("2026-06-15T04:30:00Z", "Pacific/Honolulu", "en-US")).toBe("June 14, 2026");
+  });
+
+  it("falls back to UTC for a zone the runtime doesn't know", () => {
+    expect(formatReturnDate("2026-06-15T04:30:00Z", "Mars/Olympus", "en-US")).toBe("June 15, 2026");
   });
 });

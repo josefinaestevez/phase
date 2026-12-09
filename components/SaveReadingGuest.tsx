@@ -19,13 +19,24 @@ export default function SaveReadingGuest({
   kind = "reading",
   noteTarget,
 }: {
-  kind?: "reading" | "details";
+  kind?: "reading" | "details" | "solar-return";
   /** Where the help line goes: a full-width row of the results bar. */
   noteTarget?: HTMLElement | null;
 }) {
   const { language } = useLanguage();
-  const label = kind === "details" ? profilesCopy[language].saveDetails : journalCopy[language].save;
-  const help = kind === "details" ? profilesCopy[language].saveDetailsSignIn : journalCopy[language].saveSignIn;
+  const journal = journalCopy[language];
+  const label =
+    kind === "details"
+      ? profilesCopy[language].saveDetails
+      : kind === "solar-return"
+        ? journal.solarReturn.save
+        : journal.save;
+  const help =
+    kind === "details"
+      ? profilesCopy[language].saveDetailsSignIn
+      : kind === "solar-return"
+        ? journal.solarReturn.saveSignIn
+        : journal.saveSignIn;
   const helpId = useId();
   const user = useAuthUser();
   const [open, setOpen] = useState(false);

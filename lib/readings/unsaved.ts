@@ -2,13 +2,15 @@ import type { Profile } from "@/lib/profiles";
 import { offersMine } from "@/lib/readings/people";
 import type { DetailsChoice, DetailsSaveStatus } from "@/lib/readings/save";
 
-/** The two readings pages, which share their results. */
-export type ReadingsView = "transits" | "chart";
+/** The readings pages, which share their results. */
+export type ReadingsView = "transits" | "chart" | "solar-return";
 
 /**
  * What the page would lose if the reader left it now, which decides the leave question: on
  * Transits, today's transits not in the journal; on Birth chart, birth details not saved (the chart
- * is drawn from them, so saving them keeps it). Guests have nothing to save, so nothing to ask.
+ * is drawn from them, so saving them keeps it); on Solar return, the return not in the journal, and
+ * once it is (or there's none), the birth details as on Birth chart. Guests have nothing to save,
+ * so nothing to ask.
  */
 export function unsavedOnPage(
   view: ReadingsView,
@@ -22,9 +24,13 @@ export function unsavedOnPage(
     peopleLoaded: boolean;
     linkedPersonId?: string;
     detailsSave?: DetailsSaveStatus;
+    /** A solar return the signed-in reader could save, and whether it's in the journal. */
+    hasReturn?: boolean;
+    returnSaved?: boolean;
   }
 ): ReadingsView | null {
   if (view === "transits") return page.hasReading && !page.readingSaved ? "transits" : null;
+  if (view === "solar-return" && page.hasReturn && !page.returnSaved) return "solar-return";
   return page.signedIn &&
     page.hasSubmittedData &&
     page.peopleLoaded &&

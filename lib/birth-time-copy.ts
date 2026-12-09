@@ -60,5 +60,6 @@ export const birthTimeCopy = {
 /** What's less accurate without a birth time, for the page shown. */
 export function lessAccurate(language: Language, view: ReadingsView): string[] {
   const copy = birthTimeCopy[language];
-  return view === "chart" ? [copy.moon, copy.moonAspects, copy.houses] : [copy.moon, copy.moonTransits];
+  // The solar return is cast for a moment found from the birth chart, so it shares that page's list.
+  return view === "transits" ? [copy.moon, copy.moonTransits] : [copy.moon, copy.moonAspects, copy.houses];
 }

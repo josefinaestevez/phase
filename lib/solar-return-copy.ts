@@ -21,6 +21,7 @@ export const solarReturnCopy = {
     placeLabel: "Place of the solar return",
     placeHelp: "Where the person is on their birthday. Search for a place and pick a result.",
     momentLabel: "Moment of the return",
+    noHouses: "The angles and houses need a place. Choose where the person is on their birthday to see them.",
     approximate:
       "Without a birth time the return moment is only close, so the angles and houses may be off by several hours of the day.",
     wheelLabel:
@@ -47,6 +48,8 @@ export const solarReturnCopy = {
     placeLabel: "Lugar de la revolución solar",
     placeHelp: "Donde está la persona el día de su cumpleaños. Busca un lugar y elige un resultado.",
     momentLabel: "Momento del retorno",
+    noHouses:
+      "Los ángulos y las casas necesitan un lugar. Elige dónde está la persona el día de su cumpleaños para verlos.",
     approximate:
       "Sin hora de nacimiento, el momento del retorno es solo aproximado, así que los ángulos y las casas pueden desviarse varias horas del día.",
     wheelLabel:

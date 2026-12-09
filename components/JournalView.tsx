@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/LanguageProvider";
 import { ForSelfContext, personLanguage } from "@/components/ForSelf";
 import SiteHeader from "@/components/SiteHeader";
+import { SolarReturnChart } from "@/components/SolarReturnView";
 import { Summary } from "@/components/SummaryCard";
 import TransitReading from "@/components/TransitReading";
 import ExplanationsProvider from "@/components/ExplanationsProvider";
@@ -18,10 +19,15 @@ import {
   journalPage,
   readingDateSchema,
   readingSnapshotSchema,
+  solarReturnSnapshotSchema,
   type JournalPage,
   type ReadingSnapshot,
+  type SolarReturnSnapshot,
 } from "@/lib/journal";
 import { journalCopy } from "@/lib/journal-copy";
+import { DEFAULT_SETTINGS } from "@/lib/natal/view";
+import { formatReturnDate } from "@/lib/readings/solar-return";
+import { solarReturnCopy } from "@/lib/solar-return-copy";
 import type { Language } from "@/lib/language";
 import { profileLabel } from "@/components/ProfileFields";
 import { supabaseConfig } from "@/lib/supabase/config";
@@ -31,6 +37,7 @@ import {
   listReadings,
   type LinkedProfile,
   type ReadingEntry,
+  type ReadingKind,
 } from "@/lib/supabase/readings";
 
 const PAGE_SIZE = 20;
@@ -111,10 +118,26 @@ function personLabel(profile: LinkedProfile, language: Language) {
   return profile ? profileLabel(profile, language) : undefined;
 }
 
-/** A reading's date and time (and person), as the journal list shows it and names it to delete it. */
-function readingLabel(calculatedFor: string, profile: LinkedProfile, language: Language, locale: string) {
-  const date = new Date(calculatedFor).toLocaleString(locale, { dateStyle: "long", timeStyle: "short" });
-  return profile ? `${date} · ${personLabel(profile, language)}` : date;
+/** A reading's date: a day of transits in the reader's time; a solar return on the date at its place. */
+function entryDate(entry: { calculated_for: string } & ReadingKind, locale: string) {
+  return entry.kind === "solar-return"
+    ? formatReturnDate(entry.calculated_for, entry.timezone, locale)
+    : new Date(entry.calculated_for).toLocaleString(locale, { dateStyle: "long", timeStyle: "short" });
+}
+
+/**
+ * A reading as the journal list shows it and names it to delete it: a day of transits by its date
+ * and time, a solar return by its year and date; then the person.
+ */
+function readingLabel(
+  entry: { calculated_for: string; profile: LinkedProfile } & ReadingKind,
+  language: Language,
+  locale: string
+) {
+  const date = entryDate(entry, locale);
+  const title =
+    entry.kind === "solar-return" ? `${journalCopy[language].solarReturn.label(entry.year)} · ${date}` : date;
+  return entry.profile ? `${title} · ${personLabel(entry.profile, language)}` : title;
 }
 
 function ReadingPage({
@@ -229,7 +252,7 @@ function ReadingPage({
       {rows.length === 0 && <p className="text-arcana-mist">{page === 0 ? copy.empty : copy.noMore}</p>}
       <ul className="space-y-3">
         {rows.slice(0, PAGE_SIZE).map((row) => {
-          const label = readingLabel(row.calculated_for, row.profile, language, locale);
+          const label = readingLabel(row, language, locale);
           return (
             <li key={row.id}>
               <Card className="p-0 sm:p-0">
@@ -238,9 +261,8 @@ function ReadingPage({
                     href={`/journal/${row.id}`}
                     className="block min-w-0 flex-1 break-words rounded-xl p-4 text-arcana-parchment hover:text-arcana-accent focus-ring"
                   >
-                    <time dateTime={row.calculated_for}>
-                      {new Date(row.calculated_for).toLocaleString(locale, { dateStyle: "long", timeStyle: "short" })}
-                    </time>
+                    {row.kind === "solar-return" && <span>{copy.solarReturn.label(row.year)} · </span>}
+                    <time dateTime={row.calculated_for}>{entryDate(row, locale)}</time>
                     {row.profile && <span className="text-arcana-mist"> · {personLabel(row.profile, language)}</span>}
                   </Link>
                   <button
@@ -249,8 +271,8 @@ function ReadingPage({
                       if (button) deleteButtons.current.set(row.id, button);
                       else deleteButtons.current.delete(row.id);
                     }}
-                    aria-label={copy.deleteRow(label)}
-                    title={copy.deleteRow(label)}
+                    aria-label={row.kind === "solar-return" ? copy.solarReturn.deleteRow(label) : copy.deleteRow(label)}
+                    title={row.kind === "solar-return" ? copy.solarReturn.deleteRow(label) : copy.deleteRow(label)}
                     onClick={() => {
                       setFailedId(undefined);
                       setConfirming(row);
@@ -285,7 +307,11 @@ function ReadingPage({
       {confirming && (
         <ConfirmDialog
           title={copy.confirmDeleteTitle}
-          body={copy.confirmDeleteBody(readingLabel(confirming.calculated_for, confirming.profile, language, locale))}
+          body={
+            confirming.kind === "solar-return"
+              ? copy.solarReturn.confirmDeleteBody(readingLabel(confirming, language, locale))
+              : copy.confirmDeleteBody(readingLabel(confirming, language, locale))
+          }
           confirmLabel={copy.delete}
           busy={deleting}
           onConfirm={() => void confirmDelete(confirming)}
@@ -308,14 +334,16 @@ function ReadingPage({
   );
 }
 
-type SavedSnapshot = { calculatedFor: string; reading: ReadingSnapshot; person: LinkedProfile };
+type SavedView = { calculatedFor: string; person: LinkedProfile } & (
+  { kind: "transits"; reading: ReadingSnapshot } | { kind: "solar-return"; reading: SolarReturnSnapshot }
+);
 
 function SavedReading({ owner, id, heading }: { owner: string; id: string; heading: Heading }) {
   const base = useLanguage();
   const { language, locale } = base;
   const journal = journalCopy[language];
   const router = useRouter();
-  const [snapshot, setSnapshot] = useState<SavedSnapshot | "error">();
+  const [snapshot, setSnapshot] = useState<SavedView | "error">();
   const [deletion, setDeletion] = useState<"deleting" | "failed">();
   const [confirming, setConfirming] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -326,11 +354,16 @@ function SavedReading({ owner, id, heading }: { owner: string; id: string; headi
     void getReading(owner, id, controller.signal).then((data) => {
       if (controller.signal.aborted) return;
       const date = readingDateSchema.safeParse(data?.calculatedFor);
+      const solarReturn = solarReturnSnapshotSchema.safeParse(data?.reading);
       const reading = readingSnapshotSchema.safeParse(data?.reading);
       setSnapshot(
-        data && date.success && reading.success
-          ? { calculatedFor: date.data, reading: reading.data, person: data.person }
-          : "error"
+        !data || !date.success
+          ? "error"
+          : solarReturn.success
+            ? { kind: "solar-return", calculatedFor: date.data, reading: solarReturn.data, person: data.person }
+            : reading.success
+              ? { kind: "transits", calculatedFor: date.data, reading: reading.data, person: data.person }
+              : "error"
       );
     });
     return () => controller.abort();
@@ -378,25 +411,33 @@ function SavedReading({ owner, id, heading }: { owner: string; id: string; headi
         <ForSelfContext.Provider value={snapshot.person?.is_self ?? false}>
           <div>
             <h2 className="mb-6 font-serif text-2xl text-arcana-parchment">
-              {personLanguage(base, snapshot.person?.is_self ?? false).copy.datedTitle(
-                new Date(snapshot.calculatedFor).toLocaleDateString(locale, { dateStyle: "long" })
-              )}
+              {snapshot.kind === "solar-return"
+                ? `${solarReturnCopy[language].title(snapshot.person?.is_self ?? false)} ${snapshot.reading.year}`
+                : personLanguage(base, snapshot.person?.is_self ?? false).copy.datedTitle(
+                    new Date(snapshot.calculatedFor).toLocaleDateString(locale, { dateStyle: "long" })
+                  )}
             </h2>
             {snapshot.person && (
               <p className="-mt-4 mb-6 break-words text-arcana-mist">{personLabel(snapshot.person, language)}</p>
             )}
-            {/* The summary the reader asked for before saving, shown as it was saved; reopening never calls Gemini. */}
-            {snapshot.reading.summary && (
-              <Summary
-                summary={snapshot.reading.summary.data}
-                copy={personLanguage(base, snapshot.person?.is_self ?? false).t.summary}
-                language={snapshot.reading.summary.language}
-              />
+            {snapshot.kind === "solar-return" ? (
+              <SavedSolarReturn snapshot={snapshot.reading} />
+            ) : (
+              <>
+                {/* The summary the reader asked for before saving, shown as it was saved; reopening never calls Gemini. */}
+                {snapshot.reading.summary && (
+                  <Summary
+                    summary={snapshot.reading.summary.data}
+                    copy={personLanguage(base, snapshot.person?.is_self ?? false).t.summary}
+                    language={snapshot.reading.summary.language}
+                  />
+                )}
+                {/* "Explain this" shows the paragraphs saved with the reading; it never asks Gemini here. */}
+                <ExplanationsProvider body={null} texts={snapshot.reading.explanations ?? {}}>
+                  <TransitReading {...snapshot.reading} />
+                </ExplanationsProvider>
+              </>
             )}
-            {/* "Explain this" shows the paragraphs saved with the reading; it never asks Gemini here. */}
-            <ExplanationsProvider body={null} texts={snapshot.reading.explanations ?? {}}>
-              <TransitReading {...snapshot.reading} />
-            </ExplanationsProvider>
             <div className="mt-8 space-y-2">
               <Button
                 variant="ghost"
@@ -417,9 +458,29 @@ function SavedReading({ owner, id, heading }: { owner: string; id: string; headi
             {confirming && (
               <ConfirmDialog
                 title={journal.confirmDeleteTitle}
-                body={journal.confirmDeleteBody(
-                  readingLabel(snapshot.calculatedFor, snapshot.person, language, locale)
-                )}
+                body={
+                  snapshot.kind === "solar-return"
+                    ? journal.solarReturn.confirmDeleteBody(
+                        readingLabel(
+                          {
+                            kind: "solar-return",
+                            year: snapshot.reading.year,
+                            timezone: snapshot.reading.timezone,
+                            calculated_for: snapshot.reading.moment,
+                            profile: snapshot.person,
+                          },
+                          language,
+                          locale
+                        )
+                      )
+                    : journal.confirmDeleteBody(
+                        readingLabel(
+                          { kind: "transits", calculated_for: snapshot.calculatedFor, profile: snapshot.person },
+                          language,
+                          locale
+                        )
+                      )
+                }
                 confirmLabel={journal.delete}
                 busy={deletion === "deleting"}
                 onConfirm={() => void deleteReading()}
@@ -429,6 +490,21 @@ function SavedReading({ owner, id, heading }: { owner: string; id: string; headi
           </div>
         </ForSelfContext.Provider>
       )}
+    </>
+  );
+}
+
+/** A saved solar return, as it was when saved: the wheel and positions, with no calculation. */
+function SavedSolarReturn({ snapshot }: { snapshot: SolarReturnSnapshot }) {
+  const { language } = useLanguage();
+  const t = solarReturnCopy[language];
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  return (
+    <>
+      <p className="-mt-2 mb-6 font-sans text-sm text-arcana-mist">
+        {t.place}: {snapshot.placeName ?? t.birthplace}
+      </p>
+      <SolarReturnChart solarReturn={snapshot} settings={settings} onSettingsChange={setSettings} />
     </>
   );
 }

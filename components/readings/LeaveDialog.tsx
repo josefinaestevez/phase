@@ -9,7 +9,7 @@ import { profilesCopy } from "@/lib/profiles-copy";
 import type { DetailsSaveStatus } from "@/lib/readings/save";
 import { leaveAsksName, leaveError, leaveSaveAction, leaveSaveChoice, type ReadingsView } from "@/lib/readings/unsaved";
 
-/** Asks whether to save what's on screen (today's transits, or the chart's birth details) first. */
+/** Asks whether to save what's on screen (today's transits, a solar return, or the chart's birth details) first. */
 export default function LeaveDialog({
   kind,
   journalFull,
@@ -62,7 +62,7 @@ export default function LeaveDialog({
       journalFull: copy.journalFull,
     }[errorKey];
   const saveLabel = {
-    saveReading: copy.save,
+    saveReading: kind === "solar-return" ? copy.solarReturn.save : copy.save,
     saveDetails: people.saveDetails,
     updateMine: people.updateMine,
     updatePerson: details.submitted && people.update(profileLabel(details.submitted, language)),
@@ -87,8 +87,24 @@ export default function LeaveDialog({
       }}
       showCloseButton={false}
       closeOnBackdropClick={false}
-      title={kind === "chart" ? (saveOnly ? copy.saveChartTitle : copy.leaveChartTitle) : copy.leaveTitle}
-      description={kind === "chart" ? (saveOnly ? copy.saveChartBody : copy.leaveChartBody) : copy.leaveBody}
+      title={
+        kind === "chart"
+          ? saveOnly
+            ? copy.saveChartTitle
+            : copy.leaveChartTitle
+          : kind === "solar-return"
+            ? copy.solarReturn.leaveTitle
+            : copy.leaveTitle
+      }
+      description={
+        kind === "chart"
+          ? saveOnly
+            ? copy.saveChartBody
+            : copy.leaveChartBody
+          : kind === "solar-return"
+            ? copy.solarReturn.leaveBody
+            : copy.leaveBody
+      }
       className="max-w-sm"
     >
       <form

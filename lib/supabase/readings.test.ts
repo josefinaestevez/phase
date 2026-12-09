@@ -73,6 +73,31 @@ describe("reading the journal", () => {
     expect(rows?.map((entry) => entry.profile)).toEqual([person, person, null]);
   });
 
+  it("tells a solar return, with its year, from a day of transits", async () => {
+    answerWith({
+      data: [
+        { id: "1", profile: null },
+        { id: "2", profile: null, kind: "solar-return", year: "2026", tz: "Europe/Madrid" },
+        { id: "3", profile: null, kind: "solar-return", year: "soon" },
+        { id: "4", profile: null, kind: "other" },
+      ],
+    });
+    const rows = await listReadings("u", 0, 20, signal);
+    expect(rows?.map(({ id, kind }) => [id, kind])).toEqual([
+      ["1", "transits"],
+      ["2", "solar-return"],
+      ["3", "transits"],
+      ["4", "transits"],
+    ]);
+    expect(rows?.[1]).toMatchObject({ year: 2026, timezone: "Europe/Madrid" });
+  });
+
+  it("looks for today's transits among transit readings only", async () => {
+    const { calls } = answerWith({ data: { id: "r" } });
+    await findLatestReading("u", "p", signal);
+    expect(calls).toContainEqual(["is", "reading->>kind", null]);
+  });
+
   it("returns null on failure", async () => {
     answerWith({ error: {} });
     expect(await listReadings("u", 0, 20, signal)).toBeNull();

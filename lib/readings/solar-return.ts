@@ -36,3 +36,14 @@ export function formatReturnMoment(moment: string, timezone: string, locale: str
     timeZoneName: "short",
   }).format(new Date(moment));
 }
+
+/** The return's date in the zone of its place (as the chart shows it), whoever is looking; UTC if the zone is unknown. */
+export function formatReturnDate(moment: string, timezone: string, locale: string): string {
+  const format = (timeZone: string) =>
+    new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone }).format(new Date(moment));
+  try {
+    return format(timezone);
+  } catch {
+    return format("UTC");
+  }
+}

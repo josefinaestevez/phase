@@ -7,7 +7,11 @@ import {
   readingDateSchema,
   readingSnapshot,
   readingSnapshotSchema,
+  solarReturnId,
+  solarReturnSnapshot,
+  solarReturnSnapshotSchema,
 } from "@/lib/journal";
+import { computeSolarReturn } from "@/lib/solar-return";
 import { getTransits } from "@/lib/transits/ephemeris-provider";
 
 describe("saved transit readings", () => {
@@ -148,5 +152,72 @@ describe("deleting a reading from the journal list", () => {
       page: 0,
       focusId: null,
     });
+  });
+});
+
+describe("saved solar returns", () => {
+  const birth = {
+    birthDate: "1990-06-15",
+    birthPlace: "Buenos Aires",
+    birthTime: "14:30",
+    timezone: "America/Argentina/Buenos_Aires",
+  };
+  const place = { lat: -34.6, lon: -58.4 };
+
+  it("round trips through JSON, without raw birth details and within the row's size limit", () => {
+    const solarReturn = computeSolarReturn(birth, 2026, place);
+    const saved = JSON.parse(JSON.stringify(solarReturnSnapshot(solarReturn, birth, null)));
+    expect(solarReturnSnapshotSchema.parse(saved)).toEqual({
+      version: 1,
+      kind: "solar-return",
+      year: 2026,
+      moment: solarReturn.moment,
+      timezone: "America/Argentina/Buenos_Aires",
+      approximate: false,
+      placeName: null,
+      detailsKey: birthDetailsKey(birth),
+      chart: solarReturn.chart,
+    });
+    for (const key of ["birthDate", "birthPlace", "birthTime", "lat", "lon"]) expect(saved).not.toHaveProperty(key);
+    // phase_saved_readings allows 128 KiB a row.
+    expect(JSON.stringify(saved).length).toBeLessThan(131072 / 2);
+  });
+
+  it("keeps the name of a place the reader chose, and a return with no houses", () => {
+    const solarReturn = computeSolarReturn({ ...birth, birthTime: undefined }, 2026, null);
+    const saved = JSON.parse(JSON.stringify(solarReturnSnapshot(solarReturn, birth, "Madrid, España")));
+    const parsed = solarReturnSnapshotSchema.parse(saved);
+    expect(parsed.placeName).toBe("Madrid, España");
+    expect(parsed.chart.houses).toBeUndefined();
+  });
+
+  it("is told apart from a transit reading by its kind", async () => {
+    const saved = JSON.parse(JSON.stringify(solarReturnSnapshot(computeSolarReturn(birth, 2026, place), birth, null)));
+    expect(readingSnapshotSchema.safeParse(saved).success).toBe(false);
+    expect(solarReturnSnapshotSchema.safeParse({ ...saved, kind: undefined }).success).toBe(false);
+    expect(solarReturnSnapshotSchema.safeParse({ ...saved, chart: { ...saved.chart, planets: "x" } }).success).toBe(
+      false
+    );
+  });
+
+  it("has one journal row for the same account, details, year and place", () => {
+    const snapshot = (year: number, placeName: string | null) =>
+      solarReturnSnapshot(computeSolarReturn(birth, year, place), birth, placeName);
+    const id = solarReturnId("user-1", snapshot(2026, null));
+    expect(solarReturnId("user-1", snapshot(2026, null))).toBe(id);
+    expect(solarReturnId("user-1", snapshot(2027, null))).not.toBe(id);
+    expect(solarReturnId("user-1", snapshot(2026, "Madrid"))).not.toBe(id);
+    expect(solarReturnId("user-2", snapshot(2026, null))).not.toBe(id);
+    expect(
+      solarReturnId(
+        "user-1",
+        solarReturnSnapshot(computeSolarReturn(birth, 2026, place), { ...birth, birthDate: "1991-06-15" }, null)
+      )
+    ).not.toBe(id);
+    // A save attempt for it keeps that ID, even after a reset.
+    const attempt = createReadingSaveAttempt(id);
+    expect(attempt.getId()).toBe(id);
+    attempt.reset();
+    expect(attempt.getId()).toBe(id);
   });
 });
