@@ -14,6 +14,7 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:auth": "playwright test --config playwright.auth.config.ts",
+    "test:e2e:csp": "playwright test --config playwright.csp.config.ts",
     "test:db": "supabase test db",
     "supabase:start": "supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor",
     "format": "prettier --write .",

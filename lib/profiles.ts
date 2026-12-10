@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { EARLIEST_BIRTH_DATE } from "@/lib/birth-date";
 import type { BirthData } from "@/types";
 import type { Language } from "@/lib/language";

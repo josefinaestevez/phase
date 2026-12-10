@@ -1,12 +1,11 @@
 /**
- * Response headers for every route, set from next.config.ts.
+ * Security headers. The page Content-Security-Policy is set per request by `proxy.ts`, since it carries a fresh
+ * nonce: Next.js reads the policy from the request headers and puts the nonce on its own scripts and inline styles
+ * (#162). The other headers are static and set on every route from next.config.ts.
  *
- * The CSP allows inline scripts because Next.js inlines its bootstrap and RSC payload scripts.
- * A nonce-based policy would need a proxy on every request; the app has no user-generated
- * HTML, so 'unsafe-inline' is the accepted trade-off. Everything else is same-origin: fonts are
- * self-hosted by next/font, place search goes through /api/geocode, and the only cross-origin
- * request from the browser is Supabase auth and data. Google sign-in is a top-level navigation,
- * which CSP does not restrict.
+ * Everything the browser loads is same-origin: fonts are self-hosted by next/font, place search goes through
+ * /api/geocode, and Gemini is called only from the server. The only cross-origin request from the browser is
+ * Supabase auth and data. Google sign-in and the Ko-fi link are top-level navigations, which CSP does not restrict.
  */
 export interface SecurityHeaderOptions {
   supabaseUrl?: string;
@@ -18,6 +17,11 @@ export interface SecurityHeaderOptions {
   vercel?: string;
   /** `process.env.VERCEL_ENV`: "production", "preview" or "development". */
   vercelEnv?: string;
+}
+
+export interface ContentSecurityPolicyOptions extends SecurityHeaderOptions {
+  /** This request's nonce, from `createNonce()`. */
+  nonce: string;
 }
 
 // Vercel Toolbar and Comments on preview deployments, from Vercel's docs. Production deliberately
@@ -32,19 +36,30 @@ const VERCEL_TOOLBAR: Record<string, string[]> = {
   "frame-src": ["https://vercel.live"],
 };
 
-export function contentSecurityPolicy({ supabaseUrl, isDev, vercel, vercelEnv }: SecurityHeaderOptions): string {
+/**
+ * The policy for pages. Scripts need this request's nonce or must be same-origin files (the Next.js chunks), so an
+ * injected inline script never runs. There is no `'strict-dynamic'`, as in Veyra: Phase loads no third-party scripts,
+ * and `'strict-dynamic'` would drop the host list the Vercel Toolbar needs on previews (Vercel: the toolbar does not
+ * support it). Inline `<style>` needs the nonce too, except on previews, where the toolbar injects its own;
+ * `style` attributes are allowed, since React renders some and styles can't run code.
+ */
+export function contentSecurityPolicy({ nonce, supabaseUrl, isDev, vercel, vercelEnv }: ContentSecurityPolicyOptions) {
   const supabaseOrigin = originOf(supabaseUrl);
   // Vercel production and preview deployments are always served over HTTPS.
   const deployed = Boolean(vercel) && (vercelEnv === "production" || vercelEnv === "preview");
-  const toolbar = deployed && vercelEnv === "preview" ? VERCEL_TOOLBAR : {};
+  const preview = deployed && vercelEnv === "preview";
+  const toolbar = preview ? VERCEL_TOOLBAR : {};
   const source = (name: string, ...sources: (string | false | undefined)[]) =>
     [name, ...sources.filter(Boolean), ...(toolbar[name] ?? [])].join(" ");
+  // `next dev` injects styles without the nonce. A nonce would make browsers ignore 'unsafe-inline'.
+  const inlineStyles = isDev || preview ? "'unsafe-inline'" : `'nonce-${nonce}'`;
 
   const directives = [
     "default-src 'self'",
     // React needs eval in development for its debugging features.
-    source("script-src", "'self'", "'unsafe-inline'", isDev && "'unsafe-eval'"),
-    source("style-src", "'self'", "'unsafe-inline'"),
+    source("script-src", "'self'", `'nonce-${nonce}'`, isDev && "'unsafe-eval'"),
+    source("style-src", "'self'", inlineStyles),
+    "style-src-attr 'unsafe-inline'",
     source("img-src", "'self'", "data:", "blob:"),
     source("font-src", "'self'"),
     source("connect-src", "'self'", supabaseOrigin),
@@ -60,13 +75,21 @@ export function contentSecurityPolicy({ supabaseUrl, isDev, vercel, vercelEnv }:
   return directives.join("; ");
 }
 
-export function securityHeaders(options: SecurityHeaderOptions) {
+/** The API returns JSON, never a document: nothing in a response may load or run anything, or be framed. */
+export const API_CONTENT_SECURITY_POLICY = "default-src 'none'; frame-ancestors 'none'";
+
+/** Headers for every route, from next.config.ts. Pages get their Content-Security-Policy from the proxy. */
+export function securityHeaders() {
   return [
-    { key: "Content-Security-Policy", value: contentSecurityPolicy(options) },
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "X-Frame-Options", value: "DENY" },
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   ];
+}
+
+/** A fresh, unguessable nonce for one request. */
+export function createNonce(): string {
+  return btoa(crypto.randomUUID());
 }
 
 function originOf(url: string | undefined): string | undefined {

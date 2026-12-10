@@ -1,5 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { createSharedCap } from "@/lib/shared-limit";
 
 const MODEL = "gemini-3.5-flash-lite";
