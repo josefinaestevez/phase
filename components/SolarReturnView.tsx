@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useContext, useEffect, useId, useMemo, useState } from "react";
-import { Button, Card, cardVariants, inputVariants } from "@josefinaestevez/ui";
+import { Button, Card, Disclosure, cardVariants, inputVariants } from "@josefinaestevez/ui";
 import ApproximateMark from "@/components/ApproximateMark";
 import BiWheel from "@/components/BiWheel";
 import type { GeocodeResult } from "@/app/api/geocode/route";
@@ -32,7 +32,7 @@ import { solarReturnCopy } from "@/lib/solar-return-copy";
 import type { SummaryResponse } from "@/lib/schemas";
 import type { SolarReturn, SolarReturnReading } from "@/lib/solar-return";
 import { returnOverlay } from "@/lib/solar-return-overlay";
-import type { BirthData, ChartSettings, ChartView, SolarReturnComparison } from "@/types";
+import type { BirthData, ChartSettings, ChartView, CrossAspect, SolarReturnComparison } from "@/types";
 
 /**
  * The solar return on screen, with the place it was cast for (null: the birthplace) and the summary
@@ -359,8 +359,9 @@ function ReturnSummary({
 }
 
 /**
- * A solar return on screen, or opened from the journal: its moment, wheel and positions, read
- * against the birth chart first when the comparison is given (on screen; the journal keeps no birth details).
+ * A solar return on screen, or opened from the journal: its moment, wheel and positions. With the
+ * comparison (on screen; the journal keeps no birth details) a switch also shows it against the
+ * birth chart, one wheel at a time.
  */
 export function SolarReturnChart({
   solarReturn,
@@ -374,8 +375,12 @@ export function SolarReturnChart({
   onSettingsChange: (settings: ChartSettings) => void;
 }) {
   const { language, locale, t: base } = usePersonLanguage();
+  const forSelf = useContext(ForSelfContext);
   const t = solarReturnCopy[language];
   const chart = useMemo(() => chartView(solarReturn.chart, settings), [solarReturn, settings]);
+  // Kept across years and places, so the reader can compare them in the view they chose.
+  const [mode, setMode] = useState<"year" | "compare">("year");
+  const comparing = Boolean(comparison) && mode === "compare";
   return (
     <ChartExplainContext.Provider value={false}>
       <div className="space-y-10">
@@ -397,18 +402,35 @@ export function SolarReturnChart({
         </div>
 
         {comparison && (
-          <>
-            <AgainstBirthChart chart={chart} comparison={comparison} settings={settings} />
-            <h2 className={groupTitle}>{t.compare.returnChart}</h2>
-          </>
+          <div
+            role="group"
+            aria-label={t.compare.view}
+            className="mx-auto grid max-w-md grid-cols-2 rounded-xl border border-arcana-accent/20"
+          >
+            {(["year", "compare"] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={mode === option}
+                onClick={() => setMode(option)}
+                className="min-h-11 cursor-pointer px-2 py-2 font-sans text-xs font-medium uppercase tracking-wide text-arcana-mist first:rounded-l-[11px] last:rounded-r-[11px] hover:text-arcana-parchment focus-ring focus-visible:z-10 aria-pressed:bg-arcana-accent/15 aria-pressed:text-arcana-accent"
+              >
+                {option === "year" ? t.compare.thisYear : t.compare.against(forSelf)}
+              </button>
+            ))}
+          </div>
         )}
 
-        <figure>
-          <ChartWheel chart={chart} label={chart.houses ? t.wheelLabel : t.wheelLabelNoHouses} />
-          <figcaption className="mt-3 text-center font-sans text-xs text-arcana-muted">
-            {chart.angles ? base.chart.wheelLegend : base.chart.wheelLegendNoHouses}
-          </figcaption>
-        </figure>
+        {comparing && comparison ? (
+          <AgainstBirthChart chart={chart} comparison={comparison} settings={settings} />
+        ) : (
+          <figure>
+            <ChartWheel chart={chart} label={chart.houses ? t.wheelLabel : t.wheelLabelNoHouses} />
+            <figcaption className="mt-3 text-center font-sans text-xs text-arcana-muted">
+              {chart.angles ? base.chart.wheelLegend : base.chart.wheelLegendNoHouses}
+            </figcaption>
+          </figure>
+        )}
 
         <ChartSettingsPanel
           settings={settings}
@@ -416,24 +438,35 @@ export function SolarReturnChart({
           hasHouses={Boolean(chart.houses)}
           idPrefix="solar-return"
         />
-        {!chart.houses && (
-          <p
-            role="note"
-            className="rounded-lg border border-arcana-accent/20 bg-arcana-accent/5 px-4 py-3 font-sans text-xs leading-relaxed text-arcana-parchment/80"
-          >
-            {t.noHouses}
-          </p>
+        {!comparing && (
+          <>
+            {!chart.houses && (
+              <p
+                role="note"
+                className="rounded-lg border border-arcana-accent/20 bg-arcana-accent/5 px-4 py-3 font-sans text-xs leading-relaxed text-arcana-parchment/80"
+              >
+                {t.noHouses}
+              </p>
+            )}
+            <Planets chart={chart} idPrefix="solar-return" />
+            {chart.angles && chart.houses && <AnglesAndHouses chart={chart} idPrefix="solar-return" />}
+            <Aspects chart={chart} idPrefix="solar-return" />
+          </>
         )}
-        <Planets chart={chart} idPrefix="solar-return" />
-        {chart.angles && chart.houses && <AnglesAndHouses chart={chart} idPrefix="solar-return" />}
-        <Aspects chart={chart} idPrefix="solar-return" />
         <Terms />
       </div>
     </ChartExplainContext.Provider>
   );
 }
 
-/** The return read against the birth chart (#22): the two-chart wheel, the year's focus, the houses and the aspects. */
+/** How many of the tightest aspects the highlights show; the rest are folded below. */
+const HIGHLIGHT_ASPECTS = 3;
+
+/**
+ * The return read against the birth chart (#22): the two-chart wheel, then the highlights (the
+ * year's focus, where its Ascendant falls and the tightest aspects), the year grouped by birth
+ * house, and every aspect folded away.
+ */
 function AgainstBirthChart({
   chart,
   comparison,
@@ -443,12 +476,25 @@ function AgainstBirthChart({
   comparison: SolarReturnComparison;
   settings: ChartSettings;
 }) {
-  const { copy, language, locale, names, t: base } = usePersonLanguage();
+  const { copy, language, names, t: base } = usePersonLanguage();
   const forSelf = useContext(ForSelfContext);
   const t = solarReturnCopy[language].compare;
   const overlay = useMemo(() => returnOverlay(chart, comparison, settings), [chart, comparison, settings]);
   const { natal } = overlay;
-  const house = (n: number) => copy.houseLabel(ordinal(n, language));
+  const theme = (n: number) => houseTheme(n, language, forSelf);
+
+  // The year's angles and planets by the birth house they fall in, in house order.
+  const byHouse = useMemo(() => {
+    if (!overlay.planetsInNatal) return null;
+    const groups = new Map<number, string[]>();
+    const add = (house: number, label: string) => groups.set(house, [...(groups.get(house) ?? []), label]);
+    if (overlay.anglesInNatal) {
+      add(overlay.anglesInNatal.ascendant, t.ascendant);
+      add(overlay.anglesInNatal.midheaven, t.midheaven);
+    }
+    for (const { planet, house } of overlay.planetsInNatal) add(house, names(planet));
+    return [...groups.entries()].sort(([a], [b]) => a - b);
+  }, [overlay, names, t]);
 
   return (
     <section aria-labelledby="solar-return-compare" className="space-y-8">
@@ -466,33 +512,54 @@ function AgainstBirthChart({
         </figcaption>
       </figure>
 
-      {overlay.focusHouse && (
-        <section aria-labelledby="solar-return-focus">
-          <h3 id="solar-return-focus" className={sectionTitle}>
-            {t.focus}
-          </h3>
-          <p className={`${panel} font-sans text-sm leading-relaxed text-arcana-parchment/90`}>
-            <span className="mr-1.5 text-arcana-accent" aria-hidden>
-              {PLANET_SYMBOLS.Sun}
-            </span>
-            {t.focusText(ordinal(overlay.focusHouse, language), houseTheme(overlay.focusHouse, language, forSelf))}
-            {!chart.birthTimeKnown && (
-              <>
-                {" "}
-                <ApproximateMark />
-                <span className="mt-1 block text-xs text-arcana-muted">{t.focusApproximate}</span>
-              </>
+      <section aria-labelledby="solar-return-highlights">
+        <h3 id="solar-return-highlights" className={sectionTitle}>
+          {t.highlights}
+        </h3>
+        <div className={`${panel} space-y-4 font-sans text-sm leading-relaxed text-arcana-parchment/90`}>
+          {overlay.focusHouse && (
+            <p>
+              <span className="mr-1.5 text-arcana-accent" aria-hidden>
+                {PLANET_SYMBOLS.Sun}
+              </span>
+              {t.focusText(ordinal(overlay.focusHouse, language), theme(overlay.focusHouse))}
+              {!chart.birthTimeKnown && (
+                <>
+                  {" "}
+                  <ApproximateMark />
+                  <span className="mt-1 block text-xs text-arcana-muted">{t.focusApproximate}</span>
+                </>
+              )}
+            </p>
+          )}
+          {overlay.anglesInNatal && (
+            <p>
+              <span className="mr-1.5 font-medium text-arcana-accent" aria-hidden>
+                AC
+              </span>
+              {t.ascendantIn(
+                ordinal(overlay.anglesInNatal.ascendant, language),
+                theme(overlay.anglesInNatal.ascendant)
+              )}
+            </p>
+          )}
+          <div>
+            <h4 className="mb-1 text-xs text-arcana-muted">{t.tightest}</h4>
+            {overlay.aspects.length === 0 ? (
+              <p className="text-arcana-mist">{t.noAspects}</p>
+            ) : (
+              <CrossAspectList aspects={overlay.aspects.slice(0, HIGHLIGHT_ASPECTS)} natal={natal} />
             )}
-          </p>
-        </section>
-      )}
+          </div>
+        </div>
+      </section>
 
       <section aria-labelledby="solar-return-natal-houses">
         <h3 id="solar-return-natal-houses" className={sectionTitle}>
           {t.inNatalHouses}
         </h3>
         <div className={panel}>
-          {overlay.planetsInNatal ? (
+          {byHouse ? (
             <>
               <p className="mb-2 font-sans text-xs leading-relaxed text-arcana-muted">
                 {t.inNatalHousesNote}
@@ -500,29 +567,11 @@ function AgainstBirthChart({
                   ` ${base.chart.fallbackNote.replace("{system}", base.chart.houseSystems[natal.houses.requested].label)}`}
               </p>
               <ul className="divide-y divide-arcana-accent/10 font-sans text-sm">
-                {overlay.anglesInNatal &&
-                  [
-                    { key: "AC", label: t.returnAscendant, house: overlay.anglesInNatal.ascendant },
-                    { key: "MC", label: t.returnMidheaven, house: overlay.anglesInNatal.midheaven },
-                  ].map((angle) => (
-                    <li key={angle.key} className="py-2">
-                      <span className="text-arcana-parchment/90">{angle.label}</span>{" "}
-                      <span className="text-arcana-mist">· {house(angle.house)}</span>
-                      <span className="block text-xs text-arcana-muted">
-                        {houseTheme(angle.house, language, forSelf)}
-                      </span>
-                    </li>
-                  ))}
-                {overlay.planetsInNatal.map(({ planet, house: n }) => (
-                  <li key={planet} className="py-2">
-                    <span className="text-arcana-parchment/90">
-                      <span className="mr-1.5 text-arcana-accent" aria-hidden>
-                        {PLANET_SYMBOLS[planet]}
-                      </span>
-                      {t.returnPlanet(names(planet))}
-                    </span>{" "}
-                    <span className="text-arcana-mist">· {house(n)}</span>
-                    <span className="block text-xs text-arcana-muted">{houseTheme(n, language, forSelf)}</span>
+                {byHouse.map(([house, bodies]) => (
+                  <li key={house} className="py-2">
+                    <span className="text-arcana-mist">{copy.houseLabel(ordinal(house, language))}</span>
+                    <span className="text-arcana-parchment/90"> · {bodies.join(", ")}</span>
+                    <span className="block text-xs text-arcana-muted">{theme(house)}</span>
                   </li>
                 ))}
               </ul>
@@ -535,41 +584,43 @@ function AgainstBirthChart({
         </div>
       </section>
 
-      <section aria-labelledby="solar-return-cross-aspects">
-        <h3 id="solar-return-cross-aspects" className={sectionTitle}>
-          {t.aspects}
-        </h3>
-        <div className={panel}>
-          {overlay.aspects.length === 0 ? (
-            <p className="font-sans text-sm text-arcana-mist">{t.noAspects}</p>
-          ) : (
-            <ul className="divide-y divide-arcana-accent/10">
-              {overlay.aspects.map(({ id, returnPlanet, natalPlanet, aspect }) => (
-                <li key={id} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2 font-sans text-sm">
-                  <span className="text-arcana-parchment/90">
-                    {t.returnPlanet(names(returnPlanet))}{" "}
-                    <span className={ASPECT_COLORS[aspect.type]}>
-                      <span aria-hidden>{ASPECT_SYMBOLS[aspect.type]} </span>
-                      {names(aspect.type)}
-                    </span>{" "}
-                    {t.natalPlanet(names(natalPlanet))}
-                    {chartApproximate(natal, returnPlanet, natalPlanet) && (
-                      <>
-                        {" "}
-                        <ApproximateMark />
-                      </>
-                    )}
-                  </span>
-                  <span className="text-xs text-arcana-muted">
-                    {aspect.orb.toLocaleString(locale)}° {base.terms.orb}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+      {overlay.aspects.length > 0 && (
+        <Disclosure variant="card" summary={t.allAspects(overlay.aspects.length)}>
+          <CrossAspectList aspects={overlay.aspects} natal={natal} />
           <p className="mt-3 font-sans text-xs text-arcana-muted">{t.aspectsNote}</p>
-        </div>
-      </section>
+        </Disclosure>
+      )}
     </section>
+  );
+}
+
+/** Aspects from the year's planets to the birth planets, with their orbs. */
+function CrossAspectList({ aspects, natal }: { aspects: CrossAspect[]; natal: ChartView }) {
+  const { language, locale, names, t: base } = usePersonLanguage();
+  const t = solarReturnCopy[language].compare;
+  return (
+    <ul className="divide-y divide-arcana-accent/10">
+      {aspects.map(({ id, returnPlanet, natalPlanet, aspect }) => (
+        <li key={id} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2 font-sans text-sm">
+          <span className="text-arcana-parchment/90">
+            {t.returnPlanet(names(returnPlanet))}{" "}
+            <span className={ASPECT_COLORS[aspect.type]}>
+              <span aria-hidden>{ASPECT_SYMBOLS[aspect.type]} </span>
+              {names(aspect.type)}
+            </span>{" "}
+            {t.natalPlanet(names(natalPlanet))}
+            {chartApproximate(natal, returnPlanet, natalPlanet) && (
+              <>
+                {" "}
+                <ApproximateMark />
+              </>
+            )}
+          </span>
+          <span className="text-xs text-arcana-muted">
+            {aspect.orb.toLocaleString(locale)}° {base.terms.orb}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

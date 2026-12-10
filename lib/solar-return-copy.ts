@@ -45,24 +45,30 @@ export const solarReturnCopy = {
         "0° Aries is on the left. Inside: the birth chart. Outer ring, in purple: the solar return. Lines in the middle: aspects between the two charts.",
       wheelLegendReturnAngles:
         "0° Aries is on the left. Inside: the birth chart. Outer ring, in purple: the solar return, with dashed lines for its Ascendant (AC) and Midheaven (MC). Lines in the middle: aspects between the two charts.",
+      view: "Show",
+      thisYear: "This year",
+      against: (forSelf: boolean) => (forSelf ? "Against my birth chart" : "Against the birth chart"),
+      highlights: "Highlights",
       focus: "The year's focus",
       focusApproximate:
         "Without a birth time the return moment is only close, so this house is uncertain: it could be another one.",
       focusText: (house: string, theme: string) =>
-        `The Sun falls in the ${house} house of the solar return chart: ${theme}. It is often read as where the year puts its weight.`,
-      inNatalHouses: "In the birth chart's houses",
+        `The year's focus: in the year's own chart, the Sun falls in the ${house} house (${theme}). It is often read as where the year puts its weight.`,
+      ascendantIn: (house: string, theme: string) =>
+        `The year's Ascendant falls in the ${house} house of the birth chart (${theme}): the area of life the year opens onto.`,
+      tightest: "Tightest aspects to the birth chart",
+      inNatalHouses: "Where the year falls in the birth chart",
       inNatalHousesNote:
-        "Where the solar return's angles and planets fall among the birth chart's houses: the areas of life the year touches.",
-      returnAscendant: "Solar return Ascendant",
-      returnMidheaven: "Solar return Midheaven",
+        "The year's angles and planets, grouped by the birth chart house they fall in: the areas of life the year touches.",
+      ascendant: "Ascendant",
+      midheaven: "Midheaven",
       noNatalHouses:
         "The birth chart's houses need a birth time and birthplace. With them, this shows which areas of life the year's chart falls in.",
-      aspects: "Aspects to the birth chart",
+      allAspects: (count: number) => `All ${count} aspects to the birth chart`,
       returnPlanet: (planet: string) => `Year's ${planet}`,
       natalPlanet: (planet: string) => `birth ${planet}`,
       noAspects: "No close aspects between the two charts.",
       aspectsNote: `Tightest first. Orbs up to ${luminary}° when the Sun or Moon is involved and ${other}° otherwise (${sextile.luminary}° and ${sextile.other}° for sextiles). The Sun to itself is left out: in a solar return it is always exact.`,
-      returnChart: "The solar return chart",
     },
     summary: {
       button: "Describe this year in plain words",
@@ -120,24 +126,30 @@ export const solarReturnCopy = {
         "A la izquierda está 0° de Aries. Dentro: la carta natal. En el anillo exterior, en violeta: la revolución solar. Las líneas del centro son los aspectos entre las dos cartas.",
       wheelLegendReturnAngles:
         "A la izquierda está 0° de Aries. Dentro: la carta natal. En el anillo exterior, en violeta: la revolución solar, con líneas punteadas para su Ascendente (AC) y su Medio Cielo (MC). Las líneas del centro son los aspectos entre las dos cartas.",
+      view: "Mostrar",
+      thisYear: "Este año",
+      against: (forSelf: boolean) => (forSelf ? "Frente a mi carta natal" : "Frente a la carta natal"),
+      highlights: "Lo más destacado",
       focus: "El foco del año",
       focusApproximate:
         "Sin hora de nacimiento, el momento del retorno es solo aproximado, así que esta casa es incierta: podría ser otra.",
       focusText: (house: string, theme: string) =>
-        `El Sol cae en la casa ${house} de la revolución solar: ${theme}. Suele leerse como el lugar donde el año pone su peso.`,
-      inNatalHouses: "En las casas de la carta natal",
+        `El foco del año: en la propia carta del año, el Sol cae en la casa ${house} (${theme}). Suele leerse como el lugar donde el año pone su peso.`,
+      ascendantIn: (house: string, theme: string) =>
+        `El Ascendente del año cae en la casa ${house} de la carta natal (${theme}): el área de la vida hacia la que se abre el año.`,
+      tightest: "Aspectos más exactos con la carta natal",
+      inNatalHouses: "Dónde cae el año en la carta natal",
       inNatalHousesNote:
-        "Dónde caen los ángulos y los planetas de la revolución solar entre las casas de la carta natal: las áreas de la vida que toca el año.",
-      returnAscendant: "Ascendente de la revolución solar",
-      returnMidheaven: "Medio Cielo de la revolución solar",
+        "Los ángulos y los planetas del año, agrupados según la casa natal en la que caen: las áreas de la vida que toca el año.",
+      ascendant: "Ascendente",
+      midheaven: "Medio Cielo",
       noNatalHouses:
         "Las casas de la carta natal requieren una hora y un lugar de nacimiento. Con ellos, aquí se ve en qué áreas de la vida cae la carta del año.",
-      aspects: "Aspectos con la carta natal",
+      allAspects: (count: number) => `Los ${count} aspectos con la carta natal`,
       returnPlanet: (planet: string) => `${planet} del año`,
       natalPlanet: (planet: string) => `${planet} natal`,
       noAspects: "No hay aspectos cercanos entre las dos cartas.",
       aspectsNote: `Primero los más exactos. Orbes de hasta ${luminary}° con el Sol o la Luna y de ${other}° en los demás casos (${sextile.luminary}° y ${sextile.other}° en los sextiles). Se omite el Sol consigo mismo: en una revolución solar siempre es exacto.`,
-      returnChart: "La carta de la revolución solar",
     },
     summary: {
       button: "Describir este año en palabras sencillas",
