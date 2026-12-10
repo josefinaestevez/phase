@@ -1,0 +1,40 @@
+# Gemini quota and key runbook
+
+The app's caps (per client in each AI route; 8 model calls a minute and 200 a day in `lib/gemini.ts`) live in memory, so each serverless instance counts on its own. They are best effort and do not stop a determined caller (#158). The only hard limit on spend or abuse is the one on the Google project that owns `GEMINI_API_KEY`.
+
+## Current setup
+
+Checked 2026-12-09 in AI Studio: the Phase prod and dev keys are on the free tier, so Google enforces the quota and nothing can be charged. Phase and Veyra use separate projects and keys.
+
+Re-check when a key or project changes, or billing is enabled.
+
+- Keep the key in `.env.local` and the host's environment variables only, never in the repo.
+- Restrict each key to the Generative Language API (Google Cloud → APIs & Services → Credentials), so a leaked key can't be used for anything else.
+
+## If billing is ever enabled
+
+Billing applies to the project, so the deployed key becomes billable without a redeploy. Do both before enabling it, or immediately after if the console only offers them then:
+
+1. Set per-day request quotas on the Generative Language API (Google Cloud → IAM & Admin → Quotas), above real traffic. Cover every model the key can call, not only the one in `lib/gemini.ts`.
+2. Set a budget alert (Billing → Budgets & alerts) at 50%, 90% and 100% of a small monthly amount. It only warns; the quotas are what stop spend.
+
+## On a spike
+
+Check the project's API metrics and Vercel's request logs for `/api/summary`, `/api/chart/summary`, `/api/solar-return/summary` and `/api/explain`. Compare a period the logs still cover. One request can make two model calls (a retry), and dev calls count too if they share the project.
+
+- **The traffic comes through these routes:** a new key won't help. Block the caller in Vercel's firewall, or switch the AI text off (below).
+- **Google shows calls the routes don't account for:** treat the key as leaked.
+
+On a billed project, also lower the daily quotas.
+
+## On a leaked key
+
+Replace only the leaked key: prod lives in Vercel, dev in `.env.local`.
+
+1. **Revoke the old key** right away. AI text using it fails until the swap is done; the rest of the app keeps working.
+2. **Create the replacement**, restricted as above.
+3. **Swap it in.** For prod, set `GEMINI_API_KEY` in Vercel and redeploy. For dev, update `.env.local` and restart the dev server.
+
+## Switching the AI text off
+
+Remove `GEMINI_API_KEY` from Vercel and redeploy. Older and preview deployments keep the key they were built with, so for a complete shut-off revoke the key as well.
