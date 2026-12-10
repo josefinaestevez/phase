@@ -200,6 +200,22 @@ describe("POST /api/summary", () => {
     expect(gemini.generateJson).toHaveBeenCalledTimes(1);
   });
 
+  it("lets a caller over its limit join an identical request already started", async () => {
+    const headers = { "x-real-ip": "192.0.2.2" };
+    for (let i = 0; i < 9; i++) expect((await post(valid(), headers)).status).toBe(200);
+    gemini.generateJson.mockClear();
+    let resolve!: (value: unknown) => void;
+    gemini.generateJson.mockReturnValue(new Promise((r) => (resolve = r)));
+    const body = valid();
+    // Both requests pass the in-flight check before either has taken its slot, so the second is over the limit.
+    const both = Promise.all([post(body, headers), post(body, headers)]);
+    await vi.waitFor(() => expect(gemini.generateJson).toHaveBeenCalled());
+    resolve(SUMMARY);
+    expect((await both).map((res) => res.status)).toEqual([200, 200]);
+    expect(gemini.generateJson).toHaveBeenCalledTimes(1);
+    expect((await post(valid(), headers)).status).toBe(429);
+  });
+
   it("does not cache failures", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const body = valid();

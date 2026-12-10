@@ -57,6 +57,29 @@ export class Database {
     return data.reading as Record<string, unknown>;
   }
 
+  /** The birth chart summary kept on a saved person, if any. */
+  async chartSummary(profileId: string): Promise<unknown> {
+    const { data, error } = await this.admin
+      .from("phase_profiles")
+      .select("chart_summary")
+      .eq("id", profileId)
+      .single();
+    if (error) throw error;
+    return data.chart_summary;
+  }
+
+  /** As if another tab or device had edited their birth time. */
+  async changeBirthTime(profileId: string, time: string): Promise<void> {
+    const { error } = await this.admin.from("phase_profiles").update({ birth_time: time }).eq("id", profileId);
+    if (error) throw error;
+  }
+
+  /** As if the reading had been saved before its person was. */
+  async unlinkReading(id: string): Promise<void> {
+    const { error } = await this.admin.from("phase_saved_readings").update({ profile_id: null }).eq("id", id);
+    if (error) throw error;
+  }
+
   /** The summary saved with a reading, if any. */
   async readingSummary(id: string): Promise<unknown> {
     const { data, error } = await this.admin.from("phase_saved_readings").select("reading").eq("id", id).single();

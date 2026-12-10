@@ -11,7 +11,7 @@ import { FEEDBACK_TYPES, MAX_FEEDBACK_LENGTH, type FeedbackRequest } from "@/lib
 type Status = "idle" | "sending" | "success" | "error";
 
 export default function FeedbackView() {
-  const { language } = useLanguage();
+  const { language, href } = useLanguage();
   const copy = feedbackCopy[language];
   const [type, setType] = useState<FeedbackRequest["type"]>("general");
   const [message, setMessage] = useState("");
@@ -56,7 +56,7 @@ export default function FeedbackView() {
               {copy.successMessage}
             </p>
             <Link
-              href="/"
+              href={href("/")}
               className="inline-flex min-h-11 items-center text-sm text-arcana-mist underline hover:text-arcana-parchment"
             >
               {copy.back}

@@ -3,6 +3,7 @@
 import { useCallback, useState, type Ref } from "react";
 import SaveReading, { type SaveReadingHandle } from "@/components/SaveReading";
 import { createReadingSaveAttempt, solarReturnId, type SolarReturnSnapshot } from "@/lib/journal";
+import type { SavedReturn } from "@/lib/readings/requests";
 
 /** What tells one solar return on screen from another: the reader's details, the year and the place. */
 export function solarReturnKey(owner: string, snapshot: SolarReturnSnapshot): string {
@@ -25,9 +26,12 @@ export default function SaveSolarReturn({
   onSavedChange,
   onFullChange,
   alreadySaved,
+  stored,
 }: {
-  /** This return was saved earlier on this page, so it shows as saved. */
+  /** This return is already in the journal, so it shows as saved. */
   alreadySaved?: boolean;
+  /** Its journal entry as found when shown. */
+  stored?: SavedReturn;
   ref?: Ref<SaveReadingHandle>;
   owner: string;
   snapshot: SolarReturnSnapshot;
@@ -57,6 +61,7 @@ export default function SaveSolarReturn({
       onSavedChange={report}
       onFullChange={onFullChange}
       alreadySaved={alreadySaved}
+      stored={stored}
     />
   );
 }

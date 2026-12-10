@@ -6,7 +6,7 @@ import AccountMenu from "@/components/AccountMenu";
 import { useLanguage } from "@/components/LanguageProvider";
 
 export default function HomeView() {
-  const { copy } = useLanguage();
+  const { copy, href } = useLanguage();
   return (
     <main className="relative flex flex-1 flex-col items-center justify-center px-4 py-12 text-center">
       <div className="absolute right-4 top-2 z-10">
@@ -38,10 +38,13 @@ export default function HomeView() {
 
         {/* CTAs: today's transits, or the birth chart on its own */}
         <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <Link href="/transits" className={buttonVariants({ shape: "pill", className: "px-8 py-3.5" })}>
+          <Link href={href("/transits")} className={buttonVariants({ shape: "pill", className: "px-8 py-3.5" })}>
             {copy.heroCta}
           </Link>
-          <Link href="/chart" className={buttonVariants({ variant: "ghost", shape: "pill", className: "px-8 py-3.5" })}>
+          <Link
+            href={href("/chart")}
+            className={buttonVariants({ variant: "ghost", shape: "pill", className: "px-8 py-3.5" })}
+          >
             {copy.heroChartCta}
           </Link>
         </div>

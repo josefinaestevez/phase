@@ -56,6 +56,8 @@ describe("GET /api/geocode", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const hung = GET(request("3.3.3.3"));
+    // The rate limit check is async, so let it settle before the upstream call starts.
+    await vi.advanceTimersByTimeAsync(0);
     expect(timeoutSpy).toHaveBeenCalledWith(8_000);
     timeout.abort(new DOMException("timed out", "TimeoutError"));
     expect((await hung).status).toBe(502);

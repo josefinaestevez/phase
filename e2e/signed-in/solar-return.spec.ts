@@ -2,6 +2,9 @@ import { expect, expectUnchanged, test } from "./fixtures";
 import { AccountMenu, labels, SignedInReadings } from "../pages/account";
 import { STUB_SUMMARY, stubSummary } from "../fixtures/providers";
 
+/** The stubbed summary as saved by Ada's own return with the default chart settings. */
+const SAVED_SUMMARY = { data: STUB_SUMMARY, language: "en", houseSystem: "placidus", nodeType: "true", forSelf: true };
+
 test.beforeEach(async ({ page, account }) => {
   await page.goto("/");
   await new AccountMenu(page).signIn(account);
@@ -82,7 +85,7 @@ test("saves the summary the reader asked for with the return, and the journal sh
   await page.getByRole("button", { name: "Save solar return", exact: true }).click();
   await expect(page.getByText("Solar return saved.")).toBeVisible();
   const [saved] = await db.readings();
-  expect(await db.readingSummary(saved.id)).toEqual({ data: STUB_SUMMARY, language: "en" });
+  expect(await db.readingSummary(saved.id)).toEqual(SAVED_SUMMARY);
 
   // Reopening it shows the saved summary without asking Gemini again.
   const asked = requests.bodies.length;
@@ -105,8 +108,43 @@ test("a summary asked for after saving the return is added to the saved return",
   await expect(page.getByRole("region", { name: "Your year in plain words", exact: true })).toContainText(
     STUB_SUMMARY.headline
   );
-  await expect.poll(() => db.readingSummary(saved.id)).toEqual({ data: STUB_SUMMARY, language: "en" });
+  await expect.poll(() => db.readingSummary(saved.id)).toEqual(SAVED_SUMMARY);
   expect(await db.readings()).toHaveLength(1);
+});
+
+test("a return already in the journal shows as saved, with its summary, after a reload", async ({ page, db }) => {
+  await db.addProfile({ name: "Ada", is_self: true, birth_date: "1990-06-15" });
+  const requests = await stubSummary(page, "/api/solar-return/summary");
+  const title = { name: "Your year in plain words", exact: true } as const;
+
+  await page.goto("/solar-return");
+  await page.getByRole("button", title).click();
+  await expect(page.getByRole("region", title)).toContainText(STUB_SUMMARY.headline);
+  await page.getByRole("button", { name: "Save solar return", exact: true }).click();
+  await expect(page.getByText("Solar return saved.")).toBeVisible();
+  const [saved] = await db.readings();
+  const asked = requests.bodies.length;
+
+  await page.reload();
+  await expect(page.getByText("Solar return saved.")).toBeVisible();
+  await expect(page.getByRole("region", title)).toContainText(STUB_SUMMARY.headline);
+  expect(requests.bodies).toHaveLength(asked);
+  expect(await db.readingSummary(saved.id)).toEqual(SAVED_SUMMARY);
+  expect(await db.readings()).toHaveLength(1);
+});
+
+test("a return saved before its person is linked to them when opened again", async ({ page, db }) => {
+  const me = await db.addProfile({ name: "Ada", is_self: true, birth_date: "1990-06-15" });
+
+  await page.goto("/solar-return");
+  await page.getByRole("button", { name: "Save solar return", exact: true }).click();
+  await expect(page.getByText("Solar return saved.")).toBeVisible();
+  const [saved] = await db.readings();
+  await db.unlinkReading(saved.id);
+
+  await page.reload();
+  await expect(page.getByText("Solar return saved.")).toBeVisible();
+  await expect.poll(() => db.readings()).toEqual([expect.objectContaining({ id: saved.id, profile_id: me })]);
 });
 
 test("a saved transit reading is still found when a solar return is saved after it", async ({ page, db }) => {

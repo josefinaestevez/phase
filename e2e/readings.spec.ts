@@ -1,3 +1,4 @@
+import { localizedHref } from "@/lib/localized-href";
 import { READING_REQUEST_TIMEOUT_MS } from "../lib/reading-request";
 import { expect, placeQuery, test } from "./fixtures/providers";
 import { ReadingsPage } from "./pages/readings";
@@ -136,19 +137,19 @@ for (const example of [
 
       const mainNav = page.getByRole("navigation");
       await mainNav.getByRole("link", { name: example.transits, exact: true }).click();
-      await expect(page).toHaveURL("/transits");
+      await expect(page).toHaveURL(localizedHref("/transits", example.language));
       await expect(page.getByText(example.transitError, { exact: true })).toBeVisible();
       const retry = page.getByRole("button", { name: example.retry, exact: true });
       await expect(retry).toBeVisible();
       expect(transitRequests).toEqual(["POST"]);
 
       await mainNav.getByRole("link", { name: example.chart, exact: true }).click();
-      await expect(page).toHaveURL("/chart");
+      await expect(page).toHaveURL(localizedHref("/chart", example.language));
       await expect(planets).toBeVisible();
       expect(chartRequests).toHaveLength(initialChartRequests);
 
       await mainNav.getByRole("link", { name: example.transits, exact: true }).click();
-      await expect(page).toHaveURL("/transits");
+      await expect(page).toHaveURL(localizedHref("/transits", example.language));
       await retry.click();
       await expect(page.getByRole("heading", { name: example.natalPositions, exact: true })).toBeVisible();
       // Try again disappears with the error; focus stays in the transits section, not the page heading.

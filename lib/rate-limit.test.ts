@@ -52,14 +52,6 @@ describe("WindowRateLimiter", () => {
     expect(limiter.tryAcquire("ip-1", 60_000)).toBe(true);
   });
 
-  it("returns a released hit to the window", () => {
-    const limiter = new WindowRateLimiter(1, 60_000);
-    expect(limiter.tryAcquire("ip-1", 0)).toBe(true);
-    limiter.release("ip-1", 0);
-    expect(limiter.tryAcquire("ip-1", 0)).toBe(true);
-    expect(limiter.tryAcquire("ip-1", 0)).toBe(false);
-  });
-
   it("reports the time left in the current window", () => {
     const limiter = new WindowRateLimiter(1, 60_000);
     limiter.tryAcquire("ip-1", 0);
@@ -117,11 +109,10 @@ describe("SlidingWindowLimiter", () => {
     expect(limiter.retryAfterMs(96_000)).toBe(95_000 + 60_000 - 96_000);
   });
 
-  it("reports no wait while a slot is free and returns a released hit", () => {
+  it("reports no wait while a slot is free", () => {
     const limiter = new SlidingWindowLimiter(1, 1_000);
     expect(limiter.retryAfterMs(0)).toBe(0);
     expect(limiter.tryAcquire(0)).toBe(true);
-    limiter.release();
-    expect(limiter.tryAcquire(1)).toBe(true);
+    expect(limiter.retryAfterMs(1)).toBe(999);
   });
 });

@@ -1,9 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { birthDetailsKey } from "@/lib/journal";
-import { checkBirthDetails, findSavedToday, requestTransits } from "./requests";
+import { birthDetailsKey, solarReturnId, solarReturnSnapshot } from "@/lib/journal";
+import { computeSolarReturn } from "@/lib/solar-return";
+import { checkBirthDetails, findSavedChartSummary, findSavedReturn, findSavedToday, requestTransits } from "./requests";
 
 const latest = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/supabase/readings", () => ({ findLatestReading: latest }));
+const reading = vi.hoisted(() => vi.fn());
+const chartSummary = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/supabase/profiles", () => ({ getChartSummary: chartSummary }));
+vi.mock("@/lib/supabase/readings", () => ({ findLatestReading: latest, getReading: reading }));
 
 const details = { birthDate: "1990-01-01", birthPlace: "Lima", lat: -12, lon: -77 };
 const answer = (status: number, body: unknown) =>
@@ -58,5 +62,43 @@ describe("findSavedToday", () => {
     expect(await findSavedToday("u", "p", details)).toBeNull();
     latest.mockResolvedValue(null);
     expect(await findSavedToday("u", "p", details)).toBeNull();
+  });
+});
+
+describe("findSavedReturn", () => {
+  it("reads the journal row this return would be saved under", async () => {
+    const snapshot = solarReturnSnapshot(computeSolarReturn(details, 2026, null), details, null);
+    reading.mockResolvedValue({ reading: JSON.parse(JSON.stringify(snapshot)), profileId: "p" });
+    expect(await findSavedReturn("u", snapshot)).toMatchObject({
+      profileId: "p",
+      snapshot: { kind: "solar-return", year: 2026 },
+    });
+    expect(reading).toHaveBeenCalledWith("u", solarReturnId("u", snapshot), expect.any(AbortSignal));
+    reading.mockResolvedValue(null);
+    expect(await findSavedReturn("u", snapshot)).toBeNull();
+    reading.mockResolvedValue({ reading: { kind: "solar-return" } });
+    expect(await findSavedReturn("u", snapshot)).toBeNull();
+  });
+});
+
+describe("findSavedChartSummary", () => {
+  const stored = {
+    language: "en",
+    data: { headline: "A steady chart", summary: "One. Two.", themes: ["calm"], gentle_suggestion: "Breathe." },
+    houseSystem: "placidus",
+    nodeType: "true",
+    forSelf: true,
+    detailsKey: birthDetailsKey(details),
+  };
+
+  it("returns the summary written for these details only", async () => {
+    chartSummary.mockResolvedValue(stored);
+    expect(await findSavedChartSummary("u", "p", details)).toEqual(stored);
+    chartSummary.mockResolvedValue({ ...stored, detailsKey: "0".repeat(14) });
+    expect(await findSavedChartSummary("u", "p", details)).toBeNull();
+    chartSummary.mockResolvedValue({ language: "en" });
+    expect(await findSavedChartSummary("u", "p", details)).toBeNull();
+    chartSummary.mockResolvedValue(null);
+    expect(await findSavedChartSummary("u", "p", details)).toBeNull();
   });
 });

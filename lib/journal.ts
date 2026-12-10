@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { explanationsSchema, readingExplanations, type Explanations } from "@/lib/explanations";
+import { DEFAULT_SETTINGS } from "@/lib/natal/view";
 import { summaryResponseSchema } from "@/lib/schemas";
 import { ZODIAC_SIGNS } from "@/lib/zodiac";
 import type { SolarReturn } from "@/lib/solar-return";
-import type { BirthData, TransitResult } from "@/types";
+import type { BirthData, ChartSettings, TransitResult } from "@/types";
 import { randomUuid, uuidFromText } from "./uuid";
 
 const planet = z.enum(["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]);
@@ -36,6 +37,14 @@ const savedSummarySchema = z.object({
   data: summaryResponseSchema,
 });
 
+const houseSystem = z.enum(["placidus", "koch", "whole-sign", "equal", "porphyry", "regiomontanus"]);
+/** A summary of a chart, with the settings and wording it was written for. */
+const chartSettingsSummarySchema = savedSummarySchema.extend({
+  houseSystem,
+  nodeType: z.enum(["true", "mean"]),
+  forSelf: z.boolean(),
+});
+
 export const readingSnapshotSchema = z.object({
   version: z.literal(1),
   transits: z.array(transit).max(100),
@@ -62,7 +71,6 @@ const nodeLongitudes = z.object({
   south: z.number(),
   contacts: z.array(nodeContact).max(20),
 });
-const houseSystem = z.enum(["placidus", "koch", "whole-sign", "equal", "porphyry", "regiomontanus"]);
 const houses = z.object({
   requested: houseSystem,
   system: houseSystem,
@@ -111,8 +119,12 @@ export const solarReturnSnapshotSchema = z.object({
     .regex(/^[0-9a-f]{14}$/)
     .optional(),
   chart: returnChart,
-  /** The summary the reader asked for before saving, shown as it was saved; reopening never calls Gemini. */
-  summary: savedSummarySchema.optional(),
+  /**
+   * The summary the reader asked for, shown as it was saved; reopening never calls Gemini. The chart
+   * settings and wording it was written for tell whether the return page can show it again; absent
+   * in older entries.
+   */
+  summary: chartSettingsSummarySchema.partial({ houseSystem: true, nodeType: true, forSelf: true }).optional(),
 });
 
 export type SolarReturnSnapshot = z.infer<typeof solarReturnSnapshotSchema>;
@@ -123,11 +135,36 @@ export type SavedSnapshot = ReadingSnapshot | SolarReturnSnapshot;
  * The journal row of a solar return: the same for the same account, details, year and place, so
  * saving it again (after switching years and back, or reloading) replaces it instead of adding one.
  */
-export function solarReturnId(owner: string, snapshot: SolarReturnSnapshot): string {
+export function solarReturnId(
+  owner: string,
+  snapshot: Pick<SolarReturnSnapshot, "detailsKey" | "year" | "placeName">
+): string {
   return uuidFromText(
     ["solar-return", owner, snapshot.detailsKey ?? "", snapshot.year, snapshot.placeName ?? ""].join("|")
   );
 }
+
+/**
+ * The saved summary, if it was written for what is on screen: this language, these chart settings and
+ * this wording. Solar returns saved before those were recorded count as the default settings, either
+ * wording.
+ */
+export function summaryFor(
+  summary: SolarReturnSnapshot["summary"],
+  shown: ChartSettings & { language: "en" | "es"; forSelf: boolean }
+) {
+  if (!summary || summary.language !== shown.language) return undefined;
+  if ((summary.houseSystem ?? DEFAULT_SETTINGS.houseSystem) !== shown.houseSystem) return undefined;
+  if ((summary.nodeType ?? DEFAULT_SETTINGS.nodeType) !== shown.nodeType) return undefined;
+  return (summary.forSelf ?? shown.forSelf) === shown.forSelf ? summary.data : undefined;
+}
+
+/** A saved person's birth chart summary (phase_profiles.chart_summary), tied to the details it describes. */
+export const savedChartSummarySchema = chartSettingsSummarySchema.extend({
+  detailsKey: z.string().regex(/^[0-9a-f]{14}$/),
+});
+
+export type SavedChartSummary = z.infer<typeof savedChartSummarySchema>;
 
 /** The snapshot of a solar return as shown: with no raw birth details, like a transit reading's. */
 export function solarReturnSnapshot(

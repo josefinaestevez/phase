@@ -18,11 +18,11 @@ An astrology-based reflection app: today's planetary transits against your birth
 - **Birth chart** (`/chart`): SVG wheel, planets, lunar nodes, Ascendant and Midheaven, houses in six systems and natal aspects.
 - **What this means**: every section opens a static explanation built from the glossary, then a short AI paragraph.
 - **Solar return** (`/solar-return`): the chart for the exact moment the Sun returns to its natal longitude in a year you pick, cast for the birthplace or another place, with the wheel, planets, houses and aspects. Signed-in readers can save a return to the journal (each year and place is its own entry, dated by its return moment, so a future year sorts first), with the summary they asked for, and are asked before leaving one unsaved. No comparison with the birth chart yet.
-- **Plain-words overview**: an AI summary of the day, of the chart, or of a solar return year, only when you ask for it.
+- **Plain-words overview**: an AI summary of the day, of the chart, or of a solar return year, only when you ask for it. A saved person’s chart summary is kept with their details, until those change.
 - **A question for today**: a curated reflection question (English and Spanish, no AI) chosen from your strongest transit; not shown on someone else's reading.
 - **Glossary** (`/glossary`) and **feedback** form (`/feedback`).
 - **Optional accounts**: save birth details for yourself and others, keep transit readings and solar returns in **My journal** (`/journal`), and see, edit or delete what's stored in **My data** (`/my-data`).
-- English and Spanish. Everything except accounts, AI text and feedback works with no environment variables.
+- English and Spanish. The public pages have a Spanish address under `/es` (`/es/chart`, `/es/glossary`, …) with `hreflang` links between the two; the signed-in pages keep one address and follow the saved choice. Everything except accounts, AI text and feedback works with no environment variables.
 
 Transits are meant for reflection, not prediction.
 
@@ -52,14 +52,15 @@ npm run build    # production build, then npm start
 
 All environment variables are optional. Copy `.env.example` to `.env.local` to set them.
 
-| Variable                               | Without it                                                   |
-| -------------------------------------- | ------------------------------------------------------------ |
-| `GEMINI_API_KEY`                       | No AI summaries or paragraphs                                |
-| `NEXT_PUBLIC_SUPABASE_URL`             | No accounts (needs both Supabase variables)                  |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Only a publishable key (`sb_publishable_…`) passes the build |
-| `RESEND_API_KEY`                       | Sending feedback fails with `503`                            |
-| `FEEDBACK_TO_EMAIL`                    | Same; it's the inbox that receives feedback                  |
-| `NEXT_PUBLIC_KOFI_URL`                 | No tip jar link in the footer                                |
+| Variable                                             | Without it                                                                                                                                                 |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GEMINI_API_KEY`                                     | No AI summaries or paragraphs                                                                                                                              |
+| `NEXT_PUBLIC_SUPABASE_URL`                           | No accounts (needs both Supabase variables)                                                                                                                |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`               | Only a publishable key (`sb_publishable_…`) passes the build                                                                                               |
+| `RESEND_API_KEY`                                     | Sending feedback fails with `503`                                                                                                                          |
+| `FEEDBACK_TO_EMAIL`                                  | Same; it's the inbox that receives feedback                                                                                                                |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Rate limits and the Gemini cap are counted per instance; on Vercel the Upstash integration sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`, which also work |
+| `NEXT_PUBLIC_KOFI_URL`                               | No tip jar link in the footer                                                                                                                              |
 
 ### Accounts (optional)
 
@@ -123,6 +124,7 @@ It reads one secret from the Production environment (**Settings → Environments
 
 ```
 app/                 routes; (readings)/ holds /transits, /chart and /solar-return, api/ the route handlers
+proxy.ts             serves /es addresses from the same routes, in Spanish (lib/language-routing.ts)
 components/          React components and hooks; readings/ and account/ for those screens
 lib/                 pure logic and copy
   natal/             birth chart: houses, nodes, aspects, wheel layout
@@ -132,7 +134,7 @@ lib/                 pure logic and copy
 e2e/                 Playwright specs; signed-in/ runs against local Supabase
 supabase/            migrations, pgTAP tests, local config
 types/               shared types
-docs/qa/             QA reports
+docs/                runbooks, audit reports (codebase-audit.md, seo-audit.md) and QA reports in qa/
 ```
 
 ## Technical decisions
@@ -141,9 +143,11 @@ docs/qa/             QA reports
 
 **The AI never sees what the user typed.** The server recomputes the transits or chart and builds the prompt from those values only: no names, places or birth details reach Gemini, and there's no free text to inject. The output is validated with Zod. The trade-off is less personal writing. Google may use free-tier prompts to improve its products.
 
-**AI text is on demand, with hard limits.** Summaries need a press (a button, or the title row on Transits) and each "Explain this" paragraph loads on first open, which keeps a free-tier key within quota. Each client gets 10 requests a minute, each instance 8 model calls a minute and 200 a day, with caching and one retry within an 18 s deadline. These limits are in memory, so on serverless hosting they are best-effort per instance. The hard ceiling is on Google's side: see the [quota and key runbook](docs/ai-quota.md).
+**AI text is on demand, with hard limits.** Summaries need a press (a button, or the title row on Transits) and each "Explain this" paragraph loads on first open, which keeps a free-tier key within quota. Each client gets 10 requests a minute, and the app 8 model calls a minute and 200 a day, with caching and one retry within an 18 s deadline. With Upstash Redis configured these limits hold across serverless instances; without it, or when it is down, each instance counts in memory, so a store outage loosens the limits instead of breaking the AI text. The hard ceiling is on Google's side: see the [quota and key runbook](docs/ai-quota.md).
 
 **Authorization lives in the database.** The browser talks to Supabase with a publishable key, and row-level security decides what each account can touch; per-account caps are a database trigger, because a client-side limit could be skipped. That's why the policies and functions have their own tests (`supabase/tests/`).
+
+**Spanish has its own addresses, from the same pages.** `proxy.ts` serves `/es/chart` from the `/chart` route and passes the language on in a request header, so there's no `[lang]` folder and the readings pages keep one shared layout. Links go through `localizedHref` (`lib/localized-href.ts`), and each public page names its address in both languages (`hreflang`, sitemap) with English as the default. A visitor who saved Spanish, or whose browser asks for it first, is sent from an English address to the Spanish one; crawlers send neither, so they see English and find Spanish through the links. Opening a Spanish address, or an old `?lang=` link (which moves permanently to the `/es` address), saves that language, so pages with one address, sign-out and the 404 follow it. The trade-off: the router sees the two addresses as one route, so the language switcher replaces the history entry and refreshes the layouts, and Back or Forward to an address whose language isn't the one on screen reloads it.
 
 **Birth data is kept only when asked.** Guests' details stay in memory: not in the URL or browser storage, so a reload clears them. A saved reading stores positions and a short fingerprint of the birth details, not the details. The trade-off: positions still reveal the birth date, so **Delete my data** removes readings too.
 

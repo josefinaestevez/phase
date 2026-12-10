@@ -1,3 +1,4 @@
+import { localizedHref } from "@/lib/localized-href";
 import { expect, test } from "./fixtures/providers";
 
 for (const example of [
@@ -15,7 +16,7 @@ for (const example of [
       await expect(page.getByRole("main").getByRole("link", { name: example.transits, exact: true })).toBeVisible();
 
       await page.getByRole("link", { name: example.home, exact: true }).click();
-      await expect(page).toHaveURL("/");
+      await expect(page).toHaveURL(localizedHref("/", example.language));
     });
   });
 }

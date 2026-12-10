@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { rateLimit, WindowRateLimiter } from "@/lib/rate-limit";
+import { createIpLimit } from "@/lib/shared-limit";
 import {
   createRecoveryClient,
   isSameOrigin,
@@ -9,8 +9,7 @@ import {
   recoveryResponse,
 } from "@/lib/supabase/recovery";
 
-const requestLimit = new WindowRateLimiter(5, 60_000);
-const unidentifiedLimit = new WindowRateLimiter(3, 60_000);
+const ipLimit = createIpLimit("recovery", { windowMs: 60_000, limit: 5 });
 const emailInput = z
   .string()
   .trim()
@@ -23,7 +22,7 @@ export async function POST(request: NextRequest) {
   const response = recoveryResponse(202);
   const form = await request.formData().catch(() => null);
   const email = emailInput.safeParse(form?.get("email"));
-  if (!email.success || rateLimit(request, requestLimit, unidentifiedLimit)) return response;
+  if (!email.success || (await ipLimit(request))) return response;
 
   const supabase = createRecoveryClient(request, response);
   try {

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useLanguage } from "@/components/LanguageProvider";
 
 export default function ErrorPage({ retry }: { retry: () => void }) {
-  const { copy } = useLanguage();
+  const { copy, href } = useLanguage();
 
   return (
     <main className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center px-4 py-12 text-center">
@@ -13,7 +13,7 @@ export default function ErrorPage({ retry }: { retry: () => void }) {
       <p className="mt-3 text-arcana-mist">{copy.pageError}</p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <Button onClick={retry}>{copy.retryPage}</Button>
-        <Link href="/" className={buttonVariants({ variant: "ghost" })}>
+        <Link href={href("/")} className={buttonVariants({ variant: "ghost" })}>
           {copy.backHome}
         </Link>
       </div>

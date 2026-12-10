@@ -1,3 +1,4 @@
+import { localizedHref } from "@/lib/localized-href";
 import { expect, STUB_SUMMARY, stubSummary, test } from "./fixtures/providers";
 import { ReadingsPage } from "./pages/readings";
 
@@ -118,7 +119,7 @@ for (const example of [
       await expect(page.getByRole("heading", { level: 1, name: example.title })).toBeVisible();
 
       await page.getByRole("link", { name: example.chartTab, exact: true }).first().click();
-      await expect(page).toHaveURL("/chart");
+      await expect(page).toHaveURL(localizedHref("/chart", example.language));
       await expect(page.getByRole("heading", { level: 1, name: example.chartTitle })).toBeVisible();
     });
   });
