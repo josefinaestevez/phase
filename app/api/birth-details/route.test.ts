@@ -55,3 +55,15 @@ it("accepts a place with no usable timezone when there is no birth time", async 
   const res = await checkBirthDetails("1990-05-04", { birthPlace: "Nowhere", lat: 0, lon: 0 });
   expect(res.status).toBe(200);
 });
+
+it("asks to try again, not for another place, when the timezone lookup itself fails", async () => {
+  vi.spyOn(console, "error").mockImplementationOnce(() => {});
+  const fail = () => {
+    throw new Error("no timezone data");
+  };
+  vi.mocked(find).mockImplementationOnce(fail).mockImplementationOnce(fail);
+  const place = { birthPlace: "Paris", lat: 48.85, lon: 2.35 };
+  const res = await checkBirthDetails("1990-05-04", place, { birthTime: "10:30" });
+  expect(res.status).toBe(400);
+  expect(await res.json()).toEqual({ error: "We couldn't check the birth details. Please try again." });
+});

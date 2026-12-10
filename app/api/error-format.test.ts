@@ -1,7 +1,7 @@
 /**
  * Every route under app/api answers errors in the same JSON shape: a non-2xx
- * status and `{ error }`, plus `field` (and `birthDateError` or `birthPlaceError` for out-of-range
- * dates) when the birth details are rejected — see validationErrorBody in
+ * status and `{ error }`, plus `field` when the birth details are
+ * rejected (with `birthDateError` for out-of-range dates, `birthPlaceError` for a place with no timezone) — see validationErrorBody in
  * lib/validation.ts. A new route fails the inventory test until its errors
  * are covered here.
  */
