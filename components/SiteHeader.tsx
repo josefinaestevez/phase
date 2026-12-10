@@ -9,17 +9,18 @@ export type Section = "transits" | "chart" | "solar-return" | null;
 
 /** The inner pages' header: the three calculators, and the account menu on the right. */
 export default function SiteHeader({ active }: { active: Section }) {
-  const { copy } = useLanguage();
+  const { copy, href } = useLanguage();
   return (
     <Header
       brand="Phase"
+      brandHref={href("/")}
       brandLabel={copy.home}
       linkComponent={Link}
       navLabel={copy.mainNav}
       items={[
-        { href: "/transits", label: copy.transits, active: active === "transits" },
-        { href: "/chart", label: copy.birthChart, active: active === "chart" },
-        { href: "/solar-return", label: copy.solarReturn, active: active === "solar-return" },
+        { href: href("/transits"), label: copy.transits, active: active === "transits" },
+        { href: href("/chart"), label: copy.birthChart, active: active === "chart" },
+        { href: href("/solar-return"), label: copy.solarReturn, active: active === "solar-return" },
       ]}
       actions={<AccountMenu />}
     />

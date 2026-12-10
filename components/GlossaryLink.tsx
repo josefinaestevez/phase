@@ -20,10 +20,10 @@ export default function GlossaryLink({
   children: ReactNode;
   className?: string;
 }) {
-  const { language } = useLanguage();
+  const { language, href } = useLanguage();
   return (
     <a
-      href={term ? glossaryHref(term) : "/glossary"}
+      href={href(term ? glossaryHref(term) : "/glossary")}
       target="_blank"
       rel="noopener"
       className={cn(

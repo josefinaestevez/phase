@@ -1,7 +1,8 @@
-/** schema.org descriptions of the public pages, in the language the page is shown in. */
+/** schema.org descriptions of the public pages, in the language the page is shown in, at that language's address. */
 import { GLOSSARY, GLOSSARY_TERMS, glossaryAnchor } from "./glossary";
 import { glossaryCopy } from "./glossary-copy";
 import type { Language } from "./language";
+import { localizedHref } from "./localized-href";
 import { pageCopy } from "./page-copy";
 
 export function websiteData(language: Language, siteUrl: string) {
@@ -9,14 +10,14 @@ export function websiteData(language: Language, siteUrl: string) {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: "Phase",
-    url: new URL("/", siteUrl).href,
+    url: new URL(localizedHref("/", language), siteUrl).href,
     description: pageCopy[language].siteDescription,
     inLanguage: language,
   };
 }
 
 export function glossaryData(language: Language, siteUrl: string) {
-  const url = new URL("/glossary", siteUrl).href;
+  const url = new URL(localizedHref("/glossary", language), siteUrl).href;
   return {
     "@context": "https://schema.org",
     "@type": "DefinedTermSet",

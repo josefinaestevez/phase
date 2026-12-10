@@ -27,3 +27,20 @@ export const wordingInstruction = (forSelf: boolean) =>
   forSelf
     ? 'These are the reader\'s own details: address them as "you" (in Spanish, "tú").'
     : 'These are someone else\'s details, not the reader\'s: refer to "this person" (in Spanish, "esta persona") and never address the reader as "you".';
+
+/** The supported language the `Accept-Language` header prefers most, if it names one. */
+export function acceptedLanguage(header: string | null | undefined): Language | null {
+  const preferred = (header ?? "")
+    .split(",")
+    .map((entry) => {
+      const [tag, weight] = entry.trim().toLowerCase().split(";");
+      return {
+        language: tag.split("-")[0],
+        quality: weight === undefined ? 1 : Number(weight.trim().replace(/^q=/, "")),
+      };
+    })
+    .filter(({ quality }) => quality > 0 && quality <= 1)
+    .sort((a, b) => b.quality - a.quality)
+    .find(({ language }) => isLanguage(language))?.language;
+  return isLanguage(preferred) ? preferred : null;
+}

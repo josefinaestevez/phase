@@ -1,3 +1,4 @@
+import { localizedHref } from "@/lib/localized-href";
 import { expect, test } from "./fixtures/providers";
 
 const API = "/api/feedback";
@@ -77,7 +78,7 @@ for (const example of [
         { type: "idea", message: "It would help to see the Moon phase.", email: "reader@example.com" },
       ]);
       await page.getByRole("link", { name: example.back, exact: true }).click();
-      await expect(page).toHaveURL(/\/$/);
+      await expect(page).toHaveURL(localizedHref("/", example.language));
     });
 
     test("shows an alert and keeps the message when sending fails", async ({ page }) => {

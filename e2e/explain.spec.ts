@@ -1,3 +1,4 @@
+import { localizedHref } from "@/lib/localized-href";
 import type { Page } from "@playwright/test";
 import { expect, STUB_SUMMARY, stubExplanations, stubExplanationText, stubSummary, test } from "./fixtures/providers";
 import { ReadingsPage } from "./pages/readings";
@@ -140,7 +141,9 @@ for (const example of [
       await expect(card.getByText(example.what, { exact: true })).toBeVisible();
       await expect(card.getByText(example.why, { exact: true })).toBeVisible();
       // Terms link to their glossary entries.
-      await expect(card.locator('details[open] a[href^="/glossary#"]').first()).toBeVisible();
+      await expect(
+        card.locator(`details[open] a[href^="${localizedHref("/glossary", example.language)}#"]`).first()
+      ).toBeVisible();
       await toggle.click();
       await expect(text).toBeHidden();
 

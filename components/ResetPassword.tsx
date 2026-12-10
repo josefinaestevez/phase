@@ -13,7 +13,7 @@ export default function ResetPassword({
   formId?: string;
   accountsEnabled: boolean;
 }) {
-  const { language, copy: pageCopy } = useLanguage();
+  const { language, copy: pageCopy, href } = useLanguage();
   const copy = authCopy[language];
   const [message, setMessage] = useState<
     "passwordsMismatch" | "passwordRejected" | "passwordUpdateFailed" | "passwordUpdated" | "invalidResetLink"
@@ -99,7 +99,7 @@ export default function ResetPassword({
         {(invalid || saved) && (
           <Link
             className={buttonVariants({ variant: "ghost" })}
-            href={invalid && accountsEnabled ? "/?recover=1" : "/"}
+            href={href(invalid && accountsEnabled ? "/?recover=1" : "/")}
           >
             {invalid && accountsEnabled ? copy.requestAnotherLink : pageCopy.backHome}
           </Link>
