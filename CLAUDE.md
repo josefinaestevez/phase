@@ -35,7 +35,7 @@ CI (`.github/workflows/ci.yml`) runs lint, type check, Vitest with coverage (sum
 
 ## Structure
 
-- `proxy.ts` (Next 16's middleware): serves `/es/...` from the same routes in Spanish via a request header, and redirects old `?lang=` links and visitors who prefer Spanish (`lib/language-routing.ts`); links to public pages go through `localizedHref` (`lib/localized-href.ts`, which also lists the public pages for the sitemap)
+- `proxy.ts` (Next 16's middleware): sets each page's nonce Content-Security-Policy (`lib/security-headers.ts`) and serves `/es/...` from the same routes in Spanish via a request header, and redirects old `?lang=` links and visitors who prefer Spanish (`lib/language-routing.ts`); links to public pages go through `localizedHref` (`lib/localized-href.ts`, which also lists the public pages for the sitemap)
 - `app/`: routes; `(readings)` group for `/transits`, `/chart` and `/solar-return`, `journal/`, `my-data/`, `glossary/`, `feedback/`, `account/` (redirects home), `auth/callback/` and `auth/recovery/` (password reset), `error.tsx` and `not-found.tsx`, and `api/` route handlers
 - `components/`: React components (PascalCase `.tsx`) and hooks (`useX.ts`); `readings/` and `account/` hold the pieces of the readings pages and the account menu
 - Supabase queries live in `lib/supabase/` (`readings.ts`, `profiles.ts`) and return outcomes; components don't build queries

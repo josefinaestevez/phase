@@ -1,5 +1,7 @@
 "use client";
 
+// Before any Zod parse in the browser.
+import "@/lib/zod-config";
 import { createContext, useContext, useEffect, useTransition, type ReactNode } from "react";
 import { Footer, LanguageSwitcher, type LinkProps } from "@josefinaestevez/ui";
 import Link from "next/link";

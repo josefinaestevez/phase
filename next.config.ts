@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { securityHeaders } from "./lib/security-headers";
+import { API_CONTENT_SECURITY_POLICY, securityHeaders } from "./lib/security-headers";
 import { isSupabasePublishableKey } from "./lib/supabase/key";
 
 const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -13,13 +13,11 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["geo-tz"],
   poweredByHeader: false,
   async headers() {
-    const headers = securityHeaders({
-      supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
-      isDev: process.env.NODE_ENV === "development",
-      vercel: process.env.VERCEL,
-      vercelEnv: process.env.VERCEL_ENV,
-    });
-    return [{ source: "/:path*", headers }];
+    // Pages get a per-request Content-Security-Policy with a nonce from proxy.ts (lib/security-headers.ts).
+    return [
+      { source: "/:path*", headers: securityHeaders() },
+      { source: "/api/:path*", headers: [{ key: "Content-Security-Policy", value: API_CONTENT_SECURITY_POLICY }] },
+    ];
   },
 };
 

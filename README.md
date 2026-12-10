@@ -124,7 +124,7 @@ It reads one secret from the Production environment (**Settings → Environments
 
 ```
 app/                 routes; (readings)/ holds /transits, /chart and /solar-return, api/ the route handlers
-proxy.ts             serves /es addresses from the same routes, in Spanish (lib/language-routing.ts)
+proxy.ts             serves /es addresses from the same routes, in Spanish (lib/language-routing.ts), and sets each page's nonce CSP
 components/          React components and hooks; readings/ and account/ for those screens
 lib/                 pure logic and copy
   natal/             birth chart: houses, nodes, aspects, wheel layout
@@ -158,7 +158,7 @@ Other things worth knowing:
 - Placidus and Koch fall back to Whole Sign beyond the polar circles.
 - Aspect orbs are 8° (6° for sextiles); in the birth chart, 10° (7°) with the Sun or Moon.
 - Place search runs as the reader types (after a short pause), cached and rate-limited per client; Open-Meteo's geocoding API is free for non-commercial use with attribution (CC BY 4.0).
-- Security headers, including a CSP that allows inline scripts rather than per-request nonces, are set in `lib/security-headers.ts`.
+- Pages get a Content-Security-Policy with a fresh nonce on every request from `proxy.ts`, so only the scripts and inline styles Next.js renders run; the other security headers, and a lock-down policy for the API, come from `next.config.ts`. Both are built in `lib/security-headers.ts`.
 
 ## Contributing and security
 
