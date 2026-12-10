@@ -6,6 +6,8 @@ import { TtlCache } from "@/lib/rate-limit";
 import { createIpLimit } from "@/lib/shared-limit";
 import type { SummaryResponse } from "@/lib/schemas";
 import { computeSolarReturn, currentSolarReturnYear } from "@/lib/solar-return";
+import { compareWithBirthChart } from "@/lib/solar-return-comparison";
+import { returnOverlay, type ReturnOverlay } from "@/lib/solar-return-overlay";
 import { readSolarReturnExtras } from "@/lib/solar-return-request";
 import {
   SOLAR_RETURN_SUMMARY_CACHE_TTL_MS,
@@ -54,9 +56,13 @@ export async function POST(request: Request): Promise<NextResponse> {
   // Casting the return is cheap (milliseconds), and the cache key depends on the house system actually used.
   let year: number;
   let view: ReturnType<typeof chartView>;
+  let overlay: ReturnOverlay;
   try {
     year = extras.year ?? currentSolarReturnYear(buildBirthDate(validation.data), now);
-    view = chartView(computeSolarReturn(validation.data, year, extras.place).chart, settings);
+    const solarReturn = computeSolarReturn(validation.data, year, extras.place);
+    view = chartView(solarReturn.chart, settings);
+    // Read against the birth chart, as the page shows it; the birth details fix it, so the key needn't change.
+    overlay = returnOverlay(view, compareWithBirthChart(validation.data, solarReturn.chart), settings);
   } catch (err) {
     console.error("[/api/solar-return/summary] Calculation failed:", err);
     return NextResponse.json({ error: "Failed to calculate your solar return. Please try again." }, { status: 500 });
@@ -74,7 +80,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     if (finished) return NextResponse.json(finished);
     pending = inFlight.get(key);
     if (!pending && limited) return limited;
-    pending ??= generateSolarReturnSummary(view, year, undefined, language, forSelf)
+    pending ??= generateSolarReturnSummary(view, year, undefined, language, forSelf, overlay)
       .then((summary) => {
         cache.set(key, summary);
         return summary;

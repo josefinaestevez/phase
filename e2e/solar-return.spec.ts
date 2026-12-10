@@ -19,6 +19,16 @@ for (const example of [
     chartTitle: "Your birth chart",
     summaryTitle: "Your year in plain words",
     disclaimer: "Written by an AI, inspired by your solar return.",
+    compareTitle: "The year against the birth chart",
+    biWheel: /Two-chart wheel: the birth chart inside/,
+    focus: "The year's focus",
+    focusText: /The Sun falls in the \d+(st|nd|rd|th) house of the solar return chart/,
+    inNatalHouses: "In the birth chart's houses",
+    returnAscendant: "Solar return Ascendant",
+    crossAspects: "Aspects to the birth chart",
+    crossAspect: /Year's \w+ .+ birth \w+/,
+    noNatalHouses: "The birth chart's houses need a birth time",
+    returnChart: "The solar return chart",
   },
   {
     language: "es",
@@ -36,6 +46,16 @@ for (const example of [
     chartTitle: "Tu carta natal",
     summaryTitle: "Tu año en palabras sencillas",
     disclaimer: "Escrito por una IA, inspirado en tu revolución solar.",
+    compareTitle: "El año frente a la carta natal",
+    biWheel: /Rueda doble: la carta natal dentro/,
+    focus: "El foco del año",
+    focusText: /El Sol cae en la casa \d+\.ª de la revolución solar/,
+    inNatalHouses: "En las casas de la carta natal",
+    returnAscendant: "Ascendente de la revolución solar",
+    crossAspects: "Aspectos con la carta natal",
+    crossAspect: /\S+ del año .+ \S+ natal/,
+    noNatalHouses: "Las casas de la carta natal requieren una hora",
+    returnChart: "La carta de la revolución solar",
   },
 ] as const) {
   test.describe(`Solar return (${example.language})`, () => {
@@ -109,6 +129,35 @@ for (const example of [
       await page.getByLabel(example.year, { exact: true }).selectOption("2024");
       await expect(page.getByRole("button", { name: example.summaryTitle, exact: true })).toBeVisible();
       expect(requests.bodies).toHaveLength(asked);
+    });
+
+    test("reads the year against the birth chart", async ({ page }) => {
+      const readings = new ReadingsPage(page, example.language);
+      await page.goto("/solar-return");
+      await readings.fillBirthDetails();
+      await readings.submit("solarReturn");
+
+      const compare = page.getByRole("region", { name: example.compareTitle });
+      await expect(compare).toBeVisible();
+      await expect(compare.getByRole("img", { name: example.biWheel })).toBeVisible();
+      await expect(compare.getByRole("region", { name: example.focus })).toContainText(example.focusText);
+      const houses = compare.getByRole("region", { name: example.inNatalHouses });
+      await expect(houses).toContainText(example.returnAscendant);
+      await expect(houses.getByRole("listitem")).toHaveCount(12);
+      const aspects = compare.getByRole("region", { name: example.crossAspects });
+      await expect(aspects.getByRole("listitem").first()).toContainText(example.crossAspect);
+      await expect(page.getByRole("heading", { name: example.returnChart })).toBeVisible();
+    });
+
+    test("explains that the birth chart's houses need a birth time", async ({ page }) => {
+      const readings = new ReadingsPage(page, example.language);
+      await page.goto("/solar-return");
+      await readings.fillBirthDetails("1990-06-15", "");
+      await readings.submit("solarReturn");
+
+      const compare = page.getByRole("region", { name: example.compareTitle });
+      await expect(compare.getByRole("img", { name: example.biWheel })).toBeVisible();
+      await expect(compare.getByRole("note")).toContainText(example.noNatalHouses);
     });
 
     test("keeps the details when moving to the birth chart tab", async ({ page }) => {

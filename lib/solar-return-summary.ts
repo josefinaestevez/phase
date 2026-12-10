@@ -7,12 +7,16 @@ import { generateJson, geminiDeadline } from "@/lib/gemini";
 import { summaryLanguageInstruction, wordingInstruction, type Language } from "@/lib/language";
 import { natalChartFacts } from "@/lib/natal/summary";
 import { summaryResponseSchema, type SummaryResponse } from "@/lib/schemas";
+import type { ReturnOverlay } from "@/lib/solar-return-overlay";
 import type { ChartView, TransitRequest } from "@/types";
+
+/** Aspects between the return and the birth chart given to the model, tightest first. */
+const MAX_CROSS_ASPECTS = 8;
 
 /** A return never changes, so its summary can be kept for a day. */
 export const SOLAR_RETURN_SUMMARY_CACHE_TTL_MS = 24 * 3_600_000;
 
-export const SOLAR_RETURN_SYSTEM_PROMPT = `You are a reflective writing assistant that uses a solar return chart (the chart of the moment each year when the Sun returns to its birth position) as a framework for reflecting on the year that starts on a birthday, writing for someone with no astrology knowledge.
+export const SOLAR_RETURN_SYSTEM_PROMPT = `You are a reflective writing assistant that uses a solar return chart (the chart of the moment each year when the Sun returns to its birth position) as a framework for reflecting on the year that starts on a birthday, read against the person's birth chart, writing for someone with no astrology knowledge.
 
 Your role is NOT to predict the future, make supernatural claims, or tell the reader what will happen. Instead, you offer the chart's symbolism as themes the reader can consider for the year ahead, or set aside.
 
@@ -25,7 +29,7 @@ Rules:
 - Be insightful, but humble. Present interpretations as possibilities, not certainties.
 - Write in plain everyday language. Never use astrology jargon: no planet names, sign names, house numbers, aspect names, degrees, "solar return", "natal", "rising", "ascendant" or "orb".
 
-Blend the placements into one coherent picture of the year's emphasis rather than listing them. Give tighter aspects (smaller orb) more weight.
+Blend the placements into one coherent picture of the year's emphasis rather than listing them. The year's chart is read in light of the birth chart: give most weight to the year's focus, to where the year's rising point and planets fall among the birth chart's areas of life, and to the tightest aspects between the two charts. Give tighter aspects (smaller orb) more weight.
 
 You must respond with valid JSON only, matching this exact structure:
 {
@@ -72,13 +76,49 @@ export function solarReturnSummaryCacheKey(
   ].join("|");
 }
 
-/** Builds the prompt from the computed return chart only, as shown with the reader's settings. */
-export function buildSolarReturnSummaryPrompt(chart: ChartView, year: number, forSelf = true): string {
+/** How the return compares with the birth chart, as prompt lines (see lib/solar-return-overlay.ts). */
+export function comparisonFacts(overlay: ReturnOverlay): string {
+  const lines: string[] = [];
+  if (overlay.focusHouse)
+    lines.push(`- The year's focus: the Sun in house ${overlay.focusHouse} of the solar return chart.`);
+  if (overlay.anglesInNatal) {
+    const { ascendant, midheaven } = overlay.anglesInNatal;
+    lines.push(
+      `- The solar return Ascendant falls in house ${ascendant} of the birth chart, its Midheaven in house ${midheaven}.`
+    );
+  }
+  if (overlay.planetsInNatal) {
+    lines.push(
+      `- Solar return planets in the birth chart's houses: ${overlay.planetsInNatal.map(({ planet, house }) => `${planet} in house ${house}`).join(", ")}.`
+    );
+  } else {
+    lines.push("- The birth chart has no houses (birth time or birthplace timezone unknown).");
+  }
+  const aspects = overlay.aspects
+    .slice(0, MAX_CROSS_ASPECTS)
+    .map(
+      ({ returnPlanet, natalPlanet, aspect }) =>
+        `- solar return ${returnPlanet} ${aspect.type} birth ${natalPlanet} (orb ${aspect.orb}°)`
+    );
+  return `${lines.join("\n")}\n\nTightest aspects from the solar return planets to the birth chart planets:\n${aspects.join("\n") || "- none"}`;
+}
+
+/**
+ * Builds the prompt from the computed return chart only, as shown with the reader's settings, and
+ * from its comparison with the birth chart when given.
+ */
+export function buildSolarReturnSummaryPrompt(
+  chart: ChartView,
+  year: number,
+  forSelf = true,
+  overlay?: ReturnOverlay
+): string {
   const { placements, aspects } = natalChartFacts(chart);
   return (
     `${forSelf ? "The reader's" : "This person's"} solar return chart for the year that starts on their birthday in ${year}.` +
     `\n\nPlacements:\n${placements}` +
     `\n\nTightest aspects between planets:\n${aspects}` +
+    (overlay ? `\n\nAgainst the birth chart:\n${comparisonFacts(overlay)}` : "") +
     `\n\nPlease write the summary of this year.`
   );
 }
@@ -88,10 +128,11 @@ export async function generateSolarReturnSummary(
   year: number,
   deadline = geminiDeadline(),
   language: Language = "en",
-  forSelf = true
+  forSelf = true,
+  overlay?: ReturnOverlay
 ): Promise<SummaryResponse> {
   return generateJson({
-    prompt: buildSolarReturnSummaryPrompt(chart, year, forSelf),
+    prompt: buildSolarReturnSummaryPrompt(chart, year, forSelf, overlay),
     systemInstruction: `${SOLAR_RETURN_SYSTEM_PROMPT}\n\n${wordingInstruction(forSelf)}\n\n${summaryLanguageInstruction[language]}`,
     temperature: 0.8,
     schema: summaryResponseSchema,
