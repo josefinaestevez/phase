@@ -1,6 +1,6 @@
 import type { BirthData, BirthPlaceError, TransitInputField } from "@/types";
 import { birthDateRangeError, type BirthDateRangeError } from "@/lib/birth-date";
-import { resolveTimezone, toBirthData } from "@/lib/geo/timezone";
+import { readBirthData } from "@/lib/geo/timezone";
 import { summaryLanguage } from "@/lib/language";
 import { pageCopy } from "@/lib/page-copy";
 
@@ -36,15 +36,6 @@ export function validationErrorBody(result: Extract<ValidationResult, { ok: fals
   return { error, field, birthDateError, birthPlaceError };
 }
 
-function lookupFails(lat: number, lon: number): boolean {
-  try {
-    resolveTimezone(lat, lon);
-    return false;
-  } catch {
-    return true;
-  }
-}
-
 export function validateTransitRequest(body: unknown, now = new Date()): ValidationResult {
   if (typeof body !== "object" || body === null) {
     return { ok: false, error: "Invalid request body." };
@@ -74,7 +65,7 @@ export function validateTransitRequest(body: unknown, now = new Date()): Validat
     return { ok: false, error: "lon must be a number between -180 and 180.", field: "birthPlace" };
   }
 
-  const data = toBirthData({
+  const { data, lookupFailed } = readBirthData({
     birthDate,
     birthPlace,
     birthTime: birthTime ?? undefined,
@@ -92,9 +83,9 @@ export function validateTransitRequest(body: unknown, now = new Date()): Validat
   }
 
   // Without the zone a birth time can't be placed, and the Moon, Ascendant and houses would be missing.
-  if (data.birthTime && data.lat != null && data.lon != null && !data.timezone) {
+  if (data.birthTime && data.lat != null && !data.timezone) {
     // A broken lookup isn't the place's fault: with no field, the form offers to try again.
-    if (lookupFails(data.lat, data.lon)) {
+    if (lookupFailed) {
       return { ok: false, error: pageCopy[summaryLanguage(body) ?? "en"].birthDetailsCheckFailed };
     }
     return {
