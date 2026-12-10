@@ -32,6 +32,7 @@ export default defineConfig({
       GEMINI_API_KEY: SUMMARY_KEY_PLACEHOLDER,
       NEXT_PUBLIC_SUPABASE_URL: "",
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "",
+      NEXT_PUBLIC_KOFI_URL: "https://ko-fi.com/e2e-dummy",
     },
   },
 });

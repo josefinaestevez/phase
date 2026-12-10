@@ -6,6 +6,8 @@ import { spanishTransitDescription } from "./transits/spanish";
 export type { Language } from "./language";
 
 export interface Translations {
+  /** Footer link to the tip jar. */
+  supportLink: string;
   summary: {
     title: string;
     loading: string;
@@ -92,6 +94,7 @@ export interface Translations {
 
 export const translations: Record<Language, Translations> = {
   en: {
+    supportLink: "Support Phase",
     summary: {
       title: "Your day in plain words",
       loading: "Putting your day into words…",
@@ -224,6 +227,7 @@ export const translations: Record<Language, Translations> = {
     },
   },
   es: {
+    supportLink: "Apoya Phase",
     summary: {
       title: "Tu día en palabras sencillas",
       loading: "Poniendo tu día en palabras…",

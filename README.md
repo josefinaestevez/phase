@@ -60,6 +60,7 @@ All environment variables are optional. Copy `.env.example` to `.env.local` to s
 | `RESEND_API_KEY`                                     | Sending feedback fails with `503`                                                                                                                          |
 | `FEEDBACK_TO_EMAIL`                                  | Same; it's the inbox that receives feedback                                                                                                                |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Rate limits and the Gemini cap are counted per instance; on Vercel the Upstash integration sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`, which also work |
+| `NEXT_PUBLIC_KOFI_URL`                               | No tip jar link in the footer                                                                                                                              |
 
 ### Accounts (optional)
 
