@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { MAX_EXPLANATION_LENGTH } from "@/lib/explanations";
 
 // Model output is shaped leniently: overlong text is truncated, overlong

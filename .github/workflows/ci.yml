@@ -68,7 +68,7 @@ jobs:
   e2e:
     if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -80,6 +80,8 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run test:e2e
+      # The Content-Security-Policy as production serves it: next dev relaxes it.
+      - run: npm run test:e2e:csp
       - name: Upload Playwright traces
         if: failure()
         uses: actions/upload-artifact@v7

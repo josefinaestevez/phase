@@ -3,7 +3,7 @@
  * the ones loaded (per section and language) and how they're saved with a journal reading.
  * Client-safe; the generation itself is in lib/explain-ai.ts.
  */
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import type { Language } from "@/lib/language";
 import type { Planet, Transit } from "@/types";
 

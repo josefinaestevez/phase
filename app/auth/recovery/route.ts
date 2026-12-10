@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { createIpLimit } from "@/lib/shared-limit";
 import {
   createRecoveryClient,

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { LANGUAGE_COOKIE, LANGUAGE_COOKIE_OPTIONS } from "@/lib/language";
-import { routeLanguage } from "@/lib/language-routing";
+import { routeLanguage, type LanguageRoute } from "@/lib/language-routing";
 import { LANGUAGE_HEADER } from "@/lib/localized-href";
 import { contentSecurityPolicy, createNonce } from "@/lib/security-headers";
 
@@ -11,6 +11,8 @@ import { contentSecurityPolicy, createNonce } from "@/lib/security-headers";
  */
 const REWRITE_HEADER = "x-phase-rewrite";
 const REWRITE_TOKEN = crypto.randomUUID();
+
+const FILE_ADDRESS = /\.[a-zA-Z0-9]+$/;
 
 /**
  * Two jobs:
@@ -24,13 +26,17 @@ export function proxy(request: NextRequest) {
   // The second pass of a rewrite keeps the request headers of the first, the policy and its nonce included.
   if (request.headers.get(REWRITE_HEADER) === REWRITE_TOKEN) return NextResponse.next();
 
-  const route = routeLanguage({
-    pathname: request.nextUrl.pathname,
-    search: request.nextUrl.search,
-    method: request.method,
-    cookie: request.cookies.get(LANGUAGE_COOKIE)?.value,
-    acceptLanguage: request.headers.get("accept-language"),
-  });
+  // An address that looks like a file (`/foo.php`) is no page of the app: leave its language alone, but its 404
+  // page still gets the policy.
+  const route: LanguageRoute = FILE_ADDRESS.test(request.nextUrl.pathname)
+    ? { type: "next", language: null }
+    : routeLanguage({
+        pathname: request.nextUrl.pathname,
+        search: request.nextUrl.search,
+        method: request.method,
+        cookie: request.cookies.get(LANGUAGE_COOKIE)?.value,
+        acceptLanguage: request.headers.get("accept-language"),
+      });
 
   if (route.type === "redirect") {
     const response = NextResponse.redirect(new URL(route.location, request.url), route.status);
@@ -69,6 +75,8 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Pages and server actions; not API routes, build output or files such as robots.txt and the icons.
-  matcher: ["/((?!api/|_next/static|_next/image|.*\\.[a-zA-Z0-9]+$).*)"],
+  // Pages and server actions, for the language and the CSP. Not API routes, build output, or the files the app
+  // serves (robots.txt, the sitemap, the manifest and the icons), which run no scripts; any other address that
+  // looks like a file still comes here, so its 404 page gets the policy.
+  matcher: ["/((?!api/|_next/static|_next/image|.*\\.(?:png|svg|ico|txt|xml|webmanifest)$).*)"],
 };

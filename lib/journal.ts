@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { explanationsSchema, readingExplanations, type Explanations } from "@/lib/explanations";
 import { DEFAULT_SETTINGS } from "@/lib/natal/view";
 import { summaryResponseSchema } from "@/lib/schemas";
