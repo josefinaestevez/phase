@@ -57,6 +57,17 @@ export class Database {
     return data.reading as Record<string, unknown>;
   }
 
+  /** The birth chart summary kept on a saved person, if any. */
+  async chartSummary(profileId: string): Promise<unknown> {
+    const { data, error } = await this.admin
+      .from("phase_profiles")
+      .select("chart_summary")
+      .eq("id", profileId)
+      .single();
+    if (error) throw error;
+    return data.chart_summary;
+  }
+
   /** As if the reading had been saved before its person was. */
   async unlinkReading(id: string): Promise<void> {
     const { error } = await this.admin.from("phase_saved_readings").update({ profile_id: null }).eq("id", id);

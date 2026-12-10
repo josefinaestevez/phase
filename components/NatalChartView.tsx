@@ -15,6 +15,9 @@ import { define, type GlossaryTerm } from "@/lib/glossary";
 import GlossaryLink from "@/components/GlossaryLink";
 import { formatDegree, toZodiacDegree } from "@/lib/natal/format";
 import { houseTheme, ordinal } from "@/lib/natal/interpretations";
+import { birthDetailsKey, summaryFor, type SavedChartSummary } from "@/lib/journal";
+import { findSavedChartSummary } from "@/lib/readings/requests";
+import { saveChartSummary } from "@/lib/supabase/profiles";
 import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
 import { ASPECT_COLORS, ASPECT_SYMBOLS, NODE_SYMBOLS, PLANET_SYMBOLS, SIGN_SYMBOLS } from "@/lib/symbols";
 import { chartView, DEFAULT_SETTINGS, HOUSE_SYSTEM_IDS, NODE_TYPES } from "@/lib/natal/view";
@@ -32,11 +35,16 @@ const panel = cardVariants({ variant: "muted", className: "px-5 py-4 sm:px-5 sm:
  * first opened. The Gemini summary is only requested when the reader asks.
  */
 export default function NatalChartView({
+  owner,
+  personId,
   birthData,
   summaryEnabled,
   settings,
   onSettingsChange,
 }: {
+  /** The signed-in account and the saved person these details belong to, if any: their summary is kept. */
+  owner?: string;
+  personId?: string;
   birthData: BirthData;
   summaryEnabled: boolean;
   settings: ChartSettings;
@@ -56,12 +64,30 @@ export default function NatalChartView({
   const [summaries, setSummaries] = useState<Record<string, SummaryResponse>>({});
   // "Explain this" paragraphs, likewise kept per section, language, settings and wording (#23).
   const [explanations, setExplanations] = useState<Explanations>({});
+  // What the saved person already has, and for whom and which details that was asked.
+  const [lookup, setLookup] = useState<{ key: string; summary: SavedChartSummary | null }>();
+  // The summary button was offered with nobody saved: it stays, with any summary being written.
+  const [offered, setOffered] = useState(false);
+  if (!personId && !offered && typeof state === "object") setOffered(true);
   if (chartFor !== birthData) {
     setChartFor(birthData);
     setState("loading");
     setSummaries({});
     setExplanations({});
+    setOffered(false);
   }
+  const lookupKey = owner && personId ? `${owner}|${personId}|${birthDetailsKey(birthData)}` : undefined;
+  const looked = lookupKey && lookup?.key === lookupKey ? lookup : undefined;
+  useEffect(() => {
+    if (!owner || !personId || !lookupKey || !summaryEnabled) return;
+    let active = true;
+    findSavedChartSummary(owner, personId, birthData).then((summary) => {
+      if (active) setLookup({ key: lookupKey, summary });
+    });
+    return () => {
+      active = false;
+    };
+  }, [owner, personId, birthData, lookupKey, summaryEnabled]);
   const settingsKey = `${settings.houseSystem}-${settings.nodeType}`;
   const view = useMemo(() => (typeof state === "object" ? chartView(state, settings) : null), [state, settings]);
   const explainBody = useMemo(
@@ -73,6 +99,23 @@ export default function NatalChartView({
       setExplanations((all) => withExplanation(all, key, explanationLanguage, text)),
     []
   );
+
+  const { houseSystem, nodeType } = settings;
+  const asked = summaries[`${language}-${settingsKey}-${forSelf}`];
+  const shownSummary = asked ?? summaryFor(looked?.summary ?? undefined, { language, houseSystem, nodeType, forSelf });
+  // Kept on the person without asking, also when they're saved after the summary was written.
+  useEffect(() => {
+    if (!owner || !personId || !asked) return;
+    const detailsKey = birthDetailsKey(birthData);
+    void saveChartSummary(owner, personId, {
+      language,
+      data: asked,
+      houseSystem,
+      nodeType,
+      forSelf,
+      detailsKey,
+    });
+  }, [owner, personId, asked, birthData, language, houseSystem, nodeType, forSelf]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -132,13 +175,14 @@ export default function NatalChartView({
       <div className="space-y-10">
         <p className="font-sans text-sm leading-relaxed text-arcana-mist">{t.intro}</p>
 
-        {summaryEnabled && (
+        {/* Held until the saved person's summary is known, so the button never offers what they have. */}
+        {summaryEnabled && (!lookupKey || looked || offered) && (
           // A new house system or node type starts over, so the summary always matches the chart shown.
           <ChartSummary
             key={settingsKey}
             birthData={birthData}
             settings={settings}
-            shown={summaries[`${language}-${settingsKey}-${forSelf}`]}
+            shown={shownSummary}
             onResolved={(data, summaryLanguage) =>
               setSummaries((all) => ({ ...all, [`${summaryLanguage}-${settingsKey}-${forSelf}`]: data }))
             }
@@ -165,7 +209,7 @@ export default function NatalChartView({
         {chart.angles && chart.houses && <AnglesAndHouses chart={chart} />}
         <Aspects chart={chart} />
         <Terms />
-        {summaryEnabled && summaries[`${language}-${settingsKey}-${forSelf}`] && (
+        {summaryEnabled && shownSummary && (
           <p className="font-sans text-xs text-arcana-muted">
             * {chartSummary.disclaimer} {summaryT.privacy}
           </p>

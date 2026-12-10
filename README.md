@@ -18,7 +18,7 @@ An astrology-based reflection app: today's planetary transits against your birth
 - **Birth chart** (`/chart`): SVG wheel, planets, lunar nodes, Ascendant and Midheaven, houses in six systems and natal aspects.
 - **What this means**: every section opens a static explanation built from the glossary, then a short AI paragraph.
 - **Solar return** (`/solar-return`): the chart for the exact moment the Sun returns to its natal longitude in a year you pick, cast for the birthplace or another place, with the wheel, planets, houses and aspects. Signed-in readers can save a return to the journal (each year and place is its own entry, dated by its return moment, so a future year sorts first), with the summary they asked for, and are asked before leaving one unsaved. No comparison with the birth chart yet.
-- **Plain-words overview**: an AI summary of the day, of the chart, or of a solar return year, only when you ask for it.
+- **Plain-words overview**: an AI summary of the day, of the chart, or of a solar return year, only when you ask for it. A saved person’s chart summary is kept with their details, until those change.
 - **A question for today**: a curated reflection question (English and Spanish, no AI) chosen from your strongest transit; not shown on someone else's reading.
 - **Glossary** (`/glossary`) and **feedback** form (`/feedback`).
 - **Optional accounts**: save birth details for yourself and others, keep transit readings and solar returns in **My journal** (`/journal`), and see, edit or delete what's stored in **My data** (`/my-data`).

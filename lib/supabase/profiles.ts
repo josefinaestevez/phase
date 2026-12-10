@@ -4,6 +4,7 @@
  */
 import { createAuthBrowserClient } from "./browser";
 import { ROW_LIMIT_ERROR, UNIQUE_VIOLATION } from "./errors";
+import type { SavedChartSummary } from "@/lib/journal";
 import {
   PROFILE_COLUMNS,
   PROFILES_TABLE,
@@ -69,6 +70,38 @@ export async function updateProfile(owner: string, id: string, fields: ProfileFi
     return profileUpdateOutcome(error, data);
   } catch {
     return "failed" as const;
+  }
+}
+
+/** A saved person's birth chart summary as stored (unchecked); null if none or on failure. */
+export async function getChartSummary(owner: string, id: string, signal: AbortSignal): Promise<unknown> {
+  const client = createAuthBrowserClient();
+  if (!client) return null;
+  try {
+    const { data } = await client
+      .from(PROFILES_TABLE)
+      .select("chart_summary")
+      .eq("id", id)
+      .eq("user_id", owner)
+      .abortSignal(signal)
+      .maybeSingle();
+    return data?.chart_summary ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Keeps it on the person, replacing the one before. A failure only means it's asked for again; the
+ * database clears it when their birth details change.
+ */
+export async function saveChartSummary(owner: string, id: string, summary: SavedChartSummary): Promise<void> {
+  const client = createAuthBrowserClient();
+  if (!client) return;
+  try {
+    await client.from(PROFILES_TABLE).update({ chart_summary: summary }).eq("id", id).eq("user_id", owner);
+  } catch {
+    // Nothing to tell the reader: the summary is on screen either way.
   }
 }
 

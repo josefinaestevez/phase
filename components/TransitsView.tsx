@@ -665,6 +665,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                 <div hidden={view !== "chart"}>
                   {opened.chart && (
                     <NatalChartView
+                      owner={owner}
+                      personId={linkedProfile}
                       birthData={submittedData}
                       summaryEnabled={summaryEnabled}
                       settings={chartSettings}

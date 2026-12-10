@@ -17,7 +17,7 @@ import {
 } from "@/components/NatalChartView";
 import PlaceSearch from "@/components/PlaceSearch";
 import SummaryOnRequest from "@/components/SummaryOnRequest";
-import { birthDetailsKey, savedReturnSummary, type SolarReturnSnapshot } from "@/lib/journal";
+import { birthDetailsKey, summaryFor, type SolarReturnSnapshot } from "@/lib/journal";
 import type { Language } from "@/lib/language";
 import { chartView } from "@/lib/natal/view";
 import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
@@ -185,7 +185,7 @@ export default function SolarReturnView({
   const { houseSystem, nodeType } = settings;
   const shownSummary =
     summaries[`${language}-${returnKey}-${forSelf}`] ??
-    savedReturnSummary(saved?.snapshot ?? null, { language, houseSystem, nodeType, forSelf });
+    summaryFor(saved?.summary, { language, houseSystem, nodeType, forSelf });
   useEffect(() => {
     onResult?.(
       typeof state === "object" && !pending

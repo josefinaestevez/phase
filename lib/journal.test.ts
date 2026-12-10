@@ -7,7 +7,7 @@ import {
   readingDateSchema,
   readingSnapshot,
   readingSnapshotSchema,
-  savedReturnSummary,
+  summaryFor,
   solarReturnId,
   solarReturnSnapshot,
   solarReturnSnapshotSchema,
@@ -216,17 +216,17 @@ describe("saved solar returns", () => {
     const shown = { language: "en", houseSystem: "koch", nodeType: "mean", forSelf: true } as const;
     const saved = solarReturnSnapshot(solarReturn, birth, null, { ...shown, data });
     expect(solarReturnSnapshotSchema.parse(saved).summary).toEqual({ ...shown, data });
-    expect(savedReturnSummary(saved, shown)).toEqual(data);
-    expect(savedReturnSummary(saved, { ...shown, language: "es" })).toBeUndefined();
-    expect(savedReturnSummary(saved, { ...shown, houseSystem: "placidus" })).toBeUndefined();
-    expect(savedReturnSummary(saved, { ...shown, nodeType: "true" })).toBeUndefined();
-    expect(savedReturnSummary(saved, { ...shown, forSelf: false })).toBeUndefined();
-    expect(savedReturnSummary(null, shown)).toBeUndefined();
+    expect(summaryFor(saved.summary, shown)).toEqual(data);
+    expect(summaryFor(saved.summary, { ...shown, language: "es" })).toBeUndefined();
+    expect(summaryFor(saved.summary, { ...shown, houseSystem: "placidus" })).toBeUndefined();
+    expect(summaryFor(saved.summary, { ...shown, nodeType: "true" })).toBeUndefined();
+    expect(summaryFor(saved.summary, { ...shown, forSelf: false })).toBeUndefined();
+    expect(summaryFor(undefined, shown)).toBeUndefined();
     // Saved before the settings were recorded: the default ones, either wording.
     const older = solarReturnSnapshot(solarReturn, birth, null, { language: "en", data });
     const defaults = { language: "en", houseSystem: "placidus", nodeType: "true", forSelf: false } as const;
-    expect(savedReturnSummary(older, defaults)).toEqual(data);
-    expect(savedReturnSummary(older, { ...defaults, houseSystem: "koch" })).toBeUndefined();
+    expect(summaryFor(older.summary, defaults)).toEqual(data);
+    expect(summaryFor(older.summary, { ...defaults, houseSystem: "koch" })).toBeUndefined();
   });
 
   it("is told apart from a transit reading by its kind", async () => {
