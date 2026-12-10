@@ -494,9 +494,13 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                   )}
                   {returnSnapshot && opened["solar-return"] && user && (
                     <SaveSolarReturn
-                      key={solarReturnKey(user.id, returnSnapshot)}
+                      // Remounted if the journal entry turns up after it (signing in with the return on screen).
+                      key={`${solarReturnKey(user.id, returnSnapshot)}|${Boolean(shownReturn?.saved)}`}
                       ref={saveReturn}
-                      alreadySaved={savedReturnKeys.includes(solarReturnKey(user.id, returnSnapshot))}
+                      alreadySaved={
+                        Boolean(shownReturn?.saved) || savedReturnKeys.includes(solarReturnKey(user.id, returnSnapshot))
+                      }
+                      savedSummary={shownReturn?.saved?.summary}
                       onSavedChange={markReturnSaved}
                       onFullChange={setJournalFull}
                       owner={user.id}
@@ -673,6 +677,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                 <div hidden={view !== "solar-return"}>
                   {opened["solar-return"] && (
                     <SolarReturnView
+                      owner={owner}
                       birthData={submittedData}
                       summaryEnabled={summaryEnabled}
                       settings={chartSettings}

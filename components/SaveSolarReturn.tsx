@@ -25,9 +25,12 @@ export default function SaveSolarReturn({
   onSavedChange,
   onFullChange,
   alreadySaved,
+  savedSummary,
 }: {
-  /** This return was saved earlier on this page, so it shows as saved. */
+  /** This return is already in the journal, so it shows as saved. */
   alreadySaved?: boolean;
+  /** The summary its journal entry had when shown, which updates must keep. */
+  savedSummary?: SolarReturnSnapshot["summary"];
   ref?: Ref<SaveReadingHandle>;
   owner: string;
   snapshot: SolarReturnSnapshot;
@@ -57,6 +60,7 @@ export default function SaveSolarReturn({
       onSavedChange={report}
       onFullChange={onFullChange}
       alreadySaved={alreadySaved}
+      savedSummary={savedSummary}
     />
   );
 }

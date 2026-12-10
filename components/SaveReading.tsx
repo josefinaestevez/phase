@@ -24,11 +24,14 @@ export default function SaveReading({
   onSavedChange,
   onFullChange,
   alreadySaved = false,
+  savedSummary,
   summaryEnabled = false,
   noteTarget,
 }: {
-  /** Starts as saved: this exact reading was saved earlier on this page (the saved ID is `saveAttempt`'s). */
+  /** Starts as saved: this exact reading is already in the journal (the saved ID is `saveAttempt`'s). */
   alreadySaved?: boolean;
+  /** With `alreadySaved`, the summary stored there, kept even when the screen shows none. */
+  savedSummary?: ReadingSnapshot["summary"];
   /** Whether the reader can ask for a day summary (Gemini configured), for the help text. */
   summaryEnabled?: boolean;
   /** Where the help and error lines go: a full-width row of the results bar. */
@@ -70,7 +73,7 @@ export default function SaveReading({
           status: "saved",
           id: saveAttempt.getId(),
           version,
-          summary: "summary" in reading ? reading.summary : undefined,
+          summary: ("summary" in reading ? reading.summary : undefined) ?? savedSummary,
         }
       : { status: "idle" }
   );
