@@ -1,7 +1,7 @@
 import { localizedHref, PUBLIC_PATHS } from "@/lib/localized-href";
 import { expect, test } from "./fixtures/providers";
 
-test("robots.txt points to a sitemap whose pages all respond", async ({ request }) => {
+test("robots.txt points to a sitemap whose pages all respond", async ({ request, playwright, baseURL }) => {
   const robots = await (await request.get("/robots.txt")).text();
   expect(robots).toContain("Disallow: /api/");
   expect(robots).toMatch(/^Sitemap: https:\/\/.+\/sitemap\.xml$/m);
@@ -13,8 +13,11 @@ test("robots.txt points to a sitemap whose pages all respond", async ({ request 
     expect(paths).toContain(localizedHref(path, "es"));
   }
   expect(sitemap).toMatch(/<xhtml:link rel="alternate" hreflang="es" href="https:\/\/[^"]+\/es\/glossary" \/>/);
+  // Each page as a crawler sees it: without the language cookie a Spanish address would save.
   for (const path of paths) {
-    expect((await request.get(path, { maxRedirects: 0 })).status(), path).toBe(200);
+    const crawler = await playwright.request.newContext({ baseURL });
+    expect((await crawler.get(path, { maxRedirects: 0 })).status(), path).toBe(200);
+    await crawler.dispose();
   }
 });
 
@@ -22,6 +25,8 @@ test("public pages name their canonical address in each language, and the other 
   for (const path of PUBLIC_PATHS) {
     for (const language of ["en", "es"] as const) {
       const address = localizedHref(path, language);
+      // As a crawler, without the language cookie the Spanish address saves.
+      await page.context().clearCookies();
       await page.goto(address);
       const href = async (selector: string) =>
         new URL((await page.locator(`head link[${selector}]`).getAttribute("href"))!).pathname;

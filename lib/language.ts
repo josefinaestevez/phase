@@ -2,6 +2,14 @@ export type Language = "en" | "es";
 
 export const LANGUAGE_COOKIE = "phase-language";
 
+/** How the language cookie is stored, by the language buttons (app/language-action.ts) and proxy.ts. */
+export const LANGUAGE_COOKIE_OPTIONS = {
+  httpOnly: true,
+  sameSite: "lax",
+  path: "/",
+  maxAge: 60 * 60 * 24 * 365,
+} as const;
+
 export function isLanguage(value: unknown): value is Language {
   return value === "en" || value === "es";
 }
@@ -33,10 +41,14 @@ export function acceptedLanguage(header: string | null | undefined): Language | 
   const preferred = (header ?? "")
     .split(",")
     .map((entry) => {
-      const [tag, weight] = entry.trim().toLowerCase().split(";");
+      const [tag, ...params] = entry
+        .toLowerCase()
+        .split(";")
+        .map((part) => part.trim());
+      const weight = params.find((param) => /^q\s*=/.test(param));
       return {
         language: tag.split("-")[0],
-        quality: weight === undefined ? 1 : Number(weight.trim().replace(/^q=/, "")),
+        quality: weight === undefined ? 1 : Number(weight.replace(/^q\s*=/, "").trim()),
       };
     })
     .filter(({ quality }) => quality > 0 && quality <= 1)

@@ -65,6 +65,31 @@ test.describe("Spanish addresses", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Your birth chart" })).toBeVisible();
   });
 
+  test("Back after switching language shows each address in its own language", async ({ page }) => {
+    await page.goto("/transits");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await page.goto("/chart");
+    await (await languageButton(page, "ES Español")).press("Enter");
+    await expect(page).toHaveURL(/\/es\/chart$/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+
+    // Spanish is now the saved choice, so the earlier English address ends up at its Spanish twin.
+    await page.goBack();
+    await expect(page).toHaveURL(/\/es\/transits$/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Tránsitos|tránsitos/);
+  });
+
+  test("a page with one address keeps the language of the Spanish page it was opened from", async ({ page }) => {
+    await page.goto("/es/chart");
+    await page.getByRole("contentinfo").getByRole("link", { name: "Comentarios" }).click();
+    await expect(page).toHaveURL(/\/feedback$/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await expect(page).toHaveTitle(/Comentarios/);
+  });
+
   test("old ?lang= links move to the page's address in that language", async ({ page, request }) => {
     const response = await request.get("/chart?lang=es", { maxRedirects: 0 });
     expect(response.status()).toBe(308);

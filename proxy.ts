@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { LANGUAGE_COOKIE } from "@/lib/language";
+import { LANGUAGE_COOKIE, LANGUAGE_COOKIE_OPTIONS } from "@/lib/language";
 import { routeLanguage } from "@/lib/language-routing";
 import { LANGUAGE_HEADER } from "@/lib/localized-href";
 
@@ -31,6 +31,7 @@ export function proxy(request: NextRequest) {
     const response = NextResponse.redirect(new URL(route.location, request.url), route.status);
     // The preference redirect depends on these; a cache must not hand it to everyone.
     if (route.status === 307) response.headers.set("Vary", "Cookie, Accept-Language");
+    if (route.save) response.cookies.set(LANGUAGE_COOKIE, route.save, LANGUAGE_COOKIE_OPTIONS);
     return response;
   }
 
@@ -45,7 +46,9 @@ export function proxy(request: NextRequest) {
   headers.set(REWRITE_HEADER, REWRITE_TOKEN);
   const url = request.nextUrl.clone();
   url.pathname = route.path;
-  return NextResponse.rewrite(url, { request: { headers } });
+  const response = NextResponse.rewrite(url, { request: { headers } });
+  if (route.save) response.cookies.set(LANGUAGE_COOKIE, route.save, LANGUAGE_COOKIE_OPTIONS);
+  return response;
 }
 
 export const config = {

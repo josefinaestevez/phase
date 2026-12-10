@@ -3,7 +3,7 @@
  * Only the public pages have a Spanish address; the signed-in and private pages keep one address and pick the
  * language from the saved preference (lib/request-language.ts).
  */
-import type { Language } from "./language";
+import type { Language } from "@/lib/language";
 
 /** The public, indexable pages: in the sitemap, with a canonical URL and an `/es` twin. */
 export const PUBLIC_PATHS = ["/", "/transits", "/chart", "/solar-return", "/glossary"] as const;

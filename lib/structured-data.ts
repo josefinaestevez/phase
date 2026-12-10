@@ -1,9 +1,9 @@
 /** schema.org descriptions of the public pages, in the language the page is shown in, at that language's address. */
-import { GLOSSARY, GLOSSARY_TERMS, glossaryAnchor } from "./glossary";
-import { glossaryCopy } from "./glossary-copy";
-import type { Language } from "./language";
-import { localizedHref } from "./localized-href";
-import { pageCopy } from "./page-copy";
+import { GLOSSARY, GLOSSARY_TERMS, glossaryAnchor } from "@/lib/glossary";
+import { glossaryCopy } from "@/lib/glossary-copy";
+import type { Language } from "@/lib/language";
+import { localizedHref } from "@/lib/localized-href";
+import { pageCopy } from "@/lib/page-copy";
 
 export function websiteData(language: Language, siteUrl: string) {
   return {

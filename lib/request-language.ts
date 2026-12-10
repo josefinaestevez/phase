@@ -1,7 +1,7 @@
 import { cookies, headers } from "next/headers";
 import { cache } from "react";
-import { acceptedLanguage, isLanguage, LANGUAGE_COOKIE, type Language } from "./language";
-import { LANGUAGE_HEADER } from "./localized-href";
+import { acceptedLanguage, isLanguage, LANGUAGE_COOKIE, type Language } from "@/lib/language";
+import { LANGUAGE_HEADER } from "@/lib/localized-href";
 
 /**
  * The language to render in. Public pages take it from their address (proxy.ts passes it on in a header);

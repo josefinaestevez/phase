@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import type { Language } from "./language";
-import { languageAlternates, localizedHref } from "./localized-href";
-import { getRequestLanguage } from "./request-language";
-import { pageCopy } from "./page-copy";
+import type { Language } from "@/lib/language";
+import { languageAlternates, localizedHref } from "@/lib/localized-href";
+import { getRequestLanguage } from "@/lib/request-language";
+import { pageCopy } from "@/lib/page-copy";
 
 export function socialMetadata(language: Language, title: string, imageUrl?: string): Metadata {
   const description = pageCopy[language].siteDescription;

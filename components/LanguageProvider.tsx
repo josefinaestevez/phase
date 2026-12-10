@@ -3,16 +3,33 @@
 import { createContext, useContext, useEffect, useTransition, type ReactNode } from "react";
 import { Footer, LanguageSwitcher } from "@josefinaestevez/ui";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { saveLanguage } from "@/app/language-action";
 import { isLanguage, LANGUAGE_COOKIE, type Language } from "@/lib/language";
-import { isLocalizedPath, localizedHref, pathWithoutLanguage } from "@/lib/localized-href";
+import { isLocalizedPath, localizedHref, pathWithoutLanguage, splitLanguage } from "@/lib/localized-href";
 import { translations } from "@/lib/translations";
 import { pageCopy, names } from "@/lib/page-copy";
 import { feedbackCopy } from "@/lib/feedback-copy";
 import { glossaryCopy } from "@/lib/glossary-copy";
 
 const LanguageContext = createContext<Language>("en");
+
+/** Moves a public page to its address in `language`; other pages have one address, and the saved choice re-renders them. */
+/** The language `showIn` is moving to, until it is on screen; the address changes before the layouts do. */
+let moving: Language | null = null;
+
+function showIn(router: ReturnType<typeof useRouter>, language: Language) {
+  const { pathname, search, hash } = window.location;
+  const path = pathWithoutLanguage(pathname);
+  if (!isLocalizedPath(path)) return;
+  moving = language;
+  // Replace rather than push: both addresses are the same route, so a history entry for the other language
+  // would come back from the router's cache in the wrong one.
+  router.replace(localizedHref(path + search + hash, language), { scroll: false });
+  // The router would only fetch the page itself; the layouts, which hold the language, need the refresh.
+  // Entered details stay, as with any refresh.
+  router.refresh();
+}
 
 export function LanguageProvider({
   children,
@@ -23,6 +40,8 @@ export function LanguageProvider({
   language: Language;
   hasPreference: boolean;
 }) {
+  const router = useRouter();
+  const pathname = usePathname();
   useEffect(() => {
     // Migrate preferences from before Phase stored the choice in a cookie.
     try {
@@ -31,11 +50,27 @@ export function LanguageProvider({
         return;
       }
       const saved = localStorage.getItem(LANGUAGE_COOKIE);
-      if (isLanguage(saved)) void saveLanguage(saved).catch(() => {});
+      if (!isLanguage(saved)) return;
+      void saveLanguage(saved)
+        .then(() => {
+          // A public page's address sets its language: move to the address in the saved one.
+          if (saved !== language) showIn(router, saved);
+        })
+        .catch(() => {});
     } catch {
       // The browser may block access to local storage.
     }
+    // Once per load: `language` changing afterwards is the visitor's own choice.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasPreference]);
+  useEffect(() => {
+    // Back and Forward between /chart and /es/chart reuse the router's cache for that one route, which holds
+    // the language last shown. When the address names another language than the one on screen, load it afresh.
+    const { language: prefixed, path } = splitLanguage(pathname);
+    const shown = prefixed ?? "en";
+    if (shown === language) moving = null;
+    else if (isLocalizedPath(path) && shown !== moving) window.location.reload();
+  }, [pathname, language]);
   return <LanguageContext.Provider value={language}>{children}</LanguageContext.Provider>;
 }
 
@@ -61,18 +96,10 @@ export function PhaseFooter() {
   const { language, copy, href } = useLanguage();
   const router = useRouter();
   const [, startTransition] = useTransition();
-  // Saves the choice, then moves a public page to its address in that language. Other pages have one address,
-  // and the saved choice re-renders them.
   const switchTo = (choice: Language) =>
     startTransition(async () => {
       await saveLanguage(choice);
-      const { pathname, search, hash } = window.location;
-      const path = pathWithoutLanguage(pathname);
-      if (!isLocalizedPath(path)) return;
-      router.push(localizedHref(path + search + hash, choice), { scroll: false });
-      // Both addresses are the same route, so the router would only fetch the page itself; the layouts, which
-      // hold the language, need the refresh. Entered details stay, as with any refresh.
-      router.refresh();
+      showIn(router, choice);
     });
   return (
     <Footer

@@ -10,15 +10,18 @@ describe("routeLanguage", () => {
     ["/es/chart", "/chart"],
     ["/es/glossary/opengraph-image", "/glossary/opengraph-image"],
   ])("serves %s from %s in Spanish", (pathname, path) => {
-    expect(route({ pathname })).toEqual({ type: "rewrite", path, language: "es" });
+    expect(route({ pathname, cookie: "es" })).toEqual({ type: "rewrite", path, language: "es" });
   });
 
-  it("serves the Spanish address in Spanish whatever the saved preference", () => {
+  it("serves the Spanish address in Spanish whatever the saved preference, and saves Spanish", () => {
     expect(route({ pathname: "/es/chart", cookie: "en", acceptLanguage: "en-US" })).toEqual({
       type: "rewrite",
       path: "/chart",
       language: "es",
+      save: "es",
     });
+    expect(route({ pathname: "/es/chart" })).toMatchObject({ save: "es" });
+    expect(route({ pathname: "/es/chart", method: "POST" })).not.toHaveProperty("save");
   });
 
   it("sends pages with one address from /es to that address", () => {
@@ -71,7 +74,9 @@ describe("routeLanguage", () => {
     ["/es/chart", "?lang=en", "/chart"],
     ["/transits", "?lang=en", "/transits"],
   ])("moves the old link %s%s to %s for good", (pathname, search, location) => {
-    expect(route({ pathname, search, cookie: "es" })).toEqual({ type: "redirect", location, status: 308 });
+    const save = location.startsWith("/es") ? "es" : "en";
+    expect(route({ pathname, search })).toEqual({ type: "redirect", location, status: 308, save });
+    expect(route({ pathname, search, cookie: save })).toEqual({ type: "redirect", location, status: 308 });
   });
 
   it("ignores an unknown ?lang= value", () => {
