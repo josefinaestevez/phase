@@ -98,7 +98,7 @@ const SUPPORT_URL = supportUrl(process.env.NEXT_PUBLIC_KOFI_URL);
 
 /** The tip jar opens in a new tab, so a reading on screen is not lost. */
 function FooterAnchor({ href, ...props }: LinkProps) {
-  return href.startsWith("/") ? (
+  return href.startsWith("/") && !href.startsWith("//") ? (
     <Link href={href} {...props} />
   ) : (
     <a href={href} target="_blank" rel="noopener" {...props} />
