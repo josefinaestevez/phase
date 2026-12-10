@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { isGeminiConfigured } from "@/lib/gemini";
 import { summaryForSelf, summaryLanguage } from "@/lib/language";
-import { TtlCache, WindowRateLimiter, rateLimit } from "@/lib/rate-limit";
+import { TtlCache } from "@/lib/rate-limit";
+import { createIpLimit } from "@/lib/shared-limit";
 import type { SummaryResponse } from "@/lib/schemas";
 import { generateSummary, summaryCacheKey, summaryCacheTtlMs } from "@/lib/summary";
 import { summaryErrorResponse, summaryUnavailable as unavailable } from "@/lib/summary-http";
@@ -11,8 +12,7 @@ import type { Transit } from "@/types";
 
 const MAX_CACHED_SUMMARIES = 500;
 
-const limiter = new WindowRateLimiter(10, 60_000);
-const unidentifiedLimiter = new WindowRateLimiter(5, 60_000);
+const ipLimit = createIpLimit("summary", { windowMs: 60_000, limit: 10 });
 // Entries expire after at most 3 h, and at the end of the UTC day they were generated for.
 const cache = new TtlCache<SummaryResponse>(MAX_CACHED_SUMMARIES, 86_400_000);
 const inFlight = new Map<string, Promise<SummaryResponse>>();
@@ -51,10 +51,14 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   let pending = inFlight.get(key);
   if (!pending) {
-    const limited = rateLimit(request, limiter, unidentifiedLimiter);
-    if (limited) return limited;
-
-    pending = generateSummary(transits, undefined, language, forSelf)
+    const limited = await ipLimit(request);
+    // The limit check waits for the shared store, so an identical request may have finished or started
+    // meanwhile: serve or join it rather than refuse it or call the model again.
+    const finished = cache.get(key);
+    if (finished) return NextResponse.json(finished);
+    pending = inFlight.get(key);
+    if (!pending && limited) return limited;
+    pending ??= generateSummary(transits, undefined, language, forSelf)
       .then((summary) => {
         cache.set(key, summary, now.getTime(), summaryCacheTtlMs(now));
         return summary;

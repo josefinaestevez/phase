@@ -1,15 +1,14 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { sendFeedbackEmail } from "@/lib/feedback-email";
-import { WindowRateLimiter, rateLimit } from "@/lib/rate-limit";
+import { createIpLimit } from "@/lib/shared-limit";
 import { feedbackRequestSchema } from "@/lib/schemas";
 
 // 5 per 10 minutes per IP; requests without an IP share one tighter bucket.
-const limiter = new WindowRateLimiter(5, 10 * 60_000);
-const unidentifiedLimiter = new WindowRateLimiter(2, 10 * 60_000);
+const ipLimit = createIpLimit("feedback", { windowMs: 10 * 60_000, limit: 5, unidentifiedLimit: 2 });
 
 export async function POST(request: Request): Promise<NextResponse> {
-  const limited = rateLimit(request, limiter, unidentifiedLimiter);
+  const limited = await ipLimit(request);
   if (limited) return limited;
 
   const body: unknown = await request.json().catch(() => undefined);

@@ -1,6 +1,7 @@
 /**
- * In-memory caching and rate limiting for API routes.
- * State lives per server instance, so limits are best-effort on serverless.
+ * In-memory caching and rate limiting for API routes. State lives per server
+ * instance; lib/shared-limit.ts uses these limiters as its fallback when the
+ * shared store is not configured or not answering.
  */
 import { NextResponse } from "next/server";
 
@@ -63,11 +64,6 @@ export class WindowRateLimiter {
     return true;
   }
 
-  release(key: string, now = Date.now()): void {
-    const window = this.windows.get(key);
-    if (window && window.resetAt > now && window.count > 0) window.count--;
-  }
-
   retryAfterMs(key: string, now = Date.now()): number {
     const window = this.windows.get(key);
     return window ? Math.max(0, window.resetAt - now) : 0;
@@ -110,11 +106,6 @@ export class SlidingWindowLimiter {
     return true;
   }
 
-  /** Returns the most recent hit, e.g. when a paired budget refused the call. */
-  release(): void {
-    this.hits.pop();
-  }
-
   /** Time until the oldest logged hit leaves the window and frees a slot (0 if one is free). */
   retryAfterMs(now = Date.now()): number {
     this.prune(now);
@@ -151,19 +142,4 @@ export function tooManyRequests(error: string, retryAfterMs: number): NextRespon
     { error },
     { status: 429, headers: { "Retry-After": String(Math.max(1, Math.ceil(retryAfterMs / 1000))) } }
   );
-}
-
-/**
- * Returns a 429 response when the caller is over its quota, otherwise null.
- * Requests without an IP share one bucket, so pass a tighter limiter for them.
- */
-export function rateLimit(
-  request: Request,
-  limiter: WindowRateLimiter,
-  unidentifiedLimiter: WindowRateLimiter
-): NextResponse | null {
-  const ip = clientIp(request);
-  const [quota, key] = ip ? [limiter, ip] : [unidentifiedLimiter, "unknown"];
-  if (quota.tryAcquire(key)) return null;
-  return tooManyRequests("Too many requests. Please try again in a moment.", quota.retryAfterMs(key));
 }

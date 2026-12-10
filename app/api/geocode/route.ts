@@ -5,7 +5,8 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { isLanguage, type Language } from "@/lib/language";
-import { TtlCache, WindowRateLimiter, clientIp, normalizeQuery, tooManyRequests } from "@/lib/rate-limit";
+import { TtlCache, normalizeQuery } from "@/lib/rate-limit";
+import { createIpLimit } from "@/lib/shared-limit";
 
 interface OpenMeteoPlace {
   id: number;
@@ -31,15 +32,13 @@ const UPSTREAM_TIMEOUT_MS = 8_000;
 
 const cache = new TtlCache<GeocodeResult[]>(500, ONE_DAY_SECONDS * 1000);
 // Searches run as the reader types, so a client gets more of them than with an explicit Search.
-const clientLimiter = new WindowRateLimiter(40, 60_000);
-const unidentifiedClientLimiter = new WindowRateLimiter(20, 60_000);
+const ipLimit = createIpLimit(
+  "geocode",
+  { windowMs: 60_000, limit: 40 },
+  "Too many searches. Please try again in a moment."
+);
 const inFlight = new Map<string, Promise<GeocodeResult[]>>();
 const CACHE_HEADERS = { "Cache-Control": `public, s-maxage=${ONE_DAY_SECONDS}` };
-
-function clientQuota(req: NextRequest): { limiter: WindowRateLimiter; key: string } {
-  const ip = clientIp(req);
-  return ip ? { limiter: clientLimiter, key: ip } : { limiter: unidentifiedClientLimiter, key: "unknown" };
-}
 
 /** "Córdoba, Andalucía, España": the name, then its region and country, without repeating a part. */
 function displayName(place: OpenMeteoPlace): string {
@@ -102,10 +101,14 @@ export async function GET(req: NextRequest) {
   const pending = inFlight.get(cacheKey);
   if (pending) return respond(pending);
 
-  const { limiter, key } = clientQuota(req);
-  if (!limiter.tryAcquire(key)) {
-    return tooManyRequests("Too many searches. Please try again in a moment.", limiter.retryAfterMs(key));
-  }
+  const limited = await ipLimit(req);
+  // The limit check waits for the shared store, so an identical search may have finished or started
+  // meanwhile: serve or join it rather than refuse it or search again.
+  const finished = cache.get(cacheKey);
+  if (finished) return NextResponse.json(finished, { headers: CACHE_HEADERS });
+  const joined = inFlight.get(cacheKey);
+  if (joined) return respond(joined);
+  if (limited) return limited;
 
   const results = lookup(query, language)
     .then((places) => {

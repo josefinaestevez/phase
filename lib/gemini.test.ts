@@ -291,6 +291,43 @@ describe("generateJson", () => {
     expect(sdk.generateContent).toHaveBeenCalledTimes(GEMINI_CALLS_PER_MINUTE);
   });
 
+  it("takes the budget from the shared store when one is configured", async () => {
+    startFreshDay();
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://store.example");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "token");
+    const store = vi.fn(async () => Response.json({ result: 30 }));
+    vi.stubGlobal("fetch", store);
+    try {
+      const err = await generateJson(OPTIONS).catch((e) => e);
+      expect(err).toBeInstanceOf(GeminiBudgetExceededError);
+      expect(quotaRetryAfterMs(err)).toBe(30_000);
+      expect(store).toHaveBeenCalledTimes(1);
+      expect(sdk.generateContent).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("takes the time spent waiting for the shared store out of the attempt", async () => {
+    startFreshDay();
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://store.example");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "token");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        vi.advanceTimersByTime(900);
+        return Response.json({ result: 0 });
+      })
+    );
+    try {
+      await generateJson({ ...OPTIONS, deadline: Date.now() + 6_000 });
+      const [{ config }] = sdk.generateContent.mock.calls[0];
+      expect(config.httpOptions).toEqual({ timeout: 5_100 });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("caps calls per day across minutes", async () => {
     startFreshDay();
     for (let i = 0; i < GEMINI_CALLS_PER_DAY; i++) {
