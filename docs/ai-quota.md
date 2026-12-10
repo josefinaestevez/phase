@@ -20,7 +20,7 @@ Billing applies to the project, so the deployed key becomes billable without a r
 
 ## On a spike
 
-Check the project's API metrics and Vercel's request logs for `/api/summary`, `/api/chart/summary`, `/api/solar-return/summary` and `/api/explain`.
+Check the project's API metrics and Vercel's request logs for `/api/summary`, `/api/chart/summary`, `/api/solar-return/summary` and `/api/explain`. Compare a period the logs still cover. One request can make two model calls (a retry), and dev calls count too if they share the project.
 
 - **The traffic comes through these routes:** a new key won't help. Block the caller in Vercel's firewall, or switch the AI text off (below).
 - **Google shows calls the routes don't account for:** treat the key as leaked.
@@ -31,10 +31,10 @@ On a billed project, also lower the daily quotas.
 
 Replace only the leaked key: prod lives in Vercel, dev in `.env.local`.
 
-1. **Create the replacement**, restricted as above.
-2. **Swap it in.** For prod, set `GEMINI_API_KEY` in Vercel and redeploy. For dev, update `.env.local` and restart the dev server.
-3. **Revoke the old key** right away, even before step 2: AI text using it fails until the swap is done, and the rest of the app keeps working.
+1. **Revoke the old key** right away. AI text using it fails until the swap is done; the rest of the app keeps working.
+2. **Create the replacement**, restricted as above.
+3. **Swap it in.** For prod, set `GEMINI_API_KEY` in Vercel and redeploy. For dev, update `.env.local` and restart the dev server.
 
 ## Switching the AI text off
 
-Remove `GEMINI_API_KEY` from Vercel and redeploy.
+Remove `GEMINI_API_KEY` from Vercel and redeploy. Older and preview deployments keep the key they were built with, so for a complete shut-off revoke the key as well.
