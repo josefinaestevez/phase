@@ -12,3 +12,28 @@ test("robots.txt points to a sitemap whose pages all respond", async ({ request 
     expect((await request.get(path, { maxRedirects: 0 })).status(), path).toBe(200);
   }
 });
+
+test("public pages name their canonical address", async ({ page }) => {
+  for (const path of ["/", "/transits", "/chart", "/solar-return", "/glossary"]) {
+    await page.goto(path);
+    const href = await page.locator('head link[rel="canonical"]').getAttribute("href");
+    expect(new URL(href!).pathname, path).toBe(path);
+  }
+});
+
+test("home and glossary carry structured data, and the glossary its own share image", async ({ page, request }) => {
+  const structuredData = async () =>
+    JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
+
+  await page.goto("/");
+  expect((await structuredData())["@type"]).toBe("WebSite");
+
+  await page.goto("/glossary");
+  expect((await structuredData())["@type"]).toBe("DefinedTermSet");
+  for (const selector of ['meta[property="og:image"]', 'meta[name="twitter:image"]']) {
+    const url = new URL((await page.locator(selector).getAttribute("content"))!);
+    expect(url.pathname).toBe("/glossary/opengraph-image");
+    const image = await request.get(url.pathname);
+    expect(image.headers()["content-type"]).toBe("image/png");
+  }
+});
