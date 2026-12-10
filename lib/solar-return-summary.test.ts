@@ -74,7 +74,20 @@ describe("buildSolarReturnSummaryPrompt", () => {
     const untimedReturn = computeSolarReturn(untimed, 2025, home);
     const untimedView = chartView(untimedReturn.chart, DEFAULT_SETTINGS);
     const noHouses = returnOverlay(untimedView, compareWithBirthChart(untimed, untimedReturn.chart), DEFAULT_SETTINGS);
-    expect(buildSolarReturnSummaryPrompt(untimedView, 2025, true, noHouses)).toContain("The birth chart has no houses");
+    const untimedPrompt = buildSolarReturnSummaryPrompt(untimedView, 2025, true, noHouses);
+    expect(untimedPrompt).toContain("The birth chart has no houses");
+    expect(untimedPrompt).toMatch(/The year's focus: .+ \(uncertain: birth time unknown/);
+    expect(prompt).not.toContain("uncertain");
+  });
+
+  it("says when the birth chart's houses fell back to whole sign, near the poles", () => {
+    const tromso = { ...birth, lat: 69.6492, lon: 18.9553, timezone: "Europe/Oslo" };
+    const arctic = { lat: tromso.lat, lon: tromso.lon };
+    const solarReturn = computeSolarReturn(tromso, 2025, arctic);
+    const shown = chartView(solarReturn.chart, DEFAULT_SETTINGS);
+    const overlay = returnOverlay(shown, compareWithBirthChart(tromso, solarReturn.chart), DEFAULT_SETTINGS);
+    expect(overlay.natal.houses?.fallback).toBe(true);
+    expect(buildSolarReturnSummaryPrompt(shown, 2025, true, overlay)).toContain("Birth chart houses: whole sign");
   });
 
   it("never includes place names", () => {

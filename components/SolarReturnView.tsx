@@ -462,7 +462,7 @@ function AgainstBirthChart({
       <figure>
         <BiWheel natal={natal} solarReturn={chart} aspects={overlay.aspects} label={t.wheelLabel} />
         <figcaption className="mt-3 text-center font-sans text-xs text-arcana-muted">
-          {natal.angles ? t.wheelLegend : t.wheelLegendNoHouses}
+          {natal.angles ? t.wheelLegend : chart.angles ? t.wheelLegendReturnAngles : t.wheelLegendNoHouses}
         </figcaption>
       </figure>
 
@@ -480,6 +480,7 @@ function AgainstBirthChart({
               <>
                 {" "}
                 <ApproximateMark />
+                <span className="mt-1 block text-xs text-arcana-muted">{t.focusApproximate}</span>
               </>
             )}
           </p>
@@ -493,7 +494,11 @@ function AgainstBirthChart({
         <div className={panel}>
           {overlay.planetsInNatal ? (
             <>
-              <p className="mb-2 font-sans text-xs leading-relaxed text-arcana-muted">{t.inNatalHousesNote}</p>
+              <p className="mb-2 font-sans text-xs leading-relaxed text-arcana-muted">
+                {t.inNatalHousesNote}
+                {natal.houses?.fallback &&
+                  ` ${base.chart.fallbackNote.replace("{system}", base.chart.houseSystems[natal.houses.requested].label)}`}
+              </p>
               <ul className="divide-y divide-arcana-accent/10 font-sans text-sm">
                 {overlay.anglesInNatal &&
                   [

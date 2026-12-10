@@ -79,12 +79,23 @@ export function solarReturnSummaryCacheKey(
 /** How the return compares with the birth chart, as prompt lines (see lib/solar-return-overlay.ts). */
 export function comparisonFacts(overlay: ReturnOverlay): string {
   const lines: string[] = [];
-  if (overlay.focusHouse)
-    lines.push(`- The year's focus: the Sun in house ${overlay.focusHouse} of the solar return chart.`);
+  // Without a birth time the return moment is off by up to half a day: its houses and both Moons are unsure.
+  const timed = overlay.natal.birthTimeKnown;
+  const unsure = " (uncertain: birth time unknown, give it little weight)";
+  if (overlay.focusHouse) {
+    lines.push(
+      `- The year's focus: the Sun in house ${overlay.focusHouse} of the solar return chart${timed ? "" : unsure}.`
+    );
+  }
   if (overlay.anglesInNatal) {
     const { ascendant, midheaven } = overlay.anglesInNatal;
     lines.push(
       `- The solar return Ascendant falls in house ${ascendant} of the birth chart, its Midheaven in house ${midheaven}.`
+    );
+  }
+  if (overlay.natal.houses?.fallback) {
+    lines.push(
+      `- Birth chart houses: whole sign, since ${overlay.natal.houses.requested} can't be calculated this close to the poles.`
     );
   }
   if (overlay.planetsInNatal) {
@@ -98,7 +109,8 @@ export function comparisonFacts(overlay: ReturnOverlay): string {
     .slice(0, MAX_CROSS_ASPECTS)
     .map(
       ({ returnPlanet, natalPlanet, aspect }) =>
-        `- solar return ${returnPlanet} ${aspect.type} birth ${natalPlanet} (orb ${aspect.orb}°)`
+        `- solar return ${returnPlanet} ${aspect.type} birth ${natalPlanet} (orb ${aspect.orb}°)` +
+        (!timed && (returnPlanet === "Moon" || natalPlanet === "Moon") ? unsure : "")
     );
   return `${lines.join("\n")}\n\nTightest aspects from the solar return planets to the birth chart planets:\n${aspects.join("\n") || "- none"}`;
 }

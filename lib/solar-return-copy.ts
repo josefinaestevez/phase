@@ -1,4 +1,9 @@
 import type { Language } from "@/lib/language";
+import { COMPARISON_ORBS } from "@/lib/natal/orbs";
+
+// The orbs the aspects note states, from the calculation itself so the two can't drift apart.
+const { luminary, other } = COMPARISON_ORBS.conjunction;
+const sextile = COMPARISON_ORBS.sextile;
 
 /** Copy for the Solar return page: the year and place the chart is cast for, and what it shows. */
 export const solarReturnCopy = {
@@ -38,7 +43,11 @@ export const solarReturnCopy = {
         "Inside: the birth chart, with its houses, Ascendant (AC) and Midheaven (MC). Outer ring, in purple: the solar return, with dashed lines for its own AC and MC. Lines in the middle: aspects between the two charts.",
       wheelLegendNoHouses:
         "0° Aries is on the left. Inside: the birth chart. Outer ring, in purple: the solar return. Lines in the middle: aspects between the two charts.",
+      wheelLegendReturnAngles:
+        "0° Aries is on the left. Inside: the birth chart. Outer ring, in purple: the solar return, with dashed lines for its Ascendant (AC) and Midheaven (MC). Lines in the middle: aspects between the two charts.",
       focus: "The year's focus",
+      focusApproximate:
+        "Without a birth time the return moment is only close, so this house is uncertain: it could be another one.",
       focusText: (house: string, theme: string) =>
         `The Sun falls in the ${house} house of the solar return chart: ${theme}. It is often read as where the year puts its weight.`,
       inNatalHouses: "In the birth chart's houses",
@@ -52,8 +61,7 @@ export const solarReturnCopy = {
       returnPlanet: (planet: string) => `Year's ${planet}`,
       natalPlanet: (planet: string) => `birth ${planet}`,
       noAspects: "No close aspects between the two charts.",
-      aspectsNote:
-        "Tightest first. Orbs up to 6° when the Sun or Moon is involved and 5° otherwise (4° and 3° for sextiles). The Sun to itself is left out: in a solar return it is always exact.",
+      aspectsNote: `Tightest first. Orbs up to ${luminary}° when the Sun or Moon is involved and ${other}° otherwise (${sextile.luminary}° and ${sextile.other}° for sextiles). The Sun to itself is left out: in a solar return it is always exact.`,
       returnChart: "The solar return chart",
     },
     summary: {
@@ -110,7 +118,11 @@ export const solarReturnCopy = {
         "Dentro: la carta natal, con sus casas, Ascendente (AC) y Medio Cielo (MC). En el anillo exterior, en violeta: la revolución solar, con líneas punteadas para su propio AC y MC. Las líneas del centro son los aspectos entre las dos cartas.",
       wheelLegendNoHouses:
         "A la izquierda está 0° de Aries. Dentro: la carta natal. En el anillo exterior, en violeta: la revolución solar. Las líneas del centro son los aspectos entre las dos cartas.",
+      wheelLegendReturnAngles:
+        "A la izquierda está 0° de Aries. Dentro: la carta natal. En el anillo exterior, en violeta: la revolución solar, con líneas punteadas para su Ascendente (AC) y su Medio Cielo (MC). Las líneas del centro son los aspectos entre las dos cartas.",
       focus: "El foco del año",
+      focusApproximate:
+        "Sin hora de nacimiento, el momento del retorno es solo aproximado, así que esta casa es incierta: podría ser otra.",
       focusText: (house: string, theme: string) =>
         `El Sol cae en la casa ${house} de la revolución solar: ${theme}. Suele leerse como el lugar donde el año pone su peso.`,
       inNatalHouses: "En las casas de la carta natal",
@@ -124,8 +136,7 @@ export const solarReturnCopy = {
       returnPlanet: (planet: string) => `${planet} del año`,
       natalPlanet: (planet: string) => `${planet} natal`,
       noAspects: "No hay aspectos cercanos entre las dos cartas.",
-      aspectsNote:
-        "Primero los más exactos. Orbes de hasta 6° con el Sol o la Luna y de 5° en los demás casos (4° y 3° en los sextiles). Se omite el Sol consigo mismo: en una revolución solar siempre es exacto.",
+      aspectsNote: `Primero los más exactos. Orbes de hasta ${luminary}° con el Sol o la Luna y de ${other}° en los demás casos (${sextile.luminary}° y ${sextile.other}° en los sextiles). Se omite el Sol consigo mismo: en una revolución solar siempre es exacto.`,
       returnChart: "La carta de la revolución solar",
     },
     summary: {
