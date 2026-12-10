@@ -138,7 +138,7 @@ export async function upsertReading(row: {
 export async function updateReading(
   owner: string,
   id: string,
-  patch: { reading: SavedSnapshot; profile_id: string | null }
+  patch: { reading: SavedSnapshot; profile_id?: string | null }
 ): Promise<"saved" | "gone" | "failed"> {
   const client = createAuthBrowserClient();
   if (!client) return "failed";

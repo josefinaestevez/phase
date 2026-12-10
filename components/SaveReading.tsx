@@ -129,7 +129,8 @@ export default function SaveReading({
     syncing.current = true;
     // A summary hidden by a language switch stays in the saved reading; a new one replaces it.
     const merged = readingSummary || !state.summary ? reading : { ...reading, summary: state.summary };
-    updateReading(owner, id, { reading: merged, profile_id: profileId ?? stored?.profileId ?? null })
+    // With no person on screen the row's link is left alone: the database unlinks when it has to.
+    updateReading(owner, id, { reading: merged, ...(profileId && { profile_id: profileId }) })
       .then((outcome) => {
         if (outcome === "saved") return setState({ status: "saved", id, version, summary });
         if (outcome === "failed") {
@@ -143,7 +144,7 @@ export default function SaveReading({
         syncing.current = false;
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the update sends the same props `version` encodes.
-  }, [state, version, disabled, saveAttempt, stored]);
+  }, [state, version, disabled, saveAttempt]);
 
   // Rendered into the results bar (a wrapping flex row): the button or status sits beside Change
   // details, and the help and error lines take a row of their own below.

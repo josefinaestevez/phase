@@ -142,9 +142,13 @@ export default function SolarReturnView({
       active = false;
     };
   }, [owner, state, birthData, place]);
-  // Shown only once the journal has answered, so neither Save nor the summary button offers what it has.
+  // The return last seen signed out: signing in leaves it on screen, with any summary being written.
+  const [guestReturn, setGuestReturn] = useState<SolarReturn>();
+  if (!owner && typeof state === "object" && guestReturn !== state) setGuestReturn(state);
+  // Otherwise shown only once the journal has answered, so neither Save nor the summary button offers what it has.
   const looked = lookup && lookup.owner === owner && lookup.solarReturn === state ? lookup : undefined;
-  const shown = owner && typeof state === "object" && !looked ? "loading" : state;
+  const pending = Boolean(owner) && !looked;
+  const shown = pending && typeof state === "object" && guestReturn !== state ? "loading" : state;
   const saved = looked?.entry ?? null;
 
   const retry = useCallback(() => {
@@ -184,9 +188,9 @@ export default function SolarReturnView({
     savedReturnSummary(saved?.snapshot ?? null, { language, houseSystem, nodeType, forSelf });
   useEffect(() => {
     onResult?.(
-      typeof shown === "object"
+      typeof state === "object" && !pending
         ? {
-            solarReturn: shown,
+            solarReturn: state,
             placeName: place?.displayName ?? null,
             ...(shownSummary && { summary: { language, data: shownSummary, houseSystem, nodeType, forSelf } }),
             saved,
@@ -195,7 +199,7 @@ export default function SolarReturnView({
     );
     // Nothing is shown once this goes (another person's details, or back to the form), so nothing can be saved.
     return () => onResult?.(null);
-  }, [shown, place, shownSummary, saved, language, houseSystem, nodeType, forSelf, onResult]);
+  }, [state, pending, place, shownSummary, saved, language, houseSystem, nodeType, forSelf, onResult]);
 
   return (
     <ChartExplainContext.Provider value={false}>
