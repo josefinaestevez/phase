@@ -6,6 +6,10 @@ The app's caps (per client in each AI route; 8 model calls a minute and 200 a da
 
 Checked 2026-12-09 in AI Studio: the Phase prod and dev keys are on the free tier, so Google enforces the quota and nothing can be charged. Phase and Veyra use separate projects and keys.
 
+Checked 2026-12-10 in Google Cloud: `phase-api-key-prod` and `phase-api-key-dev` are both restricted to the Gemini API (the Generative Language API).
+
+Both keys are in the Google project `gen-lang-client-0138799102` (named "Phase"), so assume local testing uses the same quota as the live app. The other "Phase" project, `phase-516718`, holds the Google sign-in client, not the keys.
+
 Re-check when a key or project changes, or billing is enabled.
 
 - Keep the key in `.env.local` and the host's environment variables only, never in the repo.
@@ -20,10 +24,10 @@ Billing applies to the project, so the deployed key becomes billable without a r
 
 ## On a spike
 
-Check the project's API metrics and Vercel's request logs for `/api/summary`, `/api/chart/summary`, `/api/solar-return/summary` and `/api/explain`. Compare a period the logs still cover. One request can make two model calls (a retry), and dev calls count too if they share the project.
+Check the project's API metrics and Vercel's request logs for `/api/summary`, `/api/chart/summary`, `/api/solar-return/summary` and `/api/explain`. Compare a period the logs still cover. One request can make two model calls (a retry), and both keys share the project, so filter Google's metrics by credential to tell prod from dev.
 
 - **The traffic comes through these routes:** a new key won't help. Block the caller in Vercel's firewall, or switch the AI text off (below).
-- **Google shows calls the routes don't account for:** treat the key as leaked.
+- **Google shows calls that neither the routes nor your own local testing account for:** treat the key they use as leaked.
 
 On a billed project, also lower the daily quotas.
 
