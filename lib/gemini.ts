@@ -1,6 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
-import { SlidingWindowLimiter } from "@/lib/rate-limit";
+import { createSharedCap } from "@/lib/shared-limit";
 
 const MODEL = "gemini-3.5-flash-lite";
 
@@ -31,10 +31,11 @@ export const TRANSIENT_RETRY_DELAY_MS = 800;
 export const MIN_ATTEMPT_MS = 5_000;
 
 /**
- * Instance-wide caps on model calls, kept below the Gemini free tier
+ * App-wide caps on model calls, kept below the Gemini free tier
  * (~10 requests/min) on top of the per-client limits in each route. They are
  * sliding windows, so no 60 s (or 24 h) span ever holds more calls than the
- * cap. State is in memory, so each server instance enforces its own budget.
+ * cap. Counted in the shared store when it is configured (lib/shared-limit),
+ * otherwise per server instance.
  */
 export const GEMINI_CALLS_PER_MINUTE = 8;
 export const GEMINI_CALLS_PER_DAY = 200;
@@ -42,8 +43,10 @@ export const GEMINI_CALLS_PER_DAY = 200;
 /** Fallback Retry-After when the upstream quota error carries no hint. */
 const QUOTA_RETRY_AFTER_MS = 60_000;
 
-const minuteBudget = new SlidingWindowLimiter(GEMINI_CALLS_PER_MINUTE, 60_000);
-const dayBudget = new SlidingWindowLimiter(GEMINI_CALLS_PER_DAY, 86_400_000);
+const takeBudget = createSharedCap("gemini", [
+  { windowMs: 60_000, limit: GEMINI_CALLS_PER_MINUTE },
+  { windowMs: 86_400_000, limit: GEMINI_CALLS_PER_DAY },
+]);
 
 let client: GoogleGenAI | null = null;
 
@@ -59,16 +62,16 @@ function getClient(): GoogleGenAI {
   return client;
 }
 
-/** Thrown without calling the model when this instance's call budget is spent. */
+/** Thrown without calling the model when the app's call budget is spent. */
 export class GeminiBudgetExceededError extends Error {
   constructor(readonly retryAfterMs: number) {
-    super("Gemini call budget exhausted for this instance");
+    super("Gemini call budget exhausted");
     this.name = "GeminiBudgetExceededError";
   }
 }
 
 /**
- * True when Gemini (or our own instance budget) refused the call for quota
+ * True when Gemini (or our own call budget) refused the call for quota
  * reasons: HTTP 429 / RESOURCE_EXHAUSTED, or 402 when billing is required.
  * These are not worth retrying until the Retry-After has passed.
  */
@@ -107,15 +110,10 @@ export function isTimeoutError(err: unknown): boolean {
   return err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError");
 }
 
-/** Reserves one call from both instance-wide budgets, or throws if either is spent. */
-function acquireCall(now = Date.now()): void {
-  if (!minuteBudget.tryAcquire(now)) {
-    throw new GeminiBudgetExceededError(minuteBudget.retryAfterMs(now));
-  }
-  if (!dayBudget.tryAcquire(now)) {
-    minuteBudget.release();
-    throw new GeminiBudgetExceededError(dayBudget.retryAfterMs(now));
-  }
+/** Reserves one call from both app-wide budgets, or throws if either is spent. */
+async function acquireCall(): Promise<void> {
+  const retryAfterSeconds = await takeBudget();
+  if (retryAfterSeconds > 0) throw new GeminiBudgetExceededError(retryAfterSeconds * 1000);
 }
 
 /**
@@ -199,7 +197,7 @@ async function callModel(
 ): Promise<unknown> {
   const genai = getClient();
   const timeout = attemptTimeoutMs(deadline);
-  acquireCall();
+  await acquireCall();
   const result = await genai.models.generateContent({
     model: MODEL,
     contents: options.prompt,

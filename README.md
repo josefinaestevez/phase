@@ -52,13 +52,14 @@ npm run build    # production build, then npm start
 
 All environment variables are optional. Copy `.env.example` to `.env.local` to set them.
 
-| Variable                               | Without it                                                   |
-| -------------------------------------- | ------------------------------------------------------------ |
-| `GEMINI_API_KEY`                       | No AI summaries or paragraphs                                |
-| `NEXT_PUBLIC_SUPABASE_URL`             | No accounts (needs both Supabase variables)                  |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Only a publishable key (`sb_publishable_…`) passes the build |
-| `RESEND_API_KEY`                       | Sending feedback fails with `503`                            |
-| `FEEDBACK_TO_EMAIL`                    | Same; it's the inbox that receives feedback                  |
+| Variable                                             | Without it                                                                                                                                                 |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GEMINI_API_KEY`                                     | No AI summaries or paragraphs                                                                                                                              |
+| `NEXT_PUBLIC_SUPABASE_URL`                           | No accounts (needs both Supabase variables)                                                                                                                |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`               | Only a publishable key (`sb_publishable_…`) passes the build                                                                                               |
+| `RESEND_API_KEY`                                     | Sending feedback fails with `503`                                                                                                                          |
+| `FEEDBACK_TO_EMAIL`                                  | Same; it's the inbox that receives feedback                                                                                                                |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Rate limits and the Gemini cap are counted per instance; on Vercel the Upstash integration sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`, which also work |
 
 ### Accounts (optional)
 
@@ -140,7 +141,7 @@ docs/qa/             QA reports
 
 **The AI never sees what the user typed.** The server recomputes the transits or chart and builds the prompt from those values only: no names, places or birth details reach Gemini, and there's no free text to inject. The output is validated with Zod. The trade-off is less personal writing. Google may use free-tier prompts to improve its products.
 
-**AI text is on demand, with hard limits.** Summaries need a press (a button, or the title row on Transits) and each "Explain this" paragraph loads on first open, which keeps a free-tier key within quota. Each client gets 10 requests a minute, each instance 8 model calls a minute and 200 a day, with caching and one retry within an 18 s deadline. These limits are in memory, so on serverless hosting they are best-effort per instance. The hard ceiling is on Google's side: see the [quota and key runbook](docs/ai-quota.md).
+**AI text is on demand, with hard limits.** Summaries need a press (a button, or the title row on Transits) and each "Explain this" paragraph loads on first open, which keeps a free-tier key within quota. Each client gets 10 requests a minute, and the app 8 model calls a minute and 200 a day, with caching and one retry within an 18 s deadline. With Upstash Redis configured these limits hold across serverless instances; without it, or when it is down, each instance counts in memory, so a store outage loosens the limits instead of breaking the AI text. The hard ceiling is on Google's side: see the [quota and key runbook](docs/ai-quota.md).
 
 **Authorization lives in the database.** The browser talks to Supabase with a publishable key, and row-level security decides what each account can touch; per-account caps are a database trigger, because a client-side limit could be skipped. That's why the policies and functions have their own tests (`supabase/tests/`).
 

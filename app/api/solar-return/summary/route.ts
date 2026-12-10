@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { isGeminiConfigured } from "@/lib/gemini";
 import { summaryForSelf, summaryLanguage } from "@/lib/language";
 import { chartView, parseChartSettings } from "@/lib/natal/view";
-import { TtlCache, WindowRateLimiter, rateLimit } from "@/lib/rate-limit";
+import { TtlCache } from "@/lib/rate-limit";
+import { createIpLimit } from "@/lib/shared-limit";
 import type { SummaryResponse } from "@/lib/schemas";
 import { computeSolarReturn, currentSolarReturnYear } from "@/lib/solar-return";
 import { readSolarReturnExtras } from "@/lib/solar-return-request";
@@ -19,8 +20,7 @@ const MAX_CACHED_SUMMARIES = 500;
 
 // Same per-client limits as the other summary routes; the instance-wide Gemini caps in lib/gemini.ts
 // are shared by all of them, so this adds no extra budget.
-const limiter = new WindowRateLimiter(10, 60_000);
-const unidentifiedLimiter = new WindowRateLimiter(5, 60_000);
+const ipLimit = createIpLimit("solar-return-summary", { windowMs: 60_000, limit: 10 });
 const cache = new TtlCache<SummaryResponse>(MAX_CACHED_SUMMARIES, SOLAR_RETURN_SUMMARY_CACHE_TTL_MS);
 const inFlight = new Map<string, Promise<SummaryResponse>>();
 
@@ -67,15 +67,18 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   let pending = inFlight.get(key);
   if (!pending) {
-    const limited = rateLimit(request, limiter, unidentifiedLimiter);
+    const limited = await ipLimit(request);
     if (limited) return limited;
 
-    pending = generateSolarReturnSummary(view, year, undefined, language, forSelf)
-      .then((summary) => {
-        cache.set(key, summary);
-        return summary;
-      })
-      .finally(() => inFlight.delete(key));
+    // The limit check waits for the shared store, so an identical request may have started meanwhile.
+    pending =
+      inFlight.get(key) ??
+      generateSolarReturnSummary(view, year, undefined, language, forSelf)
+        .then((summary) => {
+          cache.set(key, summary);
+          return summary;
+        })
+        .finally(() => inFlight.delete(key));
     inFlight.set(key, pending);
   }
 

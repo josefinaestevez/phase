@@ -10,7 +10,8 @@ import {
 import { explainRequestSchema, isTransitTarget } from "@/lib/explanations";
 import { computeNatalChart } from "@/lib/natal/chart";
 import { chartView, parseChartSettings } from "@/lib/natal/view";
-import { TtlCache, WindowRateLimiter, rateLimit } from "@/lib/rate-limit";
+import { TtlCache } from "@/lib/rate-limit";
+import { createIpLimit } from "@/lib/shared-limit";
 import type { ExplanationResponse } from "@/lib/schemas";
 import { summaryErrorResponse, summaryUnavailable } from "@/lib/summary-http";
 import { fetchTransits } from "@/lib/transits";
@@ -20,8 +21,7 @@ const MAX_CACHED_EXPLANATIONS = 2000;
 
 // Same per-client limits as the summary routes. The instance-wide Gemini caps in lib/gemini.ts are
 // shared by all three, so this adds no extra model budget.
-const limiter = new WindowRateLimiter(10, 60_000);
-const unidentifiedLimiter = new WindowRateLimiter(5, 60_000);
+const ipLimit = createIpLimit("explain", { windowMs: 60_000, limit: 10 });
 // Entries carry their own lifetime (explanationCacheTtlMs); this is only the longest.
 const cache = new TtlCache<ExplanationResponse>(MAX_CACHED_EXPLANATIONS, 86_400_000);
 const inFlight = new Map<string, Promise<ExplanationResponse>>();
@@ -70,15 +70,18 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   let pending = inFlight.get(key);
   if (!pending) {
-    const limited = rateLimit(request, limiter, unidentifiedLimiter);
+    const limited = await ipLimit(request);
     if (limited) return limited;
 
-    pending = generateExplanation(resolved, { language, forSelf })
-      .then((explanation) => {
-        cache.set(key, explanation, now.getTime(), explanationCacheTtlMs(source, now));
-        return explanation;
-      })
-      .finally(() => inFlight.delete(key));
+    // The limit check waits for the shared store, so an identical request may have started meanwhile.
+    pending =
+      inFlight.get(key) ??
+      generateExplanation(resolved, { language, forSelf })
+        .then((explanation) => {
+          cache.set(key, explanation, now.getTime(), explanationCacheTtlMs(source, now));
+          return explanation;
+        })
+        .finally(() => inFlight.delete(key));
     inFlight.set(key, pending);
   }
 
