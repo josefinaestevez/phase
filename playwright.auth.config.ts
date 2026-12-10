@@ -41,6 +41,7 @@ export default defineConfig({
       GEMINI_API_KEY: SUMMARY_KEY_PLACEHOLDER,
       NEXT_PUBLIC_SUPABASE_URL: supabase?.url ?? "",
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: supabase?.publishableKey ?? "",
+      NEXT_PUBLIC_KOFI_URL: "",
     },
   },
 });

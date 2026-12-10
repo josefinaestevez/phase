@@ -59,6 +59,7 @@ All environment variables are optional. Copy `.env.example` to `.env.local` to s
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Only a publishable key (`sb_publishable_…`) passes the build |
 | `RESEND_API_KEY`                       | Sending feedback fails with `503`                            |
 | `FEEDBACK_TO_EMAIL`                    | Same; it's the inbox that receives feedback                  |
+| `NEXT_PUBLIC_KOFI_URL`                 | No tip jar link in the footer                                |
 
 ### Accounts (optional)
 

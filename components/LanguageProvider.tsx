@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useTransition, type ReactNode } from "react";
-import { Footer, LanguageSwitcher } from "@josefinaestevez/ui";
+import { Footer, LanguageSwitcher, type LinkProps } from "@josefinaestevez/ui";
 import Link from "next/link";
 import { saveLanguage } from "@/app/language-action";
 import { isLanguage, LANGUAGE_COOKIE, type Language } from "@/lib/language";
@@ -9,6 +9,7 @@ import { translations } from "@/lib/translations";
 import { pageCopy, names } from "@/lib/page-copy";
 import { feedbackCopy } from "@/lib/feedback-copy";
 import { glossaryCopy } from "@/lib/glossary-copy";
+import { supportUrl } from "@/lib/support-url";
 
 const LanguageContext = createContext<Language>("en");
 
@@ -53,15 +54,28 @@ const languages = [
   { code: "es", label: "ES", name: "Español" },
 ] as const;
 
+// Written out in full so Next.js can inline it into the browser bundle.
+const SUPPORT_URL = supportUrl(process.env.NEXT_PUBLIC_KOFI_URL);
+
+/** The tip jar opens in a new tab, so a reading on screen is not lost. */
+function FooterAnchor({ href, ...props }: LinkProps) {
+  return href.startsWith("/") ? (
+    <Link href={href} {...props} />
+  ) : (
+    <a href={href} target="_blank" rel="noopener" {...props} />
+  );
+}
+
 export function PhaseFooter() {
-  const { language, copy } = useLanguage();
+  const { language, copy, t } = useLanguage();
   const [, startTransition] = useTransition();
   return (
     <Footer
-      linkComponent={Link}
+      linkComponent={FooterAnchor}
       links={[
         { href: "/glossary", label: glossaryCopy[language].link },
         { href: "/feedback", label: feedbackCopy[language].link },
+        ...(SUPPORT_URL ? [{ href: SUPPORT_URL, label: t.supportLink }] : []),
       ]}
     >
       <LanguageSwitcher
