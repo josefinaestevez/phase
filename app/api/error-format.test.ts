@@ -1,9 +1,8 @@
 /**
- * Every route under app/api answers errors in the same JSON shape: a non-2xx
- * status and `{ error }`, plus `field` (and `birthDateError` for out-of-range
- * dates) when the birth details are rejected — see validationErrorBody in
- * lib/validation.ts. A new route fails the inventory test until its errors
- * are covered here.
+ * Every route under app/api answers errors in the same JSON shape: a non-2xx status and `{ error }`,
+ * plus `field` when the birth details are rejected (with `birthDateError` for out-of-range dates and
+ * `birthPlaceError` for a place with no timezone); see validationErrorBody in lib/validation.ts.
+ * A new route fails the inventory test until its errors are covered here.
  */
 import { readdirSync } from "node:fs";
 import path from "node:path";
@@ -53,7 +52,7 @@ const API_ROUTES = [
 ] as const;
 type ApiRoute = (typeof API_ROUTES)[number];
 
-const ERROR_KEYS = new Set(["error", "field", "birthDateError"]);
+const ERROR_KEYS = new Set(["error", "field", "birthDateError", "birthPlaceError"]);
 const FIELDS: TransitInputField[] = ["birthDate", "birthTime", "birthPlace"];
 
 /** Asserts the agreed error format and returns the parsed body. */

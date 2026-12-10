@@ -3,8 +3,9 @@
 import { useState } from "react";
 import type { BirthDateRangeError } from "@/lib/birth-date";
 import { NEW_PROFILE, type Profile } from "@/lib/profiles";
+import { NO_FIELD_ERRORS, afterEdit, type FieldErrors } from "@/lib/readings/field-errors";
 import { choosesMine, offersMine, resetKeepChoice, type KeepChoice } from "@/lib/readings/people";
-import type { BirthData, TransitInputField } from "@/types";
+import type { BirthData, BirthPlaceError, TransitInputField } from "@/types";
 
 /** What the birth form on the readings pages shows: who is picked, the keep choice and any errors. */
 export function useBirthFormState(owner: string | undefined, savedPeople: Profile[]) {
@@ -25,29 +26,28 @@ export function useBirthFormState(owner: string | undefined, savedPeople: Profil
   // "Mine" by default until the reader's own details are saved; then new details are someone else's.
   const keepIsMe = choosesMine(canBeMe, keepChoice);
 
-  const [invalidField, setInvalidField] = useState<TransitInputField | null>(null);
-  const [birthDateError, setBirthDateError] = useState<BirthDateRangeError>();
+  const [errors, setErrors] = useState<FieldErrors>(NO_FIELD_ERRORS);
   const [checking, setChecking] = useState(false);
   const [checkFailed, setCheckFailed] = useState(false);
 
   /** Marks a field the browser or the API rejected. */
-  function reject(field: TransitInputField, dateError?: BirthDateRangeError) {
+  function reject(field: TransitInputField, birthDateError?: BirthDateRangeError, birthPlaceError?: BirthPlaceError) {
     setCheckFailed(false);
-    setInvalidField(field);
-    setBirthDateError(dateError);
+    setErrors({ invalidField: field, birthDateError, birthPlaceError });
   }
 
   /** The reader changed a field: its error no longer applies. */
   function edit(field: TransitInputField) {
     setCheckFailed(false);
-    const changedDate = field === "birthDate" || (field === "birthPlace" && birthDateError === "future");
-    if (changedDate) setBirthDateError(undefined);
-    if (invalidField === field || (changedDate && invalidField === "birthDate")) setInvalidField(null);
+    setErrors((current) => afterEdit(current, field));
   }
 
+  /** Marks or unmarks a field, keeping any specific reason. */
+  const setInvalidField = (invalidField: TransitInputField | null) =>
+    setErrors((current) => ({ ...current, invalidField }));
+
   function clearErrors() {
-    setInvalidField(null);
-    setBirthDateError(undefined);
+    setErrors(NO_FIELD_ERRORS);
     setCheckFailed(false);
   }
 
@@ -73,9 +73,8 @@ export function useBirthFormState(owner: string | undefined, savedPeople: Profil
     canBeMe,
     keepIsMe,
     resetKeep,
-    invalidField,
+    ...errors,
     setInvalidField,
-    birthDateError,
     checking,
     setChecking,
     checkFailed,

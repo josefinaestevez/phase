@@ -5,7 +5,7 @@ import type { Language } from "@/lib/language";
 import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
 import { savedReadingFits } from "@/lib/readings/birth-time";
 import { findLatestReading } from "@/lib/supabase/readings";
-import type { BirthData, TransitInputField, TransitResponse, TransitResult } from "@/types";
+import type { BirthData, BirthPlaceError, TransitInputField, TransitResponse, TransitResult } from "@/types";
 
 /** How long to look for today's saved reading before calculating instead. */
 const SAVED_LOOKUP_MS = 2500;
@@ -13,7 +13,12 @@ const SAVED_LOOKUP_MS = 2500;
 /** A rejected field is "invalid": the reader has to change it, retrying can't help. */
 export type DetailsCheck =
   | { status: "ok" }
-  | { status: "invalid"; field: TransitInputField; birthDateError?: BirthDateRangeError }
+  | {
+      status: "invalid";
+      field: TransitInputField;
+      birthDateError?: BirthDateRangeError;
+      birthPlaceError?: BirthPlaceError;
+    }
   | { status: "failed" };
 
 export async function checkBirthDetails(data: BirthData, language: Language): Promise<DetailsCheck> {
@@ -24,9 +29,14 @@ export async function checkBirthDetails(data: BirthData, language: Language): Pr
       body: JSON.stringify({ ...data, language }),
       signal: AbortSignal.timeout(READING_REQUEST_TIMEOUT_MS),
     });
-    const checked: { field?: TransitInputField; birthDateError?: BirthDateRangeError } = await response.json();
+    const checked: {
+      field?: TransitInputField;
+      birthDateError?: BirthDateRangeError;
+      birthPlaceError?: BirthPlaceError;
+    } = await response.json();
     if (response.status === 400 && checked.field) {
-      return { status: "invalid", field: checked.field, birthDateError: checked.birthDateError };
+      const { field, birthDateError, birthPlaceError } = checked;
+      return { status: "invalid", field, birthDateError, birthPlaceError };
     }
     return { status: response.ok ? "ok" : "failed" };
   } catch {

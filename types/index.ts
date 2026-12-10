@@ -87,6 +87,9 @@ export interface TransitResponse {
 
 export type TransitInputField = "birthDate" | "birthTime" | "birthPlace";
 
+/** Why a chosen birthplace can't be used: its timezone is needed to read the birth time. */
+export type BirthPlaceError = "noTimezone";
+
 // ── Natal chart ──────────────────────────────────────────────────────────────
 
 /** House systems the reader can choose; Placidus is the default. */

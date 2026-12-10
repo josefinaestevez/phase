@@ -1,12 +1,18 @@
-import type { BirthData, TransitInputField } from "@/types";
+import type { BirthData, BirthPlaceError, TransitInputField } from "@/types";
 import { birthDateRangeError, type BirthDateRangeError } from "@/lib/birth-date";
-import { toBirthData } from "@/lib/geo/timezone";
+import { readBirthData } from "@/lib/geo/timezone";
 import { summaryLanguage } from "@/lib/language";
 import { pageCopy } from "@/lib/page-copy";
 
 export type ValidationResult =
   | { ok: true; data: BirthData }
-  | { ok: false; error: string; field?: TransitInputField; birthDateError?: BirthDateRangeError };
+  | {
+      ok: false;
+      error: string;
+      field?: TransitInputField;
+      birthDateError?: BirthDateRangeError;
+      birthPlaceError?: BirthPlaceError;
+    };
 
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -24,9 +30,10 @@ function isCoordinate(value: unknown, limit: number): value is number {
   return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= limit;
 }
 
-/** The 400 body for rejected birth details: the message, the field to highlight and any date-range error. */
-export function validationErrorBody({ error, field, birthDateError }: Extract<ValidationResult, { ok: false }>) {
-  return { error, field, birthDateError };
+/** The 400 body for rejected birth details: the message, the field to highlight and any specific reason. */
+export function validationErrorBody(result: Extract<ValidationResult, { ok: false }>) {
+  const { error, field, birthDateError, birthPlaceError } = result;
+  return { error, field, birthDateError, birthPlaceError };
 }
 
 export function validateTransitRequest(body: unknown, now = new Date()): ValidationResult {
@@ -58,7 +65,7 @@ export function validateTransitRequest(body: unknown, now = new Date()): Validat
     return { ok: false, error: "lon must be a number between -180 and 180.", field: "birthPlace" };
   }
 
-  const data = toBirthData({
+  const { data, lookupFailed } = readBirthData({
     birthDate,
     birthPlace,
     birthTime: birthTime ?? undefined,
@@ -72,6 +79,20 @@ export function validateTransitRequest(body: unknown, now = new Date()): Validat
       error: pageCopy[summaryLanguage(body) ?? "en"].birthDateRange[birthDateError],
       field: "birthDate",
       birthDateError,
+    };
+  }
+
+  // Without the zone a birth time can't be placed, and the Moon, Ascendant and houses would be missing.
+  if (data.birthTime && data.lat != null && !data.timezone) {
+    // A broken lookup isn't the place's fault: with no field, the form offers to try again.
+    if (lookupFailed) {
+      return { ok: false, error: pageCopy[summaryLanguage(body) ?? "en"].birthDetailsCheckFailed };
+    }
+    return {
+      ok: false,
+      error: pageCopy[summaryLanguage(body) ?? "en"].birthPlaceError.noTimezone,
+      field: "birthPlace",
+      birthPlaceError: "noTimezone",
     };
   }
 

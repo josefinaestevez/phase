@@ -161,7 +161,6 @@ export default function NatalChartView({
         </div>
 
         <ChartSettingsPanel settings={settings} onChange={onSettingsChange} hasHouses={Boolean(chart.houses)} />
-        <ChartNotes chart={chart} />
         <Planets chart={chart} />
         {chart.angles && chart.houses && <AnglesAndHouses chart={chart} />}
         <Aspects chart={chart} />
@@ -292,22 +291,6 @@ export function ChartSettingsPanel({
         </fieldset>
       </div>
     </Disclosure>
-  );
-}
-
-/** A known time without houses means the birthplace timezone was not found. A missing time is explained by BirthTimeNotice. */
-function ChartNotes({ chart }: { chart: ChartView }) {
-  const {
-    t: { chart: t },
-  } = usePersonLanguage();
-  if (chart.houses || !chart.birthTimeKnown) return null;
-  return (
-    <p
-      role="note"
-      className="rounded-lg border border-arcana-accent/20 bg-arcana-accent/5 px-4 py-3 font-sans text-xs leading-relaxed text-arcana-parchment/80"
-    >
-      {t.noTimezone}
-    </p>
   );
 }
 

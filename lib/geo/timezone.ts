@@ -11,25 +11,41 @@ export function resolveTimezone(lat: number, lon: number): string {
   return zones[0] ?? "UTC";
 }
 
-/** The timezone of a place, or undefined if the lookup fails or the runtime doesn't know the zone. */
-export function usableTimezone(lat: number, lon: number): string | undefined {
+/** A place's timezone, if usable. `failed` means the lookup itself broke, so nothing is known about the place. */
+function lookupTimezone(lat: number, lon: number): { timezone?: string; failed: boolean } {
+  let timezone: string;
   try {
-    const timezone = resolveTimezone(lat, lon);
-    // The boundary data can know a zone the runtime's ICU version doesn't.
-    new Intl.DateTimeFormat("en", { timeZone: timezone });
-    return timezone;
+    timezone = resolveTimezone(lat, lon);
   } catch (err) {
     console.error("[timezone] Lookup failed:", err);
-    return undefined;
+    return { failed: true };
   }
+  try {
+    // The boundary data can know a zone the runtime's ICU version doesn't.
+    new Intl.DateTimeFormat("en", { timeZone: timezone });
+  } catch (err) {
+    console.error("[timezone] Unknown zone:", err);
+    return { failed: false };
+  }
+  return { timezone, failed: false };
 }
 
-/** Adds the birthplace timezone to validated input; leaves it unset if the lookup fails. */
-export function toBirthData(input: TransitRequest): BirthData {
+/** The timezone of a place, or undefined if the lookup fails or the runtime doesn't know the zone. */
+export function usableTimezone(lat: number, lon: number): string | undefined {
+  return lookupTimezone(lat, lon).timezone;
+}
+
+/** Adds the birthplace timezone to validated input, and says whether looking it up broke. */
+export function readBirthData(input: TransitRequest): { data: BirthData; lookupFailed: boolean } {
   const { lat, lon } = input;
-  if (lat == null || lon == null) return { ...input };
-  const timezone = usableTimezone(lat, lon);
-  return timezone ? { ...input, timezone } : { ...input };
+  if (lat == null || lon == null) return { data: { ...input }, lookupFailed: false };
+  const { timezone, failed } = lookupTimezone(lat, lon);
+  return { data: timezone ? { ...input, timezone } : { ...input }, lookupFailed: failed };
+}
+
+/** Adds the birthplace timezone to validated input; leaves it unset if there is none to use. */
+export function toBirthData(input: TransitRequest): BirthData {
+  return readBirthData(input).data;
 }
 
 /**

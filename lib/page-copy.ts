@@ -66,6 +66,9 @@ const en = {
     tooEarly: "The birth date must be January 1, 1800 or later.",
     future: "The birth date can't be later than today at the birthplace.",
   },
+  birthPlaceError: {
+    noTimezone: "We couldn't find this place's timezone. Pick a nearby place, or leave the birth time blank.",
+  },
   birthDetailsCheckFailed: "We couldn't check the birth details. Please try again.",
   solarReturnErrors: {
     year: (birthYear: number, latestYear: number) =>
@@ -161,6 +164,10 @@ export const pageCopy: Record<Language, typeof en> = {
     birthDateRange: {
       tooEarly: "La fecha de nacimiento debe ser el 1 de enero de 1800 o posterior.",
       future: "La fecha de nacimiento no puede ser posterior a hoy en el lugar de nacimiento.",
+    },
+    birthPlaceError: {
+      noTimezone:
+        "No hemos encontrado la zona horaria de este lugar. Elige un lugar cercano o deja la hora de nacimiento en blanco.",
     },
     birthDetailsCheckFailed: "No hemos podido verificar los datos de nacimiento. Inténtalo de nuevo.",
     solarReturnErrors: {

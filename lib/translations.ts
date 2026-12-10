@@ -62,7 +62,6 @@ export interface Translations {
     noAspects: string;
     orbsNote: string;
     retrograde: string;
-    noTimezone: string;
     houseNote: string;
     fallbackNote: string;
     intro: string;
@@ -160,8 +159,6 @@ export const translations: Record<Language, Translations> = {
       noAspects: "None of your planets form a major aspect within the orbs used here.",
       orbsNote: "Orbs: 10° when the Sun or Moon is involved (7° for sextiles), otherwise 8° (6° for sextiles).",
       retrograde: "retrograde",
-      noTimezone:
-        "We couldn't work out the timezone of your birthplace, so houses and angles are hidden and the time is read as UTC.",
       houseNote: "Houses use the {system} system: {description}",
       fallbackNote:
         "{system} houses can't be calculated this close to the poles, where some degrees of the zodiac never rise or set, so this chart uses Whole Sign houses: each sign is one house, starting with your rising sign.",
@@ -296,8 +293,6 @@ export const translations: Record<Language, Translations> = {
       orbsNote:
         "Orbes: 10° si interviene el Sol o la Luna (7° para sextiles); en los demás casos, 8° (6° para sextiles).",
       retrograde: "retrógrado",
-      noTimezone:
-        "No hemos podido determinar la zona horaria de tu lugar de nacimiento. Ocultamos las casas y los ángulos e interpretamos la hora como UTC.",
       houseNote: "Las casas usan el sistema {system}: {description}",
       fallbackNote:
         "No se pueden calcular casas con el sistema {system} tan cerca de los polos, donde algunos grados del zodíaco nunca salen ni se ponen. Usamos signos enteros: cada signo ocupa una casa, a partir de tu Ascendente.",

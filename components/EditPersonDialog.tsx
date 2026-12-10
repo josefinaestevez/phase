@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Dialog, TextField } from "@josefinaestevez/ui";
 import BirthForm from "@/components/BirthForm";
 import { useLanguage } from "@/components/LanguageProvider";
-import { EARLIEST_BIRTH_DATE, type BirthDateRangeError } from "@/lib/birth-date";
+import { EARLIEST_BIRTH_DATE } from "@/lib/birth-date";
 import { isDefaultMeName, profileBirthData, profileEdit, sameBirthDetails, type Profile } from "@/lib/profiles";
 import { profilesCopy } from "@/lib/profiles-copy";
+import { NO_FIELD_ERRORS, afterEdit, type FieldErrors } from "@/lib/readings/field-errors";
 import { checkBirthDetails } from "@/lib/readings/requests";
 import { updateProfile } from "@/lib/supabase/profiles";
-import type { BirthData, TransitInputField } from "@/types";
+import type { BirthData } from "@/types";
 
 /**
  * Edits a saved person from My data: name and birth details in the birth form, prefilled. Save
@@ -38,8 +39,8 @@ export default function EditPersonDialog({
   // Own details saved without a name are called "Me": start empty rather than "Me".
   const [name, setName] = useState(profile.is_self && isDefaultMeName(profile.name) ? "" : profile.name);
   const [details, setDetails] = useState<BirthData | null>(saved);
-  const [invalidField, setInvalidField] = useState<TransitInputField | null>(null);
-  const [birthDateError, setBirthDateError] = useState<BirthDateRangeError>();
+  const [errors, setErrors] = useState<FieldErrors>(NO_FIELD_ERRORS);
+  const { invalidField, birthDateError, birthPlaceError } = errors;
   const [checkFailed, setCheckFailed] = useState(false);
   const [state, setState] = useState<"saving" | "failed" | "taken" | "nameMissing">();
   const nameInput = useRef<HTMLInputElement>(null);
@@ -72,8 +73,8 @@ export default function EditPersonDialog({
     if ("invalid" in edit) {
       refocus.current = true;
       if (edit.invalid === "name") return setState("nameMissing");
-      setInvalidField(edit.invalid);
-      setBirthDateError(edit.invalid === "birthDate" && data.birthDate < EARLIEST_BIRTH_DATE ? "tooEarly" : undefined);
+      const tooEarly = edit.invalid === "birthDate" && data.birthDate < EARLIEST_BIRTH_DATE;
+      setErrors({ invalidField: edit.invalid, birthDateError: tooEarly ? "tooEarly" : undefined });
       return;
     }
     if (edit.unchanged) return onClose();
@@ -86,8 +87,8 @@ export default function EditPersonDialog({
       const check = await checkBirthDetails(data, language);
       if (check.status === "invalid") {
         setState(undefined);
-        setInvalidField(check.field);
-        setBirthDateError(check.birthDateError);
+        const { field, birthDateError, birthPlaceError } = check;
+        setErrors({ invalidField: field, birthDateError, birthPlaceError });
         return;
       }
       if (check.status === "failed") {
@@ -126,18 +127,16 @@ export default function EditPersonDialog({
           isLoading={state === "saving"}
           invalidField={invalidField}
           birthDateError={birthDateError}
+          birthPlaceError={birthPlaceError}
           checkFailed={checkFailed}
           onEdit={(field) => {
             setCheckFailed(false);
             if (state === "failed") setState(undefined);
-            const changedDate = field === "birthDate" || (field === "birthPlace" && birthDateError === "future");
-            if (changedDate) setBirthDateError(undefined);
-            if (invalidField === field || (changedDate && invalidField === "birthDate")) setInvalidField(null);
+            setErrors((current) => afterEdit(current, field));
           }}
           onInvalid={(field, dateError) => {
             setCheckFailed(false);
-            setInvalidField(field);
-            setBirthDateError(dateError);
+            setErrors({ invalidField: field, birthDateError: dateError });
           }}
           leading={
             <TextField
