@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { birthDetailsKey, solarReturnId, solarReturnSnapshot } from "@/lib/journal";
 import { computeSolarReturn } from "@/lib/solar-return";
-import { checkBirthDetails, findSavedReturn, findSavedToday, requestTransits } from "./requests";
+import { checkBirthDetails, findSavedChartSummary, findSavedReturn, findSavedToday, requestTransits } from "./requests";
 
 const latest = vi.hoisted(() => vi.fn());
 const reading = vi.hoisted(() => vi.fn());
+const chartSummary = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/supabase/profiles", () => ({ getChartSummary: chartSummary }));
 vi.mock("@/lib/supabase/readings", () => ({ findLatestReading: latest, getReading: reading }));
 
 const details = { birthDate: "1990-01-01", birthPlace: "Lima", lat: -12, lon: -77 };
@@ -76,5 +78,27 @@ describe("findSavedReturn", () => {
     expect(await findSavedReturn("u", snapshot)).toBeNull();
     reading.mockResolvedValue({ reading: { kind: "solar-return" } });
     expect(await findSavedReturn("u", snapshot)).toBeNull();
+  });
+});
+
+describe("findSavedChartSummary", () => {
+  const stored = {
+    language: "en",
+    data: { headline: "A steady chart", summary: "One. Two.", themes: ["calm"], gentle_suggestion: "Breathe." },
+    houseSystem: "placidus",
+    nodeType: "true",
+    forSelf: true,
+    detailsKey: birthDetailsKey(details),
+  };
+
+  it("returns the summary written for these details only", async () => {
+    chartSummary.mockResolvedValue(stored);
+    expect(await findSavedChartSummary("u", "p", details)).toEqual(stored);
+    chartSummary.mockResolvedValue({ ...stored, detailsKey: "0".repeat(14) });
+    expect(await findSavedChartSummary("u", "p", details)).toBeNull();
+    chartSummary.mockResolvedValue({ language: "en" });
+    expect(await findSavedChartSummary("u", "p", details)).toBeNull();
+    chartSummary.mockResolvedValue(null);
+    expect(await findSavedChartSummary("u", "p", details)).toBeNull();
   });
 });

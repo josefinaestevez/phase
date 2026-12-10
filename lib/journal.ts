@@ -37,6 +37,14 @@ const savedSummarySchema = z.object({
   data: summaryResponseSchema,
 });
 
+const houseSystem = z.enum(["placidus", "koch", "whole-sign", "equal", "porphyry", "regiomontanus"]);
+/** A summary of a chart, with the settings and wording it was written for. */
+const chartSettingsSummarySchema = savedSummarySchema.extend({
+  houseSystem,
+  nodeType: z.enum(["true", "mean"]),
+  forSelf: z.boolean(),
+});
+
 export const readingSnapshotSchema = z.object({
   version: z.literal(1),
   transits: z.array(transit).max(100),
@@ -63,7 +71,6 @@ const nodeLongitudes = z.object({
   south: z.number(),
   contacts: z.array(nodeContact).max(20),
 });
-const houseSystem = z.enum(["placidus", "koch", "whole-sign", "equal", "porphyry", "regiomontanus"]);
 const houses = z.object({
   requested: houseSystem,
   system: houseSystem,
@@ -117,13 +124,7 @@ export const solarReturnSnapshotSchema = z.object({
    * settings and wording it was written for tell whether the return page can show it again; absent
    * in older entries.
    */
-  summary: savedSummarySchema
-    .extend({
-      houseSystem: houseSystem.optional(),
-      nodeType: z.enum(["true", "mean"]).optional(),
-      forSelf: z.boolean().optional(),
-    })
-    .optional(),
+  summary: chartSettingsSummarySchema.partial({ houseSystem: true, nodeType: true, forSelf: true }).optional(),
 });
 
 export type SolarReturnSnapshot = z.infer<typeof solarReturnSnapshotSchema>;
@@ -145,18 +146,25 @@ export function solarReturnId(
 
 /**
  * The saved summary, if it was written for what is on screen: this language, these chart settings and
- * this wording. Entries saved before those were recorded count as the default settings, either wording.
+ * this wording. Solar returns saved before those were recorded count as the default settings, either
+ * wording.
  */
-export function savedReturnSummary(
-  saved: SolarReturnSnapshot | null,
+export function summaryFor(
+  summary: SolarReturnSnapshot["summary"],
   shown: ChartSettings & { language: "en" | "es"; forSelf: boolean }
 ) {
-  const summary = saved?.summary;
   if (!summary || summary.language !== shown.language) return undefined;
   if ((summary.houseSystem ?? DEFAULT_SETTINGS.houseSystem) !== shown.houseSystem) return undefined;
   if ((summary.nodeType ?? DEFAULT_SETTINGS.nodeType) !== shown.nodeType) return undefined;
   return (summary.forSelf ?? shown.forSelf) === shown.forSelf ? summary.data : undefined;
 }
+
+/** A saved person's birth chart summary (phase_profiles.chart_summary), tied to the details it describes. */
+export const savedChartSummarySchema = chartSettingsSummarySchema.extend({
+  detailsKey: z.string().regex(/^[0-9a-f]{14}$/),
+});
+
+export type SavedChartSummary = z.infer<typeof savedChartSummarySchema>;
 
 /** The snapshot of a solar return as shown: with no raw birth details, like a transit reading's. */
 export function solarReturnSnapshot(

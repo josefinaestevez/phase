@@ -4,6 +4,8 @@
  */
 import { createAuthBrowserClient } from "./browser";
 import { ROW_LIMIT_ERROR, UNIQUE_VIOLATION } from "./errors";
+import type { SavedChartSummary } from "@/lib/journal";
+import type { BirthData } from "@/types";
 import {
   PROFILE_COLUMNS,
   PROFILES_TABLE,
@@ -69,6 +71,53 @@ export async function updateProfile(owner: string, id: string, fields: ProfileFi
     return profileUpdateOutcome(error, data);
   } catch {
     return "failed" as const;
+  }
+}
+
+/** A saved person's birth chart summary as stored (unchecked); null if none or on failure. */
+export async function getChartSummary(owner: string, id: string, signal: AbortSignal): Promise<unknown> {
+  const client = createAuthBrowserClient();
+  if (!client) return null;
+  try {
+    const { data } = await client
+      .from(PROFILES_TABLE)
+      .select("chart_summary")
+      .eq("id", id)
+      .eq("user_id", owner)
+      .abortSignal(signal)
+      .maybeSingle();
+    return data?.chart_summary ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Keeps it on the person, replacing the one before, only while their stored details are still the ones
+ * it was written for. A failure only means it's asked for again; the database clears it when their
+ * birth details change.
+ */
+export async function saveChartSummary(
+  owner: string,
+  id: string,
+  { birthDate, birthTime, lat, lon }: BirthData,
+  summary: SavedChartSummary
+): Promise<void> {
+  const client = createAuthBrowserClient();
+  if (!client) return;
+  try {
+    if (lat == null || lon == null) return;
+    const update = client
+      .from(PROFILES_TABLE)
+      .update({ chart_summary: summary })
+      .eq("id", id)
+      .eq("user_id", owner)
+      .eq("birth_date", birthDate)
+      .eq("lat", lat)
+      .eq("lon", lon);
+    await (birthTime ? update.eq("birth_time", birthTime) : update.is("birth_time", null));
+  } catch {
+    // Nothing to tell the reader: the summary is on screen either way.
   }
 }
 

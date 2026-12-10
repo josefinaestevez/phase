@@ -1,8 +1,10 @@
 /** The readings pages' requests, each answering with an outcome the page switches on. */
 import type { BirthDateRangeError } from "@/lib/birth-date";
 import {
+  birthDetailsKey,
   readingDateSchema,
   readingSnapshotSchema,
+  savedChartSummarySchema,
   solarReturnId,
   solarReturnSnapshotSchema,
   type SolarReturnSnapshot,
@@ -10,6 +12,7 @@ import {
 import type { Language } from "@/lib/language";
 import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
 import { savedReadingFits } from "@/lib/readings/birth-time";
+import { getChartSummary } from "@/lib/supabase/profiles";
 import { findLatestReading, getReading } from "@/lib/supabase/readings";
 import type { BirthData, BirthPlaceError, TransitInputField, TransitResponse, TransitResult } from "@/types";
 
@@ -100,4 +103,14 @@ export async function findSavedReturn(
   const saved = solarReturnSnapshotSchema.safeParse(data?.reading);
   if (!data || !saved.success) return null;
   return { snapshot: saved.data, summary: saved.data.summary, profileId: data.profileId };
+}
+
+/**
+ * The birth chart summary kept on a saved person, if it describes these details. Failures just mean
+ * "none".
+ */
+export async function findSavedChartSummary(owner: string, profileId: string, birthData: BirthData) {
+  const stored = await getChartSummary(owner, profileId, AbortSignal.timeout(SAVED_LOOKUP_MS));
+  const summary = savedChartSummarySchema.safeParse(stored);
+  return summary.success && summary.data.detailsKey === birthDetailsKey(birthData) ? summary.data : null;
 }

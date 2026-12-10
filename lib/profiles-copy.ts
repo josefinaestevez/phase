@@ -53,7 +53,7 @@ export const profilesCopy = {
     intro: "Everything Phase keeps for your account. Only you can see it.",
     stored: [
       "Your email address, to sign you in.",
-      "The birth details you chose to save, for you and the people you added.",
+      "The birth details you chose to save, for you and the people you added, with the summary of their birth chart if you asked for one (written by the Google Gemini API).",
       "The readings you saved to your journal, with the date they were calculated, the planet positions at birth, a short code made from the birth details used (so Phase can tell whether a reading matches them; the details themselves aren’t stored) and any summary saved with them (written by the Google Gemini API). Deleting a person doesn’t delete their readings; delete those in My journal, or use Delete my data.",
     ],
     // Shown only when Gemini is configured; see geminiNote. The `stored` readings line above always
@@ -130,7 +130,7 @@ export const profilesCopy = {
     intro: "Todo lo que Phase guarda en tu cuenta. Solo tú puedes verlo.",
     stored: [
       "Tu correo electrónico, para iniciar sesión.",
-      "Los datos de nacimiento que has elegido guardar, tuyos y de las personas que has añadido.",
+      "Los datos de nacimiento que has elegido guardar, tuyos y de las personas que has añadido, con el resumen de su carta natal si lo has pedido (escrito con la API de Google Gemini).",
       "Las lecturas que has guardado en tu diario, con la fecha en que se calcularon, las posiciones de los planetas al nacer, un código corto generado a partir de los datos de nacimiento usados (para saber si una lectura corresponde a esos datos; los datos en sí no se guardan) y el resumen guardado con ellas, si lo hay (escrito con la API de Google Gemini). Eliminar a una persona no elimina sus lecturas: elimínalas en Mi diario o usa Eliminar mis datos.",
     ],
     gemini:
