@@ -140,7 +140,7 @@ docs/qa/             QA reports
 
 **The AI never sees what the user typed.** The server recomputes the transits or chart and builds the prompt from those values only: no names, places or birth details reach Gemini, and there's no free text to inject. The output is validated with Zod. The trade-off is less personal writing. Google may use free-tier prompts to improve its products.
 
-**AI text is on demand, with hard limits.** Summaries need a press (a button, or the title row on Transits) and each "Explain this" paragraph loads on first open, which keeps a free-tier key within quota. Each client gets 10 requests a minute, each instance 8 model calls a minute and 200 a day, with caching and one retry within an 18 s deadline. These limits are in memory, so on serverless hosting they are best-effort per instance.
+**AI text is on demand, with hard limits.** Summaries need a press (a button, or the title row on Transits) and each "Explain this" paragraph loads on first open, which keeps a free-tier key within quota. Each client gets 10 requests a minute, each instance 8 model calls a minute and 200 a day, with caching and one retry within an 18 s deadline. These limits are in memory, so on serverless hosting they are best-effort per instance. The hard ceiling is on Google's side: see the [quota and key runbook](docs/ai-quota.md).
 
 **Authorization lives in the database.** The browser talks to Supabase with a publishable key, and row-level security decides what each account can touch; per-account caps are a database trigger, because a client-side limit could be skipped. That's why the policies and functions have their own tests (`supabase/tests/`).
 
