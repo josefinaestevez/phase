@@ -19,7 +19,7 @@ import { validateTransitRequest, validationErrorBody } from "@/lib/validation";
 
 const MAX_CACHED_EXPLANATIONS = 2000;
 
-// Same per-client limits as the summary routes. The instance-wide Gemini caps in lib/gemini.ts are
+// Same per-client limits as the summary routes. The app-wide Gemini caps in lib/gemini.ts are
 // shared by all three, so this adds no extra model budget.
 const ipLimit = createIpLimit("explain", { windowMs: 60_000, limit: 10 });
 // Entries carry their own lifetime (explanationCacheTtlMs); this is only the longest.
@@ -71,17 +71,18 @@ export async function POST(request: Request): Promise<NextResponse> {
   let pending = inFlight.get(key);
   if (!pending) {
     const limited = await ipLimit(request);
-    if (limited) return limited;
-
-    // The limit check waits for the shared store, so an identical request may have started meanwhile.
-    pending =
-      inFlight.get(key) ??
-      generateExplanation(resolved, { language, forSelf })
-        .then((explanation) => {
-          cache.set(key, explanation, now.getTime(), explanationCacheTtlMs(source, now));
-          return explanation;
-        })
-        .finally(() => inFlight.delete(key));
+    // The limit check waits for the shared store, so an identical request may have finished or started
+    // meanwhile: serve or join it rather than refuse it or call the model again.
+    const finished = cache.get(key);
+    if (finished) return NextResponse.json(finished);
+    pending = inFlight.get(key);
+    if (!pending && limited) return limited;
+    pending ??= generateExplanation(resolved, { language, forSelf })
+      .then((explanation) => {
+        cache.set(key, explanation, now.getTime(), explanationCacheTtlMs(source, now));
+        return explanation;
+      })
+      .finally(() => inFlight.delete(key));
     inFlight.set(key, pending);
   }
 

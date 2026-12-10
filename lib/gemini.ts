@@ -196,8 +196,11 @@ async function callModel(
   deadline: number
 ): Promise<unknown> {
   const genai = getClient();
-  const timeout = attemptTimeoutMs(deadline);
+  // Checked before and after the budget, which can wait up to a second for the shared store:
+  // a call past its deadline spends no budget, and the wait comes out of the attempt's time.
+  attemptTimeoutMs(deadline);
   await acquireCall();
+  const timeout = attemptTimeoutMs(deadline);
   const result = await genai.models.generateContent({
     model: MODEL,
     contents: options.prompt,

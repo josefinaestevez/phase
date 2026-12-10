@@ -167,6 +167,7 @@ describe("shared limits", () => {
     expect([await take(0), await take(0), await take(0)]).toEqual([0, 0, 60]);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(console.warn).toHaveBeenCalledWith("Rate limit store half configured, counting in memory");
+    expect(console.warn).toHaveBeenCalledTimes(1);
   });
 
   it.each([

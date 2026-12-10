@@ -308,6 +308,26 @@ describe("generateJson", () => {
     }
   });
 
+  it("takes the time spent waiting for the shared store out of the attempt", async () => {
+    startFreshDay();
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://store.example");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "token");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        vi.advanceTimersByTime(900);
+        return Response.json({ result: 0 });
+      })
+    );
+    try {
+      await generateJson({ ...OPTIONS, deadline: Date.now() + 6_000 });
+      const [{ config }] = sdk.generateContent.mock.calls[0];
+      expect(config.httpOptions).toEqual({ timeout: 5_100 });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("caps calls per day across minutes", async () => {
     startFreshDay();
     for (let i = 0; i < GEMINI_CALLS_PER_DAY; i++) {

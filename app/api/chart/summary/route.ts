@@ -12,7 +12,7 @@ import { validateTransitRequest, validationErrorBody } from "@/lib/validation";
 
 const MAX_CACHED_SUMMARIES = 500;
 
-// Same per-client limits as /api/summary. The instance-wide Gemini caps in
+// Same per-client limits as /api/summary. The app-wide Gemini caps in
 // lib/gemini.ts are shared by both routes, so this adds no extra budget.
 const ipLimit = createIpLimit("chart-summary", { windowMs: 60_000, limit: 10 });
 const cache = new TtlCache<SummaryResponse>(MAX_CACHED_SUMMARIES, NATAL_SUMMARY_CACHE_TTL_MS);
@@ -58,17 +58,18 @@ export async function POST(request: Request): Promise<NextResponse> {
   let pending = inFlight.get(key);
   if (!pending) {
     const limited = await ipLimit(request);
-    if (limited) return limited;
-
-    // The limit check waits for the shared store, so an identical request may have started meanwhile.
-    pending =
-      inFlight.get(key) ??
-      generateNatalSummary(view, undefined, language, forSelf)
-        .then((summary) => {
-          cache.set(key, summary);
-          return summary;
-        })
-        .finally(() => inFlight.delete(key));
+    // The limit check waits for the shared store, so an identical request may have finished or started
+    // meanwhile: serve or join it rather than refuse it or call the model again.
+    const finished = cache.get(key);
+    if (finished) return NextResponse.json(finished);
+    pending = inFlight.get(key);
+    if (!pending && limited) return limited;
+    pending ??= generateNatalSummary(view, undefined, language, forSelf)
+      .then((summary) => {
+        cache.set(key, summary);
+        return summary;
+      })
+      .finally(() => inFlight.delete(key));
     inFlight.set(key, pending);
   }
 

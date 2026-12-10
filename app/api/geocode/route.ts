@@ -102,10 +102,13 @@ export async function GET(req: NextRequest) {
   if (pending) return respond(pending);
 
   const limited = await ipLimit(req);
-  if (limited) return limited;
-  // The limit check waits for the shared store, so an identical search may have started meanwhile.
+  // The limit check waits for the shared store, so an identical search may have finished or started
+  // meanwhile: serve or join it rather than refuse it or search again.
+  const finished = cache.get(cacheKey);
+  if (finished) return NextResponse.json(finished, { headers: CACHE_HEADERS });
   const joined = inFlight.get(cacheKey);
   if (joined) return respond(joined);
+  if (limited) return limited;
 
   const results = lookup(query, language)
     .then((places) => {

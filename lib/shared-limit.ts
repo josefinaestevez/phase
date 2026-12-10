@@ -49,6 +49,8 @@ end
 return 0
 `;
 
+let warnedHalfConfigured = false;
+
 /** The Vercel integration sets the KV_ names; Upstash's own console gives the UPSTASH_ ones. */
 function storeConfig(): { url: string; token: string } | null {
   // Taken as pairs, so one database's URL is never sent another's token.
@@ -59,7 +61,11 @@ function storeConfig(): { url: string; token: string } | null {
   ]) {
     if (url && token) return { url, token };
   }
-  if (env.UPSTASH_REDIS_REST_URL || env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_URL || env.KV_REST_API_TOKEN) {
+  const partial =
+    env.UPSTASH_REDIS_REST_URL || env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_URL || env.KV_REST_API_TOKEN;
+  // Once per instance: this runs on every request.
+  if (partial && !warnedHalfConfigured) {
+    warnedHalfConfigured = true;
     console.warn("Rate limit store half configured, counting in memory");
   }
   return null;
@@ -144,8 +150,9 @@ export function createSharedCap(name: string, windows: Window[]) {
 }
 
 /**
- * A per-IP limit for one route. Requests without an IP share one bucket, so
- * they get `unidentifiedLimit` (half the limit by default). Resolves to a 429
+ * A per-IP limit for one route. Requests without an IP share one bucket (across
+ * every instance when the store is configured), so they get `unidentifiedLimit`
+ * (half the limit by default). On Vercel every request carries an IP. Resolves to a 429
  * response with `message` when the caller is over it, otherwise null.
  */
 export function createIpLimit(
