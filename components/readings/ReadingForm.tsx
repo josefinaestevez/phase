@@ -104,6 +104,7 @@ export default function ReadingForm({
             isLoading={form.checking || loading}
             invalidField={form.invalidField}
             birthDateError={form.birthDateError}
+            birthPlaceError={form.birthPlaceError}
             checkFailed={form.checkFailed}
             onEdit={form.edit}
             onInvalid={form.reject}

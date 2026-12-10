@@ -5,7 +5,7 @@ import { Button, TextField } from "@josefinaestevez/ui";
 import { EARLIEST_BIRTH_DATE, type BirthDateRangeError } from "@/lib/birth-date";
 import PlaceSearch from "./PlaceSearch";
 import { useLanguage } from "./LanguageProvider";
-import type { BirthData, TransitInputField } from "@/types";
+import type { BirthData, BirthPlaceError, TransitInputField } from "@/types";
 import type { GeocodeResult } from "@/app/api/geocode/route";
 
 interface BirthFormProps {
@@ -13,6 +13,7 @@ interface BirthFormProps {
   isLoading: boolean;
   invalidField: TransitInputField | null;
   birthDateError?: BirthDateRangeError;
+  birthPlaceError?: BirthPlaceError;
   checkFailed: boolean;
   onEdit: (field: TransitInputField) => void;
   onInvalid: (field: TransitInputField, dateError?: BirthDateRangeError) => void;
@@ -52,6 +53,7 @@ export default function BirthForm({
   isLoading,
   invalidField,
   birthDateError,
+  birthPlaceError,
   checkFailed,
   onEdit,
   onInvalid,
@@ -88,7 +90,9 @@ export default function BirthForm({
 
   function errorMessage(field: TransitInputField) {
     if (invalidField !== field) return undefined;
-    return field === "birthDate" && birthDateError ? copy.birthDateRange[birthDateError] : copy.fieldError[field];
+    if (field === "birthDate" && birthDateError) return copy.birthDateRange[birthDateError];
+    if (field === "birthPlace" && birthPlaceError) return copy.birthPlaceError[birthPlaceError];
+    return copy.fieldError[field];
   }
 
   return (

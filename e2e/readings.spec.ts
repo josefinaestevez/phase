@@ -416,6 +416,31 @@ for (const example of [
       await expect(places).toBeHidden();
     });
 
+    test("asks for another place when the birthplace has no timezone", async ({ page }) => {
+      const message =
+        example.language === "en"
+          ? "We couldn't find this place's timezone. Pick a nearby place, or leave the birth time blank."
+          : "No hemos encontrado la zona horaria de este lugar. Elige un lugar cercano o deja la hora de nacimiento en blanco.";
+      // No real place triggers this, so the check's answer is injected.
+      await page.route(
+        (url) => url.pathname === "/api/birth-details",
+        (route) => route.fulfill({ status: 400, json: { field: "birthPlace", birthPlaceError: "noTimezone" } })
+      );
+
+      await page.goto("/chart");
+      const readings = new ReadingsPage(page, example.language);
+      await readings.fillBirthDetails("1990-05-04");
+      await readings.birthTime.fill("10:30");
+      await readings.submit("chart");
+      await expect(readings.place).toHaveAttribute("aria-invalid", "true");
+      await expect(page.getByRole("alert").filter({ hasText: message })).toBeVisible();
+
+      // Leaving the time blank is one of the ways out, so it clears the error.
+      await readings.birthTime.fill("");
+      await expect(readings.place).not.toHaveAttribute("aria-invalid", "true");
+      await expect(page.getByRole("alert").filter({ hasText: message })).toHaveCount(0);
+    });
+
     test("highlights out-of-range dates and clears the error on edit", async ({ page }) => {
       const calculationRequests: string[] = [];
       page.on("request", (request) => {

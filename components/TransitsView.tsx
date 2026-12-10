@@ -295,7 +295,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       handleReset();
       // The form stays: BirthForm focuses a rejected date; otherwise focus goes to its heading.
       if (refocus) focus.move("form");
-      if (check.status === "invalid") form.reject(check.field, check.birthDateError);
+      if (check.status === "invalid") form.reject(check.field, check.birthDateError, check.birthPlaceError);
       else form.setCheckFailed(true);
       return;
     }
