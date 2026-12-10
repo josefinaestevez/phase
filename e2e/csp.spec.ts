@@ -64,10 +64,18 @@ for (const example of [
         expect(policy).not.toMatch(/script-src[^;]*'unsafe-inline'/);
         nonces.add(nonce!);
         // Next.js puts this request's nonce on every script in the page it renders. Structured data isn't run.
-        const scripts = (await response!.text()).match(/<script\b[^>]*>/g) ?? [];
-        const run = scripts.filter((tag) => !tag.includes('type="application/ld+json"'));
-        expect(run.length).toBeGreaterThan(0);
-        for (const tag of run) expect(tag, path).toContain(`nonce="${nonce}"`);
+        // The served HTML, parsed by the browser: the live page also holds scripts Next.js adds after loading.
+        const scriptNonces = await page.evaluate(
+          (html) => {
+            const served = new DOMParser().parseFromString(html, "text/html");
+            return Array.from(served.querySelectorAll("script:not([type='application/ld+json'])"), (script) =>
+              script.getAttribute("nonce")
+            );
+          },
+          await response!.text()
+        );
+        expect(scriptNonces.length).toBeGreaterThan(0);
+        expect(new Set(scriptNonces), path).toEqual(new Set([nonce]));
         expect(await violations(), path).toEqual([]);
       }
       expect(nonces.size).toBe(pages.length + 2);
