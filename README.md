@@ -131,7 +131,7 @@ lib/                 pure logic and copy
 e2e/                 Playwright specs; signed-in/ runs against local Supabase
 supabase/            migrations, pgTAP tests, local config
 types/               shared types
-docs/qa/             QA reports
+docs/                runbooks, audit reports (codebase-audit.md, seo-audit.md) and QA reports in qa/
 ```
 
 ## Technical decisions
