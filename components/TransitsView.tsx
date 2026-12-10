@@ -99,6 +99,8 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
 
   const { profiles, reload: reloadProfiles } = useProfiles(owner);
   const savedPeople = Array.isArray(profiles) ? profiles : [];
+  // Who is signed in and who they've saved are both settled.
+  const peopleKnown = user === null || (user !== undefined && profiles !== "loading");
   const form = useBirthFormState(owner, savedPeople);
 
   // Increments on every submit and reset, so late answers and saves can tell they're stale.
@@ -234,7 +236,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
 
   const [arrival, setArrival] = useArrival({
     owner,
-    known: user === null || (user !== undefined && profiles !== "loading"),
+    known: peopleKnown,
     savedPeople,
     onRestore: (draft) => {
       setPageState("results");
@@ -667,6 +669,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                     <NatalChartView
                       owner={owner}
                       personId={linkedProfile}
+                      peopleKnown={peopleKnown}
                       birthData={submittedData}
                       summaryEnabled={summaryEnabled}
                       settings={chartSettings}

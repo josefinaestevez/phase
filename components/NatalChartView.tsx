@@ -37,6 +37,7 @@ const panel = cardVariants({ variant: "muted", className: "px-5 py-4 sm:px-5 sm:
 export default function NatalChartView({
   owner,
   personId,
+  peopleKnown,
   birthData,
   summaryEnabled,
   settings,
@@ -45,6 +46,8 @@ export default function NatalChartView({
   /** The signed-in account and the saved person these details belong to, if any: their summary is kept. */
   owner?: string;
   personId?: string;
+  /** Whether it's settled who is signed in and who they've saved, so a missing personId means nobody. */
+  peopleKnown: boolean;
   birthData: BirthData;
   summaryEnabled: boolean;
   settings: ChartSettings;
@@ -68,7 +71,7 @@ export default function NatalChartView({
   const [lookup, setLookup] = useState<{ key: string; summary: SavedChartSummary | null }>();
   // The summary button was offered with nobody saved: it stays, with any summary being written.
   const [offered, setOffered] = useState(false);
-  if (!personId && !offered && typeof state === "object") setOffered(true);
+  if (peopleKnown && !personId && !offered && typeof state === "object") setOffered(true);
   if (chartFor !== birthData) {
     setChartFor(birthData);
     setState("loading");
@@ -107,7 +110,7 @@ export default function NatalChartView({
   useEffect(() => {
     if (!owner || !personId || !asked) return;
     const detailsKey = birthDetailsKey(birthData);
-    void saveChartSummary(owner, personId, {
+    void saveChartSummary(owner, personId, birthData, {
       language,
       data: asked,
       houseSystem,
@@ -176,7 +179,7 @@ export default function NatalChartView({
         <p className="font-sans text-sm leading-relaxed text-arcana-mist">{t.intro}</p>
 
         {/* Held until the saved person's summary is known, so the button never offers what they have. */}
-        {summaryEnabled && (!lookupKey || looked || offered) && (
+        {summaryEnabled && (offered || (peopleKnown && (!lookupKey || looked))) && (
           // A new house system or node type starts over, so the summary always matches the chart shown.
           <ChartSummary
             key={settingsKey}

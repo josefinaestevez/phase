@@ -5,6 +5,7 @@
 import { createAuthBrowserClient } from "./browser";
 import { ROW_LIMIT_ERROR, UNIQUE_VIOLATION } from "./errors";
 import type { SavedChartSummary } from "@/lib/journal";
+import type { BirthData } from "@/types";
 import {
   PROFILE_COLUMNS,
   PROFILES_TABLE,
@@ -92,14 +93,29 @@ export async function getChartSummary(owner: string, id: string, signal: AbortSi
 }
 
 /**
- * Keeps it on the person, replacing the one before. A failure only means it's asked for again; the
- * database clears it when their birth details change.
+ * Keeps it on the person, replacing the one before, only while their stored details are still the ones
+ * it was written for. A failure only means it's asked for again; the database clears it when their
+ * birth details change.
  */
-export async function saveChartSummary(owner: string, id: string, summary: SavedChartSummary): Promise<void> {
+export async function saveChartSummary(
+  owner: string,
+  id: string,
+  { birthDate, birthTime, lat, lon }: BirthData,
+  summary: SavedChartSummary
+): Promise<void> {
   const client = createAuthBrowserClient();
   if (!client) return;
   try {
-    await client.from(PROFILES_TABLE).update({ chart_summary: summary }).eq("id", id).eq("user_id", owner);
+    if (lat == null || lon == null) return;
+    const update = client
+      .from(PROFILES_TABLE)
+      .update({ chart_summary: summary })
+      .eq("id", id)
+      .eq("user_id", owner)
+      .eq("birth_date", birthDate)
+      .eq("lat", lat)
+      .eq("lon", lon);
+    await (birthTime ? update.eq("birth_time", birthTime) : update.is("birth_time", null));
   } catch {
     // Nothing to tell the reader: the summary is on screen either way.
   }
