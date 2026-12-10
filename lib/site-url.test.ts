@@ -14,9 +14,9 @@ describe("siteUrl", () => {
     expect(siteUrl()).toBe(url);
   });
 
-  it("falls back to the production address outside Vercel", () => {
+  it.each([undefined, ""])("falls back to the production address when the host is %j", (host) => {
     vi.stubEnv("VERCEL_ENV", undefined);
-    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", undefined);
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", host);
     expect(siteUrl()).toBe("https://phase-sandy.vercel.app");
   });
 });
