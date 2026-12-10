@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import type { Language } from "./language";
-import { getRequestLanguage } from "./request-language";
-import { pageCopy } from "./page-copy";
+import type { Language } from "@/lib/language";
+import { languageAlternates, localizedHref } from "@/lib/localized-href";
+import { getRequestLanguage } from "@/lib/request-language";
+import { pageCopy } from "@/lib/page-copy";
 
 export function socialMetadata(language: Language, title: string, imageUrl?: string): Metadata {
   const description = pageCopy[language].siteDescription;
@@ -22,7 +23,10 @@ export function socialMetadata(language: Language, title: string, imageUrl?: str
   };
 }
 
-/** `canonical` is the page's own path, for public pages; `image` replaces the site-wide share image. */
+/**
+ * `canonical` is the page's own path (in English), for public pages: it gives the page its address in the language
+ * shown and `hreflang` links to both languages. `image` replaces the site-wide share image.
+ */
 export function pageMetadata(
   titleFor: (language: Language) => string,
   privatePage = false,
@@ -33,8 +37,8 @@ export function pageMetadata(
     const title = `${titleFor(language)} · Phase`;
     return {
       title,
-      ...socialMetadata(language, title, image),
-      ...(canonical ? { alternates: { canonical } } : {}),
+      ...socialMetadata(language, title, image && localizedHref(image, language)),
+      ...(canonical ? { alternates: languageAlternates(canonical, language) } : {}),
       ...(privatePage ? { robots: { index: false, follow: false } } : {}),
     };
   };

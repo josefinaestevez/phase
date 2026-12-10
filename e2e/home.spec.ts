@@ -1,3 +1,4 @@
+import { localizedHref } from "@/lib/localized-href";
 import { expect, test } from "@playwright/test";
 
 for (const example of [
@@ -36,9 +37,9 @@ for (const example of [
       const transits = page.getByRole("link", { name: example.transits, exact: true });
       const chart = page.getByRole("link", { name: example.chart, exact: true });
       await expect(transits).toBeVisible();
-      await expect(transits).toHaveAttribute("href", "/transits");
+      await expect(transits).toHaveAttribute("href", localizedHref("/transits", example.language));
       await expect(chart).toBeVisible();
-      await expect(chart).toHaveAttribute("href", "/chart");
+      await expect(chart).toHaveAttribute("href", localizedHref("/chart", example.language));
     });
 
     test("names the language buttons by their visible code and switches language", async ({ page }) => {

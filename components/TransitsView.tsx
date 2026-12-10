@@ -40,6 +40,7 @@ import { leaveDetailsDefaults, unsavedOnPage, type ReadingsView } from "@/lib/re
 import { detailsForSelf, ownResults } from "@/lib/readings/wording";
 import { solarReturnCopy } from "@/lib/solar-return-copy";
 import { useLanguage } from "./LanguageProvider";
+import { localizedHref, pathWithoutLanguage } from "@/lib/localized-href";
 import type { BirthData } from "@/types";
 
 type PageState = "form" | "loading" | "results" | "error";
@@ -77,7 +78,8 @@ export default function TransitsView({ summaryEnabled }: { summaryEnabled: boole
  * components/readings/; this component decides what happens on submit, reset and switching person.
  */
 function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
-  const pathname = usePathname();
+  // The same view at either language's address: /chart and /es/chart.
+  const pathname = pathWithoutLanguage(usePathname());
   // Written out, not through pageOf: the React Compiler can't tell a call's result from shared state.
   const view: ReadingsView =
     pathname === "/chart" ? "chart" : pathname === "/solar-return" ? "solar-return" : "transits";
@@ -305,7 +307,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
 
     // The readings layout can stay mounted if the reader changes tabs while
     // validation is in flight. Start only the calculation they're looking at.
-    const submittedView = pageOf(window.location.pathname);
+    const submittedView = pageOf(pathWithoutLanguage(window.location.pathname));
     if (!submittedView) return;
 
     const name = same ? submittedName : typedName(active, form.keepChoice.name);
@@ -654,7 +656,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                       timeNoticeShown={birthTimeMissing}
                       onOpenChart={() =>
                         leave.afterConfirm(() => {
-                          router.push("/chart", { scroll: false });
+                          router.push(localizedHref("/chart", language), { scroll: false });
                           window.scrollTo({ top: 0 });
                           // The button is about to be hidden: move focus to the results heading.
                           requestAnimationFrame(() => focus.refs.results.current?.focus());

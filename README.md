@@ -22,7 +22,7 @@ An astrology-based reflection app: today's planetary transits against your birth
 - **A question for today**: a curated reflection question (English and Spanish, no AI) chosen from your strongest transit; not shown on someone else's reading.
 - **Glossary** (`/glossary`) and **feedback** form (`/feedback`).
 - **Optional accounts**: save birth details for yourself and others, keep transit readings and solar returns in **My journal** (`/journal`), and see, edit or delete what's stored in **My data** (`/my-data`).
-- English and Spanish. Everything except accounts, AI text and feedback works with no environment variables.
+- English and Spanish. The public pages have a Spanish address under `/es` (`/es/chart`, `/es/glossary`, …) with `hreflang` links between the two; the signed-in pages keep one address and follow the saved choice. Everything except accounts, AI text and feedback works with no environment variables.
 
 Transits are meant for reflection, not prediction.
 
@@ -123,6 +123,7 @@ It reads one secret from the Production environment (**Settings → Environments
 
 ```
 app/                 routes; (readings)/ holds /transits, /chart and /solar-return, api/ the route handlers
+proxy.ts             serves /es addresses from the same routes, in Spanish (lib/language-routing.ts)
 components/          React components and hooks; readings/ and account/ for those screens
 lib/                 pure logic and copy
   natal/             birth chart: houses, nodes, aspects, wheel layout
@@ -144,6 +145,8 @@ docs/                runbooks, audit reports (codebase-audit.md, seo-audit.md) a
 **AI text is on demand, with hard limits.** Summaries need a press (a button, or the title row on Transits) and each "Explain this" paragraph loads on first open, which keeps a free-tier key within quota. Each client gets 10 requests a minute, and the app 8 model calls a minute and 200 a day, with caching and one retry within an 18 s deadline. With Upstash Redis configured these limits hold across serverless instances; without it, or when it is down, each instance counts in memory, so a store outage loosens the limits instead of breaking the AI text. The hard ceiling is on Google's side: see the [quota and key runbook](docs/ai-quota.md).
 
 **Authorization lives in the database.** The browser talks to Supabase with a publishable key, and row-level security decides what each account can touch; per-account caps are a database trigger, because a client-side limit could be skipped. That's why the policies and functions have their own tests (`supabase/tests/`).
+
+**Spanish has its own addresses, from the same pages.** `proxy.ts` serves `/es/chart` from the `/chart` route and passes the language on in a request header, so there's no `[lang]` folder and the readings pages keep one shared layout. Links go through `localizedHref` (`lib/localized-href.ts`), and each public page names its address in both languages (`hreflang`, sitemap) with English as the default. A visitor who saved Spanish, or whose browser asks for it first, is sent from an English address to the Spanish one; crawlers send neither, so they see English and find Spanish through the links. Opening a Spanish address, or an old `?lang=` link (which moves permanently to the `/es` address), saves that language, so pages with one address, sign-out and the 404 follow it. The trade-off: the router sees the two addresses as one route, so the language switcher replaces the history entry and refreshes the layouts, and Back or Forward to an address whose language isn't the one on screen reloads it.
 
 **Birth data is kept only when asked.** Guests' details stay in memory: not in the URL or browser storage, so a reload clears them. A saved reading stores positions and a short fingerprint of the birth details, not the details. The trade-off: positions still reveal the birth date, so **Delete my data** removes readings too.
 

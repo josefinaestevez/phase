@@ -1,3 +1,4 @@
+import { localizedHref } from "@/lib/localized-href";
 import type { Locator } from "@playwright/test";
 import { expect, test } from "./fixtures/providers";
 import { ReadingsPage } from "./pages/readings";
@@ -86,7 +87,7 @@ for (const example of [
     test("is linked from the footer", async ({ page }) => {
       await page.goto("/");
       const link = page.getByRole("contentinfo").getByRole("link", { name: example.footer, exact: true });
-      await expect(link).toHaveAttribute("href", "/glossary");
+      await expect(link).toHaveAttribute("href", localizedHref("/glossary", example.language));
     });
 
     test("links transit terms and “How to read this” to the glossary in a new tab", async ({ page, context }) => {
@@ -97,18 +98,20 @@ for (const example of [
 
       await page.getByText(example.howToRead, { exact: true }).click();
       const open = page.getByRole("link", { name: example.open, exact: true });
-      await expect(open).toHaveAttribute("href", "/glossary");
+      await expect(open).toHaveAttribute("href", localizedHref("/glossary", example.language));
       await expect(open).toHaveAttribute("target", "_blank");
 
       const card = page.getByRole("article").first();
       // The toggle also names its transit, visually hidden.
       await card.locator("summary").filter({ hasText: example.terms }).click();
       const orb = card.getByRole("link", { name: new RegExp(`^${example.orb} `, "i") });
-      await expect(orb).toHaveAttribute("href", "/glossary#orb");
+      await expect(orb).toHaveAttribute("href", localizedHref("/glossary#orb", example.language));
 
       const [tab] = await Promise.all([context.waitForEvent("page"), orb.click()]);
       await tab.waitForLoadState();
-      expect(new URL(tab.url()).pathname + new URL(tab.url()).hash).toBe("/glossary#orb");
+      expect(new URL(tab.url()).pathname + new URL(tab.url()).hash).toBe(
+        localizedHref("/glossary#orb", example.language)
+      );
       await expect(tab.locator("#orb")).toBeInViewport();
       // The reading stays on screen in the original tab.
       await expect(card).toBeVisible();
