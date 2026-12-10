@@ -3,9 +3,10 @@ import type { Language } from "./language";
 import { getRequestLanguage } from "./request-language";
 import { pageCopy } from "./page-copy";
 
-export function socialMetadata(language: Language, title: string, imageUrl = "/opengraph-image"): Metadata {
+export function socialMetadata(language: Language, title: string, imageUrl?: string): Metadata {
   const description = pageCopy[language].siteDescription;
-  const image = { url: imageUrl, width: 1200, height: 630, alt: "Phase" };
+  // The site-wide image only shows the name; a page's own image also shows its title.
+  const image = { url: imageUrl ?? "/opengraph-image", width: 1200, height: 630, alt: imageUrl ? title : "Phase" };
 
   return {
     description,
