@@ -1,6 +1,12 @@
 /** The readings pages' requests, each answering with an outcome the page switches on. */
 import type { BirthDateRangeError } from "@/lib/birth-date";
-import { readingDateSchema, readingSnapshotSchema, solarReturnId, solarReturnSnapshotSchema } from "@/lib/journal";
+import {
+  readingDateSchema,
+  readingSnapshotSchema,
+  solarReturnId,
+  solarReturnSnapshotSchema,
+  type SolarReturnSnapshot,
+} from "@/lib/journal";
 import type { Language } from "@/lib/language";
 import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
 import { savedReadingFits } from "@/lib/readings/birth-time";
@@ -82,9 +88,16 @@ export async function findSavedToday(owner: string, profileId: string, birthData
   return { id: String(data.id), calculatedFor: date.data, reading: reading.data };
 }
 
-/** This solar return as the journal holds it, if it was saved. Failures just mean "not saved". */
-export async function findSavedReturn(owner: string, shown: Parameters<typeof solarReturnId>[1]) {
+/** A solar return's journal entry: what it holds that the page may not show, and the person it links. */
+export type SavedReturn = { summary: SolarReturnSnapshot["summary"]; profileId?: string };
+
+/** The journal entry of this solar return, if it was saved. Failures just mean "not saved". */
+export async function findSavedReturn(
+  owner: string,
+  shown: Parameters<typeof solarReturnId>[1]
+): Promise<(SavedReturn & { snapshot: SolarReturnSnapshot }) | null> {
   const data = await getReading(owner, solarReturnId(owner, shown), AbortSignal.timeout(SAVED_LOOKUP_MS));
   const saved = solarReturnSnapshotSchema.safeParse(data?.reading);
-  return saved.success ? saved.data : null;
+  if (!data || !saved.success) return null;
+  return { snapshot: saved.data, summary: saved.data.summary, profileId: data.profileId };
 }

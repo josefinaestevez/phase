@@ -494,13 +494,12 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                   )}
                   {returnSnapshot && opened["solar-return"] && user && (
                     <SaveSolarReturn
-                      // Remounted if the journal entry turns up after it (signing in with the return on screen).
-                      key={`${solarReturnKey(user.id, returnSnapshot)}|${Boolean(shownReturn?.saved)}`}
+                      key={solarReturnKey(user.id, returnSnapshot)}
                       ref={saveReturn}
                       alreadySaved={
                         Boolean(shownReturn?.saved) || savedReturnKeys.includes(solarReturnKey(user.id, returnSnapshot))
                       }
-                      savedSummary={shownReturn?.saved?.summary}
+                      stored={shownReturn?.saved ?? undefined}
                       onSavedChange={markReturnSaved}
                       onFullChange={setJournalFull}
                       owner={user.id}

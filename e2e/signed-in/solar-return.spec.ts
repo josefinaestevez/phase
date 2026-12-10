@@ -133,6 +133,20 @@ test("a return already in the journal shows as saved, with its summary, after a 
   expect(await db.readings()).toHaveLength(1);
 });
 
+test("a return saved before its person is linked to them when opened again", async ({ page, db }) => {
+  const me = await db.addProfile({ name: "Ada", is_self: true, birth_date: "1990-06-15" });
+
+  await page.goto("/solar-return");
+  await page.getByRole("button", { name: "Save solar return", exact: true }).click();
+  await expect(page.getByText("Solar return saved.")).toBeVisible();
+  const [saved] = await db.readings();
+  await db.unlinkReading(saved.id);
+
+  await page.reload();
+  await expect(page.getByText("Solar return saved.")).toBeVisible();
+  await expect.poll(() => db.readings()).toEqual([expect.objectContaining({ id: saved.id, profile_id: me })]);
+});
+
 test("a saved transit reading is still found when a solar return is saved after it", async ({ page, db }) => {
   await db.addProfile({ name: "Ada", is_self: true, birth_date: "1990-06-15" });
 

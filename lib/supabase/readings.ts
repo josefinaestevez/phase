@@ -92,13 +92,18 @@ export async function getReading(owner: string, id: string, signal: AbortSignal)
   try {
     const { data, error } = await client
       .from(TABLE)
-      .select(`calculated_for, reading, ${PROFILE_EMBED}`)
+      .select(`calculated_for, reading, profile_id, ${PROFILE_EMBED}`)
       .eq("id", id)
       .eq("user_id", owner)
       .abortSignal(signal)
       .maybeSingle();
     if (error || !data) return null;
-    return { calculatedFor: data.calculated_for, reading: data.reading, person: linkedProfile(data.profile) };
+    return {
+      calculatedFor: data.calculated_for,
+      reading: data.reading,
+      profileId: typeof data.profile_id === "string" ? data.profile_id : undefined,
+      person: linkedProfile(data.profile),
+    };
   } catch {
     return null;
   }

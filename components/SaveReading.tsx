@@ -6,6 +6,7 @@ import { Button } from "@josefinaestevez/ui";
 import { useLanguage } from "@/components/LanguageProvider";
 import { journalCopy, saveHelp } from "@/lib/journal-copy";
 import type { ReadingSaveAttempt, ReadingSnapshot, SavedSnapshot } from "@/lib/journal";
+import { findSavedReturn, type SavedReturn } from "@/lib/readings/requests";
 import { updateReading, upsertReading } from "@/lib/supabase/readings";
 
 export type SaveReadingHandle = {
@@ -24,14 +25,17 @@ export default function SaveReading({
   onSavedChange,
   onFullChange,
   alreadySaved = false,
-  savedSummary,
+  stored,
   summaryEnabled = false,
   noteTarget,
 }: {
   /** Starts as saved: this exact reading is already in the journal (the saved ID is `saveAttempt`'s). */
   alreadySaved?: boolean;
-  /** With `alreadySaved`, the summary stored there, kept even when the screen shows none. */
-  savedSummary?: ReadingSnapshot["summary"];
+  /**
+   * With `alreadySaved`, what the journal row holds: its summary is kept when the screen shows none,
+   * and the row is updated if the screen has another summary or person.
+   */
+  stored?: SavedReturn;
   /** Whether the reader can ask for a day summary (Gemini configured), for the help text. */
   summaryEnabled?: boolean;
   /** Where the help and error lines go: a full-width row of the results bar. */
@@ -67,16 +71,22 @@ export default function SaveReading({
   const [state, setState] = useState<
     | { status: "idle" | "saving" | "failed" | "full" }
     | { status: "saved"; id: string; version: string; failedVersion?: string; summary?: ReadingSnapshot["summary"] }
-  >(() =>
-    alreadySaved
-      ? {
-          status: "saved",
-          id: saveAttempt.getId(),
-          version,
-          summary: ("summary" in reading ? reading.summary : undefined) ?? savedSummary,
-        }
-      : { status: "idle" }
-  );
+  >(() => {
+    if (!alreadySaved) return { status: "idle" };
+    const behind =
+      stored &&
+      ((profileId && profileId !== stored.profileId) ||
+        (readingSummary &&
+          (readingSummary.language !== stored.summary?.language ||
+            readingSummary.data.summary !== stored.summary.data.summary)));
+    return {
+      status: "saved",
+      id: saveAttempt.getId(),
+      // No version matches "", so the update below runs.
+      version: behind ? "" : version,
+      summary: readingSummary ?? stored?.summary,
+    };
+  });
 
   async function save() {
     if (state.status === "saved") return true;
@@ -84,15 +94,17 @@ export default function SaveReading({
     setState({ status: "saving" });
     // Reuse the ID so a retry after a lost response replaces that row instead of adding another.
     const id = saveAttempt.getId();
+    // A solar return's row may already exist with a summary (the lookup failed): don't drop it.
+    const kept = "kind" in reading && !reading.summary ? (await findSavedReturn(owner, reading))?.summary : undefined;
     const outcome = await upsertReading({
       id,
-      reading,
+      reading: kept ? { ...reading, summary: kept } : reading,
       user_id: owner,
       calculated_for: calculatedFor,
       profile_id: profileId ?? null,
     });
     if (outcome === "saved") {
-      setState({ status: "saved", id, version, summary: readingSummary });
+      setState({ status: "saved", id, version, summary: readingSummary ?? kept });
       return true;
     }
     setState({ status: outcome });
@@ -117,7 +129,7 @@ export default function SaveReading({
     syncing.current = true;
     // A summary hidden by a language switch stays in the saved reading; a new one replaces it.
     const merged = readingSummary || !state.summary ? reading : { ...reading, summary: state.summary };
-    updateReading(owner, id, { reading: merged, profile_id: profileId ?? null })
+    updateReading(owner, id, { reading: merged, profile_id: profileId ?? stored?.profileId ?? null })
       .then((outcome) => {
         if (outcome === "saved") return setState({ status: "saved", id, version, summary });
         if (outcome === "failed") {
@@ -131,7 +143,7 @@ export default function SaveReading({
         syncing.current = false;
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the update sends the same props `version` encodes.
-  }, [state, version, disabled, saveAttempt]);
+  }, [state, version, disabled, saveAttempt, stored]);
 
   // Rendered into the results bar (a wrapping flex row): the button or status sits beside Change
   // details, and the help and error lines take a row of their own below.
