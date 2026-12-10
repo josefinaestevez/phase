@@ -12,3 +12,38 @@ test("robots.txt points to a sitemap whose pages all respond", async ({ request 
     expect((await request.get(path, { maxRedirects: 0 })).status(), path).toBe(200);
   }
 });
+
+test("public pages name their canonical address", async ({ page }) => {
+  for (const path of ["/", "/transits", "/chart", "/solar-return", "/glossary"]) {
+    await page.goto(path);
+    const href = await page.locator('head link[rel="canonical"]').getAttribute("href");
+    expect(new URL(href!).pathname, path).toBe(path);
+  }
+});
+
+for (const { language, locale, alt } of [
+  { language: "en", locale: "en-US", alt: "Glossary · Phase" },
+  { language: "es", locale: "es-AR", alt: "Glosario · Phase" },
+]) {
+  test.describe(`Search and share metadata (${language})`, () => {
+    test.use({ locale });
+
+    test("home and glossary carry structured data, and the glossary its own share image", async ({ page, request }) => {
+      const structuredData = async () =>
+        JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
+
+      await page.goto("/");
+      expect(await structuredData()).toMatchObject({ "@type": "WebSite", inLanguage: language });
+
+      await page.goto("/glossary");
+      expect(await structuredData()).toMatchObject({ "@type": "DefinedTermSet", inLanguage: language });
+      await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute("content", alt);
+      for (const selector of ['meta[property="og:image"]', 'meta[name="twitter:image"]']) {
+        const url = new URL((await page.locator(selector).getAttribute("content"))!);
+        expect(url.pathname).toBe("/glossary/opengraph-image");
+        const image = await request.get(url.pathname);
+        expect(image.headers()["content-type"]).toBe("image/png");
+      }
+    });
+  });
+}
