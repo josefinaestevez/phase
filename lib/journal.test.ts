@@ -7,6 +7,7 @@ import {
   readingDateSchema,
   readingSnapshot,
   readingSnapshotSchema,
+  savedReturnSummary,
   solarReturnId,
   solarReturnSnapshot,
   solarReturnSnapshotSchema,
@@ -207,6 +208,25 @@ describe("saved solar returns", () => {
       false
     );
     expect(JSON.stringify(saved).length).toBeLessThan(131072 / 2);
+  });
+
+  it("offers the saved summary only for the language, settings and wording it was written for", () => {
+    const data = { headline: "A steady year", summary: "One. Two.", themes: ["calm"], gentle_suggestion: "Breathe." };
+    const solarReturn = computeSolarReturn(birth, 2026, place);
+    const shown = { language: "en", houseSystem: "koch", nodeType: "mean", forSelf: true } as const;
+    const saved = solarReturnSnapshot(solarReturn, birth, null, { ...shown, data });
+    expect(solarReturnSnapshotSchema.parse(saved).summary).toEqual({ ...shown, data });
+    expect(savedReturnSummary(saved, shown)).toEqual(data);
+    expect(savedReturnSummary(saved, { ...shown, language: "es" })).toBeUndefined();
+    expect(savedReturnSummary(saved, { ...shown, houseSystem: "placidus" })).toBeUndefined();
+    expect(savedReturnSummary(saved, { ...shown, nodeType: "true" })).toBeUndefined();
+    expect(savedReturnSummary(saved, { ...shown, forSelf: false })).toBeUndefined();
+    expect(savedReturnSummary(null, shown)).toBeUndefined();
+    // Saved before the settings were recorded: the default ones, either wording.
+    const older = solarReturnSnapshot(solarReturn, birth, null, { language: "en", data });
+    const defaults = { language: "en", houseSystem: "placidus", nodeType: "true", forSelf: false } as const;
+    expect(savedReturnSummary(older, defaults)).toEqual(data);
+    expect(savedReturnSummary(older, { ...defaults, houseSystem: "koch" })).toBeUndefined();
   });
 
   it("is told apart from a transit reading by its kind", async () => {

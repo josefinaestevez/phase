@@ -17,9 +17,11 @@ import {
 } from "@/components/NatalChartView";
 import PlaceSearch from "@/components/PlaceSearch";
 import SummaryOnRequest from "@/components/SummaryOnRequest";
+import { birthDetailsKey, savedReturnSummary, type SolarReturnSnapshot } from "@/lib/journal";
 import type { Language } from "@/lib/language";
 import { chartView } from "@/lib/natal/view";
 import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
+import { findSavedReturn, type SavedReturn } from "@/lib/readings/requests";
 import { formatReturnMoment, returnYears, solarReturnRequest } from "@/lib/readings/solar-return";
 import { solarReturnCopy } from "@/lib/solar-return-copy";
 import type { SummaryResponse } from "@/lib/schemas";
@@ -28,12 +30,14 @@ import type { BirthData, ChartSettings } from "@/types";
 
 /**
  * The solar return on screen, with the place it was cast for (null: the birthplace) and the summary
- * the reader asked for, if any (in the language shown), for saving it.
+ * the reader asked for, if any (in the language shown), for saving it. `saved` is its journal entry,
+ * if it already had one when it was shown.
  */
 export type ShownReturn = {
   solarReturn: SolarReturn;
   placeName: string | null;
-  summary?: { language: Language; data: SummaryResponse };
+  summary?: SolarReturnSnapshot["summary"];
+  saved: SavedReturn | null;
 };
 
 /** A text action beside a value, as Change details is in the results bar. */
@@ -45,14 +49,18 @@ const label = "font-sans text-xs font-medium uppercase tracking-widest text-arca
  * The solar return for the submitted birth details: the chart for the moment the Sun returns to its
  * natal longitude, in a year the reader picks (default: the current one) and a place they can change
  * (default: the birthplace). Fetched when the tab is first opened, and again when year or place change.
+ * A return already in the journal shows its saved summary rather than asking Gemini again.
  */
 export default function SolarReturnView({
+  owner,
   birthData,
   summaryEnabled,
   settings,
   onSettingsChange,
   onResult,
 }: {
+  /** The signed-in account, whose journal may already hold the return shown. */
+  owner?: string;
   birthData: BirthData;
   /** Decided on the server: without a Gemini key no summary is offered. */
   summaryEnabled: boolean;
@@ -68,6 +76,12 @@ export default function SolarReturnView({
   const yearId = useId();
   const [state, setState] = useState<SolarReturn | "loading" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
+  // What the journal holds for a return, and for which account and return that was asked.
+  const [lookup, setLookup] = useState<{
+    owner: string;
+    solarReturn: SolarReturn;
+    entry: Awaited<ReturnType<typeof findSavedReturn>>;
+  }>();
   // Undefined year: the current solar year, which the answer then names. Null place: the birthplace.
   const [year, setYear] = useState<number>();
   const [place, setPlace] = useState<GeocodeResult | null>(null);
@@ -112,6 +126,31 @@ export default function SolarReturnView({
     };
   }, [birthData, year, place, attempt]);
 
+  // Apart from the calculation, so signing in with a return on screen only asks the journal.
+  useEffect(() => {
+    if (!owner || typeof state !== "object") return;
+    let active = true;
+    const shownFor = {
+      detailsKey: birthDetailsKey(birthData),
+      year: state.year,
+      placeName: place?.displayName ?? null,
+    };
+    findSavedReturn(owner, shownFor).then((entry) => {
+      if (active) setLookup({ owner, solarReturn: state, entry });
+    });
+    return () => {
+      active = false;
+    };
+  }, [owner, state, birthData, place]);
+  // The return last seen signed out: signing in leaves it on screen, with any summary being written.
+  const [guestReturn, setGuestReturn] = useState<SolarReturn>();
+  if (!owner && typeof state === "object" && guestReturn !== state) setGuestReturn(state);
+  // Otherwise shown only once the journal has answered, so neither Save nor the summary button offers what it has.
+  const looked = lookup && lookup.owner === owner && lookup.solarReturn === state ? lookup : undefined;
+  const pending = Boolean(owner) && !looked;
+  const shown = pending && typeof state === "object" && guestReturn !== state ? "loading" : state;
+  const saved = looked?.entry ?? null;
+
   const retry = useCallback(() => {
     setState("loading");
     setAttempt((n) => n + 1);
@@ -143,20 +182,24 @@ export default function SolarReturnView({
         : { ...birthData, ...settings },
     [birthData, state, place, settings]
   );
-  const shownSummary = summaries[`${language}-${returnKey}-${forSelf}`];
+  const { houseSystem, nodeType } = settings;
+  const shownSummary =
+    summaries[`${language}-${returnKey}-${forSelf}`] ??
+    savedReturnSummary(saved?.snapshot ?? null, { language, houseSystem, nodeType, forSelf });
   useEffect(() => {
     onResult?.(
-      typeof state === "object"
+      typeof state === "object" && !pending
         ? {
             solarReturn: state,
             placeName: place?.displayName ?? null,
-            ...(shownSummary && { summary: { language, data: shownSummary } }),
+            ...(shownSummary && { summary: { language, data: shownSummary, houseSystem, nodeType, forSelf } }),
+            saved,
           }
         : null
     );
     // Nothing is shown once this goes (another person's details, or back to the form), so nothing can be saved.
     return () => onResult?.(null);
-  }, [state, place, shownSummary, language, onResult]);
+  }, [state, pending, place, shownSummary, saved, language, houseSystem, nodeType, forSelf, onResult]);
 
   return (
     <ChartExplainContext.Provider value={false}>
@@ -233,9 +276,9 @@ export default function SolarReturnView({
           </div>
         </Card>
 
-        {state === "loading" && <LoadingSpinner label={t.loading} />}
+        {shown === "loading" && <LoadingSpinner label={t.loading} />}
 
-        {state === "error" && (
+        {shown === "error" && (
           <div className="text-center" role="alert">
             <p className="mb-6 font-sans text-sm text-arcana-mist">{t.error}</p>
             <Button variant="ghost" shape="pill" onClick={retry}>
@@ -244,7 +287,7 @@ export default function SolarReturnView({
           </div>
         )}
 
-        {typeof state === "object" && summaryEnabled && (
+        {typeof shown === "object" && summaryEnabled && (
           <ReturnSummary
             // Another year, place or chart setting starts over, so the summary always matches the chart shown.
             key={returnKey}
@@ -257,11 +300,11 @@ export default function SolarReturnView({
           />
         )}
 
-        {typeof state === "object" && (
-          <SolarReturnChart solarReturn={state} settings={settings} onSettingsChange={onSettingsChange} />
+        {typeof shown === "object" && (
+          <SolarReturnChart solarReturn={shown} settings={settings} onSettingsChange={onSettingsChange} />
         )}
 
-        {typeof state === "object" && summaryEnabled && shownSummary && (
+        {typeof shown === "object" && summaryEnabled && shownSummary && (
           <p className="font-sans text-xs text-arcana-muted">
             * {summaryCopy.disclaimer} {base.summary.privacy}
           </p>

@@ -1,13 +1,19 @@
 /** The readings pages' requests, each answering with an outcome the page switches on. */
 import type { BirthDateRangeError } from "@/lib/birth-date";
-import { readingDateSchema, readingSnapshotSchema } from "@/lib/journal";
+import {
+  readingDateSchema,
+  readingSnapshotSchema,
+  solarReturnId,
+  solarReturnSnapshotSchema,
+  type SolarReturnSnapshot,
+} from "@/lib/journal";
 import type { Language } from "@/lib/language";
 import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
 import { savedReadingFits } from "@/lib/readings/birth-time";
-import { findLatestReading } from "@/lib/supabase/readings";
+import { findLatestReading, getReading } from "@/lib/supabase/readings";
 import type { BirthData, BirthPlaceError, TransitInputField, TransitResponse, TransitResult } from "@/types";
 
-/** How long to look for today's saved reading before calculating instead. */
+/** How long to look for a saved reading before going on without it. */
 const SAVED_LOOKUP_MS = 2500;
 
 /** A rejected field is "invalid": the reader has to change it, retrying can't help. */
@@ -80,4 +86,18 @@ export async function findSavedToday(owner: string, profileId: string, birthData
   // "Today" in the reader's own timezone, like the results title.
   if (new Date(date.data).toDateString() !== new Date().toDateString()) return null;
   return { id: String(data.id), calculatedFor: date.data, reading: reading.data };
+}
+
+/** A solar return's journal entry: what it holds that the page may not show, and the person it links. */
+export type SavedReturn = { summary: SolarReturnSnapshot["summary"]; profileId?: string };
+
+/** The journal entry of this solar return, if it was saved. Failures just mean "not saved". */
+export async function findSavedReturn(
+  owner: string,
+  shown: Parameters<typeof solarReturnId>[1]
+): Promise<(SavedReturn & { snapshot: SolarReturnSnapshot }) | null> {
+  const data = await getReading(owner, solarReturnId(owner, shown), AbortSignal.timeout(SAVED_LOOKUP_MS));
+  const saved = solarReturnSnapshotSchema.safeParse(data?.reading);
+  if (!data || !saved.success) return null;
+  return { snapshot: saved.data, summary: saved.data.summary, profileId: data.profileId };
 }
