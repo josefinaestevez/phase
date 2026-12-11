@@ -92,8 +92,8 @@ test("Back and Forward bring back an unsaved reading", async ({ page, db }) => {
   await db.addProfile({ name: "Ada", is_self: true, birth_date: "1990-06-15" });
   const save = page.getByRole("button", { name: labels.saveReading, exact: true });
 
-  // Reached through the header, so Back stays inside the app (no page load, no prompt).
-  await page.getByRole("link", { name: "See my transits" }).click();
+  // Reached through the home page, so Back stays inside the app (no page load, no prompt).
+  await page.getByRole("link", { name: "Your transits", exact: true }).click();
   await expect(save).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL("/");

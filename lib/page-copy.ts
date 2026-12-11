@@ -6,13 +6,37 @@ const en = {
   home: "Phase — home",
   transits: "Transits",
   mainNav: "Main",
-  siteDescription: "Explore today’s planetary transits and discover your birth chart, explained in plain language.",
+  siteDescription:
+    "Read today’s transits, your birth chart, your solar return and how two charts meet, explained in plain language.",
   heroStart: "What's moving",
   heroEnd: "in your sky",
   heroIntro:
-    "Enter your birth details and see the planetary transits active in your life today — explained clearly, without the jargon.",
-  heroCta: "See my transits",
-  heroChartCta: "See my birth chart",
+    "Today's transits, your birth chart, the year ahead and how two charts meet, explained clearly, without the jargon.",
+  readingsLabel: "Readings",
+  readings: {
+    transits: {
+      eyebrow: "Today",
+      title: "Your transits",
+      description: "What today's sky is stirring up in your birth chart, strongest first.",
+    },
+    chart: {
+      eyebrow: "Who you are",
+      title: "Your birth chart",
+      description: "Every planet, sign and house at the moment you were born, in plain words.",
+    },
+    solarReturn: {
+      eyebrow: "Your year",
+      title: "Your solar return",
+      description: "The themes of the year from one birthday to the next, read against your birth chart.",
+    },
+    synastry: {
+      eyebrow: "Two people",
+      title: "Synastry",
+      description: "Two birth charts side by side: where you click and where you clash.",
+    },
+  },
+  journalNote: "Signed in, you can save readings, solar returns and synastries to come back to them.",
+  journalLink: "Open my journal",
   birthChart: "Birth chart",
   solarReturn: "Solar return",
   synastry: "Synastry",
@@ -105,13 +129,38 @@ export const pageCopy: Record<Language, typeof en> = {
     home: "Phase — inicio",
     transits: "Tránsitos",
     mainNav: "Principal",
-    siteDescription: "Explora los tránsitos planetarios de hoy y descubre tu carta natal con explicaciones claras.",
+    siteDescription:
+      "Lee los tránsitos de hoy, tu carta natal, tu revolución solar y cómo se cruzan dos cartas, con explicaciones claras.",
     heroStart: "Qué se mueve",
     heroEnd: "en tu cielo",
     heroIntro:
-      "Introduce tus datos de nacimiento y descubre qué tránsitos planetarios están activos hoy en tu vida, explicados con claridad y sin tecnicismos.",
-    heroCta: "Ver mis tránsitos",
-    heroChartCta: "Ver mi carta natal",
+      "Los tránsitos de hoy, tu carta natal, el año que empieza y cómo se cruzan dos cartas, explicados con claridad y sin tecnicismos.",
+    readingsLabel: "Lecturas",
+    readings: {
+      transits: {
+        eyebrow: "Hoy",
+        title: "Tus tránsitos",
+        description: "Lo que el cielo de hoy remueve en tu carta natal, de más a menos intenso.",
+      },
+      chart: {
+        eyebrow: "Quién eres",
+        title: "Tu carta natal",
+        description: "Cada planeta, signo y casa en el momento en que naciste, en palabras sencillas.",
+      },
+      solarReturn: {
+        eyebrow: "Tu año",
+        title: "Tu revolución solar",
+        description: "Los temas del año de un cumpleaños al siguiente, leídos junto a tu carta natal.",
+      },
+      synastry: {
+        eyebrow: "Dos personas",
+        title: "Sinastría",
+        description: "Dos cartas natales lado a lado: dónde encajáis y dónde chocáis.",
+      },
+    },
+    journalNote:
+      "Con la sesión iniciada, puedes guardar lecturas, revoluciones solares y sinastrías para volver a ellas.",
+    journalLink: "Abrir mi diario",
     birthChart: "Carta natal",
     solarReturn: "Revolución solar",
     synastry: "Sinastría",
