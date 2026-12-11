@@ -48,8 +48,9 @@ export default function HomeView() {
         {/* Subtitle */}
         <p className="mx-auto mb-10 max-w-lg font-sans text-lg text-arcana-mist leading-relaxed">{copy.heroIntro}</p>
 
-        {/* The readings: each card is one link, named by its title */}
-        <ul aria-label={copy.readingsLabel} className="grid gap-4 text-left sm:grid-cols-2">
+        {/* The readings: each card is one link, named by its title. role="list" keeps the list in Safari, which drops
+            it from lists styled without bullets. */}
+        <ul role="list" aria-label={copy.readingsLabel} className="grid gap-4 text-left sm:grid-cols-2">
           {READINGS.map(({ key, path, glyph }) => (
             <ReadingCard
               key={key}
@@ -61,15 +62,15 @@ export default function HomeView() {
           ))}
         </ul>
 
+        {/* Accounts only: a guest's link goes through the sign-in page to the journal. A plain link, so proxy.ts
+            decides on each visit: the client router would keep a guest's redirect to the sign-in page for /journal,
+            and send the reader back there after signing in. */}
         {supabaseConfig && (
           <p className="mx-auto mt-8 max-w-md font-sans text-sm text-arcana-mist">
-            {copy.journalNote}{" "}
-            <Link
-              href="/journal"
-              className="focus-ring rounded-sm text-arcana-accent underline-offset-4 hover:underline"
-            >
+            {copy.journalNote} {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- see above */}
+            <a href="/journal" className="focus-ring rounded-sm text-arcana-accent underline-offset-4 hover:underline">
               {copy.journalLink}
-            </Link>
+            </a>
           </p>
         )}
 

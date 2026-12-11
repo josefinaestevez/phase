@@ -35,6 +35,17 @@ test("a signed-out visitor of a private page signs in on the sign-in page and co
   await expectUnchanged(() => db.profiles().then((rows) => rows.length), 1);
 });
 
+test("a guest's journal link on the home page leads through sign-in to the journal", async ({ page, db, account }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Open my journal", exact: true }).click();
+  await expect(page).toHaveURL(`/sign-in?next=${encodeURIComponent("/journal")}`);
+
+  await signInOnPage(page, account);
+  await expect(page).toHaveURL("/journal");
+  await expect(page.getByRole("heading", { level: 1, name: "My journal" })).toBeVisible();
+  await expectUnchanged(() => db.readings(), []);
+});
+
 test("the redirect and the sign-in page keep the reader's Spanish", async ({ page, db, account }) => {
   await page.context().addCookies([{ name: LANGUAGE_COOKIE, value: "es", url: test.info().project.use.baseURL! }]);
 

@@ -35,7 +35,7 @@ const en = {
       description: "Two birth charts side by side: where you click and where you clash.",
     },
   },
-  journalNote: "Signed in, you can save readings, solar returns and synastries to come back to them.",
+  journalNote: "The readings, solar returns and synastries you save are kept in your journal.",
   journalLink: "Open my journal",
   birthChart: "Birth chart",
   solarReturn: "Solar return",
@@ -155,11 +155,10 @@ export const pageCopy: Record<Language, typeof en> = {
       synastry: {
         eyebrow: "Dos personas",
         title: "Sinastría",
-        description: "Dos cartas natales lado a lado: dónde encajáis y dónde chocáis.",
+        description: "Dos cartas natales lado a lado: dónde hay sintonía y dónde hay roce.",
       },
     },
-    journalNote:
-      "Con la sesión iniciada, puedes guardar lecturas, revoluciones solares y sinastrías para volver a ellas.",
+    journalNote: "Las lecturas, revoluciones solares y sinastrías que guardes se quedan en tu diario.",
     journalLink: "Abrir mi diario",
     birthChart: "Carta natal",
     solarReturn: "Revolución solar",
