@@ -11,12 +11,22 @@ const TABLE = "phase_saved_readings";
 const PROFILE_EMBED = "profile:phase_profiles!phase_saved_readings_profile_fkey(name, is_self)";
 
 export type LinkedProfile = { name: string; is_self: boolean } | null;
-/** What a journal row is: a day of transits, or a solar return (of `year`). */
-export type ReadingKind = { kind: "transits" } | { kind: "solar-return"; year: number; timezone: string };
+/** What a journal row is: a day of transits, a solar return (of `year`), or a synastry (of two people). */
+export type ReadingKind =
+  | { kind: "transits" }
+  | { kind: "solar-return"; year: number; timezone: string }
+  | { kind: "synastry"; names: [string, string] };
 export type ReadingEntry = { id: string; calculated_for: string; profile: LinkedProfile } & ReadingKind;
 
-/** The journal row's kind, read from the columns `kind`, `year` and `tz` that the list asks the snapshot for. */
-function readingKind(kind: unknown, year: unknown, timezone: unknown): ReadingKind {
+/**
+ * The journal row's kind, read from the columns `kind`, `year`, `tz` and `names` that the list asks the
+ * snapshot for.
+ */
+function readingKind(kind: unknown, year: unknown, timezone: unknown, names?: unknown): ReadingKind {
+  if (kind === "synastry") {
+    const valid = Array.isArray(names) && names.length === 2 && names.every((name) => typeof name === "string");
+    return { kind, names: valid ? (names as [string, string]) : ["?", "?"] };
+  }
   const value = typeof year === "string" ? Number(year) : year;
   return kind === "solar-return" && typeof value === "number" && Number.isInteger(value)
     ? { kind, year: value, timezone: typeof timezone === "string" && timezone ? timezone : "UTC" }
@@ -67,7 +77,9 @@ export async function listReadings(
   try {
     const { data, error } = await client
       .from(TABLE)
-      .select(`id, calculated_for, kind:reading->>kind, year:reading->>year, tz:reading->>timezone, ${PROFILE_EMBED}`)
+      .select(
+        `id, calculated_for, kind:reading->>kind, year:reading->>year, tz:reading->>timezone, names:reading->names, ${PROFILE_EMBED}`
+      )
       .eq("user_id", owner)
       .order("calculated_for", { ascending: false })
       .order("id", { ascending: false })
@@ -78,7 +90,7 @@ export async function listReadings(
       id: row.id,
       calculated_for: row.calculated_for,
       profile: linkedProfile(row.profile),
-      ...readingKind(row.kind, row.year, row.tz),
+      ...readingKind(row.kind, row.year, row.tz, row.names),
     }));
   } catch {
     return null;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
+import { useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Button, Card, TextField, cardVariants, inputVariants } from "@josefinaestevez/ui";
 import type { SynastryResponse } from "@/app/api/synastry/route";
 import ApproximateMark from "@/components/ApproximateMark";
@@ -11,12 +11,16 @@ import { useLanguage } from "@/components/LanguageProvider";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { ChartExplainContext, ChartSettingsPanel, Terms } from "@/components/NatalChartView";
 import SiteHeader from "@/components/SiteHeader";
+import SaveReading from "@/components/SaveReading";
+import SaveReadingGuest from "@/components/SaveReadingGuest";
 import SummaryOnRequest from "@/components/SummaryOnRequest";
 import { useAuthUser } from "@/components/useAuthUser";
 import { useProfiles } from "@/components/useProfiles";
 import type { BirthDateRangeError } from "@/lib/birth-date";
 import { chartApproximate } from "@/lib/explain-sections";
 import { GLOSSARY } from "@/lib/glossary";
+import { createReadingSaveAttempt, synastryId, synastrySnapshot } from "@/lib/journal";
+import type { SummaryResponse } from "@/lib/schemas";
 import { houseTheme, ordinal } from "@/lib/natal/interpretations";
 import { DEFAULT_SETTINGS } from "@/lib/natal/view";
 import { profileBirthData, type Profile } from "@/lib/profiles";
@@ -160,6 +164,7 @@ function Synastry({ owner, summaryEnabled }: { owner?: string; summaryEnabled: b
           <SynastryResults
             a={a}
             b={b}
+            owner={owner}
             headingRef={resultsHeading}
             settings={settings}
             onSettingsChange={setSettings}
@@ -423,6 +428,7 @@ function PersonChoice({
 function SynastryResults({
   a,
   b,
+  owner,
   headingRef,
   settings,
   onSettingsChange,
@@ -432,6 +438,8 @@ function SynastryResults({
 }: {
   a: SynastryPerson;
   b: SynastryPerson;
+  /** The signed-in account, which can save the comparison to its journal. */
+  owner?: string;
   headingRef: RefObject<HTMLHeadingElement | null>;
   settings: ChartSettings;
   onSettingsChange: (settings: ChartSettings) => void;
@@ -440,12 +448,18 @@ function SynastryResults({
   onRejected: (person: "a" | "b", rejection: Rejection) => void;
 }) {
   const { language } = usePersonLanguage();
+  const forSelf = useContext(ForSelfContext);
   const t = synastryCopy[language];
   type State = SynastryReading | "loading" | "error" | { rejected: "a" | "b"; rejection: Rejection };
   const [state, setState] = useState<State>("loading");
   const [attempt, setAttempt] = useState(0);
+  const [castAt, setCastAt] = useState("");
+  // Summaries the reader asked for, per house system, language and wording, for these two people.
+  const [summaries, setSummaries] = useState<Record<string, SummaryResponse>>({});
   const [castFor, setCastFor] = useState({ a, b, attempt });
   if (castFor.a !== a || castFor.b !== b || castFor.attempt !== attempt) {
+    // Swapping the two keeps the summaries only if they are the same people in the same order.
+    if (castFor.a !== a || castFor.b !== b) setSummaries({});
     setCastFor({ a, b, attempt });
     setState("loading");
   }
@@ -469,6 +483,8 @@ function SynastryResults({
         }
         if (!res.ok || !json?.data) throw new Error(json?.error);
         setState(json.data);
+        // The journal dates a saved comparison by when it was cast.
+        setCastAt(new Date().toISOString());
       })
       .catch(() => {
         if (active) setState("error");
@@ -484,145 +500,220 @@ function SynastryResults({
   }, [a, b, attempt]);
 
   const reading = typeof state === "object" && !("rejected" in state) ? state : null;
-  const overlay = useMemo(() => reading && synastryOverlay(reading, settings), [reading, settings]);
   // Nodes aren't shown or described here, so only the house system goes with the summary.
   const { houseSystem } = settings;
   const summaryBody = useMemo(() => ({ a: a.birthData, b: b.birthData, houseSystem }), [a, b, houseSystem]);
+  const summaryKey = `${language}-${houseSystem}-${forSelf}`;
+  const shownSummary = summaries[summaryKey];
+  const snapshot = useMemo(
+    () =>
+      reading &&
+      synastrySnapshot(reading, [a, b], shownSummary && { language, data: shownSummary, houseSystem, forSelf }),
+    [reading, a, b, shownSummary, language, houseSystem, forSelf]
+  );
+  const names: [string, string] = [a.name, b.name];
+  const savedId = owner && snapshot ? synastryId(owner, snapshot) : undefined;
+  const saveAttempt = useMemo(() => createReadingSaveAttempt(savedId), [savedId]);
 
   return (
-    <ChartExplainContext.Provider value={false}>
-      <section aria-labelledby="synastry-results" className="mt-12 space-y-10">
-        <div className="text-center">
-          <h2
-            id="synastry-results"
-            ref={headingRef}
-            tabIndex={-1}
-            className="font-serif font-light text-2xl text-arcana-parchment focus:outline-none"
-          >
-            {t.resultsTitle(a.name, b.name)}
-          </h2>
+    <section aria-labelledby="synastry-results" className="mt-12 space-y-10">
+      <div className="text-center">
+        <h2
+          id="synastry-results"
+          ref={headingRef}
+          tabIndex={-1}
+          className="font-serif font-light text-2xl text-arcana-parchment focus:outline-none"
+        >
+          {t.resultsTitle(a.name, b.name)}
+        </h2>
+        {snapshot && (
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+            {owner ? (
+              <SaveReading
+                // Other people, names or order are another comparison: a new row, not an update.
+                key={savedId}
+                owner={owner}
+                calculatedFor={castAt}
+                reading={snapshot}
+                saveAttempt={saveAttempt}
+                summaryEnabled={summaryEnabled}
+              />
+            ) : (
+              <SaveReadingGuest kind="synastry" />
+            )}
+          </div>
+        )}
+      </div>
+
+      {state === "loading" && <LoadingSpinner label={t.loading} />}
+
+      {state === "error" && (
+        <div className="text-center" role="alert">
+          <p className="mb-6 font-sans text-sm text-arcana-mist">{t.error}</p>
+          <Button variant="ghost" shape="pill" onClick={() => setAttempt((n) => n + 1)}>
+            {t.retry}
+          </Button>
         </div>
+      )}
 
-        {state === "loading" && <LoadingSpinner label={t.loading} />}
+      {typeof state === "object" && "rejected" in state && (
+        <div className="text-center" role="alert">
+          <p className="mb-6 font-sans text-sm text-arcana-mist">
+            {t.rejected(state.rejected === "a" ? a.name : b.name)}
+          </p>
+          <Button variant="ghost" shape="pill" onClick={() => onRejected(state.rejected, state.rejection)}>
+            {t.change(state.rejected === "a" ? a.name : b.name)}
+          </Button>
+        </div>
+      )}
 
-        {state === "error" && (
-          <div className="text-center" role="alert">
-            <p className="mb-6 font-sans text-sm text-arcana-mist">{t.error}</p>
-            <Button variant="ghost" shape="pill" onClick={() => setAttempt((n) => n + 1)}>
-              {t.retry}
-            </Button>
-          </div>
-        )}
-
-        {typeof state === "object" && "rejected" in state && (
-          <div className="text-center" role="alert">
-            <p className="mb-6 font-sans text-sm text-arcana-mist">
-              {t.rejected(state.rejected === "a" ? a.name : b.name)}
-            </p>
-            <Button variant="ghost" shape="pill" onClick={() => onRejected(state.rejected, state.rejection)}>
-              {t.change(state.rejected === "a" ? a.name : b.name)}
-            </Button>
-          </div>
-        )}
-
-        {overlay && (
-          <>
-            {summaryEnabled && (
+      {reading && (
+        <SynastryCharts
+          names={names}
+          reading={reading}
+          settings={settings}
+          onSettingsChange={onSettingsChange}
+          onSwap={onSwap}
+          summary={
+            summaryEnabled && (
               <SummaryOnRequest
-                // Other people or chart settings start over, so the summary always matches the charts shown.
+                // Another house system starts over, so the summary always matches the charts shown.
                 key={houseSystem}
                 birthData={a.birthData}
                 body={summaryBody}
                 endpoint="/api/synastry/summary"
                 copy={t.summary}
+                shown={shownSummary}
+                onResolved={(data, summaryLanguage) =>
+                  setSummaries((all) => ({ ...all, [`${summaryLanguage}-${houseSystem}-${forSelf}`]: data }))
+                }
               />
-            )}
+            )
+          }
+        />
+      )}
+    </section>
+  );
+}
 
-            <figure>
-              <BiWheel
-                inner={overlay.a}
-                outer={overlay.b}
-                aspects={overlay.aspects.map(({ id, planetA, planetB, aspect }) => ({
-                  id,
-                  inner: planetA,
-                  outer: planetB,
-                  aspect,
-                }))}
-                label={t.wheelLabel(a.name, b.name)}
-              />
-              <figcaption className="mt-3 text-center font-sans text-xs text-arcana-muted">
-                {overlay.a.angles
-                  ? t.wheelLegend(a.name, b.name)
-                  : overlay.b.angles
-                    ? t.wheelLegendOuterAngles(a.name, b.name)
-                    : t.wheelLegendNoHouses(a.name, b.name)}
-              </figcaption>
-              <div className="mt-2 text-center">
-                <Button variant="ghost" size="sm" shape="pill" className="min-h-11" onClick={onSwap}>
-                  {t.swap}
-                </Button>
-              </div>
-            </figure>
+/**
+ * Two charts compared, on screen or opened from the journal: the wheel, the aspects by theme and each
+ * person's planets in the other's houses, for the settings chosen. No calculation beyond the overlay.
+ */
+export function SynastryCharts({
+  names,
+  reading,
+  settings,
+  onSettingsChange,
+  onSwap,
+  summary,
+}: {
+  names: [string, string];
+  reading: SynastryReading;
+  settings: ChartSettings;
+  onSettingsChange: (settings: ChartSettings) => void;
+  /** Swaps inside and outside; not offered on a saved comparison. */
+  onSwap?: () => void;
+  /** The summary, asked for or saved, above the wheel. */
+  summary?: ReactNode;
+}) {
+  const { language } = usePersonLanguage();
+  const t = synastryCopy[language];
+  const overlay = useMemo(() => synastryOverlay(reading, settings), [reading, settings]);
+  const [nameA, nameB] = names;
+  const a = { name: nameA };
+  const b = { name: nameB };
 
-            <ChartSettingsPanel
-              settings={settings}
-              onChange={onSettingsChange}
-              hasHouses={Boolean(overlay.a.houses || overlay.b.houses)}
-              idPrefix="synastry"
-              nodes={false}
-            />
+  return (
+    <ChartExplainContext.Provider value={false}>
+      <div className="space-y-10">
+        {summary}
 
-            <section aria-labelledby="synastry-themes">
-              <h3 id="synastry-themes" className={sectionTitle}>
-                {t.themesTitle}
-              </h3>
-              {overlay.aspects.length === 0 ? (
-                <p className={`${panel} font-sans text-sm text-arcana-mist`}>{t.noAspects}</p>
-              ) : (
-                <div className="space-y-4">
-                  {SYNASTRY_THEMES.map((theme) => {
-                    const aspects = overlay.themes.find((group) => group.theme === theme)?.aspects ?? [];
-                    return (
-                      <section key={theme} aria-labelledby={`synastry-theme-${theme}`} className={panel}>
-                        <h4 id={`synastry-theme-${theme}`} className="font-serif text-lg text-arcana-parchment">
-                          {t.themes[theme].title}
-                        </h4>
-                        <p className="mb-2 font-sans text-xs leading-relaxed text-arcana-muted">
-                          {t.themes[theme].description}
-                        </p>
-                        {aspects.length === 0 ? (
-                          <p className="font-sans text-sm text-arcana-mist">{t.noneInTheme}</p>
-                        ) : (
-                          <AspectList aspects={aspects} a={a} b={b} chartA={overlay.a} chartB={overlay.b} />
-                        )}
-                      </section>
-                    );
-                  })}
-                  <p className="font-sans text-xs text-arcana-muted">{t.themesNote}</p>
-                </div>
-              )}
-            </section>
+        <figure>
+          <BiWheel
+            inner={overlay.a}
+            outer={overlay.b}
+            aspects={overlay.aspects.map(({ id, planetA, planetB, aspect }) => ({
+              id,
+              inner: planetA,
+              outer: planetB,
+              aspect,
+            }))}
+            label={t.wheelLabel(nameA, nameB)}
+          />
+          <figcaption className="mt-3 text-center font-sans text-xs text-arcana-muted">
+            {overlay.a.angles
+              ? t.wheelLegend(nameA, nameB)
+              : overlay.b.angles
+                ? t.wheelLegendOuterAngles(nameA, nameB)
+                : t.wheelLegendNoHouses(nameA, nameB)}
+          </figcaption>
+          {onSwap && (
+            <div className="mt-2 text-center">
+              <Button variant="ghost" size="sm" shape="pill" className="min-h-11" onClick={onSwap}>
+                {t.swap}
+              </Button>
+            </div>
+          )}
+        </figure>
 
-            <section aria-labelledby="synastry-houses">
-              <h3 id="synastry-houses" className={sectionTitle}>
-                {t.housesTitle}
-              </h3>
-              <div className={`${panel} space-y-5`}>
-                <p className="font-sans text-xs leading-relaxed text-arcana-muted">{t.housesNote}</p>
-                <HouseList from={a} fromChart={overlay.a} to={b} placed={overlay.aInB} />
-                <HouseList from={b} fromChart={overlay.b} to={a} placed={overlay.bInA} />
-              </div>
-            </section>
+        <ChartSettingsPanel
+          settings={settings}
+          onChange={onSettingsChange}
+          hasHouses={Boolean(overlay.a.houses || overlay.b.houses)}
+          idPrefix="synastry"
+          nodes={false}
+        />
 
-            <Terms />
-            {!overlay.a.birthTimeKnown || !overlay.b.birthTimeKnown ? (
-              <p className="font-sans text-xs text-arcana-muted">
-                <span aria-hidden>≈</span> {t.approximate}
-              </p>
-            ) : null}
-          </>
+        <section aria-labelledby="synastry-themes">
+          <h3 id="synastry-themes" className={sectionTitle}>
+            {t.themesTitle}
+          </h3>
+          {overlay.aspects.length === 0 ? (
+            <p className={`${panel} font-sans text-sm text-arcana-mist`}>{t.noAspects}</p>
+          ) : (
+            <div className="space-y-4">
+              {SYNASTRY_THEMES.map((theme) => {
+                const aspects = overlay.themes.find((group) => group.theme === theme)?.aspects ?? [];
+                return (
+                  <section key={theme} aria-labelledby={`synastry-theme-${theme}`} className={panel}>
+                    <h4 id={`synastry-theme-${theme}`} className="font-serif text-lg text-arcana-parchment">
+                      {t.themes[theme].title}
+                    </h4>
+                    <p className="mb-2 font-sans text-xs leading-relaxed text-arcana-muted">
+                      {t.themes[theme].description}
+                    </p>
+                    {aspects.length === 0 ? (
+                      <p className="font-sans text-sm text-arcana-mist">{t.noneInTheme}</p>
+                    ) : (
+                      <AspectList aspects={aspects} a={a} b={b} chartA={overlay.a} chartB={overlay.b} />
+                    )}
+                  </section>
+                );
+              })}
+              <p className="font-sans text-xs text-arcana-muted">{t.themesNote}</p>
+            </div>
+          )}
+        </section>
+
+        <section aria-labelledby="synastry-houses">
+          <h3 id="synastry-houses" className={sectionTitle}>
+            {t.housesTitle}
+          </h3>
+          <div className={`${panel} space-y-5`}>
+            <p className="font-sans text-xs leading-relaxed text-arcana-muted">{t.housesNote}</p>
+            <HouseList from={a} fromChart={overlay.a} to={b} placed={overlay.aInB} />
+            <HouseList from={b} fromChart={overlay.b} to={a} placed={overlay.bInA} />
+          </div>
+        </section>
+
+        <Terms />
+        {(!overlay.a.birthTimeKnown || !overlay.b.birthTimeKnown) && (
+          <p className="font-sans text-xs text-arcana-muted">
+            <span aria-hidden>≈</span> {t.approximate}
+          </p>
         )}
-      </section>
+      </div>
     </ChartExplainContext.Provider>
   );
 }
@@ -636,8 +727,8 @@ function AspectList({
   chartB,
 }: {
   aspects: SynastryAspect[];
-  a: SynastryPerson;
-  b: SynastryPerson;
+  a: { name: string };
+  b: { name: string };
   chartA: ChartView;
   chartB: ChartView;
 }) {
@@ -677,10 +768,10 @@ function HouseList({
   to,
   placed,
 }: {
-  from: SynastryPerson;
+  from: { name: string };
   /** The chart the placed planets belong to: without a birth time its Moon is approximate. */
   fromChart: ChartView;
-  to: SynastryPerson;
+  to: { name: string };
   placed?: { planet: Planet; house: number }[];
 }) {
   const { copy, language, names } = usePersonLanguage();

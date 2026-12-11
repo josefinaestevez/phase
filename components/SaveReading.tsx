@@ -58,15 +58,15 @@ export default function SaveReading({
   const { language } = useLanguage();
   const copy = journalCopy[language];
   const helpId = useId();
-  // A solar return is worded for itself.
-  const words =
-    "kind" in reading
-      ? {
-          save: copy.solarReturn.save,
-          saved: copy.solarReturn.saved,
-          help: summaryEnabled ? copy.solarReturn.saveHelpWithSummary : copy.solarReturn.saveHelp,
-        }
-      : { save: copy.save, saved: copy.saved, help: saveHelp(language, summaryEnabled) };
+  // A solar return and a synastry are worded for themselves.
+  const kindCopy = !("kind" in reading) ? undefined : reading.kind === "synastry" ? copy.synastry : copy.solarReturn;
+  const words = kindCopy
+    ? {
+        save: kindCopy.save,
+        saved: kindCopy.saved,
+        help: summaryEnabled ? kindCopy.saveHelpWithSummary : kindCopy.saveHelp,
+      }
+    : { save: copy.save, saved: copy.saved, help: saveHelp(language, summaryEnabled) };
   const readingSummary = "summary" in reading ? reading.summary : undefined;
   // What's on screen: a summary that arrives later, or the person being saved, changes it.
   const version = useMemo(() => JSON.stringify({ reading, profileId: profileId ?? null }), [reading, profileId]);
@@ -99,10 +99,13 @@ export default function SaveReading({
     // Reuse the ID so a retry after a lost response replaces that row instead of adding another.
     const id = saveAttempt.getId();
     // A solar return's row may already exist with a summary (the lookup failed): don't drop it.
-    const kept = "kind" in reading && !reading.summary ? (await findSavedReturn(owner, reading))?.summary : undefined;
+    const kept =
+      "kind" in reading && reading.kind === "solar-return" && !reading.summary
+        ? (await findSavedReturn(owner, reading))?.summary
+        : undefined;
     const outcome = await upsertReading({
       id,
-      reading: kept ? { ...reading, summary: kept } : reading,
+      reading: kept && "kind" in reading && reading.kind === "solar-return" ? { ...reading, summary: kept } : reading,
       user_id: owner,
       calculated_for: calculatedFor,
       profile_id: profileId ?? null,
@@ -133,7 +136,9 @@ export default function SaveReading({
     const summary = readingSummary ?? state.summary;
     syncing.current = true;
     // A summary hidden by a language switch stays in the saved reading; a new one replaces it.
-    const merged = readingSummary || !state.summary ? reading : { ...reading, summary: state.summary };
+    // (The kept summary came from this same reading, so it has this kind's shape.)
+    const merged =
+      readingSummary || !state.summary ? reading : ({ ...reading, summary: state.summary } as SavedSnapshot);
     // With no person on screen the row's link is left alone: the database unlinks when it has to.
     updateReading(owner, id, { reading: merged, ...(profileId && { profile_id: profileId }) })
       .then((outcome) => {
