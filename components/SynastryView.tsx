@@ -11,6 +11,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { createPortal } from "react-dom";
 import { Button, Card, TextField, cardVariants, inputVariants } from "@josefinaestevez/ui";
 import type { SynastryResponse } from "@/app/api/synastry/route";
 import ApproximateMark from "@/components/ApproximateMark";
@@ -125,6 +126,9 @@ function Synastry({
   const [settings, setSettings] = useState<ChartSettings>(DEFAULT_SETTINGS);
   const headings = [useRef<HTMLHeadingElement>(null), useRef<HTMLHeadingElement>(null)] as const;
   const resultsHeading = useRef<HTMLHeadingElement>(null);
+  // Where the results put Save and its note, in the results bar.
+  const [saveSlot, setSaveSlot] = useState<HTMLElement | null>(null);
+  const [noteSlot, setNoteSlot] = useState<HTMLElement | null>(null);
   // Focus follows the step that opens, or the results, but not on the first render.
   const moved = useRef(false);
   useEffect(() => {
@@ -156,56 +160,67 @@ function Synastry({
   }
 
   const [a, b] = people;
+  const comparing = editing === null && a !== null && b !== null;
   return (
-    <main className="mx-auto max-w-2xl px-4 py-12">
-      <div className="mb-8 text-center">
-        <h1 className="mb-2 font-serif font-light text-3xl text-arcana-parchment">{t.title}</h1>
-        <p className="font-sans text-arcana-mist">
-          {GLOSSARY.synastry[language].definition} {t.intro}
-        </p>
-      </div>
-
-      <div className="space-y-4">
-        {([0, 1] as const).map((index) => (
-          <PersonStep
-            key={index}
-            index={index}
-            person={people[index]}
-            other={people[index === 0 ? 1 : 0]}
-            editing={editing === index}
-            rejection={rejections[index]}
-            headingRef={headings[index]}
-            saved={saved}
-            // Until both who is signed in and their people are known, so the form isn't swapped for
-            // the saved people while the reader types.
-            peopleLoading={!authKnown || (Boolean(owner) && profiles === "loading")}
-            onChoose={(person) => choose(index, person)}
-            onChange={() => change(index)}
-          />
-        ))}
-      </div>
-      <p className="mt-4 text-center font-sans text-xs text-arcana-muted">{t.privacy}</p>
-
-      {editing === null && a && b && (
-        // Worded for the reader when the first person is them ("you" in the summary).
-        <ForSelfContext.Provider value={a.isSelf}>
-          <SynastryResults
-            a={a}
-            b={b}
-            owner={owner}
-            headingRef={resultsHeading}
-            settings={settings}
-            onSettingsChange={setSettings}
-            summaryEnabled={summaryEnabled}
-            onSwap={swap}
-            onRejected={(person, rejection) => {
-              const index = person === "a" ? 0 : 1;
-              setRejections(index === 0 ? [rejection, rejections[1]] : [rejections[0], rejection]);
-              change(index);
-            }}
-          />
-        </ForSelfContext.Provider>
+    <main>
+      {/* With the comparison shown, the two people move to a results bar, as on the other readings. */}
+      {comparing && (
+        <SynastryBar people={[a, b]} onChange={change} saveSlotRef={setSaveSlot} noteSlotRef={setNoteSlot} />
       )}
+      <div className="mx-auto max-w-2xl px-4 py-12">
+        <div className="mb-8 text-center">
+          <h1 className="mb-2 font-serif font-light text-3xl text-arcana-parchment">{t.title}</h1>
+          <p className="font-sans text-arcana-mist">
+            {GLOSSARY.synastry[language].definition} {t.intro}
+          </p>
+        </div>
+
+        {!comparing && (
+          <div className="space-y-4">
+            {([0, 1] as const).map((index) => (
+              <PersonStep
+                key={index}
+                index={index}
+                person={people[index]}
+                other={people[index === 0 ? 1 : 0]}
+                editing={editing === index}
+                rejection={rejections[index]}
+                headingRef={headings[index]}
+                saved={saved}
+                // Until both who is signed in and their people are known, so the form isn't swapped for
+                // the saved people while the reader types.
+                peopleLoading={!authKnown || (Boolean(owner) && profiles === "loading")}
+                onChoose={(person) => choose(index, person)}
+                onChange={() => change(index)}
+              />
+            ))}
+          </div>
+        )}
+        <p className="mt-4 text-center font-sans text-xs text-arcana-muted">{t.privacy}</p>
+
+        {comparing && (
+          // Worded for the reader when the first person is them ("you" in the summary).
+          <ForSelfContext.Provider value={a.isSelf}>
+            <SynastryResults
+              a={a}
+              b={b}
+              owner={owner}
+              headingRef={resultsHeading}
+              saveSlot={saveSlot}
+              noteSlot={noteSlot}
+              settings={settings}
+              onSettingsChange={setSettings}
+              summaryEnabled={summaryEnabled}
+              onSwap={swap}
+              onRejected={(person, rejection) => {
+                const index = person === "a" ? 0 : 1;
+                setRejections(index === 0 ? [rejection, rejections[1]] : [rejections[0], rejection]);
+                change(index);
+              }}
+            />
+          </ForSelfContext.Provider>
+        )}
+      </div>
     </main>
   );
 }
@@ -458,6 +473,8 @@ function SynastryResults({
   b,
   owner,
   headingRef,
+  saveSlot,
+  noteSlot,
   settings,
   onSettingsChange,
   summaryEnabled,
@@ -469,13 +486,16 @@ function SynastryResults({
   /** The signed-in account, which can save the comparison to its journal. */
   owner?: string;
   headingRef: RefObject<HTMLHeadingElement | null>;
+  /** Where Save goes in the results bar, and its help or error below. */
+  saveSlot: HTMLElement | null;
+  noteSlot: HTMLElement | null;
   settings: ChartSettings;
   onSettingsChange: (settings: ChartSettings) => void;
   summaryEnabled: boolean;
   onSwap: () => void;
   onRejected: (person: "a" | "b", rejection: Rejection) => void;
 }) {
-  const { language } = usePersonLanguage();
+  const { language, t: base } = usePersonLanguage();
   const forSelf = useContext(ForSelfContext);
   const t = synastryCopy[language];
   type State = SynastryReading | "loading" | "error" | { rejected: "a" | "b"; rejection: Rejection };
@@ -565,26 +585,29 @@ function SynastryResults({
         >
           {t.resultsTitle(a.name, b.name)}
         </h2>
-        {snapshot && (
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-            {owner ? (
-              <SaveReading
-                // Other people, names or order are another comparison: a new row, not an update.
-                key={savedId}
-                alreadySaved={Boolean(savedId && savedIds.includes(savedId))}
-                onSavedChange={markSaved}
-                owner={owner}
-                calculatedFor={castAt}
-                reading={snapshot}
-                saveAttempt={saveAttempt}
-                summaryEnabled={summaryEnabled}
-              />
-            ) : (
-              <SaveReadingGuest kind="synastry" />
-            )}
-          </div>
-        )}
       </div>
+
+      {snapshot &&
+        saveSlot &&
+        createPortal(
+          owner ? (
+            <SaveReading
+              // Other people, names or order are another comparison: a new row, not an update.
+              key={savedId}
+              alreadySaved={Boolean(savedId && savedIds.includes(savedId))}
+              onSavedChange={markSaved}
+              owner={owner}
+              calculatedFor={castAt}
+              reading={snapshot}
+              saveAttempt={saveAttempt}
+              summaryEnabled={summaryEnabled}
+              noteTarget={noteSlot}
+            />
+          ) : (
+            <SaveReadingGuest kind="synastry" noteTarget={noteSlot} />
+          ),
+          saveSlot
+        )}
 
       {state === "loading" && <LoadingSpinner label={t.loading} />}
 
@@ -616,24 +639,79 @@ function SynastryResults({
           onSettingsChange={onSettingsChange}
           onSwap={onSwap}
           summary={
+            // Like the other readings: the title row asks for it inside a card, and a footnote below
+            // the charts carries the disclaimer.
             summaryEnabled && (
-              <SummaryOnRequest
-                // Another house system starts over, so the summary always matches the charts shown.
-                key={houseSystem}
-                birthData={a.birthData}
-                body={summaryBody}
-                endpoint="/api/synastry/summary"
-                copy={t.summary}
-                shown={shownSummary}
-                onResolved={(data, summaryLanguage) =>
-                  setSummaries((all) => ({ ...all, [`${summaryLanguage}-${houseSystem}-${forSelf}`]: data }))
-                }
-              />
+              <Card>
+                <SummaryOnRequest
+                  // Another house system starts over, so the summary always matches the charts shown.
+                  key={houseSystem}
+                  birthData={a.birthData}
+                  body={summaryBody}
+                  endpoint="/api/synastry/summary"
+                  copy={t.summary}
+                  shown={shownSummary}
+                  onResolved={(data, summaryLanguage) =>
+                    setSummaries((all) => ({ ...all, [`${summaryLanguage}-${houseSystem}-${forSelf}`]: data }))
+                  }
+                  embedded
+                />
+              </Card>
             )
           }
         />
       )}
+      {reading && summaryEnabled && shownSummary && (
+        <p className="mt-10 font-sans text-xs text-arcana-muted">
+          * {t.summary.disclaimer} {base.summary.privacy}
+        </p>
+      )}
     </section>
+  );
+}
+
+/**
+ * The results bar, as on the other readings (components/readings/ResultsBar.tsx): the two people,
+ * each with Change, and Save (put here by the results) with its help or error on a row below.
+ */
+function SynastryBar({
+  people,
+  onChange,
+  saveSlotRef,
+  noteSlotRef,
+}: {
+  people: [SynastryPerson, SynastryPerson];
+  onChange: (index: 0 | 1) => void;
+  saveSlotRef: (node: HTMLElement | null) => void;
+  noteSlotRef: (node: HTMLElement | null) => void;
+}) {
+  const { language, locale } = useLanguage();
+  const t = synastryCopy[language];
+  return (
+    <div className="border-b border-arcana-accent/10 bg-arcana-ink/60">
+      <div className="mx-auto flex max-w-2xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 font-sans text-sm text-arcana-muted">
+        <ul aria-label={t.comparing} className="min-w-0 flex-1">
+          {([0, 1] as const).map((index) => (
+            <li key={index} className="flex flex-wrap items-center gap-x-3">
+              <span className="min-w-0 wrap-anywhere">
+                <span className="text-arcana-parchment">{people[index].name}</span> ·{" "}
+                {detailsLine(people[index].birthData, locale)}
+              </span>
+              <button
+                type="button"
+                aria-label={t.change(people[index].name)}
+                onClick={() => onChange(index)}
+                className="inline-flex min-h-11 cursor-pointer items-center rounded-sm text-arcana-accent underline-offset-4 hover:underline focus-ring"
+              >
+                {t.changeLabel}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div ref={saveSlotRef} className="ml-auto flex shrink-0 items-center gap-x-4 empty:hidden" />
+        <div ref={noteSlotRef} className="order-last basis-full space-y-1 empty:hidden" />
+      </div>
+    </div>
   );
 }
 
@@ -743,8 +821,8 @@ export function SynastryCharts({
           </h3>
           <div className={`${panel} space-y-5`}>
             <p className="font-sans text-xs leading-relaxed text-arcana-muted">{t.housesNote}</p>
-            <HouseList from={a} fromChart={overlay.a} to={b} placed={overlay.aInB} />
-            <HouseList from={b} fromChart={overlay.b} to={a} placed={overlay.bInA} />
+            <HouseList from={a} fromChart={overlay.a} to={b} toChart={overlay.b} placed={overlay.aInB} />
+            <HouseList from={b} fromChart={overlay.b} to={a} toChart={overlay.a} placed={overlay.bInA} />
           </div>
         </section>
 
@@ -807,12 +885,15 @@ function HouseList({
   from,
   fromChart,
   to,
+  toChart,
   placed,
 }: {
   from: { name: string };
   /** The chart the placed planets belong to: without a birth time its Moon is approximate. */
   fromChart: ChartView;
   to: { name: string };
+  /** The chart whose houses these are: without them, the message names what it's missing. */
+  toChart: ChartView;
   placed?: { planet: Planet; house: number }[];
 }) {
   const { copy, language, names } = usePersonLanguage();
@@ -852,7 +933,7 @@ function HouseList({
         </ul>
       ) : (
         <p role="note" className="font-sans text-sm text-arcana-mist">
-          {t.noHouses(to.name)}
+          {t.noHouses(to.name, toChart.birthTimeKnown)}
         </p>
       )}
     </div>

@@ -622,7 +622,7 @@ function AgainstBirthChart({
             </>
           ) : (
             <p role="note" className="font-sans text-sm leading-relaxed text-arcana-mist">
-              {t.noNatalHouses}
+              {t.noNatalHouses(natal.birthTimeKnown)}
             </p>
           )}
         </div>

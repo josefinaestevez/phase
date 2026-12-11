@@ -28,6 +28,7 @@ export const synastryCopy = {
     useSaved: "Continue",
     change: (name: string) => `Change ${name}`,
     changeLabel: "Change",
+    comparing: "The two people compared",
     upNext: "Next, the other person’s details.",
     loading: "Comparing the two charts…",
     error: "We couldn't compare these charts right now.",
@@ -73,7 +74,9 @@ export const synastryCopy = {
     housesTitle: "In each other’s houses",
     housesNote: "Each person’s planets in the other’s houses: the areas of the other’s life they touch.",
     inHousesOf: (a: string, b: string) => `${a}’s planets in ${b}’s houses`,
-    noHouses: (name: string) => `${name}’s houses need a birth time and birthplace.`,
+    // Without a time the time is what's missing (the forms always send a place's coordinates); with one, the place.
+    noHouses: (name: string, timeKnown: boolean) =>
+      timeKnown ? `${name}’s houses need a birthplace.` : `${name}’s houses need a birth time.`,
     summary: {
       button: "Describe these two charts in plain words",
       unavailable: "Couldn't put this connection into words right now. Try again in a minute.",
@@ -100,6 +103,7 @@ export const synastryCopy = {
     useSaved: "Continuar",
     change: (name: string) => `Cambiar ${name}`,
     changeLabel: "Cambiar",
+    comparing: "Las dos personas comparadas",
     upNext: "Después, los datos de la otra persona.",
     loading: "Comparando las dos cartas…",
     error: "No hemos podido comparar estas cartas en este momento.",
@@ -145,7 +149,10 @@ export const synastryCopy = {
     housesTitle: "En las casas de la otra persona",
     housesNote: "Los planetas de cada persona en las casas de la otra: las áreas de la vida de la otra que tocan.",
     inHousesOf: (a: string, b: string) => `Planetas de ${a} en las casas de ${b}`,
-    noHouses: (name: string) => `Las casas de ${name} necesitan una hora y un lugar de nacimiento.`,
+    noHouses: (name: string, timeKnown: boolean) =>
+      timeKnown
+        ? `Las casas de ${name} necesitan un lugar de nacimiento.`
+        : `Las casas de ${name} necesitan una hora de nacimiento.`,
     summary: {
       button: "Describir estas dos cartas en palabras sencillas",
       unavailable: "No hemos podido poner este vínculo en palabras. Inténtalo de nuevo en un minuto.",

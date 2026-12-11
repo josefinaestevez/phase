@@ -62,8 +62,9 @@ export const solarReturnCopy = {
         "The year's angles and planets, grouped by the birth chart house they fall in: the areas of life the year touches.",
       ascendant: "Ascendant",
       midheaven: "Midheaven",
-      noNatalHouses:
-        "The birth chart's houses need a birth time and birthplace. With them, this shows which areas of life the year's chart falls in.",
+      // Without a time the time is what's missing (the forms always send a place's coordinates); with one, the place.
+      noNatalHouses: (timeKnown: boolean) =>
+        `The birth chart's houses need a ${timeKnown ? "birthplace" : "birth time"}. With it, this shows which areas of life the year's chart falls in.`,
       allAspects: (count: number) => `All ${count} aspects to the birth chart`,
       returnPlanet: (planet: string) => `Year's ${planet}`,
       natalPlanet: (planet: string) => `birth ${planet}`,
@@ -143,8 +144,8 @@ export const solarReturnCopy = {
         "Los ángulos y los planetas del año, agrupados según la casa natal en la que caen: las áreas de la vida que toca el año.",
       ascendant: "Ascendente",
       midheaven: "Medio Cielo",
-      noNatalHouses:
-        "Las casas de la carta natal requieren una hora y un lugar de nacimiento. Con ellos, aquí se ve en qué áreas de la vida cae la carta del año.",
+      noNatalHouses: (timeKnown: boolean) =>
+        `Las casas de la carta natal requieren ${timeKnown ? "un lugar de nacimiento. Con él" : "una hora de nacimiento. Con ella"}, aquí se ve en qué áreas de la vida cae la carta del año.`,
       allAspects: (count: number) => `Los ${count} aspectos con la carta natal`,
       returnPlanet: (planet: string) => `${planet} del año`,
       natalPlanet: (planet: string) => `${planet} natal`,
