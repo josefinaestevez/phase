@@ -6,12 +6,16 @@ import { useLanguage } from "@/components/LanguageProvider";
 import { authCopy } from "@/lib/auth-copy";
 import { authCallbackUrl, returnPath } from "@/lib/safe-redirect";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
+import { isConfirmed, isEmailNotConfirmed } from "@/lib/supabase/session-state";
 
 export type SignInMode = "signIn" | "signUp" | "recover";
 
 type AuthMessage =
   | "checkEmail"
   | "signInFailed"
+  | "emailNotConfirmed"
+  | "confirmationResent"
+  | "resendFailed"
   | "signUpFailed"
   | "googleFailed"
   | "callbackFailed"
@@ -50,6 +54,8 @@ export default function SignInForm({
   const [email, setEmail] = useState("");
   const emailRef = useRef<HTMLInputElement>(null);
   const signedUpEmail = useRef("");
+  // The address of an account waiting for its email to be confirmed, so the email can be sent again (#189).
+  const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
   const focusEmail = useRef(mode === "recover");
   const isRecovery = mode === "recover";
 
@@ -86,6 +92,7 @@ export default function SignInForm({
     const password = String(data.get("password") ?? "");
     setPending(true);
     setMessage(null);
+    setUnconfirmed(null);
 
     try {
       const { data: result, error } =
@@ -98,18 +105,55 @@ export default function SignInForm({
           : await client.auth.signInWithPassword({ email, password });
 
       if (error) {
-        setMessage(mode === "signUp" ? "signUpFailed" : "signInFailed");
+        if (mode === "signIn" && isEmailNotConfirmed(error)) {
+          setMessage("emailNotConfirmed");
+          setUnconfirmed(email);
+        } else {
+          setMessage(mode === "signUp" ? "signUpFailed" : "signInFailed");
+        }
+      } else if (result.session && !isConfirmed(result.user)) {
+        // Only if "Confirm email" is ever turned off: proxy.ts won't accept this session, so don't keep it (#189).
+        await client.auth.signOut({ scope: "local" });
+        if (mode === "signUp") {
+          form.reset();
+          signedUpEmail.current = email;
+        }
+        setMessage(mode === "signUp" ? "checkEmail" : "emailNotConfirmed");
+        setUnconfirmed(email);
       } else {
         form.reset();
         if (mode === "signUp" && !result.session) {
           // Remember the address for "Sign in with this email"; the form itself stays cleared.
           signedUpEmail.current = email;
           setMessage("checkEmail");
+          setUnconfirmed(email);
         }
         if (result.session) onSignedIn();
       }
     } catch {
       setMessage(mode === "signUp" ? "signUpFailed" : "signInFailed");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  // Sends the confirmation email again, with a link back to the same page. Supabase answers the same whether or not
+  // the address has an unconfirmed account (it sends nothing otherwise), and so does the message.
+  async function resendConfirmation() {
+    const client = createAuthBrowserClient();
+    if (!client || !unconfirmed || pending) return;
+
+    setPending(true);
+    setMessage(null);
+    try {
+      const { error } = await client.auth.resend({
+        type: "signup",
+        email: unconfirmed,
+        options: { emailRedirectTo: callbackUrl(returnTo) },
+      });
+      setMessage(error ? "resendFailed" : "confirmationResent");
+    } catch {
+      setMessage("resendFailed");
     } finally {
       setPending(false);
     }
@@ -121,6 +165,7 @@ export default function SignInForm({
 
     setPending(true);
     setMessage(null);
+    setUnconfirmed(null);
     try {
       const { error } = await client.auth.signInWithOAuth({
         provider: "google",
@@ -134,7 +179,7 @@ export default function SignInForm({
     setMessage("googleFailed");
   }
 
-  const messageIsStatus = message === "checkEmail" || message === "resetEmail";
+  const messageIsStatus = message === "checkEmail" || message === "resetEmail" || message === "confirmationResent";
 
   return (
     <>
@@ -164,6 +209,7 @@ export default function SignInForm({
                   if (mode === option) return;
                   setMode(option);
                   setMessage(null);
+                  setUnconfirmed(null);
                   setEmail("");
                 }}
               >
@@ -173,7 +219,17 @@ export default function SignInForm({
           </div>
         </>
       )}
-      <form key={mode} method="post" onSubmit={submitEmail} className="space-y-3">
+      <form
+        key={mode}
+        method="post"
+        onSubmit={submitEmail}
+        // The email can only be sent again to the address it was asked for: typing another hides the button.
+        onInput={(event) => {
+          const field = event.target as HTMLInputElement;
+          if (field.name === "email" && unconfirmed && field.value.trim() !== unconfirmed) setUnconfirmed(null);
+        }}
+        className="space-y-3"
+      >
         {/* The labels are hidden (the placeholders repeat them), and so is their required mark. */}
         <p className="text-xs text-arcana-muted">{copy.allRequired}</p>
         <TextField
@@ -213,6 +269,7 @@ export default function SignInForm({
               focusEmail.current = true;
               setMode(isRecovery ? "signIn" : "recover");
               setMessage(null);
+              setUnconfirmed(null);
             }}
           >
             {isRecovery ? copy.backToSignIn : copy.forgotPassword}
@@ -228,6 +285,16 @@ export default function SignInForm({
           {message === "checkEmail" && mode === "signUp" && <> {copy.alreadyHaveAccount}</>}
         </p>
       )}
+      {unconfirmed && !isRecovery && (
+        <button
+          type="button"
+          disabled={pending}
+          className="mx-auto block min-h-11 cursor-pointer rounded-sm px-2 text-sm text-arcana-accent underline underline-offset-4 focus-ring disabled:cursor-default"
+          onClick={resendConfirmation}
+        >
+          {copy.resendConfirmation}
+        </button>
+      )}
       {message === "checkEmail" && mode === "signUp" && (
         <button
           type="button"
@@ -238,6 +305,7 @@ export default function SignInForm({
             focusEmail.current = true;
             setMode("signIn");
             setMessage(null);
+            setUnconfirmed(null);
           }}
         >
           {copy.signInInstead}

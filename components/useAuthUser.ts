@@ -5,7 +5,7 @@ import type { User } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
 import { isSigningOut } from "@/components/account/signOut";
 import { signInHref } from "@/lib/private-pages";
-import { sessionState } from "@/lib/supabase/session-state";
+import { confirmedUser, sessionState } from "@/lib/supabase/session-state";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
 import { supabaseConfig } from "@/lib/supabase/config";
 import { clearRememberedReadings } from "@/lib/reading-history";
@@ -22,7 +22,8 @@ export function useAuthUser() {
       data: { subscription },
     } = client.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") clearRememberedReadings();
-      setUser(session?.user ?? null);
+      // An account whose email isn't confirmed is shown as signed out, as proxy.ts treats it (#189).
+      setUser(confirmedUser(session?.user));
     });
     return () => subscription.unsubscribe();
   }, []);

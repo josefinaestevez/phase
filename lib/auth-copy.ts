@@ -23,7 +23,14 @@ const en = {
   alreadyHaveAccount:
     "No email after a few minutes? You may already have an account: sign in with your password, or with Google if you used it before.",
   signInInstead: "Sign in with this email",
-  signInFailed: "Couldn’t sign in. Check your email and password, and confirm your email if you just signed up.",
+  signInFailed: "Couldn’t sign in. Check your email and password.",
+  // Signing in to an email account whose confirmation link hasn't been opened yet (#189).
+  emailNotConfirmed: "Please confirm your email first: open the link we sent you.",
+  resendConfirmation: "Send the email again",
+  // The same whether or not the email has an unconfirmed account, so it reveals neither.
+  confirmationResent:
+    "If this email is waiting to be confirmed, we’ve sent the link again. It can take a few minutes, so check your spam folder too.",
+  resendFailed: "Couldn’t send the email again. Please wait a minute and try again.",
   signUpFailed: "Couldn’t create an account. Check your email and try a stronger password.",
   googleFailed: "Couldn’t start Google sign-in. Please try again.",
   signOutFailed: "Couldn’t sign out. Please try again.",
@@ -72,8 +79,12 @@ export const authCopy: Record<Language, typeof en> = {
     alreadyHaveAccount:
       "¿No te ha llegado el correo en unos minutos? Puede que ya tengas una cuenta: inicia sesión con tu contraseña, o con Google si lo has usado antes.",
     signInInstead: "Iniciar sesión con este correo",
-    signInFailed:
-      "No hemos podido iniciar sesión. Revisa tu correo y contraseña. Si te acabas de registrar, confirma tu correo.",
+    signInFailed: "No hemos podido iniciar sesión. Revisa tu correo y contraseña.",
+    emailNotConfirmed: "Primero confirma tu correo: abre el enlace que te hemos enviado.",
+    resendConfirmation: "Enviar el correo de nuevo",
+    confirmationResent:
+      "Si este correo está pendiente de confirmar, te hemos enviado el enlace de nuevo. Puede tardar unos minutos, así que revisa también la carpeta de spam.",
+    resendFailed: "No hemos podido enviar el correo de nuevo. Espera un minuto e inténtalo otra vez.",
     signUpFailed: "No hemos podido crear tu cuenta. Revisa tu correo e inténtalo con una contraseña más segura.",
     googleFailed: "No hemos podido iniciar sesión con Google. Inténtalo de nuevo.",
     signOutFailed: "No hemos podido cerrar sesión. Inténtalo de nuevo.",

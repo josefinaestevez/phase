@@ -144,6 +144,40 @@ export class Database {
   }
 }
 
+/**
+ * The first link in the newest email Supabase Auth sent to `to` whose subject matches, read from the local mail
+ * catcher (Mailpit's API). Waits for `count` matching emails, so a test can wait for one sent again.
+ */
+export async function linkInEmailTo(to: string, subject: RegExp, { count = 1 } = {}): Promise<string> {
+  const { mailUrl } = localSupabase();
+  let id: string | undefined;
+  await expect
+    .poll(
+      async () => {
+        const response = await fetch(`${mailUrl}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`);
+        if (!response.ok) return undefined;
+        const { messages } = (await response.json()) as { messages: { ID: string; Subject: string }[] };
+        // Newest first.
+        const matching = messages.filter((message) => subject.test(message.Subject));
+        id = matching.length >= count ? matching[0].ID : undefined;
+        return id;
+      },
+      { message: `email to ${to}`, timeout: 15_000 }
+    )
+    .toBeTruthy();
+  const message = (await (await fetch(`${mailUrl}/api/v1/message/${id}`)).json()) as { HTML: string };
+  const href = message.HTML.match(/href="([^"]+)"/)?.[1];
+  expect(href, "link in the email").toBeTruthy();
+  return href!.replaceAll("&amp;", "&");
+}
+
+/** The local account with this email, if any (read with the service role). */
+export async function userByEmail(admin: SupabaseClient, email: string) {
+  const { data, error } = await admin.auth.admin.listUsers({ perPage: 1000 });
+  if (error) throw error;
+  return data.users.find((user) => user.email === email) ?? null;
+}
+
 async function ensureAccount(admin: SupabaseClient, email: string): Promise<Account> {
   const password = `phase-e2e-${crypto.randomUUID()}`;
   const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });

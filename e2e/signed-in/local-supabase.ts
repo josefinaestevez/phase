@@ -3,7 +3,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /** The local stack's URL and its well-known development keys, from `supabase status`. */
-export type LocalSupabase = { url: string; publishableKey: string; serviceRoleKey: string };
+export type LocalSupabase = {
+  url: string;
+  publishableKey: string;
+  serviceRoleKey: string;
+  /** The local mail catcher (Mailpit), where Auth's emails end up. */
+  mailUrl: string;
+};
 
 // Set by the Playwright runner for its workers. A value set from outside must pass the same checks.
 const ENV = "PHASE_E2E_LOCAL_SUPABASE";
@@ -29,7 +35,13 @@ function readStatus(): LocalSupabase {
       { cause: error }
     );
   }
-  return { url: status.API_URL, publishableKey: status.PUBLISHABLE_KEY, serviceRoleKey: status.SERVICE_ROLE_KEY };
+  return {
+    url: status.API_URL,
+    publishableKey: status.PUBLISHABLE_KEY,
+    serviceRoleKey: status.SERVICE_ROLE_KEY,
+    // Older CLIs call it INBUCKET_URL; both point at the same server.
+    mailUrl: status.MAILPIT_URL || status.INBUCKET_URL,
+  };
 }
 
 /**
@@ -54,6 +66,15 @@ export function localSupabase(): LocalSupabase {
     );
   }
   if (!config.publishableKey || !config.serviceRoleKey) throw new Error("`supabase status` returned no API keys.");
+  let mailUrl: URL | undefined;
+  try {
+    mailUrl = new URL(config.mailUrl);
+  } catch {
+    // Reported below.
+  }
+  if (!mailUrl || !LOOPBACK.has(mailUrl.hostname)) {
+    throw new Error("The local Supabase has no mail catcher on this machine. Start it with `npm run supabase:start`.");
+  }
   process.env[ENV] = JSON.stringify(config);
   return config;
 }
