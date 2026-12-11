@@ -1,8 +1,14 @@
+import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { LANGUAGE_COOKIE, LANGUAGE_COOKIE_OPTIONS } from "@/lib/language";
 import { routeLanguage, type LanguageRoute } from "@/lib/language-routing";
 import { LANGUAGE_HEADER } from "@/lib/localized-href";
+import { isPrivatePage, NEXT_PARAM, SIGN_IN_PATH, signInHref } from "@/lib/private-pages";
+import { signInReturnPath } from "@/lib/safe-redirect";
 import { contentSecurityPolicy, createNonce } from "@/lib/security-headers";
+import { supabaseConfig } from "@/lib/supabase/config";
+import { authCookieOptions } from "@/lib/supabase/cookie-options";
+import { sessionState, type SessionState } from "@/lib/supabase/session-state";
 
 /**
  * `next dev --hostname 127.0.0.1` (the browser tests) sees its own rewrites as going to another host
@@ -15,14 +21,17 @@ const REWRITE_TOKEN = crypto.randomUUID();
 const FILE_ADDRESS = /\.[a-zA-Z0-9]+$/;
 
 /**
- * Two jobs:
+ * Three jobs:
  * - Spanish addresses: `/es/chart` is served by the `/chart` route, told its language through a request header,
  *   so one set of pages serves both languages. Also sends old `?lang=` links, and visitors who prefer Spanish,
  *   to the Spanish address (lib/language-routing.ts).
  * - Pages get a Content-Security-Policy with a fresh nonce (#162). Next.js reads the policy from the request
  *   headers and puts the nonce on its scripts and styles, so it is set on the request as well as on the response.
+ * - Private pages (lib/private-pages.ts) send signed-out visitors to the sign-in page, with the page they asked
+ *   for in `next`, and the sign-in page sends a signed-in visitor on to `next`. Only these pages ask Supabase
+ *   about the session; the rest of the app skips the round trip.
  */
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   // The second pass of a rewrite keeps the request headers of the first, the policy and its nonce included.
   if (request.headers.get(REWRITE_HEADER) === REWRITE_TOKEN) return NextResponse.next();
 
@@ -60,8 +69,24 @@ export function proxy(request: NextRequest) {
   headers.set("Content-Security-Policy", csp);
   if (route.type === "next") {
     if (route.language) headers.set(LANGUAGE_HEADER, route.language);
-    const response = NextResponse.next({ request: { headers } });
-    response.headers.set("Content-Security-Policy", csp);
+    const session = checksSession(request) ? await readSession(request) : null;
+    const redirect = session && sessionRedirect(request, session.state);
+    // The page renders with the refreshed session too, so nothing on the server reuses a rotated refresh token.
+    if (session?.cookies.length) {
+      for (const { name, value } of session.cookies) request.cookies.set(name, value);
+      headers.set("cookie", request.headers.get("cookie") ?? "");
+    }
+    const response = redirect
+      ? NextResponse.redirect(new URL(redirect, request.url), 307)
+      : NextResponse.next({ request: { headers } });
+    if (session) {
+      // Any cookies the session refresh set or cleared go along, redirect or not.
+      for (const cookie of session.cookies) response.cookies.set(cookie);
+      for (const [name, value] of Object.entries(session.headers)) response.headers.set(name, value);
+      // The answer depends on the session cookie: never cache it.
+      response.headers.set("Cache-Control", "private, no-store");
+    }
+    if (!redirect) response.headers.set("Content-Security-Policy", csp);
     return response;
   }
   headers.set(LANGUAGE_HEADER, route.language);
@@ -72,6 +97,70 @@ export function proxy(request: NextRequest) {
   response.headers.set("Content-Security-Policy", csp);
   if (route.save) response.cookies.set(LANGUAGE_COOKIE, route.save, LANGUAGE_COOKIE_OPTIONS);
   return response;
+}
+
+/** Page loads of the private pages and the sign-in page; server actions and other methods are left alone. */
+function checksSession(request: NextRequest): boolean {
+  const pathname = decodedPath(request);
+  if (request.method !== "GET" && request.method !== "HEAD") return false;
+  return supabaseConfig !== null && (isPrivatePage(pathname) || pathname === SIGN_IN_PATH);
+}
+
+const AUTH_DEADLINE_MS = 2500;
+
+/** The path as the router matches it: `/journa%6C` is `/journal`. */
+function decodedPath(request: NextRequest): string {
+  try {
+    return decodeURIComponent(request.nextUrl.pathname);
+  } catch {
+    return request.nextUrl.pathname;
+  }
+}
+
+type SessionCookie = { name: string; value: string } & Record<string, unknown>;
+
+/**
+ * Asks Supabase Auth about the session cookie, refreshing it if it expired. "unknown" when Auth can't answer
+ * (see sessionState): the page then decides, so a signed-in reader isn't sent to sign in during an outage.
+ */
+async function readSession(request: NextRequest) {
+  const cookies: SessionCookie[] = [];
+  let cacheHeaders: Record<string, string> = {};
+  const supabase = createServerClient(supabaseConfig!.url, supabaseConfig!.publishableKey, {
+    cookieOptions: authCookieOptions(request.nextUrl),
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll(toSet, headers) {
+        for (const { name, value, options } of toSet) cookies.push({ ...options, name, value });
+        cacheHeaders = headers;
+      },
+    },
+  });
+  let state: SessionState;
+  try {
+    // A stalled Auth must not stall the page: past the deadline, the page decides.
+    const answer = await Promise.race([
+      supabase.auth.getUser(),
+      new Promise<null>((resolve) => setTimeout(resolve, AUTH_DEADLINE_MS, null)),
+    ]);
+    state = answer ? sessionState({ user: answer.data.user, error: answer.error }) : "unknown";
+  } catch {
+    state = "unknown";
+  }
+  return { state, cookies, headers: cacheHeaders };
+}
+
+/**
+ * Signed out on a private page: the sign-in page, returning to the page asked for, query included. Signed in on
+ * the sign-in page: on to its `next`, which is checked again (signInReturnPath), since anyone can write a link
+ * to it. Otherwise null.
+ */
+function sessionRedirect(request: NextRequest, state: SessionState): string | null {
+  const { search, searchParams } = request.nextUrl;
+  const pathname = decodedPath(request);
+  if (state === "signedOut" && isPrivatePage(pathname)) return signInHref(`${pathname}${search}`);
+  if (state === "signedIn" && pathname === SIGN_IN_PATH) return signInReturnPath(searchParams.get(NEXT_PARAM));
+  return null;
 }
 
 export const config = {

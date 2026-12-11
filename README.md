@@ -21,7 +21,7 @@ An astrology-based reflection app: today's planetary transits against your birth
 - **Plain-words overview**: an AI summary of the day, of the chart, or of a solar return year, only when you ask for it. A saved person’s chart summary is kept with their details, until those change.
 - **A question for today**: a curated reflection question (English and Spanish, no AI) chosen from your strongest transit; not shown on someone else's reading.
 - **Glossary** (`/glossary`) and **feedback** form (`/feedback`).
-- **Optional accounts**: save birth details for yourself and others, keep transit readings and solar returns in **My journal** (`/journal`), and see, edit or delete what's stored in **My data** (`/my-data`).
+- **Optional accounts**: save birth details for yourself and others, keep transit readings and solar returns in **My journal** (`/journal`), and see, edit or delete what's stored in **My data** (`/my-data`). Opening either signed out leads to a sign-in page (`/sign-in`) that comes back to the page after signing in.
 - English and Spanish. The public pages have a Spanish address under `/es` (`/es/chart`, `/es/glossary`, …) with `hreflang` links between the two; the signed-in pages keep one address and follow the saved choice. Everything except accounts, AI text and feedback works with no environment variables.
 
 Transits are meant for reflection, not prediction.
@@ -124,7 +124,7 @@ It reads one secret from the Production environment (**Settings → Environments
 
 ```
 app/                 routes; (readings)/ holds /transits, /chart and /solar-return, api/ the route handlers
-proxy.ts             serves /es addresses from the same routes, in Spanish (lib/language-routing.ts), and sets each page's nonce CSP
+proxy.ts             serves /es addresses from the same routes, in Spanish (lib/language-routing.ts), sets each page's nonce CSP, and sends signed-out visitors of private pages to sign in (lib/private-pages.ts)
 components/          React components and hooks; readings/ and account/ for those screens
 lib/                 pure logic and copy
   natal/             birth chart: houses, nodes, aspects, wheel layout
@@ -148,6 +148,8 @@ docs/                runbooks, audit reports (codebase-audit.md, seo-audit.md) a
 **Authorization lives in the database.** The browser talks to Supabase with a publishable key, and row-level security decides what each account can touch; per-account caps are a database trigger, because a client-side limit could be skipped. That's why the policies and functions have their own tests (`supabase/tests/`).
 
 **Spanish has its own addresses, from the same pages.** `proxy.ts` serves `/es/chart` from the `/chart` route and passes the language on in a request header, so there's no `[lang]` folder and the readings pages keep one shared layout. Links go through `localizedHref` (`lib/localized-href.ts`), and each public page names its address in both languages (`hreflang`, sitemap) with English as the default. A visitor who saved Spanish, or whose browser asks for it first, is sent from an English address to the Spanish one; crawlers send neither, so they see English and find Spanish through the links. Opening a Spanish address, or an old `?lang=` link (which moves permanently to the `/es` address), saves that language, so pages with one address, sign-out and the 404 follow it. The trade-off: the router sees the two addresses as one route, so the language switcher replaces the history entry and refreshes the layouts, and Back or Forward to an address whose language isn't the one on screen reloads it.
+
+**Private pages redirect on the server, the rest stay put.** `proxy.ts` asks Supabase Auth about the session only for the pages in `lib/private-pages.ts` (the journal and My data) and the sign-in page: a signed-out visitor gets a 307 to `/sign-in?next=…`, a signed-in one on the sign-in page goes on to `next`, and `next` is only followed when it is a path on the site. When Auth can't answer (offline, 5xx, rate limited), the page loads and decides, so an outage doesn't send signed-in readers to sign in. Saving on a public page keeps the sign-in window, so the reader stays where they are. Same as Veyra's.
 
 **Birth data is kept only when asked.** Guests' details stay in memory: not in the URL or browser storage, so a reload clears them. A saved reading stores positions and a short fingerprint of the birth details, not the details. The trade-off: positions still reveal the birth date, so **Delete my data** removes readings too.
 

@@ -101,6 +101,19 @@ describe("auth callback", () => {
       expect(response.headers.get("location")).toBe("/");
     });
 
+    it("goes back to the sign-in page when signing in for a private page fails", async () => {
+      mocks.exchangeCodeForSession.mockResolvedValueOnce({ error: new Error("expired verifier") });
+      const failed = await GET(request("?code=test-code&next=%2Fjournal%2Fabc%3Fpage%3D2"));
+      expect(failed.headers.get("location")).toBe("/sign-in?next=%2Fjournal%2Fabc%3Fpage%3D2&auth_error=1");
+
+      const cancelled = await GET(request("?next=%2Fsign-in%3Fnext%3D%252Fmy-data"));
+      expect(cancelled.headers.get("location")).toBe("/sign-in?next=%2Fmy-data&auth_error=1");
+
+      mocks.config.value = null;
+      const unconfigured = await GET(request("?code=test-code&next=%2Fjournal"));
+      expect(unconfigured.headers.get("location")).toBe("/?auth_error=1");
+    });
+
     it("uses the first next when the parameter is repeated", async () => {
       const response = await GET(request("?code=test-code&next=//evil.com&next=/chart"));
       expect(response.headers.get("location")).toBe("/");

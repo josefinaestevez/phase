@@ -3,9 +3,10 @@
 import { Suspense, useEffect, useId, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { authCopy } from "@/lib/auth-copy";
 import { journalCopy } from "@/lib/journal-copy";
+import { SIGN_IN_PATH } from "@/lib/private-pages";
 import { profilesCopy } from "@/lib/profiles-copy";
 import { supabaseConfig } from "@/lib/supabase/config";
 import SignInDialog from "./account/SignInDialog";
@@ -28,7 +29,9 @@ function AccountControl() {
   const { language } = useLanguage();
   const copy = authCopy[language];
   const searchParams = useSearchParams();
-  const callbackFailed = searchParams.get("auth_error") === "1";
+  const pathname = usePathname();
+  // The sign-in page shows a failed callback in its own form.
+  const callbackFailed = searchParams.get("auth_error") === "1" && pathname !== SIGN_IN_PATH;
   const recovering = searchParams.get("recover") === "1";
   const [requestedOpen, setRequestedOpen] = useState(false);
   const user = useAuthUser();
