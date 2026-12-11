@@ -23,7 +23,7 @@ test("saves a comparison of two saved people with its summary, then opens and de
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Ada and Leo" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Describe these two charts in plain words" }).click();
+  await page.getByRole("button", { name: "This connection in plain words" }).click();
   await expect(page.getByText(STUB_SUMMARY.headline)).toBeVisible();
   await page.getByRole("button", { name: "Save comparison", exact: true }).click();
   await expect(page.getByText("Comparison saved.")).toBeVisible();

@@ -475,7 +475,7 @@ function SynastryResults({
   onSwap: () => void;
   onRejected: (person: "a" | "b", rejection: Rejection) => void;
 }) {
-  const { language } = usePersonLanguage();
+  const { language, t: base } = usePersonLanguage();
   const forSelf = useContext(ForSelfContext);
   const t = synastryCopy[language];
   type State = SynastryReading | "loading" | "error" | { rejected: "a" | "b"; rejection: Rejection };
@@ -616,22 +616,32 @@ function SynastryResults({
           onSettingsChange={onSettingsChange}
           onSwap={onSwap}
           summary={
+            // Like the other readings: the title row asks for it inside a card, and a footnote below
+            // the charts carries the disclaimer.
             summaryEnabled && (
-              <SummaryOnRequest
-                // Another house system starts over, so the summary always matches the charts shown.
-                key={houseSystem}
-                birthData={a.birthData}
-                body={summaryBody}
-                endpoint="/api/synastry/summary"
-                copy={t.summary}
-                shown={shownSummary}
-                onResolved={(data, summaryLanguage) =>
-                  setSummaries((all) => ({ ...all, [`${summaryLanguage}-${houseSystem}-${forSelf}`]: data }))
-                }
-              />
+              <Card>
+                <SummaryOnRequest
+                  // Another house system starts over, so the summary always matches the charts shown.
+                  key={houseSystem}
+                  birthData={a.birthData}
+                  body={summaryBody}
+                  endpoint="/api/synastry/summary"
+                  copy={t.summary}
+                  shown={shownSummary}
+                  onResolved={(data, summaryLanguage) =>
+                    setSummaries((all) => ({ ...all, [`${summaryLanguage}-${houseSystem}-${forSelf}`]: data }))
+                  }
+                  embedded
+                />
+              </Card>
             )
           }
         />
+      )}
+      {reading && summaryEnabled && shownSummary && (
+        <p className="mt-10 font-sans text-xs text-arcana-muted">
+          * {t.summary.disclaimer} {base.summary.privacy}
+        </p>
       )}
     </section>
   );
@@ -743,8 +753,8 @@ export function SynastryCharts({
           </h3>
           <div className={`${panel} space-y-5`}>
             <p className="font-sans text-xs leading-relaxed text-arcana-muted">{t.housesNote}</p>
-            <HouseList from={a} fromChart={overlay.a} to={b} placed={overlay.aInB} />
-            <HouseList from={b} fromChart={overlay.b} to={a} placed={overlay.bInA} />
+            <HouseList from={a} fromChart={overlay.a} to={b} toChart={overlay.b} placed={overlay.aInB} />
+            <HouseList from={b} fromChart={overlay.b} to={a} toChart={overlay.a} placed={overlay.bInA} />
           </div>
         </section>
 
@@ -807,12 +817,15 @@ function HouseList({
   from,
   fromChart,
   to,
+  toChart,
   placed,
 }: {
   from: { name: string };
   /** The chart the placed planets belong to: without a birth time its Moon is approximate. */
   fromChart: ChartView;
   to: { name: string };
+  /** The chart whose houses these are: without them, the message names what it's missing. */
+  toChart: ChartView;
   placed?: { planet: Planet; house: number }[];
 }) {
   const { copy, language, names } = usePersonLanguage();
@@ -852,7 +865,7 @@ function HouseList({
         </ul>
       ) : (
         <p role="note" className="font-sans text-sm text-arcana-mist">
-          {t.noHouses(to.name)}
+          {t.noHouses(to.name, toChart.birthTimeKnown)}
         </p>
       )}
     </div>

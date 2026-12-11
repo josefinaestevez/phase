@@ -16,10 +16,11 @@ for (const example of [
     themes: ["Attraction", "Communication", "Support", "Friction"],
     aspect: /^(Ana’s \w+) .+ (Leo’s \w+)/,
     anaInLeo: "Ana’s planets in Leo’s houses",
-    leoHouses: "Leo’s houses need a birth time and birthplace.",
+    leoHouses: "Leo’s houses need a birth time.",
     leoInAna: "Leo’s planets in Ana’s houses",
     house: /\d+(st|nd|rd|th) house · /,
-    summaryButton: "Describe these two charts in plain words",
+    summaryButton: "This connection in plain words",
+    footnote: "* Written by an AI, inspired by the two birth charts.",
     swap: "Swap inside and outside",
     change: "Change Ana",
   },
@@ -36,10 +37,11 @@ for (const example of [
     themes: ["Atracción", "Comunicación", "Apoyo", "Fricción"],
     aspect: /^(\S+ de Ana) .+ (\S+ de Leo)/,
     anaInLeo: "Planetas de Ana en las casas de Leo",
-    leoHouses: "Las casas de Leo necesitan una hora y un lugar de nacimiento.",
+    leoHouses: "Las casas de Leo necesitan una hora de nacimiento.",
     leoInAna: "Planetas de Leo en las casas de Ana",
     house: /Casa \d+\.ª · /,
-    summaryButton: "Describir estas dos cartas en palabras sencillas",
+    summaryButton: "Este vínculo en palabras sencillas",
+    footnote: "* Escrito por una IA, inspirado en las dos cartas natales.",
     swap: "Intercambiar dentro y fuera",
     change: "Cambiar Ana",
   },
@@ -71,7 +73,7 @@ for (const example of [
         await expect(page.getByRole("heading", { level: 4, name: theme, exact: true })).toBeVisible();
       }
       await expect(page.getByRole("listitem").filter({ hasText: example.aspect }).first()).toBeVisible();
-      // Leo has no birth time, so no houses of his own; Ana's planets can't be placed in them.
+      // Leo has a birthplace but no birth time, so no houses of his own; Ana's planets can't be placed in them.
       await expect(page.getByRole("heading", { name: example.anaInLeo })).toBeVisible();
       await expect(page.getByText(example.leoHouses)).toBeVisible();
       await expect(page.getByRole("heading", { name: example.leoInAna })).toBeVisible();
@@ -81,6 +83,8 @@ for (const example of [
       expect(summaries.bodies).toHaveLength(0);
       await page.getByRole("button", { name: example.summaryButton }).click();
       await expect(page.getByText(STUB_SUMMARY.headline)).toBeVisible();
+      // As on the other readings, the disclaimer is a footnote below the charts.
+      await expect(page.getByText(example.footnote)).toBeVisible();
       // Strict mode runs the dev effect twice, so count what was asked rather than expecting one.
       expect(summaries.bodies.length).toBeGreaterThan(0);
       const body = summaries.bodies[0] as Record<string, unknown>;
