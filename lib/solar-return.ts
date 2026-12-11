@@ -6,7 +6,7 @@
  * The return moment is found by Newton's method on the Sun's longitude, which moves about one
  * degree a day, so a few steps settle it to well under a second.
  */
-import type { BirthData, NatalChart } from "@/types";
+import type { BirthData, NatalChart, SolarReturnComparison } from "@/types";
 import { PLANET_TO_BODY, buildBirthDate, getEclipticLongitude } from "@/lib/transits/ephemeris-provider";
 import { usableTimezone } from "@/lib/geo/timezone";
 import { castChart } from "@/lib/natal/chart";
@@ -58,6 +58,11 @@ export interface SolarReturn {
   chart: NatalChart;
   /** True when the birth time is unknown, so the natal Sun, and the moment, are only close. */
   approximate: boolean;
+}
+
+/** What /api/solar-return answers: the return and how it compares with the birth chart. */
+export interface SolarReturnReading extends SolarReturn {
+  comparison: SolarReturnComparison;
 }
 
 /**

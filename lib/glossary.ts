@@ -44,6 +44,7 @@ export type GlossaryTerm =
   | "natal vs transit"
   | "birth time accuracy"
   | "solar return"
+  | "bi-wheel"
   | "synastry";
 
 export interface GlossaryText {
@@ -851,14 +852,33 @@ export const GLOSSARY: Record<GlossaryTerm, GlossaryEntry> = {
       definition:
         "A chart cast for the moment each year when the Sun returns to its exact place at your birth, around your birthday.",
       why: "Astrologers read it as the tone of the year ahead, from one birthday to the next.",
-      where: "Not in Phase yet; it’s planned for a future update.",
+      where:
+        "On the Solar return page: the year’s chart, read against your birth chart, for any year and wherever you spend your birthday.",
     },
     es: {
       name: "Revolución solar",
       definition:
         "Una carta calculada para el momento en que el Sol vuelve cada año a su posición exacta de tu nacimiento, cerca de tu cumpleaños.",
       why: "Se lee como el tono del año que empieza, de un cumpleaños al siguiente.",
-      where: "Todavía no está en Phase; está prevista para una próxima actualización.",
+      where:
+        "En la página de revolución solar: la carta del año, leída frente a tu carta natal, para cualquier año y dondequiera que pases tu cumpleaños.",
+    },
+  },
+  "bi-wheel": {
+    group: "techniques",
+    en: {
+      name: "Bi-wheel",
+      definition:
+        "Two charts drawn on one wheel: one inside, the other in an outer ring, so their planets line up by degree.",
+      why: "It shows at a glance where one chart falls in the other’s houses, and which planets face each other across the two.",
+      where: "On the Solar return page: your birth chart inside, the solar return outside.",
+    },
+    es: {
+      name: "Rueda doble",
+      definition:
+        "Dos cartas dibujadas en una misma rueda: una dentro y la otra en un anillo exterior, de modo que sus planetas coinciden por grado.",
+      why: "Muestra de un vistazo en qué casas de una carta cae la otra y qué planetas se miran entre ambas.",
+      where: "En la página de revolución solar: tu carta natal dentro y la revolución solar fuera.",
     },
   },
   synastry: {

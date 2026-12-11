@@ -62,6 +62,16 @@ describe("POST /api/solar-return", () => {
     expect(data.chart.houses.placidus.cusps).toHaveLength(12);
   });
 
+  it("compares the return with the birth chart", async () => {
+    const { data } = await (await post({ ...valid, year: 2026 })).json();
+    expect(data.comparison.natal.calculatedFor).toBe("1990-06-15T11:15:00.000Z");
+    expect(data.comparison.natal.houses.placidus.cusps).toHaveLength(12);
+    expect(data.comparison.aspects.length).toBeGreaterThan(0);
+    expect(data.comparison.aspects[0]).toEqual(
+      expect.objectContaining({ returnPlanet: expect.any(String), natalPlanet: expect.any(String) })
+    );
+  });
+
   it("casts the chart for the place given, and defaults the year", async () => {
     const res = await post({ ...valid, returnLat: 40.4168, returnLon: -3.7038 });
     const { data } = await res.json();

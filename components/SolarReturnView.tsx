@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useContext, useEffect, useId, useMemo, useState } from "react";
-import { Button, Card, inputVariants } from "@josefinaestevez/ui";
+import { Button, Card, Disclosure, cardVariants, inputVariants } from "@josefinaestevez/ui";
+import ApproximateMark from "@/components/ApproximateMark";
+import BiWheel from "@/components/BiWheel";
 import type { GeocodeResult } from "@/app/api/geocode/route";
 import type { SolarReturnResponse } from "@/app/api/solar-return/route";
 import ChartWheel from "@/components/ChartWheel";
@@ -19,14 +21,18 @@ import PlaceSearch from "@/components/PlaceSearch";
 import SummaryOnRequest from "@/components/SummaryOnRequest";
 import { birthDetailsKey, summaryFor, type SolarReturnSnapshot } from "@/lib/journal";
 import type { Language } from "@/lib/language";
+import { chartApproximate } from "@/lib/explain-sections";
+import { houseTheme, ordinal } from "@/lib/natal/interpretations";
 import { chartView } from "@/lib/natal/view";
+import { ASPECT_COLORS, ASPECT_SYMBOLS, PLANET_SYMBOLS } from "@/lib/symbols";
 import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
 import { findSavedReturn, type SavedReturn } from "@/lib/readings/requests";
 import { formatReturnMoment, returnYears, solarReturnRequest } from "@/lib/readings/solar-return";
 import { solarReturnCopy } from "@/lib/solar-return-copy";
 import type { SummaryResponse } from "@/lib/schemas";
-import type { SolarReturn } from "@/lib/solar-return";
-import type { BirthData, ChartSettings } from "@/types";
+import type { SolarReturn, SolarReturnReading } from "@/lib/solar-return";
+import { returnOverlay } from "@/lib/solar-return-overlay";
+import type { BirthData, ChartSettings, ChartView, CrossAspect, SolarReturnComparison } from "@/types";
 
 /**
  * The solar return on screen, with the place it was cast for (null: the birthplace) and the summary
@@ -44,6 +50,9 @@ export type ShownReturn = {
 const textAction =
   "inline-flex min-h-11 cursor-pointer items-center rounded-sm font-sans text-sm text-arcana-accent underline-offset-4 hover:underline focus-ring";
 const label = "font-sans text-xs font-medium uppercase tracking-widest text-arcana-muted";
+const sectionTitle = "mb-3 font-sans text-xs font-medium uppercase tracking-widest text-arcana-muted";
+const groupTitle = "font-serif text-xl text-arcana-parchment";
+const panel = cardVariants({ variant: "muted", className: "px-5 py-4 sm:px-5 sm:py-4" });
 
 /**
  * The solar return for the submitted birth details: the chart for the moment the Sun returns to its
@@ -74,7 +83,7 @@ export default function SolarReturnView({
   const t = solarReturnCopy[language];
   const summaryCopy = forSelf ? t.summary : t.summary.other;
   const yearId = useId();
-  const [state, setState] = useState<SolarReturn | "loading" | "error">("loading");
+  const [state, setState] = useState<SolarReturnReading | "loading" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
   // What the journal holds for a return, and for which account and return that was asked.
   const [lookup, setLookup] = useState<{
@@ -143,7 +152,7 @@ export default function SolarReturnView({
     };
   }, [owner, state, birthData, place]);
   // The return last seen signed out: signing in leaves it on screen, with any summary being written.
-  const [guestReturn, setGuestReturn] = useState<SolarReturn>();
+  const [guestReturn, setGuestReturn] = useState<SolarReturnReading>();
   if (!owner && typeof state === "object" && guestReturn !== state) setGuestReturn(state);
   // Otherwise shown only once the journal has answered, so neither Save nor the summary button offers what it has.
   const looked = lookup && lookup.owner === owner && lookup.solarReturn === state ? lookup : undefined;
@@ -301,7 +310,12 @@ export default function SolarReturnView({
         )}
 
         {typeof shown === "object" && (
-          <SolarReturnChart solarReturn={shown} settings={settings} onSettingsChange={onSettingsChange} />
+          <SolarReturnChart
+            solarReturn={shown}
+            comparison={shown.comparison}
+            settings={settings}
+            onSettingsChange={onSettingsChange}
+          />
         )}
 
         {typeof shown === "object" && summaryEnabled && shownSummary && (
@@ -344,19 +358,29 @@ function ReturnSummary({
   );
 }
 
-/** A solar return on screen, or opened from the journal: its moment, wheel and positions. */
+/**
+ * A solar return on screen, or opened from the journal: its moment, wheel and positions. With the
+ * comparison (on screen; the journal keeps no birth details) a switch also shows it against the
+ * birth chart, one wheel at a time.
+ */
 export function SolarReturnChart({
   solarReturn,
+  comparison,
   settings,
   onSettingsChange,
 }: {
   solarReturn: SolarReturn;
+  comparison?: SolarReturnComparison;
   settings: ChartSettings;
   onSettingsChange: (settings: ChartSettings) => void;
 }) {
   const { language, locale, t: base } = usePersonLanguage();
+  const forSelf = useContext(ForSelfContext);
   const t = solarReturnCopy[language];
   const chart = useMemo(() => chartView(solarReturn.chart, settings), [solarReturn, settings]);
+  // Kept across years and places, so the reader can compare them in the view they chose.
+  const [mode, setMode] = useState<"year" | "compare">("year");
+  const comparing = Boolean(comparison) && mode === "compare";
   return (
     <ChartExplainContext.Provider value={false}>
       <div className="space-y-10">
@@ -377,12 +401,36 @@ export function SolarReturnChart({
           )}
         </div>
 
-        <figure>
-          <ChartWheel chart={chart} label={chart.houses ? t.wheelLabel : t.wheelLabelNoHouses} />
-          <figcaption className="mt-3 text-center font-sans text-xs text-arcana-muted">
-            {chart.angles ? base.chart.wheelLegend : base.chart.wheelLegendNoHouses}
-          </figcaption>
-        </figure>
+        {comparison && (
+          <div
+            role="group"
+            aria-label={t.compare.view}
+            className="mx-auto grid max-w-md grid-cols-2 rounded-xl border border-arcana-accent/20"
+          >
+            {(["year", "compare"] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={mode === option}
+                onClick={() => setMode(option)}
+                className="min-h-11 cursor-pointer px-2 py-2 font-sans text-xs font-medium uppercase tracking-wide text-arcana-mist first:rounded-l-[11px] last:rounded-r-[11px] hover:text-arcana-parchment focus-ring focus-visible:z-10 aria-pressed:bg-arcana-accent/15 aria-pressed:text-arcana-accent"
+              >
+                {option === "year" ? t.compare.thisYear : t.compare.against(forSelf)}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {comparing && comparison ? (
+          <AgainstBirthChart chart={chart} comparison={comparison} settings={settings} />
+        ) : (
+          <figure>
+            <ChartWheel chart={chart} label={chart.houses ? t.wheelLabel : t.wheelLabelNoHouses} />
+            <figcaption className="mt-3 text-center font-sans text-xs text-arcana-muted">
+              {chart.angles ? base.chart.wheelLegend : base.chart.wheelLegendNoHouses}
+            </figcaption>
+          </figure>
+        )}
 
         <ChartSettingsPanel
           settings={settings}
@@ -390,19 +438,189 @@ export function SolarReturnChart({
           hasHouses={Boolean(chart.houses)}
           idPrefix="solar-return"
         />
-        {!chart.houses && (
-          <p
-            role="note"
-            className="rounded-lg border border-arcana-accent/20 bg-arcana-accent/5 px-4 py-3 font-sans text-xs leading-relaxed text-arcana-parchment/80"
-          >
-            {t.noHouses}
-          </p>
+        {!comparing && (
+          <>
+            {!chart.houses && (
+              <p
+                role="note"
+                className="rounded-lg border border-arcana-accent/20 bg-arcana-accent/5 px-4 py-3 font-sans text-xs leading-relaxed text-arcana-parchment/80"
+              >
+                {t.noHouses}
+              </p>
+            )}
+            <Planets chart={chart} idPrefix="solar-return" />
+            {chart.angles && chart.houses && <AnglesAndHouses chart={chart} idPrefix="solar-return" />}
+            <Aspects chart={chart} idPrefix="solar-return" />
+          </>
         )}
-        <Planets chart={chart} idPrefix="solar-return" />
-        {chart.angles && chart.houses && <AnglesAndHouses chart={chart} idPrefix="solar-return" />}
-        <Aspects chart={chart} idPrefix="solar-return" />
         <Terms />
       </div>
     </ChartExplainContext.Provider>
+  );
+}
+
+/** How many of the tightest aspects the highlights show; the rest are folded below. */
+const HIGHLIGHT_ASPECTS = 3;
+
+/**
+ * The return read against the birth chart (#22): the two-chart wheel, then the highlights (the
+ * year's focus, where its Ascendant falls and the tightest aspects), the year grouped by birth
+ * house, and every aspect folded away.
+ */
+function AgainstBirthChart({
+  chart,
+  comparison,
+  settings,
+}: {
+  chart: ChartView;
+  comparison: SolarReturnComparison;
+  settings: ChartSettings;
+}) {
+  const { copy, language, names, t: base } = usePersonLanguage();
+  const forSelf = useContext(ForSelfContext);
+  const t = solarReturnCopy[language].compare;
+  const overlay = useMemo(() => returnOverlay(chart, comparison, settings), [chart, comparison, settings]);
+  const { natal } = overlay;
+  const theme = (n: number) => houseTheme(n, language, forSelf);
+
+  // The year's angles and planets by the birth house they fall in, in house order.
+  const byHouse = useMemo(() => {
+    if (!overlay.planetsInNatal) return null;
+    const groups = new Map<number, string[]>();
+    const add = (house: number, label: string) => groups.set(house, [...(groups.get(house) ?? []), label]);
+    if (overlay.anglesInNatal) {
+      add(overlay.anglesInNatal.ascendant, t.ascendant);
+      add(overlay.anglesInNatal.midheaven, t.midheaven);
+    }
+    for (const { planet, house } of overlay.planetsInNatal) add(house, names(planet));
+    return [...groups.entries()].sort(([a], [b]) => a - b);
+  }, [overlay, names, t]);
+
+  return (
+    <section aria-labelledby="solar-return-compare" className="space-y-8">
+      <div>
+        <h2 id="solar-return-compare" className={groupTitle}>
+          {t.title}
+        </h2>
+        <p className="mt-2 font-sans text-sm leading-relaxed text-arcana-mist">{t.intro(forSelf)}</p>
+      </div>
+
+      <figure>
+        <BiWheel natal={natal} solarReturn={chart} aspects={overlay.aspects} label={t.wheelLabel} />
+        <figcaption className="mt-3 text-center font-sans text-xs text-arcana-muted">
+          {natal.angles ? t.wheelLegend : chart.angles ? t.wheelLegendReturnAngles : t.wheelLegendNoHouses}
+        </figcaption>
+      </figure>
+
+      <section aria-labelledby="solar-return-highlights">
+        <h3 id="solar-return-highlights" className={sectionTitle}>
+          {t.highlights}
+        </h3>
+        <div className={`${panel} space-y-4 font-sans text-sm leading-relaxed text-arcana-parchment/90`}>
+          {overlay.focusHouse && (
+            <p>
+              <span className="mr-1.5 text-arcana-accent" aria-hidden>
+                {PLANET_SYMBOLS.Sun}
+              </span>
+              {t.focusText(ordinal(overlay.focusHouse, language), theme(overlay.focusHouse))}
+              {!chart.birthTimeKnown && (
+                <>
+                  {" "}
+                  <ApproximateMark />
+                  <span className="mt-1 block text-xs text-arcana-muted">{t.focusApproximate}</span>
+                </>
+              )}
+            </p>
+          )}
+          {overlay.anglesInNatal && (
+            <p>
+              <span className="mr-1.5 font-medium text-arcana-accent" aria-hidden>
+                AC
+              </span>
+              {t.ascendantIn(
+                ordinal(overlay.anglesInNatal.ascendant, language),
+                theme(overlay.anglesInNatal.ascendant)
+              )}
+            </p>
+          )}
+          <div>
+            <h4 className="mb-1 text-xs text-arcana-muted">{t.tightest}</h4>
+            {overlay.aspects.length === 0 ? (
+              <p className="text-arcana-mist">{t.noAspects}</p>
+            ) : (
+              <CrossAspectList aspects={overlay.aspects.slice(0, HIGHLIGHT_ASPECTS)} natal={natal} />
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="solar-return-natal-houses">
+        <h3 id="solar-return-natal-houses" className={sectionTitle}>
+          {t.inNatalHouses}
+        </h3>
+        <div className={panel}>
+          {byHouse ? (
+            <>
+              <p className="mb-2 font-sans text-xs leading-relaxed text-arcana-muted">
+                {t.inNatalHousesNote}
+                {natal.houses?.fallback &&
+                  ` ${base.chart.fallbackNote.replace("{system}", base.chart.houseSystems[natal.houses.requested].label)}`}
+              </p>
+              <ul className="divide-y divide-arcana-accent/10 font-sans text-sm">
+                {byHouse.map(([house, bodies]) => (
+                  <li key={house} className="py-2">
+                    <span className="text-arcana-mist">{copy.houseLabel(ordinal(house, language))}</span>
+                    <span className="text-arcana-parchment/90"> · {bodies.join(", ")}</span>
+                    <span className="block text-xs text-arcana-muted">{theme(house)}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p role="note" className="font-sans text-sm leading-relaxed text-arcana-mist">
+              {t.noNatalHouses}
+            </p>
+          )}
+        </div>
+      </section>
+
+      {overlay.aspects.length > 0 && (
+        <Disclosure variant="card" summary={t.allAspects(overlay.aspects.length)}>
+          <CrossAspectList aspects={overlay.aspects} natal={natal} />
+          <p className="mt-3 font-sans text-xs text-arcana-muted">{t.aspectsNote}</p>
+        </Disclosure>
+      )}
+    </section>
+  );
+}
+
+/** Aspects from the year's planets to the birth planets, with their orbs. */
+function CrossAspectList({ aspects, natal }: { aspects: CrossAspect[]; natal: ChartView }) {
+  const { language, locale, names, t: base } = usePersonLanguage();
+  const t = solarReturnCopy[language].compare;
+  return (
+    <ul className="divide-y divide-arcana-accent/10">
+      {aspects.map(({ id, returnPlanet, natalPlanet, aspect }) => (
+        <li key={id} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2 font-sans text-sm">
+          <span className="text-arcana-parchment/90">
+            {t.returnPlanet(names(returnPlanet))}{" "}
+            <span className={ASPECT_COLORS[aspect.type]}>
+              <span aria-hidden>{ASPECT_SYMBOLS[aspect.type]} </span>
+              {names(aspect.type)}
+            </span>{" "}
+            {t.natalPlanet(names(natalPlanet))}
+            {chartApproximate(natal, returnPlanet, natalPlanet) && (
+              <>
+                {" "}
+                <ApproximateMark />
+              </>
+            )}
+          </span>
+          <span className="text-xs text-arcana-muted">
+            {aspect.orb.toLocaleString(locale)}° {base.terms.orb}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

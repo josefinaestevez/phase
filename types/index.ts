@@ -183,3 +183,20 @@ export interface ChartResponse {
   field?: TransitInputField;
   birthDateError?: BirthDateRangeError;
 }
+
+// ── Solar return against the birth chart ─────────────────────────────────────
+
+/** An aspect from a solar return planet to a birth chart planet. */
+export interface CrossAspect {
+  id: string;
+  returnPlanet: Planet;
+  natalPlanet: Planet;
+  aspect: Aspect;
+}
+
+/** What a solar return is compared with: the birth chart (every house system) and the cross-aspects. */
+export interface SolarReturnComparison {
+  natal: NatalChart;
+  /** Return planets to natal planets, tightest first; the Sun to itself is left out (always exact). */
+  aspects: CrossAspect[];
+}

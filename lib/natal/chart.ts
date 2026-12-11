@@ -51,12 +51,19 @@ export function isRetrograde(planet: Planet, date: Date): boolean {
   return motion < 0;
 }
 
-/** The aspect between two natal planets, using the birth chart orbs, or null. */
-export function findNatalAspect(a: { planet: Planet; longitude: number }, b: { planet: Planet; longitude: number }) {
+/**
+ * The aspect between two planets, or null: with the birth chart orbs by default, or others (a
+ * solar return against the birth chart uses tighter ones, see lib/natal/orbs.ts).
+ */
+export function findNatalAspect(
+  a: { planet: Planet; longitude: number },
+  b: { planet: Planet; longitude: number },
+  orbFor: (type: AspectType, a: Planet, b: Planet) => number = natalOrb
+) {
   const diff = getAngularDifference(a.longitude, b.longitude);
   for (const [type, angle] of Object.entries(NATAL_ASPECT_ANGLES) as [AspectType, number][]) {
     const orb = Math.abs(diff - angle);
-    if (orb <= natalOrb(type, a.planet, b.planet)) {
+    if (orb <= orbFor(type, a.planet, b.planet)) {
       return { type, orb: Math.round(orb * 10) / 10 };
     }
   }
