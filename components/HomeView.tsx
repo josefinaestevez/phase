@@ -6,15 +6,16 @@ import { useId } from "react";
 import AccountMenu from "@/components/AccountMenu";
 import { useLanguage } from "@/components/LanguageProvider";
 import { supabaseConfig } from "@/lib/supabase/config";
+import { ASPECT_SYMBOLS, PLANET_SYMBOLS } from "@/lib/symbols";
 
 type ReadingKey = "transits" | "chart" | "solarReturn" | "synastry";
 
 /** The four readings, in the order the home page offers them; transits, the daily one, first. */
 const READINGS: { key: ReadingKey; path: string; glyph: string }[] = [
-  { key: "transits", path: "/transits", glyph: "☽" },
+  { key: "transits", path: "/transits", glyph: PLANET_SYMBOLS.Moon },
   { key: "chart", path: "/chart", glyph: "✦" },
-  { key: "solarReturn", path: "/solar-return", glyph: "☉" },
-  { key: "synastry", path: "/synastry", glyph: "⚭" },
+  { key: "solarReturn", path: "/solar-return", glyph: PLANET_SYMBOLS.Sun },
+  { key: "synastry", path: "/synastry", glyph: ASPECT_SYMBOLS.conjunction },
 ];
 
 export default function HomeView() {

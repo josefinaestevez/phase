@@ -46,6 +46,18 @@ test("a guest's journal link on the home page leads through sign-in to the journ
   await expectUnchanged(() => db.readings(), []);
 });
 
+test("a Spanish guest's journal link on the home page keeps Spanish through sign-in", async ({ page, db, account }) => {
+  await page.goto("/es");
+  await page.getByRole("link", { name: "Abrir mi diario", exact: true }).click();
+  await expect(page).toHaveURL(`/sign-in?next=${encodeURIComponent("/journal")}`);
+  await expect(page.getByRole("heading", { level: 1, name: "Qué bueno verte de nuevo" })).toBeVisible();
+
+  await signInOnPage(page, account, { email: "Correo electrónico", password: "Contraseña", signIn: "Iniciar sesión" });
+  await expect(page).toHaveURL("/journal");
+  await expect(page.getByRole("heading", { level: 1, name: "Mi diario" })).toBeVisible();
+  await expectUnchanged(() => db.readings(), []);
+});
+
 test("the redirect and the sign-in page keep the reader's Spanish", async ({ page, db, account }) => {
   await page.context().addCookies([{ name: LANGUAGE_COOKIE, value: "es", url: test.info().project.use.baseURL! }]);
 
