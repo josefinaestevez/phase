@@ -7,12 +7,14 @@ import { useLanguage } from "@/components/LanguageProvider";
 import SiteHeader from "@/components/SiteHeader";
 import { useAuthUser } from "@/components/useAuthUser";
 import { authCopy } from "@/lib/auth-copy";
+import { signInHref } from "@/lib/private-pages";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
 import { sessionState } from "@/lib/supabase/session-state";
 
 /**
  * The sign-in page: the sign-in window's form on a page of its own. Signing in here, or from the header, takes
- * the reader to `returnTo`; Google and the sign-up confirmation link come back to it through the auth callback.
+ * the reader to `returnTo`. Google and the sign-up confirmation link come back to this page through the auth callback,
+ * which passes a success on to `returnTo` (proxy.ts) and shows a failure here.
  */
 export default function SignInView({ returnTo, callbackFailed }: { returnTo: string; callbackFailed: boolean }) {
   const { language } = useLanguage();
@@ -33,12 +35,14 @@ export default function SignInView({ returnTo, callbackFailed }: { returnTo: str
       .getUser()
       .then(({ data, error }) => {
         if (cancelled) return;
-        const state = sessionState({ user: data.user, error });
-        if (state === "signedIn") router.replace(returnTo);
-        // Refused: forget the session here, so the form shows. An outage leaves it as it is.
-        else if (state === "signedOut") void client.auth.signOut({ scope: "local" });
+        // Refused: forget the session here, so the form shows. Accepted, or Auth can't tell (an outage), on to
+        // the page, which copes with an outage itself.
+        if (sessionState({ user: data.user, error }) === "signedOut") void client.auth.signOut({ scope: "local" });
+        else router.replace(returnTo);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled) router.replace(returnTo);
+      });
     return () => {
       cancelled = true;
     };
@@ -57,7 +61,7 @@ export default function SignInView({ returnTo, callbackFailed }: { returnTo: str
             mode={mode}
             onModeChange={setMode}
             callbackFailed={callbackFailed}
-            returnTo={returnTo}
+            returnTo={signInHref(returnTo)}
             onSignedIn={() => {}}
           />
         ) : (

@@ -92,6 +92,38 @@ describe("proxy: private pages", () => {
     expect(response.headers.get("x-middleware-next")).toBe("1");
   });
 
+  it("lets the page decide when Auth doesn't answer in time", async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.getUser.mockReturnValue(new Promise(() => {}));
+      const pending = proxy(request("/journal"));
+      await vi.advanceTimersByTimeAsync(3000);
+      const response = await pending;
+      expect(response.headers.get("location")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("guards a percent-encoded private address too", async () => {
+    mocks.getUser.mockResolvedValue(signedOut);
+    const response = await proxy(request("/journa%6C"));
+    expect(new URL(response.headers.get("location")!).searchParams.get("next")).toBe("/journal");
+  });
+
+  it("lets the page render with the refreshed session", async () => {
+    mocks.createServerClient.mockImplementation((_url, _key, { cookies }) => ({
+      auth: {
+        async getUser() {
+          cookies.setAll([{ name: "sb-test-auth-token", value: "fresh", options: { path: "/" } }], {});
+          return signedIn;
+        },
+      },
+    }));
+    const response = await proxy(request("/my-data", { cookie: "sb-test-auth-token=stale; other=1" }));
+    expect(response.headers.get("x-middleware-request-cookie")).toContain("sb-test-auth-token=fresh");
+  });
+
   it("lets the page decide when the Auth client throws", async () => {
     mocks.getUser.mockRejectedValue(new Error("network"));
     const response = await proxy(request("/my-data"));

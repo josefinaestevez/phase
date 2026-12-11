@@ -71,6 +71,11 @@ export async function proxy(request: NextRequest) {
     if (route.language) headers.set(LANGUAGE_HEADER, route.language);
     const session = checksSession(request) ? await readSession(request) : null;
     const redirect = session && sessionRedirect(request, session.state);
+    // The page renders with the refreshed session too, so nothing on the server reuses a rotated refresh token.
+    if (session?.cookies.length) {
+      for (const { name, value } of session.cookies) request.cookies.set(name, value);
+      headers.set("cookie", request.headers.get("cookie") ?? "");
+    }
     const response = redirect
       ? NextResponse.redirect(new URL(redirect, request.url), 307)
       : NextResponse.next({ request: { headers } });
@@ -96,9 +101,20 @@ export async function proxy(request: NextRequest) {
 
 /** Page loads of the private pages and the sign-in page; server actions and other methods are left alone. */
 function checksSession(request: NextRequest): boolean {
-  const { pathname } = request.nextUrl;
+  const pathname = decodedPath(request);
   if (request.method !== "GET" && request.method !== "HEAD") return false;
   return supabaseConfig !== null && (isPrivatePage(pathname) || pathname === SIGN_IN_PATH);
+}
+
+const AUTH_DEADLINE_MS = 2500;
+
+/** The path as the router matches it: `/journa%6C` is `/journal`. */
+function decodedPath(request: NextRequest): string {
+  try {
+    return decodeURIComponent(request.nextUrl.pathname);
+  } catch {
+    return request.nextUrl.pathname;
+  }
 }
 
 type SessionCookie = { name: string; value: string } & Record<string, unknown>;
@@ -122,8 +138,12 @@ async function readSession(request: NextRequest) {
   });
   let state: SessionState;
   try {
-    const { data, error } = await supabase.auth.getUser();
-    state = sessionState({ user: data.user, error });
+    // A stalled Auth must not stall the page: past the deadline, the page decides.
+    const answer = await Promise.race([
+      supabase.auth.getUser(),
+      new Promise<null>((resolve) => setTimeout(resolve, AUTH_DEADLINE_MS, null)),
+    ]);
+    state = answer ? sessionState({ user: answer.data.user, error: answer.error }) : "unknown";
   } catch {
     state = "unknown";
   }
@@ -136,7 +156,8 @@ async function readSession(request: NextRequest) {
  * to it. Otherwise null.
  */
 function sessionRedirect(request: NextRequest, state: SessionState): string | null {
-  const { pathname, search, searchParams } = request.nextUrl;
+  const { search, searchParams } = request.nextUrl;
+  const pathname = decodedPath(request);
   if (state === "signedOut" && isPrivatePage(pathname)) return signInHref(`${pathname}${search}`);
   if (state === "signedIn" && pathname === SIGN_IN_PATH) return signInReturnPath(searchParams.get(NEXT_PARAM));
   return null;

@@ -20,11 +20,7 @@ export default async function SignInPage({
   // Without the Supabase settings there is nothing to sign in to.
   if (!supabaseConfig) redirect("/");
   const params = await searchParams;
-  const next = params[NEXT_PARAM];
-  return (
-    <SignInView
-      returnTo={signInReturnPath(typeof next === "string" ? next : null)}
-      callbackFailed={params.auth_error === "1"}
-    />
-  );
+  // The first of a repeated parameter, as URLSearchParams.get reads it in proxy.ts and the auth callback.
+  const first = (name: string) => [params[name]].flat()[0] ?? null;
+  return <SignInView returnTo={signInReturnPath(first(NEXT_PARAM))} callbackFailed={first("auth_error") === "1"} />;
 }
