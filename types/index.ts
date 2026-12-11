@@ -200,3 +200,27 @@ export interface SolarReturnComparison {
   /** Return planets to natal planets, tightest first; the Sun to itself is left out (always exact). */
   aspects: CrossAspect[];
 }
+
+// ── Synastry: two birth charts compared ──────────────────────────────────────
+
+/** The theme a synastry aspect is read under, as the page groups them (lib/synastry.ts). */
+export type SynastryTheme = "attraction" | "communication" | "support" | "friction";
+
+/** An aspect from a planet of the first person's chart to a planet of the second's. */
+export interface SynastryAspect {
+  id: string;
+  /** The first person's planet. */
+  planetA: Planet;
+  /** The second person's planet. */
+  planetB: Planet;
+  aspect: Aspect;
+  theme: SynastryTheme;
+}
+
+/** What /api/synastry returns: both birth charts (every house system) and the aspects between them. */
+export interface SynastryReading {
+  a: NatalChart;
+  b: NatalChart;
+  /** Tightest first. */
+  aspects: SynastryAspect[];
+}

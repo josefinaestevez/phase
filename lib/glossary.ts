@@ -871,14 +871,16 @@ export const GLOSSARY: Record<GlossaryTerm, GlossaryEntry> = {
       definition:
         "Two charts drawn on one wheel: one inside, the other in an outer ring, so their planets line up by degree.",
       why: "It shows at a glance where one chart falls in the other’s houses, and which planets face each other across the two.",
-      where: "On the Solar return page: your birth chart inside, the solar return outside.",
+      where:
+        "On the Solar return page, your birth chart inside and the solar return outside; on the Synastry page, one person’s chart inside and the other’s outside.",
     },
     es: {
       name: "Rueda doble",
       definition:
         "Dos cartas dibujadas en una misma rueda: una dentro y la otra en un anillo exterior, de modo que sus planetas coinciden por grado.",
       why: "Muestra de un vistazo en qué casas de una carta cae la otra y qué planetas se miran entre ambas.",
-      where: "En la página de revolución solar: tu carta natal dentro y la revolución solar fuera.",
+      where:
+        "En la página de revolución solar, tu carta natal dentro y la revolución solar fuera; en la de sinastría, la carta de una persona dentro y la de la otra fuera.",
     },
   },
   synastry: {
@@ -888,7 +890,7 @@ export const GLOSSARY: Record<GlossaryTerm, GlossaryEntry> = {
       definition: "Comparing two birth charts to see the aspects one person’s planets make to the other’s.",
       why: "It describes the dynamics of a relationship, romantic or not: where it flows easily and where it rubs.",
       where:
-        "Not in Phase yet, though you can already save other people’s details and open their birth charts to compare by eye.",
+        "On the Synastry page: two birth charts on one wheel, with the aspects between them grouped by theme and each person’s planets in the other’s houses.",
     },
     es: {
       name: "Sinastría",
@@ -896,7 +898,7 @@ export const GLOSSARY: Record<GlossaryTerm, GlossaryEntry> = {
         "La comparación de dos cartas natales para ver qué aspectos forman los planetas de una persona con los de la otra.",
       why: "Describe la dinámica de un vínculo, sea o no de pareja: dónde fluye con facilidad y dónde hay roces.",
       where:
-        "Todavía no está en Phase, aunque ya puedes guardar los datos de otras personas y abrir sus cartas natales para compararlas a simple vista.",
+        "En la página de sinastría: dos cartas natales en una misma rueda, con los aspectos entre ellas agrupados por tema y los planetas de cada persona en las casas de la otra.",
     },
   },
 };

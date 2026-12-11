@@ -18,7 +18,8 @@ An astrology-based reflection app: today's planetary transits against your birth
 - **Birth chart** (`/chart`): SVG wheel, planets, lunar nodes, Ascendant and Midheaven, houses in six systems and natal aspects.
 - **What this means**: every section opens a static explanation built from the glossary, then a short AI paragraph.
 - **Solar return** (`/solar-return`): the chart for the exact moment the Sun returns to its natal longitude in a year you pick, cast for the birthplace or another place, read against the birth chart first (a bi-wheel, the year's focus, where the return's angles and planets fall in the birth houses, and its aspects to the birth planets), then its own wheel, planets, houses and aspects. Signed-in readers can save a return to the journal (each year and place is its own entry, dated by its return moment, so a future year sorts first), with the summary they asked for, and are asked before leaving one unsaved.
-- **Plain-words overview**: an AI summary of the day, of the chart, or of a solar return year, only when you ask for it. A saved person’s chart summary is kept with their details, until those change.
+- **Synastry** (`/synastry`): two birth charts compared, for saved people or details typed in. One bi-wheel (the first person inside), the aspects between the two charts grouped by theme (attraction, communication, support, friction), tightest first, and each person's planets in the other's houses. Nothing is stored: the details are used only for the comparison.
+- **Plain-words overview**: an AI summary of the day, of the chart, of a solar return year or of a synastry, only when you ask for it. A saved person’s chart summary is kept with their details, until those change.
 - **A question for today**: a curated reflection question (English and Spanish, no AI) chosen from your strongest transit; not shown on someone else's reading.
 - **Glossary** (`/glossary`) and **feedback** form (`/feedback`).
 - **Optional accounts**: save birth details for yourself and others, keep transit readings and solar returns in **My journal** (`/journal`), and see, edit or delete what's stored in **My data** (`/my-data`). Opening either signed out leads to a sign-in page (`/sign-in`) that comes back to the page after signing in.
@@ -123,7 +124,7 @@ It reads one secret from the Production environment (**Settings → Environments
 ## Project structure
 
 ```
-app/                 routes; (readings)/ holds /transits, /chart and /solar-return, api/ the route handlers
+app/                 routes; (readings)/ holds /transits, /chart and /solar-return, synastry/ the Synastry page, api/ the route handlers
 proxy.ts             serves /es addresses from the same routes, in Spanish (lib/language-routing.ts), sets each page's nonce CSP, and sends signed-out visitors of private pages to sign in (lib/private-pages.ts)
 components/          React components and hooks; readings/ and account/ for those screens
 lib/                 pure logic and copy

@@ -540,7 +540,17 @@ function AgainstBirthChart({
       </div>
 
       <figure>
-        <BiWheel natal={natal} solarReturn={chart} aspects={overlay.aspects} label={t.wheelLabel} />
+        <BiWheel
+          inner={natal}
+          outer={chart}
+          aspects={overlay.aspects.map(({ id, returnPlanet, natalPlanet, aspect }) => ({
+            id,
+            outer: returnPlanet,
+            inner: natalPlanet,
+            aspect,
+          }))}
+          label={t.wheelLabel}
+        />
         <figcaption className="mt-3 text-center font-sans text-xs text-arcana-muted">
           {natal.angles ? t.wheelLegend : chart.angles ? t.wheelLegendReturnAngles : t.wheelLegendNoHouses}
         </figcaption>

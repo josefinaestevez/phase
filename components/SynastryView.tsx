@@ -1,0 +1,667 @@
+"use client";
+
+import { useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
+import { Button, Card, TextField, cardVariants, inputVariants } from "@josefinaestevez/ui";
+import type { SynastryResponse } from "@/app/api/synastry/route";
+import ApproximateMark from "@/components/ApproximateMark";
+import BiWheel from "@/components/BiWheel";
+import BirthForm from "@/components/BirthForm";
+import { ForSelfContext, usePersonLanguage } from "@/components/ForSelf";
+import { useLanguage } from "@/components/LanguageProvider";
+import LoadingSpinner from "@/components/LoadingSpinner";
+import { ChartExplainContext, ChartSettingsPanel, Terms } from "@/components/NatalChartView";
+import SiteHeader from "@/components/SiteHeader";
+import SummaryOnRequest from "@/components/SummaryOnRequest";
+import { useAuthUser } from "@/components/useAuthUser";
+import { useProfiles } from "@/components/useProfiles";
+import type { BirthDateRangeError } from "@/lib/birth-date";
+import { chartApproximate } from "@/lib/explain-sections";
+import { houseTheme, ordinal } from "@/lib/natal/interpretations";
+import { DEFAULT_SETTINGS } from "@/lib/natal/view";
+import { profileBirthData, type Profile } from "@/lib/profiles";
+import { profilesCopy } from "@/lib/profiles-copy";
+import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
+import { formatDate, parseIsoDate } from "@/lib/readings/format";
+import { checkBirthDetails } from "@/lib/readings/requests";
+import { ASPECT_COLORS, ASPECT_SYMBOLS } from "@/lib/symbols";
+import { synastryCopy } from "@/lib/synastry-copy";
+import { SYNASTRY_THEMES, synastryOverlay } from "@/lib/synastry-overlay";
+import type {
+  BirthData,
+  BirthPlaceError,
+  ChartSettings,
+  ChartView,
+  Planet,
+  SynastryAspect,
+  SynastryReading,
+  TransitInputField,
+} from "@/types";
+
+/** One of the two people compared: their details, and the name the page calls them by. */
+export interface SynastryPerson {
+  name: string;
+  birthData: BirthData;
+  /** The saved person these details came from, if any. */
+  profileId?: string;
+  /** Whether these are the reader's own saved details. */
+  isSelf: boolean;
+}
+
+type Pair = [SynastryPerson | null, SynastryPerson | null];
+const NEW = "new";
+
+const sectionTitle = "mb-3 font-sans text-xs font-medium uppercase tracking-widest text-arcana-muted";
+const panel = cardVariants({ variant: "muted", className: "px-5 py-4 sm:px-5 sm:py-4" });
+
+/**
+ * The Synastry page (#21): pick two people, saved or typed in, then see their charts on one wheel,
+ * the aspects between them grouped by theme, each one's planets in the other's houses, and an
+ * optional plain-words summary. Nothing is stored: the details stay on this page.
+ */
+export default function SynastryView({ summaryEnabled }: { summaryEnabled: boolean }) {
+  const user = useAuthUser();
+  const id = user === undefined ? undefined : (user?.id ?? null);
+  const [session, setSession] = useState<{ id: string | null | undefined; generation: number }>({ id, generation: 0 });
+  if (id !== undefined && id !== session.id) {
+    // Signing out or switching account clears both people, so the next person sees none of them;
+    // a guest who signs in keeps what they entered.
+    const wasSignedIn = typeof session.id === "string";
+    setSession({ id, generation: wasSignedIn ? session.generation + 1 : session.generation });
+  }
+  return (
+    <div className="flex-1">
+      <SiteHeader active="synastry" />
+      <Synastry key={session.generation} owner={user?.id} summaryEnabled={summaryEnabled} />
+    </div>
+  );
+}
+
+function Synastry({ owner, summaryEnabled }: { owner?: string; summaryEnabled: boolean }) {
+  const { language } = useLanguage();
+  const t = synastryCopy[language];
+  const { profiles } = useProfiles(owner);
+  const saved = useMemo(() => (Array.isArray(profiles) ? profiles : []), [profiles]);
+  const [people, setPeople] = useState<Pair>([null, null]);
+  // The step being filled in; null once both people are chosen and the comparison shows.
+  const [editing, setEditing] = useState<0 | 1 | null>(0);
+  const [settings, setSettings] = useState<ChartSettings>(DEFAULT_SETTINGS);
+  const headings = [useRef<HTMLHeadingElement>(null), useRef<HTMLHeadingElement>(null)] as const;
+  const resultsHeading = useRef<HTMLHeadingElement>(null);
+  // Focus follows the step that opens, or the results, but not on the first render.
+  const moved = useRef(false);
+  useEffect(() => {
+    if (!moved.current) return;
+    (editing === null ? resultsHeading : headings[editing]).current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the refs are stable
+  }, [editing, people]);
+
+  function choose(index: 0 | 1, person: SynastryPerson) {
+    moved.current = true;
+    const next: Pair = index === 0 ? [person, people[1]] : [people[0], person];
+    setPeople(next);
+    const missing = next.findIndex((p) => p === null);
+    setEditing(missing === -1 ? null : (missing as 0 | 1));
+  }
+
+  function change(index: 0 | 1) {
+    moved.current = true;
+    setEditing(index);
+  }
+
+  function swap() {
+    moved.current = true;
+    setPeople([people[1], people[0]]);
+  }
+
+  const [a, b] = people;
+  return (
+    <main className="mx-auto max-w-2xl px-4 py-12">
+      <div className="mb-8 text-center">
+        <h1 className="mb-2 font-serif font-light text-3xl text-arcana-parchment">{t.title}</h1>
+        <p className="font-sans text-arcana-mist">{t.intro}</p>
+      </div>
+
+      <div className="space-y-4">
+        {([0, 1] as const).map((index) => (
+          <PersonStep
+            key={index}
+            index={index}
+            person={people[index]}
+            other={people[index === 0 ? 1 : 0]}
+            editing={editing === index}
+            headingRef={headings[index]}
+            saved={saved}
+            peopleLoading={Boolean(owner) && profiles === "loading"}
+            onChoose={(person) => choose(index, person)}
+            onChange={() => change(index)}
+          />
+        ))}
+      </div>
+      <p className="mt-4 text-center font-sans text-xs text-arcana-muted">{t.privacy}</p>
+
+      {editing === null && a && b && (
+        // Worded for the reader when the first person is them ("you" in the summary).
+        <ForSelfContext.Provider value={a.isSelf}>
+          <SynastryResults
+            a={a}
+            b={b}
+            headingRef={resultsHeading}
+            settings={settings}
+            onSettingsChange={setSettings}
+            summaryEnabled={summaryEnabled}
+            onSwap={swap}
+            onRejected={(person) => change(person === "a" ? 0 : 1)}
+          />
+        </ForSelfContext.Provider>
+      )}
+    </main>
+  );
+}
+
+/** Birth details in one line: date, time if known, and place. */
+function detailsLine(data: BirthData, locale: string): string {
+  return [formatDate(parseIsoDate(data.birthDate), locale), data.birthTime, data.birthPlace]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** One of the two people: a summary line once chosen, or the choice itself while it's the open step. */
+function PersonStep({
+  index,
+  person,
+  other,
+  editing,
+  headingRef,
+  saved,
+  peopleLoading,
+  onChoose,
+  onChange,
+}: {
+  index: 0 | 1;
+  person: SynastryPerson | null;
+  other: SynastryPerson | null;
+  editing: boolean;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  saved: Profile[];
+  peopleLoading: boolean;
+  onChoose: (person: SynastryPerson) => void;
+  onChange: () => void;
+}) {
+  const { language, locale } = useLanguage();
+  const t = synastryCopy[language];
+  const heading = (
+    <h2
+      ref={headingRef}
+      tabIndex={-1}
+      className="font-sans text-xs font-medium uppercase tracking-widest text-arcana-muted focus:outline-none"
+    >
+      {t.person(index)}
+    </h2>
+  );
+
+  if (!editing) {
+    return (
+      <Card className="p-5 sm:p-6">
+        {heading}
+        {person ? (
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4">
+            <div>
+              <p className="font-serif text-lg text-arcana-parchment">{person.name}</p>
+              <p className="font-sans text-xs text-arcana-mist">{detailsLine(person.birthData, locale)}</p>
+            </div>
+            <button
+              type="button"
+              aria-label={t.change(person.name)}
+              onClick={onChange}
+              className="inline-flex min-h-11 cursor-pointer items-center rounded-sm font-sans text-sm text-arcana-accent underline-offset-4 hover:underline focus-ring"
+            >
+              {t.changeLabel}
+            </button>
+          </div>
+        ) : (
+          <p className="mt-2 font-sans text-sm text-arcana-muted">{t.upNext}</p>
+        )}
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="p-6 sm:p-8">
+      <div className="mb-5">{heading}</div>
+      <PersonChoice
+        index={index}
+        person={person}
+        other={other}
+        saved={saved}
+        loading={peopleLoading}
+        onChoose={onChoose}
+      />
+    </Card>
+  );
+}
+
+/** The person a step opens on: the one already chosen, or else the reader (first) or someone not yet picked. */
+function defaultChoice(index: 0 | 1, person: SynastryPerson | null, other: SynastryPerson | null, saved: Profile[]) {
+  if (person) return person.profileId ?? NEW;
+  const free = saved.filter((p) => p.id !== other?.profileId);
+  const pick = index === 0 ? (free.find((p) => p.is_self) ?? free[0]) : (free.find((p) => !p.is_self) ?? free[0]);
+  return pick?.id ?? NEW;
+}
+
+function PersonChoice({
+  index,
+  person,
+  other,
+  saved,
+  loading,
+  onChoose,
+}: {
+  index: 0 | 1;
+  person: SynastryPerson | null;
+  other: SynastryPerson | null;
+  saved: Profile[];
+  loading: boolean;
+  onChoose: (person: SynastryPerson) => void;
+}) {
+  const { language, locale, copy } = useLanguage();
+  const t = synastryCopy[language];
+  const selectId = useId();
+  // Undefined until the reader picks: follows the saved people as they load.
+  const [picked, setPicked] = useState<string>();
+  const choice = picked ?? defaultChoice(index, person, other, saved);
+  const profile = saved.find((p) => p.id === choice);
+  const [name, setName] = useState(person && !person.profileId ? person.name : "");
+  const [checking, setChecking] = useState(false);
+  const [invalid, setInvalid] = useState<{
+    field: TransitInputField;
+    birthDateError?: BirthDateRangeError;
+    birthPlaceError?: BirthPlaceError;
+  } | null>(null);
+  const [checkFailed, setCheckFailed] = useState(false);
+
+  async function submit(data: BirthData) {
+    setChecking(true);
+    setCheckFailed(false);
+    const check = await checkBirthDetails(data, language);
+    setChecking(false);
+    if (check.status === "invalid") return setInvalid(check);
+    if (check.status === "failed") return setCheckFailed(true);
+    onChoose({ name: name.trim() || t.fallbackName(index), birthData: data, isSelf: false });
+  }
+
+  if (loading) {
+    return (
+      <p role="status" className="text-center text-sm text-arcana-mist">
+        {profilesCopy[language].loading}
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      {saved.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <label htmlFor={selectId} className="font-sans text-sm text-arcana-mist">
+            {t.whose}
+          </label>
+          <div className="relative">
+            <select
+              id={selectId}
+              className={inputVariants({ className: "min-h-11 cursor-pointer appearance-none pr-11" })}
+              value={choice}
+              onChange={(event) => setPicked(event.target.value)}
+            >
+              {saved.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+              <option value={NEW}>{t.someoneElse}</option>
+            </select>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 16 16"
+              fill="none"
+              className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 stroke-current text-arcana-mist"
+            >
+              <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
+            </svg>
+          </div>
+        </div>
+      )}
+
+      {profile ? (
+        <>
+          <p className="font-sans text-sm text-arcana-mist">{detailsLine(profileBirthData(profile), locale)}</p>
+          <Button
+            shape="pill"
+            className="w-full"
+            onClick={() =>
+              onChoose({
+                name: profile.name,
+                birthData: profileBirthData(profile),
+                profileId: profile.id,
+                isSelf: profile.is_self,
+              })
+            }
+          >
+            {t.useSaved}
+          </Button>
+        </>
+      ) : (
+        <BirthForm
+          initial={person && !person.profileId ? person.birthData : undefined}
+          submitLabel={t.continue}
+          onSubmit={(data) => void submit(data)}
+          isLoading={checking}
+          invalidField={invalid?.field ?? null}
+          birthDateError={invalid?.birthDateError}
+          birthPlaceError={invalid?.birthPlaceError}
+          checkFailed={checkFailed}
+          onEdit={(field) => {
+            if (invalid?.field === field) setInvalid(null);
+            setCheckFailed(false);
+          }}
+          onInvalid={(field, birthDateError) => setInvalid({ field, birthDateError })}
+          leading={
+            <TextField
+              id="synastry-name"
+              label={
+                <>
+                  {t.name} <span className="text-arcana-muted">{copy.optional}</span>
+                </>
+              }
+              value={name}
+              maxLength={80}
+              autoComplete="off"
+              placeholder={t.fallbackName(index)}
+              onChange={(event) => setName(event.target.value)}
+              hint={t.nameHint}
+            />
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+/** The comparison of the two people, cast when both are chosen and again when either changes. */
+function SynastryResults({
+  a,
+  b,
+  headingRef,
+  settings,
+  onSettingsChange,
+  summaryEnabled,
+  onSwap,
+  onRejected,
+}: {
+  a: SynastryPerson;
+  b: SynastryPerson;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  settings: ChartSettings;
+  onSettingsChange: (settings: ChartSettings) => void;
+  summaryEnabled: boolean;
+  onSwap: () => void;
+  onRejected: (person: "a" | "b") => void;
+}) {
+  const { language } = usePersonLanguage();
+  const t = synastryCopy[language];
+  type State = SynastryReading | "loading" | "error" | { rejected: "a" | "b" };
+  const [state, setState] = useState<State>("loading");
+  const [attempt, setAttempt] = useState(0);
+  const [castFor, setCastFor] = useState({ a, b, attempt });
+  if (castFor.a !== a || castFor.b !== b || castFor.attempt !== attempt) {
+    setCastFor({ a, b, attempt });
+    setState("loading");
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), READING_REQUEST_TIMEOUT_MS);
+    let active = true;
+    fetch("/api/synastry", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ a: a.birthData, b: b.birthData, language }),
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        const json = (await res.json().catch(() => null)) as SynastryResponse | null;
+        if (!active) return;
+        if (res.status === 400 && json?.person) return setState({ rejected: json.person });
+        if (!res.ok || !json?.data) throw new Error(json?.error);
+        setState(json.data);
+      })
+      .catch(() => {
+        if (active) setState("error");
+      })
+      .finally(() => clearTimeout(timer));
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      controller.abort();
+    };
+    // Language only words the errors, so switching it doesn't cast again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [a, b, attempt]);
+
+  const reading = typeof state === "object" && !("rejected" in state) ? state : null;
+  const overlay = useMemo(() => reading && synastryOverlay(reading, settings), [reading, settings]);
+  const summaryBody = useMemo(() => ({ a: a.birthData, b: b.birthData, ...settings }), [a, b, settings]);
+
+  return (
+    <ChartExplainContext.Provider value={false}>
+      <section aria-labelledby="synastry-results" className="mt-12 space-y-10">
+        <div className="text-center">
+          <h2
+            id="synastry-results"
+            ref={headingRef}
+            tabIndex={-1}
+            className="font-serif font-light text-2xl text-arcana-parchment focus:outline-none"
+          >
+            {t.resultsTitle(a.name, b.name)}
+          </h2>
+        </div>
+
+        {state === "loading" && <LoadingSpinner label={t.loading} />}
+
+        {state === "error" && (
+          <div className="text-center" role="alert">
+            <p className="mb-6 font-sans text-sm text-arcana-mist">{t.error}</p>
+            <Button variant="ghost" shape="pill" onClick={() => setAttempt((n) => n + 1)}>
+              {t.retry}
+            </Button>
+          </div>
+        )}
+
+        {typeof state === "object" && "rejected" in state && (
+          <div className="text-center" role="alert">
+            <p className="mb-6 font-sans text-sm text-arcana-mist">
+              {t.rejected(state.rejected === "a" ? a.name : b.name)}
+            </p>
+            <Button variant="ghost" shape="pill" onClick={() => onRejected(state.rejected)}>
+              {t.change(state.rejected === "a" ? a.name : b.name)}
+            </Button>
+          </div>
+        )}
+
+        {overlay && (
+          <>
+            {summaryEnabled && (
+              <SummaryOnRequest
+                // Other people or chart settings start over, so the summary always matches the charts shown.
+                key={`${settings.houseSystem}-${settings.nodeType}`}
+                birthData={a.birthData}
+                body={summaryBody}
+                endpoint="/api/synastry/summary"
+                copy={t.summary}
+              />
+            )}
+
+            <figure>
+              <BiWheel
+                inner={overlay.a}
+                outer={overlay.b}
+                aspects={overlay.aspects.map(({ id, planetA, planetB, aspect }) => ({
+                  id,
+                  inner: planetA,
+                  outer: planetB,
+                  aspect,
+                }))}
+                label={t.wheelLabel(a.name, b.name)}
+              />
+              <figcaption className="mt-3 text-center font-sans text-xs text-arcana-muted">
+                {overlay.a.angles ? t.wheelLegend(a.name, b.name) : t.wheelLegendNoHouses(a.name, b.name)}
+              </figcaption>
+              <div className="mt-2 text-center">
+                <Button variant="ghost" size="sm" shape="pill" className="min-h-11" onClick={onSwap}>
+                  {t.swap}
+                </Button>
+              </div>
+            </figure>
+
+            <ChartSettingsPanel
+              settings={settings}
+              onChange={onSettingsChange}
+              hasHouses={Boolean(overlay.a.houses || overlay.b.houses)}
+              idPrefix="synastry"
+            />
+
+            <section aria-labelledby="synastry-themes">
+              <h3 id="synastry-themes" className={sectionTitle}>
+                {t.themesTitle}
+              </h3>
+              {overlay.aspects.length === 0 ? (
+                <p className={`${panel} font-sans text-sm text-arcana-mist`}>{t.noAspects}</p>
+              ) : (
+                <div className="space-y-4">
+                  {SYNASTRY_THEMES.map((theme) => {
+                    const aspects = overlay.themes.find((group) => group.theme === theme)?.aspects ?? [];
+                    return (
+                      <section key={theme} aria-labelledby={`synastry-theme-${theme}`} className={panel}>
+                        <h4 id={`synastry-theme-${theme}`} className="font-serif text-lg text-arcana-parchment">
+                          {t.themes[theme].title}
+                        </h4>
+                        <p className="mb-2 font-sans text-xs leading-relaxed text-arcana-muted">
+                          {t.themes[theme].description}
+                        </p>
+                        {aspects.length === 0 ? (
+                          <p className="font-sans text-sm text-arcana-mist">{t.noneInTheme}</p>
+                        ) : (
+                          <AspectList aspects={aspects} a={a} b={b} chartA={overlay.a} chartB={overlay.b} />
+                        )}
+                      </section>
+                    );
+                  })}
+                  <p className="font-sans text-xs text-arcana-muted">{t.themesNote}</p>
+                </div>
+              )}
+            </section>
+
+            <section aria-labelledby="synastry-houses">
+              <h3 id="synastry-houses" className={sectionTitle}>
+                {t.housesTitle}
+              </h3>
+              <div className={`${panel} space-y-5`}>
+                <p className="font-sans text-xs leading-relaxed text-arcana-muted">{t.housesNote}</p>
+                <HouseList from={a} to={b} placed={overlay.aInB} />
+                <HouseList from={b} to={a} placed={overlay.bInA} />
+              </div>
+            </section>
+
+            <Terms />
+            {!overlay.a.birthTimeKnown || !overlay.b.birthTimeKnown ? (
+              <p className="font-sans text-xs text-arcana-muted">
+                <span aria-hidden>≈</span> {t.approximate}
+              </p>
+            ) : null}
+          </>
+        )}
+      </section>
+    </ChartExplainContext.Provider>
+  );
+}
+
+/** Aspects between the two people's planets, worded with their names. */
+function AspectList({
+  aspects,
+  a,
+  b,
+  chartA,
+  chartB,
+}: {
+  aspects: SynastryAspect[];
+  a: SynastryPerson;
+  b: SynastryPerson;
+  chartA: ChartView;
+  chartB: ChartView;
+}) {
+  const { language, locale, names, t: base } = usePersonLanguage();
+  const t = synastryCopy[language];
+  return (
+    <ul className="divide-y divide-arcana-accent/10">
+      {aspects.map(({ id, planetA, planetB, aspect }) => (
+        <li key={id} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2 font-sans text-sm">
+          <span className="text-arcana-parchment/90">
+            {t.planetOf(a.name, names(planetA))}{" "}
+            <span className={ASPECT_COLORS[aspect.type]}>
+              <span aria-hidden>{ASPECT_SYMBOLS[aspect.type]} </span>
+              {names(aspect.type)}
+            </span>{" "}
+            {t.planetOf(b.name, names(planetB))}
+            {(chartApproximate(chartA, planetA) || chartApproximate(chartB, planetB)) && (
+              <>
+                {" "}
+                <ApproximateMark />
+              </>
+            )}
+          </span>
+          <span className="text-xs text-arcana-muted">
+            {aspect.orb.toLocaleString(locale)}° {base.terms.orb}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** One person's planets in the other's houses, grouped by house. */
+function HouseList({
+  from,
+  to,
+  placed,
+}: {
+  from: SynastryPerson;
+  to: SynastryPerson;
+  placed?: { planet: Planet; house: number }[];
+}) {
+  const { copy, language, names } = usePersonLanguage();
+  const t = synastryCopy[language];
+  const groups = useMemo(() => {
+    if (!placed) return null;
+    const byHouse = new Map<number, string[]>();
+    for (const { planet, house } of placed) byHouse.set(house, [...(byHouse.get(house) ?? []), names(planet)]);
+    return [...byHouse.entries()].sort(([x], [y]) => x - y);
+  }, [placed, names]);
+  return (
+    <div>
+      <h4 className="mb-1 font-sans text-sm text-arcana-parchment">{t.inHousesOf(from.name, to.name)}</h4>
+      {groups ? (
+        <ul className="divide-y divide-arcana-accent/10 font-sans text-sm">
+          {groups.map(([house, planets]) => (
+            <li key={house} className="py-2">
+              <span className="text-arcana-mist">{copy.houseLabel(ordinal(house, language))}</span>
+              <span className="text-arcana-parchment/90"> · {planets.join(", ")}</span>
+              <span className="block text-xs text-arcana-muted">{houseTheme(house, language, false)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p role="note" className="font-sans text-sm text-arcana-mist">
+          {t.noHouses(to.name)}
+        </p>
+      )}
+    </div>
+  );
+}
