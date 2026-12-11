@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import { computeSynastry } from "@/lib/synastry";
 import { synastryErrorBody, validateSynastryRequest, type SynastryPerson } from "@/lib/synastry-request";
-import type { SynastryReading, TransitInputField } from "@/types";
+import type { BirthDateRangeError } from "@/lib/birth-date";
+import type { BirthPlaceError, SynastryReading, TransitInputField } from "@/types";
 
 export interface SynastryResponse {
   data?: SynastryReading;
   error?: string;
   field?: TransitInputField;
+  birthDateError?: BirthDateRangeError;
+  birthPlaceError?: BirthPlaceError;
   /** Whose details were rejected. */
   person?: SynastryPerson;
 }

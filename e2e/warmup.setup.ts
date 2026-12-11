@@ -8,7 +8,8 @@ setup("warm up pages and calculation APIs", async ({ request }) => {
   for (const path of ["/", "/transits", "/chart", "/solar-return", "/synastry", "/journal", "/my-data"]) {
     await request.get(path, { timeout: 120_000 });
   }
-  for (const path of ["/api/birth-details", "/api/transits", "/api/chart", "/api/solar-return", "/api/synastry"]) {
+  for (const path of ["/api/birth-details", "/api/transits", "/api/chart", "/api/solar-return"]) {
     await request.post(path, { data: birthData, timeout: 120_000 });
   }
+  await request.post("/api/synastry", { data: { a: birthData, b: birthData }, timeout: 120_000 });
 });

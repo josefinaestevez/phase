@@ -4,6 +4,7 @@
  * not the names the reader typed), the output is validated with the shared summary schema, and
  * generateJson owns the retry and the caps. It describes dynamics to explore, never a verdict or a score.
  */
+import { createHash } from "node:crypto";
 import { generateJson, geminiDeadline } from "@/lib/gemini";
 import { summaryLanguageInstruction, type Language } from "@/lib/language";
 import { toZodiacDegree } from "@/lib/natal/format";
@@ -56,8 +57,9 @@ export const synastryWordingInstruction = (forSelf: boolean) =>
 
 /**
  * Cache key: what both charts are computed from (birth date, time and coordinates to four decimals;
- * place names and people's names are only labels), the house system actually used by each chart and
- * the node type, the language and the wording.
+ * place names and people's names are only labels), the house system actually used by each chart, the
+ * language and the wording (nodes aren't in the prompt). Hashed, so the server's memory holds no one's
+ * birth details: the page says nothing is kept.
  */
 export function synastryCacheKey(
   a: BirthData,
@@ -74,14 +76,8 @@ export function synastryCacheKey(
     coordinate(data.lon),
     view.houses?.system ?? "none",
   ];
-  return [
-    "synastry",
-    language,
-    forSelf ? "self" : "other",
-    ...person(a, overlay.a),
-    ...person(b, overlay.b),
-    overlay.a.nodeType,
-  ].join("|");
+  const fields = ["synastry", language, forSelf ? "self" : "other", ...person(a, overlay.a), ...person(b, overlay.b)];
+  return `synastry|${createHash("sha256").update(fields.join("|")).digest("hex")}`;
 }
 
 const KEY_PLANETS: Planet[] = ["Sun", "Moon", "Mercury", "Venus", "Mars"];
@@ -102,29 +98,31 @@ function personFacts(chart: ChartView): string {
 /** Builds the prompt from the computed charts only, as shown with the reader's settings. */
 export function buildSynastryPrompt(overlay: SynastryOverlay, forSelf = true): string {
   const uncertain = (planet: Planet, chart: ChartView) => planet === "Moon" && !chart.birthTimeKnown;
+  // The tightest aspects overall, then grouped by theme.
+  const kept = new Set(overlay.aspects.slice(0, MAX_ASPECTS));
   const themes = overlay.themes
+    .map(({ theme, aspects }) => ({ theme, aspects: aspects.filter((aspect) => kept.has(aspect)) }))
+    .filter(({ aspects }) => aspects.length > 0)
     .map(({ theme, aspects }) => {
-      const lines = aspects
-        .slice(0, MAX_ASPECTS)
-        .map(
-          ({ planetA, planetB, aspect }) =>
-            `- first person's ${planetA} ${aspect.type} second person's ${planetB} (orb ${aspect.orb}°)` +
-            (uncertain(planetA, overlay.a) || uncertain(planetB, overlay.b) ? " (uncertain)" : "")
-        );
+      const lines = aspects.map(
+        ({ planetA, planetB, aspect }) =>
+          `- first person's ${planetA} ${aspect.type} second person's ${planetB} (orb ${aspect.orb}°)` +
+          (uncertain(planetA, overlay.a) || uncertain(planetB, overlay.b) ? " (uncertain)" : "")
+      );
       return `${theme}:\n${lines.join("\n")}`;
     })
     .join("\n\n");
-  const houses = (label: string, placed?: { planet: Planet; house: number }[]) =>
+  const houses = (label: string, from: ChartView, placed?: { planet: Planet; house: number }[]) =>
     placed
-      ? `- ${label}: ${placed.map(({ planet, house }) => `${planet} in house ${house}`).join(", ")}.`
+      ? `- ${label}: ${placed.map(({ planet, house }) => `${planet} in house ${house}${uncertain(planet, from) ? " (uncertain)" : ""}`).join(", ")}.`
       : `- ${label}: unknown (that chart has no houses without a birth time and birthplace).`;
   return (
     `${forSelf ? "The reader (first person)" : "The first person"}: ${personFacts(overlay.a)}` +
     `\nThe second person: ${personFacts(overlay.b)}` +
     `\n\nAspects between the two charts, grouped by theme, tightest first:\n${themes || "- none"}` +
     `\n\nWhere each person's planets fall in the other's houses:` +
-    `\n${houses("First person's planets in the second person's houses", overlay.aInB)}` +
-    `\n${houses("Second person's planets in the first person's houses", overlay.bInA)}` +
+    `\n${houses("First person's planets in the second person's houses", overlay.a, overlay.aInB)}` +
+    `\n${houses("Second person's planets in the first person's houses", overlay.b, overlay.bInA)}` +
     `\n\nPlease write the summary of the dynamics between these two people.`
   );
 }

@@ -13,8 +13,9 @@ export const synastryCopy = {
   en: {
     title: "Synastry",
     metaTitle: "Synastry: compare two birth charts",
+    /** Follows the glossary's definition of synastry (lib/glossary.ts), which isn't restated here. */
     intro:
-      "Compare two birth charts to see how one person’s planets meet the other’s: where things flow, where they rub, and what the two might talk about. It describes dynamics to explore, never a verdict on the relationship.",
+      "Here it shows where things may flow, where they may rub and what the two might talk about: dynamics to explore, never a verdict on the relationship.",
     privacy:
       "The birth details are used only to calculate this comparison. Nothing is saved here, and nothing about the other person is shared with them or anyone else.",
     person: (index: number) => (index === 0 ? "First person" : "Second person"),
@@ -31,6 +32,8 @@ export const synastryCopy = {
     loading: "Comparing the two charts…",
     error: "We couldn't compare these charts right now.",
     rejected: (name: string) => `${name}’s birth details need a change before the charts can be compared.`,
+    savedRejected: (name: string) =>
+      `These are ${name}’s saved details. A change here is used for this comparison only; to keep it, edit ${name} in My data.`,
     retry: "Try again",
     resultsTitle: (a: string, b: string) => `${a} and ${b}`,
     swap: "Swap inside and outside",
@@ -38,6 +41,8 @@ export const synastryCopy = {
       `Two-chart wheel: ${a}’s chart inside, ${b}’s in the outer ring, and the aspects between them. The same details are listed below.`,
     wheelLegend: (a: string, b: string) =>
       `Inside: ${a}’s chart, with its houses, Ascendant (AC) and Midheaven (MC). Outer ring, in purple: ${b}’s chart. Lines in the middle: aspects between the two charts.`,
+    wheelLegendOuterAngles: (a: string, b: string) =>
+      `0° Aries is on the left. Inside: ${a}’s chart. Outer ring, in purple: ${b}’s chart, with dashed lines for ${b}’s Ascendant (AC) and Midheaven (MC). Lines in the middle: aspects between the two charts.`,
     wheelLegendNoHouses: (a: string, b: string) =>
       `0° Aries is on the left. Inside: ${a}’s chart. Outer ring, in purple: ${b}’s chart. Lines in the middle: aspects between the two charts.`,
     themesTitle: "How the two charts meet",
@@ -82,7 +87,7 @@ export const synastryCopy = {
     title: "Sinastría",
     metaTitle: "Sinastría: compara dos cartas natales",
     intro:
-      "Compara dos cartas natales para ver cómo se encuentran los planetas de una persona con los de la otra: dónde fluye, dónde hay roces y de qué podríais hablar. Describe dinámicas que explorar, nunca un veredicto sobre la relación.",
+      "Aquí muestra dónde puede fluir, dónde puede haber roces y de qué podrían hablar las dos personas: dinámicas que explorar, nunca un veredicto sobre la relación.",
     privacy:
       "Los datos de nacimiento solo se usan para calcular esta comparación. Aquí no se guarda nada, y nada sobre la otra persona se comparte con ella ni con nadie.",
     person: (index: number) => (index === 0 ? "Primera persona" : "Segunda persona"),
@@ -99,6 +104,8 @@ export const synastryCopy = {
     loading: "Comparando las dos cartas…",
     error: "No hemos podido comparar estas cartas en este momento.",
     rejected: (name: string) => `Hay que cambiar los datos de nacimiento de ${name} antes de comparar las cartas.`,
+    savedRejected: (name: string) =>
+      `Son los datos guardados de ${name}. Un cambio aquí solo se usa para esta comparación; para conservarlo, edita a ${name} en Mis datos.`,
     retry: "Volver a intentar",
     resultsTitle: (a: string, b: string) => `${a} y ${b}`,
     swap: "Intercambiar dentro y fuera",
@@ -106,6 +113,8 @@ export const synastryCopy = {
       `Rueda doble: la carta de ${a} dentro, la de ${b} en el anillo exterior y los aspectos entre ambas. Debajo se detallan los mismos datos.`,
     wheelLegend: (a: string, b: string) =>
       `Dentro: la carta de ${a}, con sus casas, Ascendente (AC) y Medio Cielo (MC). En el anillo exterior, en violeta: la carta de ${b}. Las líneas del centro son los aspectos entre las dos cartas.`,
+    wheelLegendOuterAngles: (a: string, b: string) =>
+      `A la izquierda está 0° de Aries. Dentro: la carta de ${a}. En el anillo exterior, en violeta: la carta de ${b}, con líneas punteadas para su Ascendente (AC) y su Medio Cielo (MC). Las líneas del centro son los aspectos entre las dos cartas.`,
     wheelLegendNoHouses: (a: string, b: string) =>
       `A la izquierda está 0° de Aries. Dentro: la carta de ${a}. En el anillo exterior, en violeta: la carta de ${b}. Las líneas del centro son los aspectos entre las dos cartas.`,
     themesTitle: "Cómo se encuentran las dos cartas",

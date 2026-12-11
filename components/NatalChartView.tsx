@@ -270,10 +270,13 @@ export function ChartSettingsPanel({
   onChange,
   hasHouses,
   idPrefix = "chart",
+  nodes = true,
 }: {
   settings: ChartSettings;
   onChange: (settings: ChartSettings) => void;
   hasHouses: boolean;
+  /** Offers the node type; off where the page shows no nodes (synastry). */
+  nodes?: boolean;
   /** Keeps ids and radio names apart when two charts are mounted at once (the birth chart and the solar return). */
   idPrefix?: string;
 }) {
@@ -315,27 +318,29 @@ export function ChartSettingsPanel({
             </label>
           ))}
         </fieldset>
-        <fieldset>
-          <legend className="mb-2 text-xs font-medium uppercase tracking-widest text-arcana-muted">
-            {t.settings.node}
-          </legend>
-          {NODE_TYPES.map((id) => (
-            <label key={id} className={option}>
-              <input
-                type="radio"
-                name={`${idPrefix}-node-type`}
-                value={id}
-                checked={settings.nodeType === id}
-                onChange={() => onChange({ ...settings, nodeType: id })}
-                className="mt-1 accent-arcana-accent"
-              />
-              <span className="text-arcana-parchment/90">
-                {t.nodeTypes[id].label}
-                <span className="block text-xs text-arcana-muted">{t.nodeTypes[id].description}</span>
-              </span>
-            </label>
-          ))}
-        </fieldset>
+        {nodes && (
+          <fieldset>
+            <legend className="mb-2 text-xs font-medium uppercase tracking-widest text-arcana-muted">
+              {t.settings.node}
+            </legend>
+            {NODE_TYPES.map((id) => (
+              <label key={id} className={option}>
+                <input
+                  type="radio"
+                  name={`${idPrefix}-node-type`}
+                  value={id}
+                  checked={settings.nodeType === id}
+                  onChange={() => onChange({ ...settings, nodeType: id })}
+                  className="mt-1 accent-arcana-accent"
+                />
+                <span className="text-arcana-parchment/90">
+                  {t.nodeTypes[id].label}
+                  <span className="block text-xs text-arcana-muted">{t.nodeTypes[id].description}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        )}
       </div>
     </Disclosure>
   );

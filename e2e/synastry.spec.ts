@@ -123,3 +123,26 @@ test("offers to try again when the comparison fails", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 2, name: "Person 1 and Person 2" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 4, name: "Attraction", exact: true })).toBeVisible();
 });
+
+test("reopens a person the comparison turned down, showing what to fix", async ({ page }) => {
+  await page.route("**/api/synastry", (route) =>
+    route.fulfill({
+      status: 400,
+      json: { error: "x", field: "birthDate", birthDateError: "tooEarly", person: "b" },
+    })
+  );
+  const readings = new ReadingsPage(page, "en");
+  await page.goto("/synastry");
+  await readings.fillBirthDetails();
+  await page.getByRole("button", { name: "Use these details", exact: true }).click();
+  await page.getByLabel("Name (optional)").fill("Leo");
+  await readings.fillBirthDetails("1985-01-02", "");
+  await page.getByRole("button", { name: "Use these details", exact: true }).click();
+
+  await expect(page.getByText("Leo’s birth details need a change before the charts can be compared.")).toBeVisible();
+  await page.getByRole("alert").getByRole("button", { name: "Change Leo" }).click();
+  // Focus goes straight to the field to fix.
+  await expect(readings.birthDate).toBeFocused();
+  await expect(page.getByLabel("Name (optional)")).toHaveValue("Leo");
+  await expect(page.getByText("The birth date must be January 1, 1800 or later.")).toBeVisible();
+});

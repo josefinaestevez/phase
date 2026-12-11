@@ -16,12 +16,13 @@ import { useAuthUser } from "@/components/useAuthUser";
 import { useProfiles } from "@/components/useProfiles";
 import type { BirthDateRangeError } from "@/lib/birth-date";
 import { chartApproximate } from "@/lib/explain-sections";
+import { GLOSSARY } from "@/lib/glossary";
 import { houseTheme, ordinal } from "@/lib/natal/interpretations";
 import { DEFAULT_SETTINGS } from "@/lib/natal/view";
 import { profileBirthData, type Profile } from "@/lib/profiles";
 import { profilesCopy } from "@/lib/profiles-copy";
 import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
-import { formatDate, parseIsoDate } from "@/lib/readings/format";
+import { formatDate, formatTime, parseIsoDate } from "@/lib/readings/format";
 import { checkBirthDetails } from "@/lib/readings/requests";
 import { ASPECT_COLORS, ASPECT_SYMBOLS } from "@/lib/symbols";
 import { synastryCopy } from "@/lib/synastry-copy";
@@ -48,6 +49,13 @@ export interface SynastryPerson {
 }
 
 type Pair = [SynastryPerson | null, SynastryPerson | null];
+
+/** Why the server turned a person's details down: the field to fix (none if the check itself failed). */
+interface Rejection {
+  field?: TransitInputField;
+  birthDateError?: BirthDateRangeError;
+  birthPlaceError?: BirthPlaceError;
+}
 const NEW = "new";
 
 const sectionTitle = "mb-3 font-sans text-xs font-medium uppercase tracking-widest text-arcana-muted";
@@ -84,6 +92,8 @@ function Synastry({ owner, summaryEnabled }: { owner?: string; summaryEnabled: b
   const [people, setPeople] = useState<Pair>([null, null]);
   // The step being filled in; null once both people are chosen and the comparison shows.
   const [editing, setEditing] = useState<0 | 1 | null>(0);
+  // Details the comparison turned down, per person, until they are chosen again.
+  const [rejections, setRejections] = useState<[Rejection | null, Rejection | null]>([null, null]);
   const [settings, setSettings] = useState<ChartSettings>(DEFAULT_SETTINGS);
   const headings = [useRef<HTMLHeadingElement>(null), useRef<HTMLHeadingElement>(null)] as const;
   const resultsHeading = useRef<HTMLHeadingElement>(null);
@@ -99,6 +109,7 @@ function Synastry({ owner, summaryEnabled }: { owner?: string; summaryEnabled: b
     moved.current = true;
     const next: Pair = index === 0 ? [person, people[1]] : [people[0], person];
     setPeople(next);
+    setRejections(index === 0 ? [null, rejections[1]] : [rejections[0], null]);
     const missing = next.findIndex((p) => p === null);
     setEditing(missing === -1 ? null : (missing as 0 | 1));
   }
@@ -111,6 +122,7 @@ function Synastry({ owner, summaryEnabled }: { owner?: string; summaryEnabled: b
   function swap() {
     moved.current = true;
     setPeople([people[1], people[0]]);
+    setRejections([rejections[1], rejections[0]]);
   }
 
   const [a, b] = people;
@@ -118,7 +130,9 @@ function Synastry({ owner, summaryEnabled }: { owner?: string; summaryEnabled: b
     <main className="mx-auto max-w-2xl px-4 py-12">
       <div className="mb-8 text-center">
         <h1 className="mb-2 font-serif font-light text-3xl text-arcana-parchment">{t.title}</h1>
-        <p className="font-sans text-arcana-mist">{t.intro}</p>
+        <p className="font-sans text-arcana-mist">
+          {GLOSSARY.synastry[language].definition} {t.intro}
+        </p>
       </div>
 
       <div className="space-y-4">
@@ -129,6 +143,7 @@ function Synastry({ owner, summaryEnabled }: { owner?: string; summaryEnabled: b
             person={people[index]}
             other={people[index === 0 ? 1 : 0]}
             editing={editing === index}
+            rejection={rejections[index]}
             headingRef={headings[index]}
             saved={saved}
             peopleLoading={Boolean(owner) && profiles === "loading"}
@@ -150,7 +165,11 @@ function Synastry({ owner, summaryEnabled }: { owner?: string; summaryEnabled: b
             onSettingsChange={setSettings}
             summaryEnabled={summaryEnabled}
             onSwap={swap}
-            onRejected={(person) => change(person === "a" ? 0 : 1)}
+            onRejected={(person, rejection) => {
+              const index = person === "a" ? 0 : 1;
+              setRejections(index === 0 ? [rejection, rejections[1]] : [rejections[0], rejection]);
+              change(index);
+            }}
           />
         </ForSelfContext.Provider>
       )}
@@ -160,7 +179,11 @@ function Synastry({ owner, summaryEnabled }: { owner?: string; summaryEnabled: b
 
 /** Birth details in one line: date, time if known, and place. */
 function detailsLine(data: BirthData, locale: string): string {
-  return [formatDate(parseIsoDate(data.birthDate), locale), data.birthTime, data.birthPlace]
+  return [
+    formatDate(parseIsoDate(data.birthDate), locale),
+    data.birthTime && formatTime(data.birthTime, locale),
+    data.birthPlace,
+  ]
     .filter(Boolean)
     .join(" · ");
 }
@@ -171,6 +194,7 @@ function PersonStep({
   person,
   other,
   editing,
+  rejection,
   headingRef,
   saved,
   peopleLoading,
@@ -181,6 +205,7 @@ function PersonStep({
   person: SynastryPerson | null;
   other: SynastryPerson | null;
   editing: boolean;
+  rejection: Rejection | null;
   headingRef: RefObject<HTMLHeadingElement | null>;
   saved: Profile[];
   peopleLoading: boolean;
@@ -232,6 +257,7 @@ function PersonStep({
         index={index}
         person={person}
         other={other}
+        rejection={rejection}
         saved={saved}
         loading={peopleLoading}
         onChoose={onChoose}
@@ -252,6 +278,7 @@ function PersonChoice({
   index,
   person,
   other,
+  rejection,
   saved,
   loading,
   onChoose,
@@ -259,6 +286,7 @@ function PersonChoice({
   index: 0 | 1;
   person: SynastryPerson | null;
   other: SynastryPerson | null;
+  rejection: Rejection | null;
   saved: Profile[];
   loading: boolean;
   onChoose: (person: SynastryPerson) => void;
@@ -266,18 +294,19 @@ function PersonChoice({
   const { language, locale, copy } = useLanguage();
   const t = synastryCopy[language];
   const selectId = useId();
-  // Undefined until the reader picks: follows the saved people as they load.
-  const [picked, setPicked] = useState<string>();
+  // Undefined until the reader picks: follows the saved people as they load. Turned-down details open
+  // in the form, saved or not, so the field to fix shows.
+  const [picked, setPicked] = useState<string | undefined>(rejection ? NEW : undefined);
   const choice = picked ?? defaultChoice(index, person, other, saved);
   const profile = saved.find((p) => p.id === choice);
-  const [name, setName] = useState(person && !person.profileId ? person.name : "");
+  const [name, setName] = useState(person && (rejection || !person.profileId) ? person.name : "");
   const [checking, setChecking] = useState(false);
   const [invalid, setInvalid] = useState<{
     field: TransitInputField;
     birthDateError?: BirthDateRangeError;
     birthPlaceError?: BirthPlaceError;
-  } | null>(null);
-  const [checkFailed, setCheckFailed] = useState(false);
+  } | null>(rejection?.field ? { ...rejection, field: rejection.field } : null);
+  const [checkFailed, setCheckFailed] = useState(Boolean(rejection && !rejection.field));
 
   async function submit(data: BirthData) {
     setChecking(true);
@@ -330,6 +359,11 @@ function PersonChoice({
         </div>
       )}
 
+      {rejection && person?.profileId && choice === NEW && (
+        <p role="note" className="font-sans text-xs leading-relaxed text-arcana-mist">
+          {t.savedRejected(person.name)}
+        </p>
+      )}
       {profile ? (
         <>
           <p className="font-sans text-sm text-arcana-mist">{detailsLine(profileBirthData(profile), locale)}</p>
@@ -350,7 +384,7 @@ function PersonChoice({
         </>
       ) : (
         <BirthForm
-          initial={person && !person.profileId ? person.birthData : undefined}
+          initial={person && (rejection || !person.profileId) ? person.birthData : undefined}
           submitLabel={t.continue}
           onSubmit={(data) => void submit(data)}
           isLoading={checking}
@@ -403,11 +437,11 @@ function SynastryResults({
   onSettingsChange: (settings: ChartSettings) => void;
   summaryEnabled: boolean;
   onSwap: () => void;
-  onRejected: (person: "a" | "b") => void;
+  onRejected: (person: "a" | "b", rejection: Rejection) => void;
 }) {
   const { language } = usePersonLanguage();
   const t = synastryCopy[language];
-  type State = SynastryReading | "loading" | "error" | { rejected: "a" | "b" };
+  type State = SynastryReading | "loading" | "error" | { rejected: "a" | "b"; rejection: Rejection };
   const [state, setState] = useState<State>("loading");
   const [attempt, setAttempt] = useState(0);
   const [castFor, setCastFor] = useState({ a, b, attempt });
@@ -429,7 +463,10 @@ function SynastryResults({
       .then(async (res) => {
         const json = (await res.json().catch(() => null)) as SynastryResponse | null;
         if (!active) return;
-        if (res.status === 400 && json?.person) return setState({ rejected: json.person });
+        if (res.status === 400 && json?.person) {
+          const { field, birthDateError, birthPlaceError } = json;
+          return setState({ rejected: json.person, rejection: { field, birthDateError, birthPlaceError } });
+        }
         if (!res.ok || !json?.data) throw new Error(json?.error);
         setState(json.data);
       })
@@ -448,7 +485,9 @@ function SynastryResults({
 
   const reading = typeof state === "object" && !("rejected" in state) ? state : null;
   const overlay = useMemo(() => reading && synastryOverlay(reading, settings), [reading, settings]);
-  const summaryBody = useMemo(() => ({ a: a.birthData, b: b.birthData, ...settings }), [a, b, settings]);
+  // Nodes aren't shown or described here, so only the house system goes with the summary.
+  const { houseSystem } = settings;
+  const summaryBody = useMemo(() => ({ a: a.birthData, b: b.birthData, houseSystem }), [a, b, houseSystem]);
 
   return (
     <ChartExplainContext.Provider value={false}>
@@ -480,7 +519,7 @@ function SynastryResults({
             <p className="mb-6 font-sans text-sm text-arcana-mist">
               {t.rejected(state.rejected === "a" ? a.name : b.name)}
             </p>
-            <Button variant="ghost" shape="pill" onClick={() => onRejected(state.rejected)}>
+            <Button variant="ghost" shape="pill" onClick={() => onRejected(state.rejected, state.rejection)}>
               {t.change(state.rejected === "a" ? a.name : b.name)}
             </Button>
           </div>
@@ -491,7 +530,7 @@ function SynastryResults({
             {summaryEnabled && (
               <SummaryOnRequest
                 // Other people or chart settings start over, so the summary always matches the charts shown.
-                key={`${settings.houseSystem}-${settings.nodeType}`}
+                key={houseSystem}
                 birthData={a.birthData}
                 body={summaryBody}
                 endpoint="/api/synastry/summary"
@@ -512,7 +551,11 @@ function SynastryResults({
                 label={t.wheelLabel(a.name, b.name)}
               />
               <figcaption className="mt-3 text-center font-sans text-xs text-arcana-muted">
-                {overlay.a.angles ? t.wheelLegend(a.name, b.name) : t.wheelLegendNoHouses(a.name, b.name)}
+                {overlay.a.angles
+                  ? t.wheelLegend(a.name, b.name)
+                  : overlay.b.angles
+                    ? t.wheelLegendOuterAngles(a.name, b.name)
+                    : t.wheelLegendNoHouses(a.name, b.name)}
               </figcaption>
               <div className="mt-2 text-center">
                 <Button variant="ghost" size="sm" shape="pill" className="min-h-11" onClick={onSwap}>
@@ -526,6 +569,7 @@ function SynastryResults({
               onChange={onSettingsChange}
               hasHouses={Boolean(overlay.a.houses || overlay.b.houses)}
               idPrefix="synastry"
+              nodes={false}
             />
 
             <section aria-labelledby="synastry-themes">
@@ -565,8 +609,8 @@ function SynastryResults({
               </h3>
               <div className={`${panel} space-y-5`}>
                 <p className="font-sans text-xs leading-relaxed text-arcana-muted">{t.housesNote}</p>
-                <HouseList from={a} to={b} placed={overlay.aInB} />
-                <HouseList from={b} to={a} placed={overlay.bInA} />
+                <HouseList from={a} fromChart={overlay.a} to={b} placed={overlay.aInB} />
+                <HouseList from={b} fromChart={overlay.b} to={a} placed={overlay.bInA} />
               </div>
             </section>
 
@@ -629,10 +673,13 @@ function AspectList({
 /** One person's planets in the other's houses, grouped by house. */
 function HouseList({
   from,
+  fromChart,
   to,
   placed,
 }: {
   from: SynastryPerson;
+  /** The chart the placed planets belong to: without a birth time its Moon is approximate. */
+  fromChart: ChartView;
   to: SynastryPerson;
   placed?: { planet: Planet; house: number }[];
 }) {
@@ -640,10 +687,10 @@ function HouseList({
   const t = synastryCopy[language];
   const groups = useMemo(() => {
     if (!placed) return null;
-    const byHouse = new Map<number, string[]>();
-    for (const { planet, house } of placed) byHouse.set(house, [...(byHouse.get(house) ?? []), names(planet)]);
+    const byHouse = new Map<number, Planet[]>();
+    for (const { planet, house } of placed) byHouse.set(house, [...(byHouse.get(house) ?? []), planet]);
     return [...byHouse.entries()].sort(([x], [y]) => x - y);
-  }, [placed, names]);
+  }, [placed]);
   return (
     <div>
       <h4 className="mb-1 font-sans text-sm text-arcana-parchment">{t.inHousesOf(from.name, to.name)}</h4>
@@ -652,7 +699,21 @@ function HouseList({
           {groups.map(([house, planets]) => (
             <li key={house} className="py-2">
               <span className="text-arcana-mist">{copy.houseLabel(ordinal(house, language))}</span>
-              <span className="text-arcana-parchment/90"> · {planets.join(", ")}</span>
+              <span className="text-arcana-parchment/90">
+                {" · "}
+                {planets.map((planet, i) => (
+                  <span key={planet}>
+                    {i > 0 && ", "}
+                    {names(planet)}
+                    {chartApproximate(fromChart, planet) && (
+                      <>
+                        {" "}
+                        <ApproximateMark />
+                      </>
+                    )}
+                  </span>
+                ))}
+              </span>
               <span className="block text-xs text-arcana-muted">{houseTheme(house, language, false)}</span>
             </li>
           ))}

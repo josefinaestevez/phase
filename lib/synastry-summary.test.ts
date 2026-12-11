@@ -38,6 +38,16 @@ describe("buildSynastryPrompt", () => {
     expect(prompt).not.toContain("Buenos Aires");
   });
 
+  it("gives the model only the tightest aspects overall, and marks an untimed Moon's house as uncertain", () => {
+    const lines = buildSynastryPrompt(overlay)
+      .split("\n")
+      .filter((line) => line.startsWith("- first person's"));
+    expect(lines.length).toBeLessThanOrEqual(12);
+    expect(lines.length).toBe(Math.min(12, overlay.aspects.length));
+    const untimedFirst = synastryOverlay(computeSynastry(untimed, timed), settings);
+    expect(buildSynastryPrompt(untimedFirst)).toMatch(/second person's houses: .*Moon in house \d+ \(uncertain\)/);
+  });
+
   it("doesn't call the first person the reader when they aren't", () => {
     expect(buildSynastryPrompt(overlay, false)).toMatch(/^The first person: /);
   });
@@ -50,6 +60,19 @@ describe("synastryCacheKey", () => {
   it("ignores place names but not the order of the two people", () => {
     expect(key(timed, untimed)).toBe(key({ ...timed, birthPlace: "BA" }, untimed));
     expect(key(timed, untimed)).not.toBe(key(untimed, timed));
+  });
+
+  it("holds no birth details and ignores the node type, which the prompt doesn't use", () => {
+    const k = key(timed, untimed);
+    expect(k).not.toContain("1985");
+    expect(k).not.toContain("-34.6");
+    expect(k).toBe(
+      synastryCacheKey(
+        timed,
+        untimed,
+        synastryOverlay(computeSynastry(timed, untimed), { ...settings, nodeType: "mean" })
+      )
+    );
   });
 
   it("keys on the house system actually used", () => {
