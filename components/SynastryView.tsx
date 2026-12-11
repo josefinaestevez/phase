@@ -690,7 +690,7 @@ function SynastryBar({
   return (
     <div className="border-b border-arcana-accent/10 bg-arcana-ink/60">
       <div className="mx-auto flex max-w-2xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 font-sans text-sm text-arcana-muted">
-        <ul className="min-w-0 flex-1">
+        <ul aria-label={t.comparing} className="min-w-0 flex-1">
           {([0, 1] as const).map((index) => (
             <li key={index} className="flex flex-wrap items-center gap-x-3">
               <span className="min-w-0 wrap-anywhere">
