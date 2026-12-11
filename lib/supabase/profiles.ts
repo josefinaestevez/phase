@@ -12,6 +12,7 @@ import {
   parseProfiles,
   profileUpdateOutcome,
   type Profile,
+  type ReturnPlace,
   type profileFields,
 } from "@/lib/profiles";
 
@@ -118,6 +119,28 @@ export async function saveChartSummary(
     await (birthTime ? update.eq("birth_time", birthTime) : update.is("birth_time", null));
   } catch {
     // Nothing to tell the reader: the summary is on screen either way.
+  }
+}
+
+/**
+ * Keeps where a saved person's solar return was last cast (null: the birthplace), so the page opens
+ * there next time. Only the name and coordinates are stored. A failure only means it opens on the
+ * place kept before.
+ */
+export async function saveSolarReturnPlace(owner: string, id: string, place: ReturnPlace | null): Promise<boolean> {
+  const client = createAuthBrowserClient();
+  if (!client) return false;
+  try {
+    const kept = place && { displayName: place.displayName, lat: place.lat, lon: place.lon };
+    const { data, error } = await client
+      .from(PROFILES_TABLE)
+      .update({ solar_return_place: kept })
+      .eq("id", id)
+      .eq("user_id", owner)
+      .select("id");
+    return !error && Array.isArray(data) && data.length > 0;
+  } catch {
+    return false;
   }
 }
 

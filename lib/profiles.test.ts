@@ -34,6 +34,16 @@ describe("saved profiles", () => {
     expect(parseProfiles(null)).toEqual([]);
   });
 
+  it("reads the solar return place kept on a person, a malformed one counting as the birthplace", () => {
+    const barcelona = { displayName: "Barcelona, Spain", lat: 41.39, lon: 2.17 };
+    const parse = (place: unknown) => parseProfiles([{ ...row, solar_return_place: place }])[0]?.solar_return_place;
+    expect(parse(barcelona)).toEqual(barcelona);
+    expect(parse(null)).toBeNull();
+    expect(parse({ displayName: "Nowhere", lat: 120, lon: 0 })).toBeNull();
+    expect(parse("Barcelona")).toBeNull();
+    expect(parseProfiles([row])[0].solar_return_place).toBeUndefined();
+  });
+
   it("turns a saved profile back into form data, trimming seconds and treating no time as unknown", () => {
     const [profile] = parseProfiles([row]);
     expect(profileBirthData(profile)).toEqual({

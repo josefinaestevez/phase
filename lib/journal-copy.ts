@@ -23,6 +23,9 @@ export const journalCopy = {
     solarReturn: {
       save: "Save solar return",
       saved: "Solar return saved.",
+      savedFor: (year: number, place: string) => `In your journal: ${year}, ${place}.`,
+      notSavedYet: "This year and place aren’t in your journal yet.",
+      saveHere: "Save to my journal",
       saveSignIn: "Sign in or create an account to save this solar return to your journal.",
       saveHelp:
         "Saves this solar return to your journal, dated by its return moment. The Sun in it sits where it was at birth, which can reveal the birthday, so delete it too if you no longer want it kept.",
@@ -83,6 +86,9 @@ export const journalCopy = {
     solarReturn: {
       save: "Guardar revolución solar",
       saved: "Revolución solar guardada.",
+      savedFor: (year: number, place: string) => `En tu diario: ${year}, ${place}.`,
+      notSavedYet: "Este año y este lugar todavía no están en tu diario.",
+      saveHere: "Guardar en mi diario",
       saveSignIn: "Inicia sesión o crea una cuenta para guardar esta revolución solar en tu diario.",
       saveHelp:
         "Guarda esta revolución solar en tu diario, con la fecha de su momento de retorno. El Sol está donde estaba al nacer, lo que puede revelar el cumpleaños, así que bórrala también si ya no quieres conservarla.",

@@ -12,6 +12,7 @@ import SolarReturnView, { type ShownReturn } from "@/components/SolarReturnView"
 import SaveReadingGuest from "@/components/SaveReadingGuest";
 import SiteHeader from "@/components/SiteHeader";
 import DetailsSaveMessage from "@/components/readings/DetailsSaveMessage";
+import ReturnSaveAction from "@/components/readings/ReturnSaveAction";
 import ErrorActions from "@/components/readings/ErrorActions";
 import LeaveDialog from "@/components/readings/LeaveDialog";
 import ReadingForm from "@/components/readings/ReadingForm";
@@ -29,7 +30,7 @@ import { useAuthUser } from "@/components/useAuthUser";
 import { useProfiles } from "@/components/useProfiles";
 import { readingSnapshot, solarReturnSnapshot } from "@/lib/journal";
 import { DEFAULT_SETTINGS } from "@/lib/natal/view";
-import { NEW_PROFILE, profileBirthData, sameBirthDetails, type Profile } from "@/lib/profiles";
+import { NEW_PROFILE, profileBirthData, sameBirthDetails, type Profile, type ReturnPlace } from "@/lib/profiles";
 import { profilesCopy } from "@/lib/profiles-copy";
 import { addedTimePlan, addedTimeToKeep, addingTimeAsks, withBirthTime } from "@/lib/readings/birth-time";
 import { formatDate } from "@/lib/readings/format";
@@ -39,6 +40,7 @@ import { detailsToKeep, type DetailsChoice } from "@/lib/readings/save";
 import { leaveDetailsDefaults, unsavedOnPage, type ReadingsView } from "@/lib/readings/unsaved";
 import { detailsForSelf, ownResults } from "@/lib/readings/wording";
 import { solarReturnCopy } from "@/lib/solar-return-copy";
+import { saveSolarReturnPlace } from "@/lib/supabase/profiles";
 import { useLanguage } from "./LanguageProvider";
 import { localizedHref, pathWithoutLanguage } from "@/lib/localized-href";
 import type { BirthData } from "@/types";
@@ -147,6 +149,21 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   // who signs in after calculating.
   const linkedProfile = linkedPersonId(savedPeople, { resultProfile, submittedData, submittedName });
   const linkedPerson = savedPeople.find((p) => p.id === linkedProfile);
+  // Where each saved person's solar return was last cast, as picked here since the people loaded (#184).
+  const [pickedPlaces, setPickedPlaces] = useState<Record<string, ReturnPlace | null>>({});
+  const keptPlace = linkedPerson
+    ? linkedPerson.id in pickedPlaces
+      ? pickedPlaces[linkedPerson.id]
+      : (linkedPerson.solar_return_place ?? null)
+    : undefined;
+  const keepPlace = useCallback(
+    (place: ReturnPlace | null) => {
+      if (!user || !linkedProfile) return;
+      setPickedPlaces((all) => ({ ...all, [linkedProfile]: place }));
+      void saveSolarReturnPlace(user.id, linkedProfile, place);
+    },
+    [user, linkedProfile]
+  );
 
   const snapshot = useMemo(
     () =>
@@ -196,6 +213,15 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
   const leave = useLeaveGuard({ unsavedKind, timeQuestion });
   const saveReading = useRef<SaveReadingHandle>(null);
   const saveReturn = useRef<SaveReadingHandle>(null);
+  // "Details saved." is about the form: once another year or place is picked, it would read as if
+  // that return were saved, so it goes (#184). A new details save shows its outcome again.
+  const [returnPicked, setReturnPicked] = useState(false);
+  const [pickedAfter, setPickedAfter] = useState(details.status);
+  if (pickedAfter !== details.status) {
+    setPickedAfter(details.status);
+    setReturnPicked(false);
+  }
+  const pickReturn = useCallback(() => setReturnPicked(true), []);
 
   const keptDraft = useMemo(
     () =>
@@ -603,7 +629,11 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                   </h1>
                 </div>
 
-                <DetailsSaveMessage status={details.status} />
+                <DetailsSaveMessage
+                  status={
+                    view === "solar-return" && returnPicked && details.status === "saved" ? undefined : details.status
+                  }
+                />
 
                 {birthTimeMissing && (
                   <BirthTimeNotice
@@ -689,6 +719,27 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                       settings={chartSettings}
                       onSettingsChange={setChartSettings}
                       onResult={setShownReturn}
+                      keptPlace={keptPlace}
+                      onPlaceChange={keepPlace}
+                      onPick={pickReturn}
+                      saveAction={
+                        user &&
+                        returnSnapshot && (
+                          <ReturnSaveAction
+                            // Another return starts over, without the last one's failure.
+                            key={solarReturnKey(user.id, returnSnapshot)}
+                            saveRef={saveReturn}
+                            saved={
+                              Boolean(shownReturn?.saved) ||
+                              savedReturnKeys.includes(solarReturnKey(user.id, returnSnapshot))
+                            }
+                            year={returnSnapshot.year}
+                            placeName={returnSnapshot.placeName ?? submittedData.birthPlace}
+                            disabled={details.status === "saving"}
+                            journalFull={journalFull}
+                          />
+                        )
+                      }
                     />
                   )}
                 </div>

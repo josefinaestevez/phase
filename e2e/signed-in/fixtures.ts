@@ -68,6 +68,17 @@ export class Database {
     return data.chart_summary;
   }
 
+  /** Where a saved person's solar return was last cast; null for the birthplace. */
+  async solarReturnPlace(profileId: string): Promise<unknown> {
+    const { data, error } = await this.admin
+      .from("phase_profiles")
+      .select("solar_return_place")
+      .eq("id", profileId)
+      .single();
+    if (error) throw error;
+    return data.solar_return_place;
+  }
+
   /** As if another tab or device had edited their birth time. */
   async changeBirthTime(profileId: string, time: string): Promise<void> {
     const { error } = await this.admin.from("phase_profiles").update({ birth_time: time }).eq("id", profileId);
