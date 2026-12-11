@@ -62,7 +62,7 @@ export const solarReturnCopy = {
         "The year's angles and planets, grouped by the birth chart house they fall in: the areas of life the year touches.",
       ascendant: "Ascendant",
       midheaven: "Midheaven",
-      // Houses are missing when the birth time is (the form always has a place); with a time, the place is.
+      // Without a time the time is what's missing (the forms always send a place's coordinates); with one, the place.
       noNatalHouses: (timeKnown: boolean) =>
         `The birth chart's houses need a ${timeKnown ? "birthplace" : "birth time"}. With it, this shows which areas of life the year's chart falls in.`,
       allAspects: (count: number) => `All ${count} aspects to the birth chart`,

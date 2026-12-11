@@ -73,11 +73,11 @@ export const synastryCopy = {
     housesTitle: "In each other’s houses",
     housesNote: "Each person’s planets in the other’s houses: the areas of the other’s life they touch.",
     inHousesOf: (a: string, b: string) => `${a}’s planets in ${b}’s houses`,
-    // Houses are missing when the birth time is (the form always has a place); with a time, the place is.
+    // Without a time the time is what's missing (the forms always send a place's coordinates); with one, the place.
     noHouses: (name: string, timeKnown: boolean) =>
       timeKnown ? `${name}’s houses need a birthplace.` : `${name}’s houses need a birth time.`,
     summary: {
-      button: "Describe this connection in plain words",
+      button: "Describe these two charts in plain words",
       unavailable: "Couldn't put this connection into words right now. Try again in a minute.",
       title: "This connection in plain words",
       loading: "Putting this connection into words…",
@@ -152,7 +152,7 @@ export const synastryCopy = {
         ? `Las casas de ${name} necesitan un lugar de nacimiento.`
         : `Las casas de ${name} necesitan una hora de nacimiento.`,
     summary: {
-      button: "Describir este vínculo en palabras sencillas",
+      button: "Describir estas dos cartas en palabras sencillas",
       unavailable: "No hemos podido poner este vínculo en palabras. Inténtalo de nuevo en un minuto.",
       title: "Este vínculo en palabras sencillas",
       loading: "Poniendo este vínculo en palabras…",

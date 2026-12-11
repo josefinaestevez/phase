@@ -81,7 +81,7 @@ for (const example of [
 
       // The summary is asked for only on request, with both people's details and no names.
       expect(summaries.bodies).toHaveLength(0);
-      await page.getByRole("button", { name: example.summaryButton }).click();
+      await page.getByRole("button", { name: example.summaryButton, exact: true }).click();
       await expect(page.getByText(STUB_SUMMARY.headline)).toBeVisible();
       // As on the other readings, the disclaimer is a footnote below the charts.
       await expect(page.getByText(example.footnote)).toBeVisible();
