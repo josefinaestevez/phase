@@ -6,8 +6,13 @@ for (const example of [
     language: "en",
     locale: "en-US",
     hero: "What's moving in your sky",
-    transits: "See my transits",
-    chart: "See my birth chart",
+    readings: {
+      "/transits": "Your transits",
+      "/chart": "Your birth chart",
+      "/solar-return": "Your solar return",
+      "/synastry": "Synastry",
+    },
+    readingsLabel: "Readings",
     languageButton: "EN English",
     otherLanguageButton: "ES Español",
     otherLanguage: "es",
@@ -17,8 +22,13 @@ for (const example of [
     language: "es",
     locale: "es-AR",
     hero: "Qué se mueve en tu cielo",
-    transits: "Ver mis tránsitos",
-    chart: "Ver mi carta natal",
+    readings: {
+      "/transits": "Tus tránsitos",
+      "/chart": "Tu carta natal",
+      "/solar-return": "Tu revolución solar",
+      "/synastry": "Sinastría",
+    },
+    readingsLabel: "Lecturas",
     languageButton: "ES Español",
     otherLanguageButton: "EN English",
     otherLanguage: "en",
@@ -28,18 +38,20 @@ for (const example of [
   test.describe(`Guest home (${example.language})`, () => {
     test.use({ locale: example.locale });
 
-    test("shows the localized home page and both calculator links", async ({ page }) => {
+    test("shows the localized home page and a card for each reading", async ({ page }) => {
       const response = await page.goto("/");
 
       expect(response?.ok()).toBe(true);
       await expect(page.locator("html")).toHaveAttribute("lang", example.language);
       await expect(page.getByRole("heading", { level: 1, name: example.hero })).toBeVisible();
-      const transits = page.getByRole("link", { name: example.transits, exact: true });
-      const chart = page.getByRole("link", { name: example.chart, exact: true });
-      await expect(transits).toBeVisible();
-      await expect(transits).toHaveAttribute("href", localizedHref("/transits", example.language));
-      await expect(chart).toBeVisible();
-      await expect(chart).toHaveAttribute("href", localizedHref("/chart", example.language));
+      const cards = page.getByRole("list", { name: example.readingsLabel }).getByRole("link");
+      await expect(cards).toHaveCount(Object.keys(example.readings).length);
+      for (const [path, name] of Object.entries(example.readings)) {
+        const card = cards.filter({ has: page.getByText(name, { exact: true }) });
+        await expect(card).toBeVisible();
+        await expect(card).toHaveAccessibleName(name);
+        await expect(card).toHaveAttribute("href", localizedHref(path, example.language));
+      }
     });
 
     test("names the language buttons by their visible code and switches language", async ({ page }) => {
