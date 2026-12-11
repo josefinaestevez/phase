@@ -15,6 +15,7 @@ const en = {
   heroChartCta: "See my birth chart",
   birthChart: "Birth chart",
   solarReturn: "Solar return",
+  synastry: "Synastry",
   chartIntro: "Enter your birth details to cast your birth chart: where every planet was when you were born.",
   solarReturnIntro:
     "Enter your birth details to cast your solar return: the chart for the moment the Sun comes back to where it was when you were born.",
@@ -113,6 +114,7 @@ export const pageCopy: Record<Language, typeof en> = {
     heroChartCta: "Ver mi carta natal",
     birthChart: "Carta natal",
     solarReturn: "Revolución solar",
+    synastry: "Sinastría",
     solarReturnIntro:
       "Introduce tus datos de nacimiento para calcular tu revolución solar: la carta del momento en que el Sol vuelve a donde estaba cuando naciste.",
     chartIntro:

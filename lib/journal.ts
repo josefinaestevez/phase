@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS } from "@/lib/natal/view";
 import { summaryResponseSchema } from "@/lib/schemas";
 import { ZODIAC_SIGNS } from "@/lib/zodiac";
 import type { SolarReturn } from "@/lib/solar-return";
-import type { BirthData, ChartSettings, TransitResult } from "@/types";
+import type { BirthData, ChartSettings, SynastryReading, TransitResult } from "@/types";
 import { randomUuid, uuidFromText } from "./uuid";
 
 const planet = z.enum(["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]);
@@ -128,8 +128,68 @@ export const solarReturnSnapshotSchema = z.object({
 });
 
 export type SolarReturnSnapshot = z.infer<typeof solarReturnSnapshotSchema>;
+
+const detailsKey = z.string().regex(/^[0-9a-f]{14}$/);
+const aspectType = z.enum(["conjunction", "sextile", "square", "trine", "opposition"]);
+
+/**
+ * A saved synastry (#21): the two names as shown and both birth charts as /api/synastry casts them,
+ * so it reopens without calculating. The charts carry each birth moment, which the save help says;
+ * the places and coordinates aren't kept (fingerprints only, to recognise the details).
+ * Told apart by `kind`. Not linked to a saved person: the names are kept with it.
+ */
+export const synastrySnapshotSchema = z.object({
+  version: z.literal(1),
+  kind: z.literal("synastry"),
+  names: z.tuple([z.string().min(1).max(80), z.string().min(1).max(80)]),
+  detailsKeys: z.tuple([detailsKey, detailsKey]),
+  a: returnChart,
+  b: returnChart,
+  aspects: z
+    .array(
+      z.object({
+        id: z.string(),
+        planetA: planet,
+        planetB: planet,
+        aspect: z.object({ type: aspectType, orb: z.number() }),
+        theme: z.enum(["attraction", "communication", "support", "friction"]),
+      })
+    )
+    .max(100),
+  /** The summary the reader asked for, with the house system and wording it was written for. */
+  summary: savedSummarySchema.extend({ houseSystem, forSelf: z.boolean() }).optional(),
+});
+
+export type SynastrySnapshot = z.infer<typeof synastrySnapshotSchema>;
+
 /** What a journal row can hold. */
-export type SavedSnapshot = ReadingSnapshot | SolarReturnSnapshot;
+export type SavedSnapshot = ReadingSnapshot | SolarReturnSnapshot | SynastrySnapshot;
+
+/** The snapshot of a synastry as shown: the names, the charts and any summary, no raw birth details. */
+export function synastrySnapshot(
+  reading: SynastryReading,
+  people: [{ name: string; birthData: BirthData }, { name: string; birthData: BirthData }],
+  summary?: SynastrySnapshot["summary"]
+): SynastrySnapshot {
+  return {
+    version: 1,
+    kind: "synastry",
+    names: [people[0].name.slice(0, 80), people[1].name.slice(0, 80)],
+    detailsKeys: [birthDetailsKey(people[0].birthData), birthDetailsKey(people[1].birthData)],
+    a: reading.a,
+    b: reading.b,
+    aspects: reading.aspects,
+    ...(summary && { summary }),
+  };
+}
+
+/**
+ * The journal row of a synastry: the same for the same account, people (in order) and names, so saving
+ * it again replaces it instead of adding one.
+ */
+export function synastryId(owner: string, snapshot: Pick<SynastrySnapshot, "detailsKeys" | "names">): string {
+  return uuidFromText(["synastry", owner, ...snapshot.detailsKeys, ...snapshot.names].join("|"));
+}
 
 /**
  * The journal row of a solar return: the same for the same account, details, year and place, so

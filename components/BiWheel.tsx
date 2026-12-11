@@ -1,5 +1,4 @@
-import type { ChartView } from "@/types";
-import type { CrossAspect } from "@/types";
+import type { Aspect, ChartView, Planet } from "@/types";
 import { ASPECT_STROKES, PLANET_SYMBOLS } from "@/lib/symbols";
 import { spreadLongitudes } from "@/lib/natal/wheel";
 import { forwardArc } from "@/lib/natal/angles";
@@ -15,34 +14,43 @@ import {
   wheelProjection,
 } from "@/components/ChartWheel";
 
-const R_MID = 124; // between the solar return ring (outside) and the birth chart ring (inside)
-const R_RETURN = 143;
-const R_NATAL = 105;
+const R_MID = 124; // between the outer chart's ring and the inner chart's ring
+const R_OUTER_RING = 143;
+const R_INNER_RING = 105;
 const R_HOUSE_NUMBERS = 80;
 const R_INNER = 68; // aspect lines between the two charts live inside this circle
-const RETURN_SEPARATION = 8; // degrees between glyphs in the outer ring
-const NATAL_SEPARATION = 10; // the inner ring is smaller, so its glyphs need more degrees
+const OUTER_SEPARATION = 8; // degrees between glyphs in the outer ring
+const INNER_SEPARATION = 10; // the inner ring is smaller, so its glyphs need more degrees
 
 type Body = { key: string; longitude: number; symbol: string; retrograde: boolean; angle: boolean };
 
+/** An aspect between a planet of the outer chart and one of the inner chart, drawn as a line. */
+export interface BiWheelAspect {
+  id: string;
+  outer: Planet;
+  inner: Planet;
+  aspect: Aspect;
+}
+
 /**
- * The solar return around the birth chart (#22): the birth chart's planets, houses and angles
- * inside, the return's planets and angles in the outer ring, and the aspects between the two in the
- * middle. Oriented like ChartWheel, by the birth Ascendant (0° Aries without one). Decorative, like
- * ChartWheel: every value is also in the lists next to it.
+ * Two charts on one wheel: a solar return around the birth chart (#22), or one person's chart around
+ * another's (synastry, #21). The inner chart's planets, houses and angles inside, the outer chart's
+ * planets and angles in the outer ring, and the aspects between the two in the middle. Oriented like
+ * ChartWheel, by the inner chart's Ascendant (0° Aries without one). Decorative, like ChartWheel:
+ * every value is also in the lists next to it.
  */
 export default function BiWheel({
-  natal,
-  solarReturn,
+  inner,
+  outer,
   aspects,
   label,
 }: {
-  natal: ChartView;
-  solarReturn: ChartView;
-  aspects: CrossAspect[];
+  inner: ChartView;
+  outer: ChartView;
+  aspects: BiWheelAspect[];
   label: string;
 }) {
-  const { point, line } = wheelProjection(natal.angles?.ascendant ?? 0);
+  const { point, line } = wheelProjection(inner.angles?.ascendant ?? 0);
 
   const planets = (chart: ChartView): Body[] =>
     chart.planets.map((p) => ({
@@ -52,29 +60,29 @@ export default function BiWheel({
       retrograde: p.retrograde,
       angle: false,
     }));
-  const returnBodies: Body[] = [
-    ...planets(solarReturn),
-    // The return's angles share its ring, so they are spread with its planets rather than labelled outside.
-    ...(solarReturn.angles
+  const outerBodies: Body[] = [
+    ...planets(outer),
+    // The outer chart's angles share its ring, so they are spread with its planets rather than labelled outside.
+    ...(outer.angles
       ? [
-          { key: "AC", longitude: solarReturn.angles.ascendant, symbol: "AC", retrograde: false, angle: true },
-          { key: "MC", longitude: solarReturn.angles.midheaven, symbol: "MC", retrograde: false, angle: true },
+          { key: "AC", longitude: outer.angles.ascendant, symbol: "AC", retrograde: false, angle: true },
+          { key: "MC", longitude: outer.angles.midheaven, symbol: "MC", retrograde: false, angle: true },
         ]
       : []),
   ];
-  const natalBodies = planets(natal);
-  const returnGlyphs = spreadLongitudes(
-    returnBodies.map((b) => b.longitude),
-    RETURN_SEPARATION
+  const innerBodies = planets(inner);
+  const outerGlyphs = spreadLongitudes(
+    outerBodies.map((b) => b.longitude),
+    OUTER_SEPARATION
   );
-  const natalGlyphs = spreadLongitudes(
-    natalBodies.map((b) => b.longitude),
-    NATAL_SEPARATION
+  const innerGlyphs = spreadLongitudes(
+    innerBodies.map((b) => b.longitude),
+    INNER_SEPARATION
   );
-  const cusps = natal.houses?.cusps ?? [];
-  const quadrant = natal.houses != null && QUADRANT_SYSTEMS.includes(natal.houses.system);
-  const natalAt = new Map(natal.planets.map((p) => [p.planet, p.longitude]));
-  const returnAt = new Map(solarReturn.planets.map((p) => [p.planet, p.longitude]));
+  const cusps = inner.houses?.cusps ?? [];
+  const quadrant = inner.houses != null && QUADRANT_SYSTEMS.includes(inner.houses.system);
+  const innerAt = new Map(inner.planets.map((p) => [p.planet, p.longitude]));
+  const outerAt = new Map(outer.planets.map((p) => [p.planet, p.longitude]));
 
   return (
     <svg
@@ -87,7 +95,7 @@ export default function BiWheel({
       <circle cx={C} cy={C} r={R_MID} className="fill-none stroke-arcana-accent/30" />
       <circle cx={C} cy={C} r={R_INNER} className="fill-arcana-ink stroke-arcana-accent/15" />
 
-      {/* The birth chart's house cusps run through both rings, so the return's planets can be read in them. */}
+      {/* The inner chart's house cusps run through both rings, so the outer chart's planets can be read in them. */}
       {cusps.map((cusp, i) => {
         const next = cusps[(i + 1) % 12];
         const number = point(cusp + forwardArc(cusp, next) / 2, R_HOUSE_NUMBERS);
@@ -112,19 +120,19 @@ export default function BiWheel({
         );
       })}
 
-      {/* Birth Ascendant and Midheaven, labelled outside as in the single wheel */}
-      {natal.angles && (
+      {/* Inner chart's Ascendant and Midheaven, labelled outside as in the single wheel */}
+      {inner.angles && (
         <g className="fill-arcana-parchment/80" fontSize={10}>
-          <line {...line(natal.angles.ascendant, R_INNER, R_OUTER)} className="stroke-arcana-parchment/70" />
-          <line {...line(natal.angles.midheaven, R_INNER, R_OUTER)} className="stroke-arcana-parchment/70" />
-          <AxisLabel at={point(natal.angles.ascendant, R_OUTER + 2)} text="AC" />
-          <AxisLabel at={point(natal.angles.midheaven, R_OUTER + 2)} text="MC" />
+          <line {...line(inner.angles.ascendant, R_INNER, R_OUTER)} className="stroke-arcana-parchment/70" />
+          <line {...line(inner.angles.midheaven, R_INNER, R_OUTER)} className="stroke-arcana-parchment/70" />
+          <AxisLabel at={point(inner.angles.ascendant, R_OUTER + 2)} text="AC" />
+          <AxisLabel at={point(inner.angles.midheaven, R_OUTER + 2)} text="MC" />
         </g>
       )}
 
-      {/* Return Ascendant and Midheaven, dashed across the outer ring */}
-      {solarReturn.angles &&
-        [solarReturn.angles.ascendant, solarReturn.angles.midheaven].map((longitude, i) => (
+      {/* Outer chart's Ascendant and Midheaven, dashed across the outer ring */}
+      {outer.angles &&
+        [outer.angles.ascendant, outer.angles.midheaven].map((longitude, i) => (
           <line
             key={i}
             {...line(longitude, R_MID, R_SIGNS)}
@@ -133,10 +141,10 @@ export default function BiWheel({
           />
         ))}
 
-      {/* Aspects from the return's planets to the birth planets */}
-      {aspects.map(({ id, returnPlanet, natalPlanet, aspect }) => {
-        const a = point(returnAt.get(returnPlanet)!, R_INNER);
-        const b = point(natalAt.get(natalPlanet)!, R_INNER);
+      {/* Aspects between the outer chart's planets and the inner chart's */}
+      {aspects.map(({ id, outer: outerPlanet, inner: innerPlanet, aspect }) => {
+        const a = point(outerAt.get(outerPlanet)!, R_INNER);
+        const b = point(innerAt.get(innerPlanet)!, R_INNER);
         return (
           <line
             key={id}
@@ -151,15 +159,15 @@ export default function BiWheel({
       })}
 
       <Ring
-        bodies={returnBodies}
-        glyphs={returnGlyphs}
+        bodies={outerBodies}
+        glyphs={outerGlyphs}
         edge={R_SIGNS}
-        radius={R_RETURN}
+        radius={R_OUTER_RING}
         outer
         point={point}
         line={line}
       />
-      <Ring bodies={natalBodies} glyphs={natalGlyphs} edge={R_MID} radius={R_NATAL} point={point} line={line} />
+      <Ring bodies={innerBodies} glyphs={innerGlyphs} edge={R_MID} radius={R_INNER_RING} point={point} line={line} />
     </svg>
   );
 }

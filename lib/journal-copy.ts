@@ -4,7 +4,7 @@ export const journalCopy = {
   en: {
     title: "My journal",
     readingTitle: "Saved reading",
-    intro: "Revisit the transit readings and solar returns you’ve chosen to save.",
+    intro: "Revisit the transit readings, solar returns and synastries you’ve chosen to save.",
     empty: "You haven’t saved any readings yet.",
     noMore: "No more readings here.",
     savedToday: "You saved this reading today.",
@@ -19,6 +19,19 @@ export const journalCopy = {
     saveHelpWithSummary:
       "Saves these transits, and any summary and explanations shown, to your journal, with today’s date. It includes the planet positions at birth, which can reveal the birth date, so delete the reading too if you no longer want it kept.",
     saveSignIn: "Sign in or create an account to save this reading to your journal.",
+    synastry: {
+      save: "Save comparison",
+      saved: "Comparison saved.",
+      saveSignIn: "Sign in or create an account to save this comparison to your journal.",
+      saveHelp:
+        "Saves this comparison to your journal, with today’s date: both names as shown here and both birth charts, which include when each person was born. Delete it if you no longer want it kept.",
+      saveHelpWithSummary:
+        "Saves this comparison, and any summary shown, to your journal, with today’s date: both names as shown here and both birth charts, which include when each person was born. Delete it if you no longer want it kept.",
+      label: (a: string, b: string) => `Synastry: ${a} and ${b}`,
+      // `label` is the comparison as the journal names it (people and date).
+      deleteRow: (label: string) => `Delete ${label}`,
+      confirmDeleteBody: (label: string) => `${label} will be deleted permanently. This can’t be undone.`,
+    },
     solarReturn: {
       save: "Save solar return",
       saved: "Solar return saved.",
@@ -67,7 +80,7 @@ export const journalCopy = {
   es: {
     title: "Mi diario",
     readingTitle: "Lectura guardada",
-    intro: "Vuelve a las lecturas de tránsitos y a las revoluciones solares que has elegido guardar.",
+    intro: "Vuelve a las lecturas de tránsitos, las revoluciones solares y las sinastrías que has elegido guardar.",
     empty: "Todavía no has guardado ninguna lectura.",
     noMore: "No hay más lecturas aquí.",
     savedToday: "Has guardado esta lectura hoy.",
@@ -81,6 +94,18 @@ export const journalCopy = {
     saveHelpWithSummary:
       "Guarda estos tránsitos, y el resumen y las explicaciones que aparezcan, en tu diario, con la fecha de hoy. Incluye las posiciones de los planetas al nacer, que pueden revelar la fecha de nacimiento: elimina también la lectura si ya no quieres guardarla.",
     saveSignIn: "Inicia sesión o crea una cuenta para guardar esta lectura en tu diario.",
+    synastry: {
+      save: "Guardar comparación",
+      saved: "Comparación guardada.",
+      saveSignIn: "Inicia sesión o crea una cuenta para guardar esta comparación en tu diario.",
+      saveHelp:
+        "Guarda esta comparación en tu diario, con la fecha de hoy: los dos nombres tal como aparecen aquí y las dos cartas natales, que incluyen cuándo nació cada persona. Bórrala si ya no quieres conservarla.",
+      saveHelpWithSummary:
+        "Guarda esta comparación, y el resumen que aparezca, en tu diario, con la fecha de hoy: los dos nombres tal como aparecen aquí y las dos cartas natales, que incluyen cuándo nació cada persona. Bórrala si ya no quieres conservarla.",
+      label: (a: string, b: string) => `Sinastría: ${a} y ${b}`,
+      deleteRow: (label: string) => `Borrar ${label}`,
+      confirmDeleteBody: (label: string) => `${label} se borrará de forma permanente. No se puede deshacer.`,
+    },
     solarReturn: {
       save: "Guardar revolución solar",
       saved: "Revolución solar guardada.",

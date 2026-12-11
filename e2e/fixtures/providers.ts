@@ -30,7 +30,12 @@ async function mockProviders(page: Page) {
   );
 }
 
-export const SUMMARY_PATHS = ["/api/summary", "/api/chart/summary", "/api/solar-return/summary"];
+export const SUMMARY_PATHS = [
+  "/api/summary",
+  "/api/chart/summary",
+  "/api/solar-return/summary",
+  "/api/synastry/summary",
+];
 export const EXPLAIN_PATH = "/api/explain";
 const AI_PATHS = [...SUMMARY_PATHS, EXPLAIN_PATH];
 

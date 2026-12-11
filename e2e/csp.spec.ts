@@ -30,7 +30,17 @@ function nonceOf(policy: string | undefined) {
   return policy?.match(/'nonce-([^']+)'/)?.[1];
 }
 
-const pages = ["/", "/transits", "/chart", "/solar-return", "/glossary", "/feedback", "/journal", "/my-data"];
+const pages = [
+  "/",
+  "/transits",
+  "/chart",
+  "/solar-return",
+  "/synastry",
+  "/glossary",
+  "/feedback",
+  "/journal",
+  "/my-data",
+];
 
 for (const example of [
   {

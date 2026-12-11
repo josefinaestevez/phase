@@ -6,7 +6,7 @@
 import type { Language } from "@/lib/language";
 
 /** The public, indexable pages: in the sitemap, with a canonical URL and an `/es` twin. */
-export const PUBLIC_PATHS = ["/", "/transits", "/chart", "/solar-return", "/glossary"] as const;
+export const PUBLIC_PATHS = ["/", "/transits", "/chart", "/solar-return", "/synastry", "/glossary"] as const;
 
 /** Set by proxy.ts from the address, so pages render in the language their URL names. */
 export const LANGUAGE_HEADER = "x-phase-language";

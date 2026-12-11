@@ -11,7 +11,11 @@ import {
   solarReturnId,
   solarReturnSnapshot,
   solarReturnSnapshotSchema,
+  synastryId,
+  synastrySnapshot,
+  synastrySnapshotSchema,
 } from "@/lib/journal";
+import { computeSynastry } from "@/lib/synastry";
 import { computeSolarReturn } from "@/lib/solar-return";
 import { getTransits } from "@/lib/transits/ephemeris-provider";
 
@@ -257,5 +261,64 @@ describe("saved solar returns", () => {
     expect(attempt.getId()).toBe(id);
     attempt.reset();
     expect(attempt.getId()).toBe(id);
+  });
+});
+
+describe("saved synastries", () => {
+  const ana = {
+    birthDate: "1985-07-09",
+    birthPlace: "Buenos Aires",
+    birthTime: "15:20",
+    lat: -34.6037,
+    lon: -58.3816,
+    timezone: "America/Argentina/Buenos_Aires",
+  };
+  const leo = { birthDate: "1990-06-15", birthPlace: "Paris", lat: 48.8566, lon: 2.3522, timezone: "Europe/Paris" };
+  const people: Parameters<typeof synastrySnapshot>[1] = [
+    { name: "Ana", birthData: ana },
+    { name: "Leo", birthData: leo },
+  ];
+  const reading = computeSynastry(ana, leo);
+
+  it("round trips through JSON with the names and charts, without the places, within the row's size limit", () => {
+    const summary = {
+      language: "es" as const,
+      data: { headline: "Ritmos distintos", summary: "Una. Dos.", themes: ["calma"], gentle_suggestion: "Hablad." },
+      houseSystem: "koch" as const,
+      forSelf: false,
+    };
+    const saved = JSON.parse(JSON.stringify(synastrySnapshot(reading, people, summary)));
+    expect(synastrySnapshotSchema.parse(saved)).toEqual({
+      version: 1,
+      kind: "synastry",
+      names: ["Ana", "Leo"],
+      detailsKeys: [birthDetailsKey(ana), birthDetailsKey(leo)],
+      a: reading.a,
+      b: reading.b,
+      aspects: reading.aspects,
+      summary,
+    });
+    const text = JSON.stringify(saved);
+    // The charts carry each birth moment (the save help says so), but no places or coordinates.
+    for (const value of ["Buenos Aires", "Paris", "-34.6037", "48.8566"]) expect(text).not.toContain(value);
+    // phase_saved_readings allows 128 KiB a row.
+    expect(text.length).toBeLessThan(131072 / 2);
+  });
+
+  it("is never read as another kind of reading, nor another as a synastry", () => {
+    const saved = JSON.parse(JSON.stringify(synastrySnapshot(reading, people)));
+    expect(solarReturnSnapshotSchema.safeParse(saved).success).toBe(false);
+    expect(readingSnapshotSchema.safeParse(saved).success).toBe(false);
+    expect(synastrySnapshotSchema.safeParse({ ...saved, kind: "solar-return" }).success).toBe(false);
+    expect(synastrySnapshotSchema.safeParse({ ...saved, names: ["Ana"] }).success).toBe(false);
+  });
+
+  it("keeps one journal row per account, people, order and names", () => {
+    const snapshot = synastrySnapshot(reading, people);
+    const id = synastryId("owner-1", snapshot);
+    expect(synastryId("owner-1", synastrySnapshot(reading, people, undefined))).toBe(id);
+    expect(synastryId("owner-2", snapshot)).not.toBe(id);
+    expect(synastryId("owner-1", synastrySnapshot(computeSynastry(leo, ana), [people[1], people[0]]))).not.toBe(id);
+    expect(synastryId("owner-1", { ...snapshot, names: ["Ana", "L."] })).not.toBe(id);
   });
 });

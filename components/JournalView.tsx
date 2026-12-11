@@ -8,6 +8,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 import { ForSelfContext, personLanguage } from "@/components/ForSelf";
 import SiteHeader from "@/components/SiteHeader";
 import { SolarReturnChart } from "@/components/SolarReturnView";
+import { SynastryCharts } from "@/components/SynastryView";
 import { Summary } from "@/components/SummaryCard";
 import TransitReading from "@/components/TransitReading";
 import ExplanationsProvider from "@/components/ExplanationsProvider";
@@ -20,14 +21,17 @@ import {
   readingDateSchema,
   readingSnapshotSchema,
   solarReturnSnapshotSchema,
+  synastrySnapshotSchema,
   type JournalPage,
   type ReadingSnapshot,
   type SolarReturnSnapshot,
+  type SynastrySnapshot,
 } from "@/lib/journal";
 import { journalCopy } from "@/lib/journal-copy";
 import { DEFAULT_SETTINGS } from "@/lib/natal/view";
 import { formatReturnDate } from "@/lib/readings/solar-return";
 import { solarReturnCopy } from "@/lib/solar-return-copy";
+import { synastryCopy } from "@/lib/synastry-copy";
 import type { Language } from "@/lib/language";
 import { profileLabel } from "@/components/ProfileFields";
 import { supabaseConfig } from "@/lib/supabase/config";
@@ -125,9 +129,16 @@ function entryDate(entry: { calculated_for: string } & ReadingKind, locale: stri
     : new Date(entry.calculated_for).toLocaleString(locale, { dateStyle: "long", timeStyle: "short" });
 }
 
+/** What a journal entry is, before its date: a solar return's year, or a synastry's two people. */
+function entryKindLabel(entry: ReadingKind, language: Language) {
+  if (entry.kind === "solar-return") return journalCopy[language].solarReturn.label(entry.year);
+  if (entry.kind === "synastry") return journalCopy[language].synastry.label(...entry.names);
+  return undefined;
+}
+
 /**
  * A reading as the journal list shows it and names it to delete it: a day of transits by its date
- * and time, a solar return by its year and date; then the person.
+ * and time, a solar return by its year and date, a synastry by its people and date; then the person.
  */
 function readingLabel(
   entry: { calculated_for: string; profile: LinkedProfile } & ReadingKind,
@@ -135,9 +146,15 @@ function readingLabel(
   locale: string
 ) {
   const date = entryDate(entry, locale);
-  const title =
-    entry.kind === "solar-return" ? `${journalCopy[language].solarReturn.label(entry.year)} · ${date}` : date;
+  const kind = entryKindLabel(entry, language);
+  const title = kind ? `${kind} · ${date}` : date;
   return entry.profile ? `${title} · ${personLabel(entry.profile, language)}` : title;
+}
+
+/** The journal copy for deleting an entry of this kind. */
+function deleteCopy(entry: ReadingKind, language: Language) {
+  const copy = journalCopy[language];
+  return entry.kind === "solar-return" ? copy.solarReturn : entry.kind === "synastry" ? copy.synastry : copy;
 }
 
 function ReadingPage({
@@ -261,7 +278,7 @@ function ReadingPage({
                     href={`/journal/${row.id}`}
                     className="block min-w-0 flex-1 break-words rounded-xl p-4 text-arcana-parchment hover:text-arcana-accent focus-ring"
                   >
-                    {row.kind === "solar-return" && <span>{copy.solarReturn.label(row.year)} · </span>}
+                    {entryKindLabel(row, language) && <span>{entryKindLabel(row, language)} · </span>}
                     <time dateTime={row.calculated_for}>{entryDate(row, locale)}</time>
                     {row.profile && <span className="text-arcana-mist"> · {personLabel(row.profile, language)}</span>}
                   </Link>
@@ -271,8 +288,8 @@ function ReadingPage({
                       if (button) deleteButtons.current.set(row.id, button);
                       else deleteButtons.current.delete(row.id);
                     }}
-                    aria-label={row.kind === "solar-return" ? copy.solarReturn.deleteRow(label) : copy.deleteRow(label)}
-                    title={row.kind === "solar-return" ? copy.solarReturn.deleteRow(label) : copy.deleteRow(label)}
+                    aria-label={deleteCopy(row, language).deleteRow(label)}
+                    title={deleteCopy(row, language).deleteRow(label)}
                     onClick={() => {
                       setFailedId(undefined);
                       setConfirming(row);
@@ -307,11 +324,7 @@ function ReadingPage({
       {confirming && (
         <ConfirmDialog
           title={copy.confirmDeleteTitle}
-          body={
-            confirming.kind === "solar-return"
-              ? copy.solarReturn.confirmDeleteBody(readingLabel(confirming, language, locale))
-              : copy.confirmDeleteBody(readingLabel(confirming, language, locale))
-          }
+          body={deleteCopy(confirming, language).confirmDeleteBody(readingLabel(confirming, language, locale))}
           confirmLabel={copy.delete}
           busy={deleting}
           onConfirm={() => void confirmDelete(confirming)}
@@ -335,7 +348,9 @@ function ReadingPage({
 }
 
 type SavedView = { calculatedFor: string; person: LinkedProfile } & (
-  { kind: "transits"; reading: ReadingSnapshot } | { kind: "solar-return"; reading: SolarReturnSnapshot }
+  | { kind: "transits"; reading: ReadingSnapshot }
+  | { kind: "solar-return"; reading: SolarReturnSnapshot }
+  | { kind: "synastry"; reading: SynastrySnapshot }
 );
 
 function SavedReading({ owner, id, heading }: { owner: string; id: string; heading: Heading }) {
@@ -355,15 +370,18 @@ function SavedReading({ owner, id, heading }: { owner: string; id: string; headi
       if (controller.signal.aborted) return;
       const date = readingDateSchema.safeParse(data?.calculatedFor);
       const solarReturn = solarReturnSnapshotSchema.safeParse(data?.reading);
+      const synastry = synastrySnapshotSchema.safeParse(data?.reading);
       const reading = readingSnapshotSchema.safeParse(data?.reading);
       setSnapshot(
         !data || !date.success
           ? "error"
-          : solarReturn.success
-            ? { kind: "solar-return", calculatedFor: date.data, reading: solarReturn.data, person: data.person }
-            : reading.success
-              ? { kind: "transits", calculatedFor: date.data, reading: reading.data, person: data.person }
-              : "error"
+          : synastry.success
+            ? { kind: "synastry", calculatedFor: date.data, reading: synastry.data, person: data.person }
+            : solarReturn.success
+              ? { kind: "solar-return", calculatedFor: date.data, reading: solarReturn.data, person: data.person }
+              : reading.success
+                ? { kind: "transits", calculatedFor: date.data, reading: reading.data, person: data.person }
+                : "error"
       );
     });
     return () => controller.abort();
@@ -407,20 +425,31 @@ function SavedReading({ owner, id, heading }: { owner: string; id: string; headi
         />
       )}
       {snapshot && snapshot !== "error" && (
-        // Worded "your" only for the reader's own readings; unlinked ones aren't known to be theirs.
-        <ForSelfContext.Provider value={snapshot.person?.is_self ?? false}>
+        // Worded "your" only for the reader's own readings; unlinked ones aren't known to be theirs. A
+        // synastry keeps whether its first person was the reader with its summary.
+        <ForSelfContext.Provider
+          value={
+            snapshot.kind === "synastry"
+              ? (snapshot.reading.summary?.forSelf ?? false)
+              : (snapshot.person?.is_self ?? false)
+          }
+        >
           <div>
             <h2 className="mb-6 font-serif text-2xl text-arcana-parchment">
-              {snapshot.kind === "solar-return"
-                ? `${solarReturnCopy[language].title(snapshot.person?.is_self ?? false)} ${snapshot.reading.year}`
-                : personLanguage(base, snapshot.person?.is_self ?? false).copy.datedTitle(
-                    new Date(snapshot.calculatedFor).toLocaleDateString(locale, { dateStyle: "long" })
-                  )}
+              {snapshot.kind === "synastry"
+                ? journal.synastry.label(...snapshot.reading.names)
+                : snapshot.kind === "solar-return"
+                  ? `${solarReturnCopy[language].title(snapshot.person?.is_self ?? false)} ${snapshot.reading.year}`
+                  : personLanguage(base, snapshot.person?.is_self ?? false).copy.datedTitle(
+                      new Date(snapshot.calculatedFor).toLocaleDateString(locale, { dateStyle: "long" })
+                    )}
             </h2>
             {snapshot.person && (
               <p className="-mt-4 mb-6 break-words text-arcana-mist">{personLabel(snapshot.person, language)}</p>
             )}
-            {snapshot.kind === "solar-return" ? (
+            {snapshot.kind === "synastry" ? (
+              <SavedSynastry snapshot={snapshot.reading} calculatedFor={snapshot.calculatedFor} />
+            ) : snapshot.kind === "solar-return" ? (
               <SavedSolarReturn snapshot={snapshot.reading} forSelf={snapshot.person?.is_self ?? false} />
             ) : (
               <>
@@ -459,27 +488,40 @@ function SavedReading({ owner, id, heading }: { owner: string; id: string; headi
               <ConfirmDialog
                 title={journal.confirmDeleteTitle}
                 body={
-                  snapshot.kind === "solar-return"
-                    ? journal.solarReturn.confirmDeleteBody(
+                  snapshot.kind === "synastry"
+                    ? journal.synastry.confirmDeleteBody(
                         readingLabel(
                           {
-                            kind: "solar-return",
-                            year: snapshot.reading.year,
-                            timezone: snapshot.reading.timezone,
-                            calculated_for: snapshot.reading.moment,
+                            kind: "synastry",
+                            names: snapshot.reading.names,
+                            calculated_for: snapshot.calculatedFor,
                             profile: snapshot.person,
                           },
                           language,
                           locale
                         )
                       )
-                    : journal.confirmDeleteBody(
-                        readingLabel(
-                          { kind: "transits", calculated_for: snapshot.calculatedFor, profile: snapshot.person },
-                          language,
-                          locale
+                    : snapshot.kind === "solar-return"
+                      ? journal.solarReturn.confirmDeleteBody(
+                          readingLabel(
+                            {
+                              kind: "solar-return",
+                              year: snapshot.reading.year,
+                              timezone: snapshot.reading.timezone,
+                              calculated_for: snapshot.reading.moment,
+                              profile: snapshot.person,
+                            },
+                            language,
+                            locale
+                          )
                         )
-                      )
+                      : journal.confirmDeleteBody(
+                          readingLabel(
+                            { kind: "transits", calculated_for: snapshot.calculatedFor, profile: snapshot.person },
+                            language,
+                            locale
+                          )
+                        )
                 }
                 confirmLabel={journal.delete}
                 busy={deletion === "deleting"}
@@ -513,6 +555,39 @@ function SavedSolarReturn({ snapshot, forSelf }: { snapshot: SolarReturnSnapshot
         {t.place}: {snapshot.placeName ?? t.birthplace}
       </p>
       <SolarReturnChart solarReturn={snapshot} settings={settings} onSettingsChange={setSettings} />
+    </>
+  );
+}
+
+/** A saved synastry, as it was when saved: both charts and any summary, with no calculation. */
+function SavedSynastry({ snapshot, calculatedFor }: { snapshot: SynastrySnapshot; calculatedFor: string }) {
+  const { language, locale } = useLanguage();
+  const t = synastryCopy[language];
+  // Opens with the house system its summary was written for, if it has one.
+  const [settings, setSettings] = useState({
+    ...DEFAULT_SETTINGS,
+    ...(snapshot.summary && { houseSystem: snapshot.summary.houseSystem }),
+  });
+  return (
+    <>
+      <p className="-mt-2 mb-6 font-sans text-sm text-arcana-mist">
+        <time dateTime={calculatedFor}>
+          {new Date(calculatedFor).toLocaleDateString(locale, { dateStyle: "long" })}
+        </time>
+      </p>
+      <SynastryCharts
+        names={snapshot.names}
+        reading={snapshot}
+        settings={settings}
+        onSettingsChange={setSettings}
+        summary={
+          // The summary the reader asked for before saving, shown as it was saved (reopening never calls
+          // Gemini), only with the house system it was written for.
+          snapshot.summary?.houseSystem === settings.houseSystem && (
+            <Summary summary={snapshot.summary.data} copy={t.summary} language={snapshot.summary.language} />
+          )
+        }
+      />
     </>
   );
 }

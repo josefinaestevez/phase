@@ -7,7 +7,9 @@ import {
   savedChartSummarySchema,
   solarReturnId,
   solarReturnSnapshotSchema,
+  synastrySnapshotSchema,
   type SolarReturnSnapshot,
+  type SynastrySnapshot,
 } from "@/lib/journal";
 import type { Language } from "@/lib/language";
 import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
@@ -103,6 +105,13 @@ export async function findSavedReturn(
   const saved = solarReturnSnapshotSchema.safeParse(data?.reading);
   if (!data || !saved.success) return null;
   return { snapshot: saved.data, summary: saved.data.summary, profileId: data.profileId };
+}
+
+/** The summary kept on a saved synastry (journal row `id`), if any. Failures just mean "none". */
+export async function findSavedSynastrySummary(owner: string, id: string): Promise<SynastrySnapshot["summary"]> {
+  const data = await getReading(owner, id, AbortSignal.timeout(SAVED_LOOKUP_MS));
+  const saved = synastrySnapshotSchema.safeParse(data?.reading);
+  return saved.success ? saved.data.summary : undefined;
 }
 
 /**
