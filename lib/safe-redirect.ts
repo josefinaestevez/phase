@@ -1,3 +1,5 @@
+import { isPrivatePage, isSignInPath, signInHref } from "@/lib/private-pages";
+
 /** Query parameters that only open the sign-in dialog; returning to them would reopen it. */
 const DIALOG_PARAMS = ["auth_error", "recover"];
 
@@ -22,6 +24,32 @@ export function safeRedirectPath(next: string | null | undefined): string {
   if (url.origin !== base || url.pathname.startsWith("//")) return "/";
 
   return `${url.pathname}${url.search}${url.hash}`;
+}
+
+/**
+ * Where the sign-in page sends the reader once signed in: `next` if it is a same-origin path (see
+ * safeRedirectPath), otherwise home. Never the sign-in page itself, which would loop.
+ */
+export function signInReturnPath(next: string | null | undefined): string {
+  const safe = safeRedirectPath(next);
+  return isSignInPath(safe) ? "/" : safe;
+}
+
+/**
+ * Where the auth callback sends the reader when signing in failed or was cancelled. A private page, or the
+ * sign-in page itself (its header window), goes back to the sign-in page with its return path, which shows the
+ * error. Anywhere else goes home, where the sign-in window shows it. `next` must already be safe.
+ */
+export function authFailurePath(next: string): string {
+  const url = new URL(next, "http://localhost");
+  const signIn = isSignInPath(next)
+    ? url
+    : isPrivatePage(url.pathname)
+      ? new URL(signInHref(`${url.pathname}${url.search}`), "http://localhost")
+      : null;
+  if (!signIn) return "/?auth_error=1";
+  signIn.searchParams.set("auth_error", "1");
+  return `${signIn.pathname}${signIn.search}`;
 }
 
 /** The page to come back to after signing in: path and query, without the sign-in dialog's own parameters. */

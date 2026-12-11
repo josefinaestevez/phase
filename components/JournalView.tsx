@@ -11,7 +11,7 @@ import { SolarReturnChart } from "@/components/SolarReturnView";
 import { Summary } from "@/components/SummaryCard";
 import TransitReading from "@/components/TransitReading";
 import ExplanationsProvider from "@/components/ExplanationsProvider";
-import { useAuthUser } from "@/components/useAuthUser";
+import { useAuthUser, useSignInWhenSignedOut } from "@/components/useAuthUser";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import LoadFailed from "@/components/LoadFailed";
 import {
@@ -46,6 +46,7 @@ export default function JournalView({ readingId }: { readingId?: string }) {
   const { language } = useLanguage();
   const journal = journalCopy[language];
   const user = useAuthUser();
+  useSignInWhenSignedOut(user);
   const heading = useRef<HTMLHeadingElement>(null);
 
   return (
@@ -56,12 +57,11 @@ export default function JournalView({ readingId }: { readingId?: string }) {
           {journal.title}
         </h1>
         {!supabaseConfig && <p className="text-arcana-mist">{journal.unavailable}</p>}
-        {user === undefined && (
+        {supabaseConfig && !user && (
           <p role="status" className="text-arcana-mist">
             {journal.loading}
           </p>
         )}
-        {supabaseConfig && user === null && <p className="text-arcana-mist">{journal.signIn}</p>}
         {user &&
           (readingId ? (
             <SavedReading key={`${user.id}:${readingId}`} owner={user.id} id={readingId} heading={heading} />

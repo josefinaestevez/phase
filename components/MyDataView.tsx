@@ -8,7 +8,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 import LoadFailed from "@/components/LoadFailed";
 import SiteHeader from "@/components/SiteHeader";
 import { profileLabel } from "@/components/ProfileFields";
-import { useAuthUser } from "@/components/useAuthUser";
+import { useAuthUser, useSignInWhenSignedOut } from "@/components/useAuthUser";
 import { useProfiles } from "@/components/useProfiles";
 import { journalCopy } from "@/lib/journal-copy";
 import type { Profile } from "@/lib/profiles";
@@ -22,6 +22,7 @@ export default function MyDataView({ summaryEnabled }: { summaryEnabled: boolean
   const data = profilesCopy[language];
   const journal = journalCopy[language];
   const user = useAuthUser();
+  useSignInWhenSignedOut(user);
 
   return (
     <div className="flex-1">
@@ -29,12 +30,11 @@ export default function MyDataView({ summaryEnabled }: { summaryEnabled: boolean
       <main className="mx-auto max-w-2xl space-y-8 px-4 py-12">
         <h1 className="font-serif text-3xl text-arcana-parchment">{data.title}</h1>
         {!supabaseConfig && <p className="text-arcana-mist">{journal.unavailable}</p>}
-        {user === undefined && (
+        {supabaseConfig && !user && (
           <p role="status" className="text-arcana-mist">
             {data.loading}
           </p>
         )}
-        {supabaseConfig && user === null && <p className="text-arcana-mist">{data.signIn}</p>}
         {user && <AccountData key={user.id} owner={user.id} summaryEnabled={summaryEnabled} />}
       </main>
     </div>

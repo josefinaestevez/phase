@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
+import { useRouter } from "next/navigation";
+import { signInHref } from "@/lib/private-pages";
 import { createAuthBrowserClient } from "@/lib/supabase/browser";
 import { supabaseConfig } from "@/lib/supabase/config";
 import { clearRememberedReadings } from "@/lib/reading-history";
@@ -24,4 +26,16 @@ export function useAuthUser() {
   }, []);
 
   return user;
+}
+
+/**
+ * On a private page, sends a reader who signs out (in another tab, say) to the sign-in page, returning here.
+ * proxy.ts sends visitors who arrive signed out; this covers the rest.
+ */
+export function useSignInWhenSignedOut(user: User | null | undefined) {
+  const router = useRouter();
+  useEffect(() => {
+    if (user === null && supabaseConfig)
+      router.replace(signInHref(`${window.location.pathname}${window.location.search}`));
+  }, [user, router]);
 }

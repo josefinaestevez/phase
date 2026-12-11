@@ -3,7 +3,6 @@ import type { Language } from "@/lib/language";
 export const profilesCopy = {
   en: {
     title: "My data",
-    signIn: "Sign in (top right) to see what Phase keeps for your account.",
     whose: "Whose birth details?",
     me: "Me",
     loading: "Loading saved people…",
@@ -77,7 +76,6 @@ export const profilesCopy = {
   },
   es: {
     title: "Mis datos",
-    signIn: "Inicia sesión (arriba a la derecha) para ver lo que Phase guarda en tu cuenta.",
     whose: "¿De quién son los datos de nacimiento?",
     me: "Yo",
     loading: "Cargando personas guardadas…",

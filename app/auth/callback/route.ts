@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseConfig } from "@/lib/supabase/config";
 import { authCookieOptions } from "@/lib/supabase/cookie-options";
-import { safeRedirectPath } from "@/lib/safe-redirect";
+import { authFailurePath, safeRedirectPath } from "@/lib/safe-redirect";
 
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
@@ -34,9 +34,11 @@ export async function GET(request: NextRequest) {
   }
 
   // A relative Location keeps the browser on the exact origin that set the PKCE cookie;
-  // `next` is only followed when it is a same-origin path.
+  // `next` is only followed when it is a same-origin path. A failure on the way to a private page goes back to
+  // the sign-in page, which shows it (authFailurePath); without the Supabase settings that page can't work either.
   const next = safeRedirectPath(request.nextUrl.searchParams.get("next"));
-  response.headers.set("Location", success ? next : "/?auth_error=1");
+  const failed = supabaseConfig ? authFailurePath(next) : "/?auth_error=1";
+  response.headers.set("Location", success ? next : failed);
   response.headers.set("Cache-Control", "private, no-store");
   response.headers.set("Referrer-Policy", "no-referrer");
   return response;
