@@ -112,7 +112,8 @@ export default function SignInForm({
           setMessage(mode === "signUp" ? "signUpFailed" : "signInFailed");
         }
       } else if (result.session && !isConfirmed(result.user)) {
-        // Only if "Confirm email" is ever turned off: proxy.ts won't accept this session, so don't keep it (#189).
+        // Only if Supabase ever gives an unconfirmed account a session: proxy.ts won't accept it, so don't keep it
+        // (#189).
         await client.auth.signOut({ scope: "local" });
         if (mode === "signUp") {
           form.reset();
@@ -295,22 +296,23 @@ export default function SignInForm({
           {copy.resendConfirmation}
         </button>
       )}
-      {message === "checkEmail" && mode === "signUp" && (
-        <button
-          type="button"
-          className="mx-auto block min-h-11 cursor-pointer rounded-sm px-2 text-sm text-arcana-accent underline underline-offset-4 focus-ring"
-          onClick={() => {
-            // Prefer what's in the field now, in case the address was corrected after signing up.
-            setEmail(emailRef.current?.value.trim() || signedUpEmail.current);
-            focusEmail.current = true;
-            setMode("signIn");
-            setMessage(null);
-            setUnconfirmed(null);
-          }}
-        >
-          {copy.signInInstead}
-        </button>
-      )}
+      {mode === "signUp" &&
+        (message === "checkEmail" || message === "confirmationResent" || message === "resendFailed") && (
+          <button
+            type="button"
+            className="mx-auto block min-h-11 cursor-pointer rounded-sm px-2 text-sm text-arcana-accent underline underline-offset-4 focus-ring"
+            onClick={() => {
+              // Prefer what's in the field now, in case the address was corrected after signing up.
+              setEmail(emailRef.current?.value.trim() || signedUpEmail.current);
+              focusEmail.current = true;
+              setMode("signIn");
+              setMessage(null);
+              setUnconfirmed(null);
+            }}
+          >
+            {copy.signInInstead}
+          </button>
+        )}
     </>
   );
 }

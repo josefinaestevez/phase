@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
 import { isSigningOut } from "@/components/account/signOut";
@@ -13,6 +13,9 @@ import { clearRememberedReadings } from "@/lib/reading-history";
 /** For presentation only. Supabase authorizes journal queries with RLS. */
 export function useAuthUser() {
   const [user, setUser] = useState<User | null | undefined>(supabaseConfig ? undefined : null);
+  // Whether a (confirmed) reader was signed in: dropping an unconfirmed session also signs out, and must not clear
+  // a guest's readings.
+  const signedIn = useRef(false);
 
   useEffect(() => {
     const client = createAuthBrowserClient();
@@ -21,9 +24,11 @@ export function useAuthUser() {
     const {
       data: { subscription },
     } = client.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_OUT") clearRememberedReadings();
       // An account whose email isn't confirmed is shown as signed out, as proxy.ts treats it (#189).
-      setUser(confirmedUser(session?.user));
+      const sessionUser = confirmedUser(session?.user);
+      if (event === "SIGNED_OUT" && signedIn.current) clearRememberedReadings();
+      signedIn.current = Boolean(sessionUser);
+      setUser(sessionUser);
     });
     return () => subscription.unsubscribe();
   }, []);

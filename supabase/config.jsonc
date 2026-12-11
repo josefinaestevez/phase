@@ -33,7 +33,9 @@
     // The signed-in browser tests sign in once or twice per test; the local default (30 per
     // 5 minutes per IP) would throttle a full run.
     "rate_limit": {
-      "sign_in_sign_ups": 1000
+      "sign_in_sign_ups": 1000,
+      // The email confirmation tests send a few emails per run.
+      "email_sent": 1000
     }
   }
 }
