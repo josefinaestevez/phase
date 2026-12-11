@@ -19,7 +19,7 @@
     }
   },
   // The mail catcher (Mailpit), where the signed-in tests read Auth's confirmation emails.
-  "inbucket": {
+  "local_smtp": {
     "port": 25434
   },
   "auth": {
