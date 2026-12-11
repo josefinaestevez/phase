@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useContext, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { Button, Card, Disclosure, cardVariants, inputVariants } from "@josefinaestevez/ui";
 import ApproximateMark from "@/components/ApproximateMark";
 import BiWheel from "@/components/BiWheel";
-import type { GeocodeResult } from "@/app/api/geocode/route";
 import type { SolarReturnResponse } from "@/app/api/solar-return/route";
 import ChartWheel from "@/components/ChartWheel";
 import { ForSelfContext, usePersonLanguage } from "@/components/ForSelf";
@@ -24,6 +23,7 @@ import type { Language } from "@/lib/language";
 import { chartApproximate } from "@/lib/explain-sections";
 import { houseTheme, ordinal } from "@/lib/natal/interpretations";
 import { chartView } from "@/lib/natal/view";
+import type { ReturnPlace } from "@/lib/profiles";
 import { ASPECT_COLORS, ASPECT_SYMBOLS, PLANET_SYMBOLS } from "@/lib/symbols";
 import { READING_REQUEST_TIMEOUT_MS } from "@/lib/reading-request";
 import { findSavedReturn, type SavedReturn } from "@/lib/readings/requests";
@@ -57,7 +57,8 @@ const panel = cardVariants({ variant: "muted", className: "px-5 py-4 sm:px-5 sm:
 /**
  * The solar return for the submitted birth details: the chart for the moment the Sun returns to its
  * natal longitude, in a year the reader picks (default: the current one) and a place they can change
- * (default: the birthplace). Fetched when the tab is first opened, and again when year or place change.
+ * (default: the place kept on the saved person, or else the birthplace). Fetched when the tab is first
+ * opened, and again when year or place change.
  * A return already in the journal shows its saved summary rather than asking Gemini again.
  */
 export default function SolarReturnView({
@@ -67,6 +68,11 @@ export default function SolarReturnView({
   settings,
   onSettingsChange,
   onResult,
+  keptPlace,
+  placeKnown = true,
+  onPlaceChange,
+  onPick,
+  saveAction,
 }: {
   /** The signed-in account, whose journal may already hold the return shown. */
   owner?: string;
@@ -77,6 +83,16 @@ export default function SolarReturnView({
   onSettingsChange: (settings: ChartSettings) => void;
   /** Told what's on screen (null while it loads or after a failure), so the page can save it. */
   onResult?: (shown: ShownReturn | null) => void;
+  /** Where the saved person's return was last cast (null: the birthplace), to open there. */
+  keptPlace?: ReturnPlace | null;
+  /** Whether `keptPlace` is settled (who is signed in and their people are known). */
+  placeKnown?: boolean;
+  /** The reader picked another place (null: the birthplace), to keep it for next time. */
+  onPlaceChange?: (place: ReturnPlace | null) => void;
+  /** The reader picked another year or place. */
+  onPick?: () => void;
+  /** Saving the return shown, beside its year and place. */
+  saveAction?: ReactNode;
 }) {
   const { language, t: base } = usePersonLanguage();
   const forSelf = useContext(ForSelfContext);
@@ -93,7 +109,21 @@ export default function SolarReturnView({
   }>();
   // Undefined year: the current solar year, which the answer then names. Null place: the birthplace.
   const [year, setYear] = useState<number>();
-  const [place, setPlace] = useState<GeocodeResult | null>(null);
+  // The place picked here; undefined until the reader picks one, so the page opens on the kept place.
+  const [chosen, setChosen] = useState<ReturnPlace | null>();
+  const wanted = chosen !== undefined ? chosen : (keptPlace ?? null);
+  const [place, setPlace] = useState<ReturnPlace | null>(wanted);
+  // Another place to cast for: picked, or kept on the person once they're known (by value, so loading
+  // the people again doesn't cast it twice).
+  if (!samePlace(place, wanted)) {
+    setPlace(wanted);
+    setState("loading");
+  } else if (chosen === undefined && placeKnown && typeof state === "object") {
+    // Once a return is on screen with the kept place settled, it stays: signing in or out, or the
+    // people loading again, never swaps it (and its summary) for another place. New details follow
+    // the kept one again.
+    setChosen(place);
+  }
   const [changingPlace, setChangingPlace] = useState(false);
   // Summaries the reader asked for, per return, settings, language and wording, so coming back to one
   // shows it again instead of asking Gemini twice. New details start over.
@@ -104,7 +134,7 @@ export default function SolarReturnView({
     setReturnFor(birthData);
     setState("loading");
     setYear(undefined);
-    setPlace(null);
+    setChosen(undefined);
     setChangingPlace(false);
     setSummaries({});
   }
@@ -167,11 +197,14 @@ export default function SolarReturnView({
   const chooseYear = (next: number) => {
     setState("loading");
     setYear(next);
+    onPick?.();
   };
-  const choosePlace = (next: GeocodeResult | null) => {
-    setState("loading");
-    setPlace(next);
+  const choosePlace = (next: ReturnPlace | null) => {
+    const picked = next && { displayName: next.displayName, lat: next.lat, lon: next.lon };
+    setChosen(picked);
     setChangingPlace(false);
+    onPick?.();
+    if (!samePlace(picked, place)) onPlaceChange?.(picked);
   };
 
   const shownYear = year ?? (typeof state === "object" ? state.year : undefined);
@@ -283,6 +316,7 @@ export default function SolarReturnView({
               </>
             )}
           </div>
+          {typeof shown === "object" && saveAction}
         </Card>
 
         {shown === "loading" && <LoadingSpinner label={t.loading} />}
@@ -623,4 +657,8 @@ function CrossAspectList({ aspects, natal }: { aspects: CrossAspect[]; natal: Ch
       ))}
     </ul>
   );
+}
+
+function samePlace(a: ReturnPlace | null, b: ReturnPlace | null): boolean {
+  return a === b || (a !== null && b !== null && a.lat === b.lat && a.lon === b.lon && a.displayName === b.displayName);
 }

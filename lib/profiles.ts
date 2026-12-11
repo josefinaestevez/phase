@@ -5,7 +5,16 @@ import type { Language } from "@/lib/language";
 import { profilesCopy } from "@/lib/profiles-copy";
 
 export const PROFILES_TABLE = "phase_profiles";
-export const PROFILE_COLUMNS = "id, name, is_self, birth_date, birth_time, birth_place, lat, lon, updated_at";
+export const PROFILE_COLUMNS =
+  "id, name, is_self, birth_date, birth_time, birth_place, lat, lon, solar_return_place, updated_at";
+
+/** Where a solar return is cast when it isn't the birthplace: the place picked, by name and coordinates. */
+export const returnPlaceSchema = z.object({
+  displayName: z.string().min(1).max(300),
+  lat: z.number().min(-90).max(90),
+  lon: z.number().min(-180).max(180),
+});
+export type ReturnPlace = z.infer<typeof returnPlaceSchema>;
 
 /** A row of phase_profiles as the client reads it. */
 export const profileRowSchema = z.object({
@@ -22,6 +31,11 @@ export const profileRowSchema = z.object({
   lat: z.number().min(-90).max(90),
   lon: z.number().min(-180).max(180),
   updated_at: z.string(),
+  /**
+   * The place their solar return was last cast for (#184), where the Solar return page opens; null
+   * for the birthplace. Absent before that column existed; anything malformed counts as the birthplace.
+   */
+  solar_return_place: returnPlaceSchema.nullable().optional().catch(null),
 });
 
 export type Profile = z.infer<typeof profileRowSchema>;
