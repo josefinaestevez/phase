@@ -8,7 +8,6 @@ export const PROFILES_TABLE = "phase_profiles";
 export const PROFILE_COLUMNS =
   "id, name, is_self, birth_date, birth_time, birth_place, lat, lon, solar_return_place, updated_at";
 
-/** A row of phase_profiles as the client reads it. */
 /** Where a solar return is cast when it isn't the birthplace: the place picked, by name and coordinates. */
 export const returnPlaceSchema = z.object({
   displayName: z.string().min(1).max(300),
@@ -17,6 +16,7 @@ export const returnPlaceSchema = z.object({
 });
 export type ReturnPlace = z.infer<typeof returnPlaceSchema>;
 
+/** A row of phase_profiles as the client reads it. */
 export const profileRowSchema = z.object({
   id: z.uuid(),
   name: z.string().min(1).max(80),

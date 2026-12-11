@@ -156,11 +156,14 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
       ? pickedPlaces[linkedPerson.id]
       : (linkedPerson.solar_return_place ?? null)
     : undefined;
+  // One write at a time, in the order picked, so a quick second pick can't be overtaken by the first.
+  const placeWrites = useRef<Promise<unknown>>(Promise.resolve());
   const keepPlace = useCallback(
     (place: ReturnPlace | null) => {
       if (!user || !linkedProfile) return;
       setPickedPlaces((all) => ({ ...all, [linkedProfile]: place }));
-      void saveSolarReturnPlace(user.id, linkedProfile, place);
+      const owner = user.id;
+      placeWrites.current = placeWrites.current.then(() => saveSolarReturnPlace(owner, linkedProfile, place));
     },
     [user, linkedProfile]
   );
@@ -720,6 +723,7 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                       onSettingsChange={setChartSettings}
                       onResult={setShownReturn}
                       keptPlace={keptPlace}
+                      placeKnown={peopleKnown}
                       onPlaceChange={keepPlace}
                       onPick={pickReturn}
                       saveAction={
@@ -729,14 +733,11 @@ function Readings({ summaryEnabled }: { summaryEnabled: boolean }) {
                             // Another return starts over, without the last one's failure.
                             key={solarReturnKey(user.id, returnSnapshot)}
                             saveRef={saveReturn}
-                            saved={
-                              Boolean(shownReturn?.saved) ||
-                              savedReturnKeys.includes(solarReturnKey(user.id, returnSnapshot))
-                            }
+                            // As the results bar's Save reports it, so the two never disagree.
+                            saved={savedReturnKeys.includes(solarReturnKey(user.id, returnSnapshot))}
                             year={returnSnapshot.year}
                             placeName={returnSnapshot.placeName ?? submittedData.birthPlace}
                             disabled={details.status === "saving"}
-                            journalFull={journalFull}
                           />
                         )
                       }

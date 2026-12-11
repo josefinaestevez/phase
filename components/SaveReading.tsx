@@ -12,6 +12,8 @@ import { updateReading, upsertReading } from "@/lib/supabase/readings";
 export type SaveReadingHandle = {
   /** Saves the reading if it isn't saved yet; resolves true once it is. */
   save: () => Promise<boolean>;
+  /** Why the last save attempt failed, if it did; a save declined (already saving, disabled) isn't one. */
+  failure: () => "failed" | "full" | undefined;
 };
 
 export default function SaveReading({
@@ -88,9 +90,11 @@ export default function SaveReading({
     };
   });
 
+  const failure = useRef<"failed" | "full">(undefined);
   async function save() {
     if (state.status === "saved") return true;
     if (disabled || state.status === "saving") return false;
+    failure.current = undefined;
     setState({ status: "saving" });
     // Reuse the ID so a retry after a lost response replaces that row instead of adding another.
     const id = saveAttempt.getId();
@@ -107,11 +111,12 @@ export default function SaveReading({
       setState({ status: "saved", id, version, summary: readingSummary ?? kept });
       return true;
     }
+    failure.current = outcome;
     setState({ status: outcome });
     onFullChange?.(outcome === "full");
     return false;
   }
-  useImperativeHandle(ref, () => ({ save }));
+  useImperativeHandle(ref, () => ({ save, failure: () => failure.current }));
 
   const note = (node: ReactNode) => (noteTarget === undefined ? node : noteTarget && createPortal(node, noteTarget));
   const saved = state.status === "saved";

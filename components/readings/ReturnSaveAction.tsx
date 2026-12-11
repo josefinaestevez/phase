@@ -17,7 +17,6 @@ export default function ReturnSaveAction({
   year,
   placeName,
   disabled,
-  journalFull,
 }: {
   saveRef: RefObject<SaveReadingHandle | null>;
   /** The return shown is in the journal. */
@@ -26,12 +25,11 @@ export default function ReturnSaveAction({
   /** The place shown: the one picked, or the birthplace. */
   placeName: string;
   disabled?: boolean;
-  journalFull?: boolean;
 }) {
   const { language } = useLanguage();
   const copy = journalCopy[language];
   const helpId = useId();
-  const [state, setState] = useState<"idle" | "saving" | "failed">("idle");
+  const [state, setState] = useState<"idle" | "saving" | "failed" | "full">("idle");
 
   if (saved) {
     return (
@@ -43,7 +41,8 @@ export default function ReturnSaveAction({
   async function save() {
     setState("saving");
     const ok = (await saveRef.current?.save()) ?? false;
-    setState(ok ? "idle" : "failed");
+    // Only a real failure is shown: a save declined because one is already running just waits for it.
+    setState(ok ? "idle" : (saveRef.current?.failure() ?? "idle"));
   }
   return (
     <div className="flex flex-col items-start gap-2 border-t border-arcana-accent/10 pt-4">
@@ -61,10 +60,9 @@ export default function ReturnSaveAction({
       >
         {copy.solarReturn.saveHere}
       </Button>
-      {state === "failed" && (
-        <p role="alert" className="font-sans text-sm text-arcana-danger">
-          {journalFull ? copy.journalFull : copy.saveFailed}
-        </p>
+      {/* Not an alert: the results bar's Save already announces the same failure. */}
+      {state !== "idle" && state !== "saving" && (
+        <p className="font-sans text-sm text-arcana-danger">{state === "full" ? copy.journalFull : copy.saveFailed}</p>
       )}
     </div>
   );

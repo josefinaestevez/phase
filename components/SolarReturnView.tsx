@@ -69,6 +69,7 @@ export default function SolarReturnView({
   onSettingsChange,
   onResult,
   keptPlace,
+  placeKnown = true,
   onPlaceChange,
   onPick,
   saveAction,
@@ -84,6 +85,8 @@ export default function SolarReturnView({
   onResult?: (shown: ShownReturn | null) => void;
   /** Where the saved person's return was last cast (null: the birthplace), to open there. */
   keptPlace?: ReturnPlace | null;
+  /** Whether `keptPlace` is settled (who is signed in and their people are known). */
+  placeKnown?: boolean;
   /** The reader picked another place (null: the birthplace), to keep it for next time. */
   onPlaceChange?: (place: ReturnPlace | null) => void;
   /** The reader picked another year or place. */
@@ -115,6 +118,11 @@ export default function SolarReturnView({
   if (!samePlace(place, wanted)) {
     setPlace(wanted);
     setState("loading");
+  } else if (chosen === undefined && placeKnown && typeof state === "object") {
+    // Once a return is on screen with the kept place settled, it stays: signing in or out, or the
+    // people loading again, never swaps it (and its summary) for another place. New details follow
+    // the kept one again.
+    setChosen(place);
   }
   const [changingPlace, setChangingPlace] = useState(false);
   // Summaries the reader asked for, per return, settings, language and wording, so coming back to one
