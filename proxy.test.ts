@@ -24,7 +24,7 @@ function request(path: string, init: { method?: string; cookie?: string } = {}) 
   });
 }
 
-const signedIn = { data: { user: { id: "u" } }, error: null };
+const signedIn = { data: { user: { id: "u", email_confirmed_at: "2026-01-01T00:00:00Z" } }, error: null };
 const signedOut = { data: { user: null }, error: new AuthSessionMissingError() };
 
 describe("proxy: private pages", () => {
@@ -90,6 +90,14 @@ describe("proxy: private pages", () => {
     const response = await proxy(request("/journal"));
     expect(response.headers.get("location")).toBeNull();
     expect(response.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  // Only if "Confirm email" is ever turned off: Supabase then gives such an account a session (#189).
+  it("sends an account whose email isn't confirmed to sign in", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "u", email_confirmed_at: null } }, error: null });
+    const response = await proxy(request("/journal"));
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe("https://phase.example/sign-in?next=%2Fjournal");
   });
 
   it("lets the page decide when Auth doesn't answer in time", async () => {
