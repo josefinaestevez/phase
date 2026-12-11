@@ -44,6 +44,12 @@ test("saves a comparison of two saved people with its summary, then opens and de
   await expect(page.getByRole("heading", { level: 2, name: "Leo and Ada" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Save comparison", exact: true })).toBeVisible();
   expect(await db.readings()).toHaveLength(1);
+  // Back to the saved order: it shows as saved, and its summary stays in the journal.
+  await page.getByRole("button", { name: "Swap inside and outside" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Ada and Leo" })).toBeVisible();
+  await expect(page.getByText("Comparison saved.")).toBeVisible();
+  expect(await db.readings()).toHaveLength(1);
+  expect(await db.readingSnapshot(saved.id)).toMatchObject({ summary: { data: STUB_SUMMARY } });
 
   await new AccountMenu(page).choose("My journal");
   const entry = page.getByRole("link", { name: /^Synastry: Ada and Leo · / });

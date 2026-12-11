@@ -1,6 +1,16 @@
 "use client";
 
-import { useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { Button, Card, TextField, cardVariants, inputVariants } from "@josefinaestevez/ui";
 import type { SynastryResponse } from "@/app/api/synastry/route";
 import ApproximateMark from "@/components/ApproximateMark";
@@ -83,12 +93,26 @@ export default function SynastryView({ summaryEnabled }: { summaryEnabled: boole
   return (
     <div className="flex-1">
       <SiteHeader active="synastry" />
-      <Synastry key={session.generation} owner={user?.id} summaryEnabled={summaryEnabled} />
+      <Synastry
+        key={session.generation}
+        owner={user?.id}
+        authKnown={user !== undefined}
+        summaryEnabled={summaryEnabled}
+      />
     </div>
   );
 }
 
-function Synastry({ owner, summaryEnabled }: { owner?: string; summaryEnabled: boolean }) {
+function Synastry({
+  owner,
+  authKnown,
+  summaryEnabled,
+}: {
+  owner?: string;
+  /** Whether it's known who is signed in: until then the saved people can't be offered. */
+  authKnown: boolean;
+  summaryEnabled: boolean;
+}) {
   const { language } = useLanguage();
   const t = synastryCopy[language];
   const { profiles } = useProfiles(owner);
@@ -105,6 +129,8 @@ function Synastry({ owner, summaryEnabled }: { owner?: string; summaryEnabled: b
   const moved = useRef(false);
   useEffect(() => {
     if (!moved.current) return;
+    // A turned-down birth date: the form focuses that field itself, so the heading doesn't take it.
+    if (editing !== null && rejections[editing]?.field === "birthDate") return;
     (editing === null ? resultsHeading : headings[editing]).current?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the refs are stable
   }, [editing, people]);
@@ -150,7 +176,9 @@ function Synastry({ owner, summaryEnabled }: { owner?: string; summaryEnabled: b
             rejection={rejections[index]}
             headingRef={headings[index]}
             saved={saved}
-            peopleLoading={Boolean(owner) && profiles === "loading"}
+            // Until both who is signed in and their people are known, so the form isn't swapped for
+            // the saved people while the reader types.
+            peopleLoading={!authKnown || (Boolean(owner) && profiles === "loading")}
             onChoose={(person) => choose(index, person)}
             onChange={() => change(index)}
           />
@@ -454,6 +482,8 @@ function SynastryResults({
   const [state, setState] = useState<State>("loading");
   const [attempt, setAttempt] = useState(0);
   const [castAt, setCastAt] = useState("");
+  // Comparisons saved from this page, by journal row, so coming back to one shows it as saved.
+  const [savedIds, setSavedIds] = useState<string[]>([]);
   // Summaries the reader asked for, per house system, language and wording, for these two people.
   const [summaries, setSummaries] = useState<Record<string, SummaryResponse>>({});
   const [castFor, setCastFor] = useState({ a, b, attempt });
@@ -514,6 +544,15 @@ function SynastryResults({
   const names: [string, string] = [a.name, b.name];
   const savedId = owner && snapshot ? synastryId(owner, snapshot) : undefined;
   const saveAttempt = useMemo(() => createReadingSaveAttempt(savedId), [savedId]);
+  const markSaved = useCallback(
+    (saved: boolean) => {
+      if (!savedId) return;
+      setSavedIds((ids) =>
+        saved ? (ids.includes(savedId) ? ids : [...ids, savedId]) : ids.filter((id) => id !== savedId)
+      );
+    },
+    [savedId]
+  );
 
   return (
     <section aria-labelledby="synastry-results" className="mt-12 space-y-10">
@@ -532,6 +571,8 @@ function SynastryResults({
               <SaveReading
                 // Other people, names or order are another comparison: a new row, not an update.
                 key={savedId}
+                alreadySaved={Boolean(savedId && savedIds.includes(savedId))}
+                onSavedChange={markSaved}
                 owner={owner}
                 calculatedFor={castAt}
                 reading={snapshot}

@@ -581,8 +581,9 @@ function SavedSynastry({ snapshot, calculatedFor }: { snapshot: SynastrySnapshot
         settings={settings}
         onSettingsChange={setSettings}
         summary={
-          // The summary the reader asked for before saving, shown as it was saved; reopening never calls Gemini.
-          snapshot.summary && (
+          // The summary the reader asked for before saving, shown as it was saved (reopening never calls
+          // Gemini), only with the house system it was written for.
+          snapshot.summary?.houseSystem === settings.houseSystem && (
             <Summary summary={snapshot.summary.data} copy={t.summary} language={snapshot.summary.language} />
           )
         }
