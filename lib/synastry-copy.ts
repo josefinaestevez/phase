@@ -1,11 +1,15 @@
 import type { Language } from "@/lib/language";
 import { COMPARISON_ORBS } from "@/lib/natal/orbs";
-import { FOCUS_HOUSE } from "@/lib/synastry-overlay";
+import { ordinal } from "@/lib/natal/interpretations";
+import { FOCUS_HOUSE, RELATIONSHIP_HOUSES } from "@/lib/synastry-overlay";
 import type { SynastryTheme } from "@/types";
 
 // The orbs the aspects note states, from the calculation itself so the two can't drift apart.
 const { luminary, other } = COMPARISON_ORBS.conjunction;
 const sextile = COMPARISON_ORBS.sextile;
+
+/** "1st, 5th, 7th and 8th": the items, the last joined with `and`. */
+const listOf = (items: string[], and: string) => `${items.slice(0, -1).join(", ")} ${and} ${items.at(-1)}`;
 
 type ThemeCopy = Record<SynastryTheme, { title: string; description: string }>;
 
@@ -76,7 +80,10 @@ export const synastryCopy = {
       "Without a birth time the Moon can be several degrees off, so contacts with that Moon are approximate.",
     planetOf: (name: string, planet: string) => `${name}’s ${planet}`,
     housesTitle: "In each other’s houses",
-    housesNote: `Each person’s planets in the other’s houses: the areas of the other’s life they touch, and what each brings there. A house with ${FOCUS_HOUSE} or more of them is a focus; the 1st, 5th, 7th and 8th houses are read as touching the bond most directly.`,
+    housesNote: `Each person’s planets in the other’s houses: the areas of the other’s life they touch, and what each brings there. A house with ${FOCUS_HOUSE} or more of them is a focus; the ${listOf(
+      RELATIONSHIP_HOUSES.map((house) => ordinal(house, "en")),
+      "and"
+    )} houses are read as touching the bond most directly.`,
     focusTag: "Focus",
     relationshipTag: "Bond house",
     angleTag: "Angle",
@@ -164,7 +171,7 @@ export const synastryCopy = {
       "Sin hora de nacimiento, la Luna puede desviarse varios grados, así que los contactos con esa Luna son aproximados.",
     planetOf: (name: string, planet: string) => `${planet} de ${name}`,
     housesTitle: "En las casas de la otra persona",
-    housesNote: `Los planetas de cada persona en las casas de la otra: las áreas de la vida de la otra que tocan y lo que aporta cada uno. Una casa con ${FOCUS_HOUSE} o más es un foco; las casas 1, 5, 7 y 8 se leen como las que tocan el vínculo más de cerca.`,
+    housesNote: `Los planetas de cada persona en las casas de la otra: las áreas de la vida de la otra que tocan y lo que aporta cada uno. Una casa con ${FOCUS_HOUSE} o más es un foco; las casas ${listOf(RELATIONSHIP_HOUSES.map(String), "y")} se leen como las que tocan el vínculo más de cerca.`,
     focusTag: "Foco",
     relationshipTag: "Casa del vínculo",
     angleTag: "Ángulo",

@@ -67,7 +67,10 @@ export function aspectWeight(
   return weigh(PLANET_WEIGHTS[a], PLANET_WEIGHTS[b], aspect, orbFor(aspect.type, a, b));
 }
 
-/** The same for a planet's contact with an angle (lib/natal/angle-contacts.ts), found within `maxOrb`. */
-export function angleContactWeight(planet: Planet, aspect: { type: AspectType; orb: number }, maxOrb: number): number {
-  return weigh(PLANET_WEIGHTS[planet], ANGLE_WEIGHT, aspect, maxOrb);
+/**
+ * The same for a planet on an angle (lib/natal/angle-contacts.ts), found within `maxOrb`. Opposite the
+ * Ascendant or Midheaven is on the Descendant or IC, an angle too, so it weighs as a conjunction.
+ */
+export function angleContactWeight(planet: Planet, aspect: { orb: number }, maxOrb: number): number {
+  return weigh(PLANET_WEIGHTS[planet], ANGLE_WEIGHT, { type: "conjunction", orb: aspect.orb }, maxOrb);
 }

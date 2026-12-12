@@ -76,7 +76,15 @@ export function synastryCacheKey(
     coordinate(data.lon),
     view.houses?.system ?? "none",
   ];
-  const fields = ["synastry", language, forSelf ? "self" : "other", ...person(a, overlay.a), ...person(b, overlay.b)];
+  // The prompt's version: a new one (v2 added the angle contacts, #198) doesn't reuse summaries of the old.
+  const fields = [
+    "synastry",
+    "v2",
+    language,
+    forSelf ? "self" : "other",
+    ...person(a, overlay.a),
+    ...person(b, overlay.b),
+  ];
   return `synastry|${createHash("sha256").update(fields.join("|")).digest("hex")}`;
 }
 

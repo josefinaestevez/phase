@@ -39,7 +39,7 @@ describe("glossary data", () => {
     for (const planet of NATAL_PLANETS) {
       const role = PLANET_ROLES[planet][language];
       expect(role?.trim(), planet).toBeTruthy();
-      expect(role, planet).not.toMatch(language === "en" ? /\byou(r)?\b/i : /\b(tú|tu|te|ti)\b/i);
+      expect(role, planet).not.toMatch(language === "en" ? /\byou(r)?\b/i : /(?<!\p{L})(tú|tu|te|ti)(?!\p{L})/iu);
     }
   });
 

@@ -29,9 +29,10 @@ describe("aspectWeight", () => {
 
 describe("angleContactWeight", () => {
   it("weighs an angle as much as the Sun", () => {
-    expect(angleContactWeight("Moon", { type: "conjunction", orb: 0 }, 6)).toBe(MAX_ASPECT_WEIGHT);
-    expect(angleContactWeight("Venus", { type: "opposition", orb: 2 }, 5)).toBe(
-      aspectWeight("Venus", "Sun", { type: "opposition", orb: 2 }, () => 5)
+    expect(angleContactWeight("Moon", { orb: 0 }, 6)).toBe(MAX_ASPECT_WEIGHT);
+    // On the angle or opposite it (on the Descendant or IC), it weighs as a conjunction.
+    expect(angleContactWeight("Venus", { orb: 2 }, 5)).toBe(
+      aspectWeight("Venus", "Sun", { type: "conjunction", orb: 2 }, () => 5)
     );
   });
 });
