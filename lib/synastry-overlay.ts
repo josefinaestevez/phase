@@ -15,6 +15,7 @@ import type {
   SynastryTheme,
 } from "@/types";
 import { findAngleContacts } from "@/lib/natal/angle-contacts";
+import { chartBalance, combineBalances, type Balance } from "@/lib/natal/balance";
 import { houseOf } from "@/lib/natal/angles";
 import { angleContactWeight, aspectWeight, isGenerational } from "@/lib/natal/aspect-weight";
 import { comparisonOrb } from "@/lib/natal/orbs";
@@ -115,6 +116,8 @@ export interface SynastryOverlay {
   bOnA?: SynastryAngleContact[];
   /** The strongest contacts (keyContacts), aspects and angle contacts, strongest first: at most KEY_CONTACTS. */
   keyContacts: KeyContact[];
+  /** Each person's element and modality balance (lib/natal/balance.ts), and the two together (#199). */
+  balance: { a: Balance; b: Balance; together: Balance };
   /** Each theme with its aspects, tightest first; themes without aspects are left out. */
   themes: { theme: SynastryTheme; aspects: SynastryAspect[] }[];
 }
@@ -131,6 +134,8 @@ export function synastryOverlay(reading: SynastryReading, settings: ChartSetting
   const bInA = inHouses(b.planets, a);
   const aOnB = onAngles("a", a, b);
   const bOnA = onAngles("b", b, a);
+  const balanceA = chartBalance(a);
+  const balanceB = chartBalance(b);
   return {
     a,
     b,
@@ -139,6 +144,7 @@ export function synastryOverlay(reading: SynastryReading, settings: ChartSetting
     ...(aOnB && { aOnB }),
     ...(bOnA && { bOnA }),
     aspects: reading.aspects,
+    balance: { a: balanceA, b: balanceB, together: combineBalances(balanceA, balanceB) },
     keyContacts: keyContacts([...reading.aspects, ...(aOnB ?? []), ...(bOnA ?? [])], a, b),
     themes: SYNASTRY_THEMES.map((theme) => ({
       theme,

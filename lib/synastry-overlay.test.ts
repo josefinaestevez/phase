@@ -205,3 +205,15 @@ describe("angle contacts and emphasised houses", () => {
     ]);
   });
 });
+
+describe("balance", () => {
+  it("gives each person's balance and the two together, the Ascendant only with a birth time", () => {
+    const overlay = synastryOverlay(computeSynastry(timed, untimed), { houseSystem: "placidus", nodeType: "true" });
+    expect(overlay.balance.a.total).toBe(14);
+    expect(overlay.balance.b.total).toBe(12);
+    expect(overlay.balance.together.total).toBe(26);
+    const sum = (counts: Record<string, number>) => Object.values(counts).reduce((x, y) => x + y, 0);
+    expect(sum(overlay.balance.together.elements)).toBe(26);
+    expect(sum(overlay.balance.together.modalities)).toBe(26);
+  });
+});

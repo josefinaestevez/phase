@@ -21,6 +21,9 @@ for (const example of [
     leoInAna: "Leo’s planets in Ana’s houses",
     house: /\d+(st|nd|rd|th) house · /,
     sunRole: "Sun: identity, vitality and purpose",
+    balance: "Elements and modalities",
+    together: "Together",
+    togetherLine: /^Together, most of the weight is in .+ signs\.$/,
     leoOnAna: "Leo’s planets on Ana’s Ascendant and Midheaven",
     anaOnLeo: "Ana’s planets on Leo’s Ascendant and Midheaven",
     summaryButton: "This connection in plain words",
@@ -46,6 +49,9 @@ for (const example of [
     leoInAna: "Planetas de Leo en las casas de Ana",
     house: /Casa \d+\.ª · /,
     sunRole: "Sol: identidad, vitalidad y propósito",
+    balance: "Elementos y modalidades",
+    together: "En conjunto",
+    togetherLine: /^En conjunto, la mayor parte del peso está en signos .+\.$/,
     leoOnAna: "Planetas de Leo en el Ascendente y el Medio Cielo de Ana",
     anaOnLeo: "Planetas de Ana en el Ascendente y el Medio Cielo de Leo",
     summaryButton: "Este vínculo en palabras sencillas",
@@ -93,6 +99,12 @@ for (const example of [
       await expect(page.getByText(example.leoHouses)).toBeVisible();
       await expect(page.getByRole("heading", { name: example.leoInAna })).toBeVisible();
       await expect(page.getByRole("listitem").filter({ hasText: example.house }).first()).toBeVisible();
+      // Each person's element and modality balance, and the two together.
+      const balance = page.getByRole("region", { name: example.balance });
+      await expect(balance.getByRole("columnheader", { name: "Ana" })).toBeVisible();
+      await expect(balance.getByRole("columnheader", { name: "Leo" })).toBeVisible();
+      await expect(balance.getByRole("columnheader", { name: example.together })).toBeVisible();
+      await expect(balance.getByRole("listitem").filter({ hasText: example.togetherLine })).toBeVisible();
       // Each placed planet says what it brings to that house.
       await expect(page.getByRole("listitem").filter({ hasText: example.sunRole }).last()).toBeVisible();
       // Ana has a birth time, so Leo's planets can be on her angles; Leo has none, so no list for his.
