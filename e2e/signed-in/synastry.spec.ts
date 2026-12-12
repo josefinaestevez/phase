@@ -61,6 +61,10 @@ test("saves a comparison of two saved people with its summary, then opens and de
   await expect(page.getByText(STUB_SUMMARY.headline)).toBeVisible();
   await expect(page.getByRole("img", { name: /Two-chart wheel: Ada’s chart inside, Leo’s/ })).toBeVisible();
   await expect(page.getByRole("heading", { level: 4, name: "Attraction", exact: true })).toBeVisible();
+  // Key contacts are ranked from the saved aspects, so a saved comparison shows them too.
+  await expect(page.getByRole("region", { name: "Key contacts" }).getByRole("listitem").first()).toContainText(
+    /^Ada’s \w+ .+ Leo’s \w+/
+  );
   // A saved comparison isn't cast again.
   await expect(page.getByRole("button", { name: "Swap inside and outside" })).toBeHidden();
 

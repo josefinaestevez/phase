@@ -46,6 +46,9 @@ export const synastryCopy = {
       `0° Aries is on the left. Inside: ${a}’s chart. Outer ring, in purple: ${b}’s chart, with dashed lines for ${b}’s Ascendant (AC) and Midheaven (MC). Lines in the middle: aspects between the two charts.`,
     wheelLegendNoHouses: (a: string, b: string) =>
       `0° Aries is on the left. Inside: ${a}’s chart. Outer ring, in purple: ${b}’s chart. Lines in the middle: aspects between the two charts.`,
+    keyContactsTitle: "Key contacts",
+    keyContactsNote:
+      "The strongest contacts between the two charts, a place to start a reading. The Sun and Moon count most, then Venus and Mars, then the other planets; a meeting (conjunction) counts more than a sextile, and a tight aspect more than a wide one. Contacts between Uranus, Neptune and Pluto are left out: people born a few years apart share them.",
     themesTitle: "How the two charts meet",
     themesNote: `Aspects between one person’s planets and the other’s, grouped by theme, tightest first. The themes are a rough guide: one contact can be read more than one way. Orbs up to ${luminary}° when the Sun or Moon is involved and ${other}° otherwise (${sextile.luminary}° and ${sextile.other}° for sextiles).`,
     themes: {
@@ -121,6 +124,9 @@ export const synastryCopy = {
       `A la izquierda está 0° de Aries. Dentro: la carta de ${a}. En el anillo exterior, en violeta: la carta de ${b}, con líneas punteadas para su Ascendente (AC) y su Medio Cielo (MC). Las líneas del centro son los aspectos entre las dos cartas.`,
     wheelLegendNoHouses: (a: string, b: string) =>
       `A la izquierda está 0° de Aries. Dentro: la carta de ${a}. En el anillo exterior, en violeta: la carta de ${b}. Las líneas del centro son los aspectos entre las dos cartas.`,
+    keyContactsTitle: "Contactos clave",
+    keyContactsNote:
+      "Los contactos más fuertes entre las dos cartas, un punto de partida para la lectura. El Sol y la Luna cuentan más, luego Venus y Marte, y después los demás planetas; un encuentro (conjunción) cuenta más que un sextil, y un aspecto exacto más que uno amplio. Quedan fuera los contactos entre Urano, Neptuno y Plutón: los comparten las personas nacidas con pocos años de diferencia.",
     themesTitle: "Cómo se encuentran las dos cartas",
     themesNote: `Aspectos entre los planetas de una persona y los de la otra, agrupados por tema, primero los más exactos. Los temas son una guía orientativa: un mismo contacto puede leerse de más de una manera. Orbes de hasta ${luminary}° con el Sol o la Luna y de ${other}° en los demás casos (${sextile.luminary}° y ${sextile.other}° en los sextiles).`,
     themes: {
