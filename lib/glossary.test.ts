@@ -6,6 +6,7 @@ import {
   whyItMatters,
   GLOSSARY_GROUPS,
   GLOSSARY_TERMS,
+  PLANET_ROLES,
   glossaryAnchor,
   glossaryHref,
   normalizeSearch,
@@ -32,6 +33,14 @@ describe("glossary data", () => {
       "orb",
     ];
     for (const term of terms) expect(GLOSSARY_TERMS, term).toContain(term);
+  });
+
+  it.each(LANGUAGES)("gives every planet a role phrase in %s, with no “you”", (language) => {
+    for (const planet of NATAL_PLANETS) {
+      const role = PLANET_ROLES[planet][language];
+      expect(role?.trim(), planet).toBeTruthy();
+      expect(role, planet).not.toMatch(language === "en" ? /\byou(r)?\b/i : /\b(tú|tu|te|ti)\b/i);
+    }
   });
 
   it("has a house entry for each of the twelve houses", () => {

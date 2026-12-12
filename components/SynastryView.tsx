@@ -29,7 +29,7 @@ import { useAuthUser } from "@/components/useAuthUser";
 import { useProfiles } from "@/components/useProfiles";
 import type { BirthDateRangeError } from "@/lib/birth-date";
 import { chartApproximate } from "@/lib/explain-sections";
-import { GLOSSARY } from "@/lib/glossary";
+import { GLOSSARY, PLANET_ROLES } from "@/lib/glossary";
 import { createReadingSaveAttempt, synastryId, synastrySnapshot } from "@/lib/journal";
 import type { SummaryResponse } from "@/lib/schemas";
 import { houseTheme, ordinal } from "@/lib/natal/interpretations";
@@ -41,13 +41,21 @@ import { formatDate, formatTime, parseIsoDate } from "@/lib/readings/format";
 import { checkBirthDetails } from "@/lib/readings/requests";
 import { ASPECT_COLORS, ASPECT_SYMBOLS } from "@/lib/symbols";
 import { synastryCopy } from "@/lib/synastry-copy";
-import { SYNASTRY_THEMES, synastryOverlay } from "@/lib/synastry-overlay";
+import {
+  emphasizedHouses,
+  isAngleContact,
+  SYNASTRY_THEMES,
+  synastryOverlay,
+  type KeyContact,
+} from "@/lib/synastry-overlay";
 import type {
+  AspectType,
   BirthData,
   BirthPlaceError,
   ChartSettings,
   ChartView,
   Planet,
+  SynastryAngleContact,
   SynastryAspect,
   SynastryReading,
   TransitInputField,
@@ -836,6 +844,8 @@ export function SynastryCharts({
             <p className="font-sans text-xs leading-relaxed text-arcana-muted">{t.housesNote}</p>
             <HouseList from={a} fromChart={overlay.a} to={b} toChart={overlay.b} placed={overlay.aInB} />
             <HouseList from={b} fromChart={overlay.b} to={a} toChart={overlay.a} placed={overlay.bInA} />
+            <AngleList from={a} to={b} contacts={overlay.aOnB} a={a} b={b} chartA={overlay.a} chartB={overlay.b} />
+            <AngleList from={b} to={a} contacts={overlay.bOnA} a={a} b={b} chartA={overlay.a} chartB={overlay.b} />
           </div>
         </section>
 
@@ -850,7 +860,7 @@ export function SynastryCharts({
   );
 }
 
-/** Aspects between the two people's planets, worded with their names. */
+/** Contacts between the two charts, worded with their names: aspects between planets, or a planet on an angle. */
 function AspectList({
   aspects,
   a,
@@ -859,37 +869,30 @@ function AspectList({
   chartB,
   showTheme = false,
 }: {
-  aspects: SynastryAspect[];
+  aspects: KeyContact[];
   a: { name: string };
   b: { name: string };
   chartA: ChartView;
   chartB: ChartView;
-  /** Names each aspect's theme, where the list isn't grouped by it. */
+  /** Names each contact's theme (or that it is on an angle), where the list isn't grouped by it. */
   showTheme?: boolean;
 }) {
-  const { language, locale, names, t: base } = usePersonLanguage();
+  const { language, locale, t: base } = usePersonLanguage();
   const t = synastryCopy[language];
   return (
     <ul className="divide-y divide-arcana-accent/10">
-      {aspects.map(({ id, planetA, planetB, aspect, theme }) => (
-        <li key={id} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2 font-sans text-sm">
+      {aspects.map((contact) => (
+        <li key={contact.id} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2 font-sans text-sm">
           <span className="text-arcana-parchment/90">
-            {t.planetOf(a.name, names(planetA))}{" "}
-            <span className={ASPECT_COLORS[aspect.type]}>
-              <span aria-hidden>{ASPECT_SYMBOLS[aspect.type]} </span>
-              {names(aspect.type)}
-            </span>{" "}
-            {t.planetOf(b.name, names(planetB))}
-            {(chartApproximate(chartA, planetA) || chartApproximate(chartB, planetB)) && (
-              <>
-                {" "}
-                <ApproximateMark />
-              </>
+            {isAngleContact(contact) ? (
+              <AngleContactText contact={contact} a={a} b={b} chartA={chartA} chartB={chartB} />
+            ) : (
+              <AspectText aspect={contact} a={a} b={b} chartA={chartA} chartB={chartB} />
             )}
           </span>
           <span className="text-xs text-arcana-muted">
-            {showTheme && `${t.themes[theme].title} · `}
-            {aspect.orb.toLocaleString(locale)}° {base.terms.orb}
+            {showTheme && `${isAngleContact(contact) ? t.angleTag : t.themes[contact.theme].title} · `}
+            {contact.aspect.orb.toLocaleString(locale)}° {base.terms.orb}
           </span>
         </li>
       ))}
@@ -897,7 +900,119 @@ function AspectList({
   );
 }
 
-/** One person's planets in the other's houses, grouped by house. */
+function AspectSign({ type }: { type: AspectType }) {
+  const { names } = usePersonLanguage();
+  return (
+    <span className={ASPECT_COLORS[type]}>
+      <span aria-hidden>{ASPECT_SYMBOLS[type]} </span>
+      {names(type)}
+    </span>
+  );
+}
+
+function AspectText({
+  aspect: { planetA, planetB, aspect },
+  a,
+  b,
+  chartA,
+  chartB,
+}: {
+  aspect: SynastryAspect;
+  a: { name: string };
+  b: { name: string };
+  chartA: ChartView;
+  chartB: ChartView;
+}) {
+  const { language, names } = usePersonLanguage();
+  const t = synastryCopy[language];
+  return (
+    <>
+      {t.planetOf(a.name, names(planetA))} <AspectSign type={aspect.type} /> {t.planetOf(b.name, names(planetB))}
+      {(chartApproximate(chartA, planetA) || chartApproximate(chartB, planetB)) && (
+        <>
+          {" "}
+          <ApproximateMark />
+        </>
+      )}
+    </>
+  );
+}
+
+/** "Ana’s Venus ☍ opposition Leo’s Ascendant (on Leo’s Descendant)". */
+function AngleContactText({
+  contact: { owner, planet, angle, aspect },
+  a,
+  b,
+  chartA,
+  chartB,
+}: {
+  contact: SynastryAngleContact;
+  a: { name: string };
+  b: { name: string };
+  chartA: ChartView;
+  chartB: ChartView;
+}) {
+  const { language, names } = usePersonLanguage();
+  const t = synastryCopy[language];
+  const [from, to, fromChart] = owner === "a" ? [a, b, chartA] : [b, a, chartB];
+  return (
+    <>
+      {t.planetOf(from.name, names(planet))} <AspectSign type={aspect.type} /> {t.angleOf(to.name, t.angles[angle])}
+      {aspect.type === "opposition" && (
+        <span className="text-arcana-mist"> ({t.onOpposite(to.name, t.oppositeAngles[angle])})</span>
+      )}
+      {chartApproximate(fromChart, planet) && (
+        <>
+          {" "}
+          <ApproximateMark />
+        </>
+      )}
+    </>
+  );
+}
+
+/** One person's planets on the other's Ascendant and Midheaven; nothing when that chart has no angles. */
+function AngleList({
+  from,
+  to,
+  contacts,
+  chartA,
+  chartB,
+  a,
+  b,
+}: {
+  from: { name: string };
+  to: { name: string };
+  contacts?: SynastryAngleContact[];
+  a: { name: string };
+  b: { name: string };
+  chartA: ChartView;
+  chartB: ChartView;
+}) {
+  const { language } = usePersonLanguage();
+  const t = synastryCopy[language];
+  if (!contacts) return null;
+  return (
+    <div>
+      <h4 className="mb-1 font-sans text-sm text-arcana-parchment">{t.onAnglesOf(from.name, to.name)}</h4>
+      {contacts.length > 0 ? (
+        <AspectList aspects={contacts} a={a} b={b} chartA={chartA} chartB={chartB} />
+      ) : (
+        <p className="font-sans text-sm text-arcana-mist">{t.noAngleContacts(from.name, to.name)}</p>
+      )}
+    </div>
+  );
+}
+
+function Tag({ children }: { children: ReactNode }) {
+  return (
+    <span className="rounded-full border border-arcana-accent/30 px-2 py-0.5 font-sans text-[0.65rem] uppercase tracking-wider text-arcana-accent">
+      {children}
+    </span>
+  );
+}
+
+/** One person's planets in the other's houses, grouped by house, each with what it brings. */
 function HouseList({
   from,
   fromChart,
@@ -919,21 +1034,29 @@ function HouseList({
     if (!placed) return null;
     const byHouse = new Map<number, Planet[]>();
     for (const { planet, house } of placed) byHouse.set(house, [...(byHouse.get(house) ?? []), planet]);
-    return [...byHouse.entries()].sort(([x], [y]) => x - y);
+    const emphasis = new Map(emphasizedHouses(placed).map((entry) => [entry.house, entry]));
+    return [...byHouse.entries()]
+      .sort(([x], [y]) => x - y)
+      .map(([house, planets]) => ({ house, planets, ...emphasis.get(house) }));
   }, [placed]);
   return (
     <div>
       <h4 className="mb-1 font-sans text-sm text-arcana-parchment">{t.inHousesOf(from.name, to.name)}</h4>
       {groups ? (
         <ul className="divide-y divide-arcana-accent/10 font-sans text-sm">
-          {groups.map(([house, planets]) => (
+          {groups.map(({ house, planets, focus, relationship }) => (
             <li key={house} className="py-2">
               <span className="text-arcana-mist">{copy.houseLabel(ordinal(house, language))}</span>
-              <span className="text-arcana-parchment/90">
-                {" · "}
-                {planets.map((planet, i) => (
-                  <span key={planet}>
-                    {i > 0 && ", "}
+              <span className="text-xs text-arcana-muted"> · {houseTheme(house, language, false)}</span>
+              {(focus || relationship) && (
+                <span className="ml-2 inline-flex gap-1 align-middle">
+                  {focus && <Tag>{t.focusTag}</Tag>}
+                  {relationship && <Tag>{t.relationshipTag}</Tag>}
+                </span>
+              )}
+              <ul className="mt-1 space-y-0.5">
+                {planets.map((planet) => (
+                  <li key={planet} className="text-arcana-parchment/90">
                     {names(planet)}
                     {chartApproximate(fromChart, planet) && (
                       <>
@@ -941,10 +1064,10 @@ function HouseList({
                         <ApproximateMark />
                       </>
                     )}
-                  </span>
+                    <span className="text-xs text-arcana-muted">: {PLANET_ROLES[planet][language]}</span>
+                  </li>
                 ))}
-              </span>
-              <span className="block text-xs text-arcana-muted">{houseTheme(house, language, false)}</span>
+              </ul>
             </li>
           ))}
         </ul>

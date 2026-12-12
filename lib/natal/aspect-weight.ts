@@ -45,6 +45,15 @@ const OUTER: readonly Planet[] = ["Uranus", "Neptune", "Pluto"];
  */
 export const isGenerational = (a: Planet, b: Planet) => OUTER.includes(a) && OUTER.includes(b);
 
+/** An angle (Ascendant or Midheaven) weighs as much as the Sun: it is the most personal point of a chart. */
+export const ANGLE_WEIGHT = PLANET_WEIGHTS.Sun;
+
+/** The two points' weights, times the aspect's weight, times how tight it is within `maxOrb`. */
+function weigh(weightA: number, weightB: number, aspect: { type: AspectType; orb: number }, maxOrb: number) {
+  const tightness = Math.max(0, 1 - aspect.orb / maxOrb);
+  return (weightA + weightB) * ASPECT_WEIGHTS[aspect.type] * (0.5 + 0.5 * tightness);
+}
+
 /**
  * The two planets' weights, times the aspect's weight, times how tight it is: an exact aspect counts in
  * full, one at the edge of its orb (`orbFor`, the orbs it was found with) half.
@@ -55,6 +64,10 @@ export function aspectWeight(
   aspect: { type: AspectType; orb: number },
   orbFor: (type: AspectType, a: Planet, b: Planet) => number
 ): number {
-  const tightness = Math.max(0, 1 - aspect.orb / orbFor(aspect.type, a, b));
-  return (PLANET_WEIGHTS[a] + PLANET_WEIGHTS[b]) * ASPECT_WEIGHTS[aspect.type] * (0.5 + 0.5 * tightness);
+  return weigh(PLANET_WEIGHTS[a], PLANET_WEIGHTS[b], aspect, orbFor(aspect.type, a, b));
+}
+
+/** The same for a planet's contact with an angle (lib/natal/angle-contacts.ts), found within `maxOrb`. */
+export function angleContactWeight(planet: Planet, aspect: { type: AspectType; orb: number }, maxOrb: number): number {
+  return weigh(PLANET_WEIGHTS[planet], ANGLE_WEIGHT, aspect, maxOrb);
 }

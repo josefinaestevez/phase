@@ -1,5 +1,6 @@
 import type { Language } from "@/lib/language";
 import { COMPARISON_ORBS } from "@/lib/natal/orbs";
+import { FOCUS_HOUSE } from "@/lib/synastry-overlay";
 import type { SynastryTheme } from "@/types";
 
 // The orbs the aspects note states, from the calculation itself so the two can't drift apart.
@@ -48,7 +49,7 @@ export const synastryCopy = {
       `0° Aries is on the left. Inside: ${a}’s chart. Outer ring, in purple: ${b}’s chart. Lines in the middle: aspects between the two charts.`,
     keyContactsTitle: "Key contacts",
     keyContactsNote:
-      "The strongest contacts between the two charts, a place to start a reading. The Sun and Moon count most, then Venus and Mars, then the other planets; a conjunction counts more than a sextile, and a tight aspect more than a wide one. A contact with a Moon calculated without a birth time counts half, since that Moon is approximate. Contacts between Uranus, Neptune and Pluto are left out: people born a few years apart share them.",
+      "The strongest contacts between the two charts, a place to start a reading. The Sun and Moon count most, then Venus and Mars, then the other planets; a conjunction counts more than a sextile, and a tight aspect more than a wide one. A contact with a Moon calculated without a birth time counts half, since that Moon is approximate. A planet on the other person’s Ascendant or Midheaven counts as much as one on their Sun. Contacts between Uranus, Neptune and Pluto are left out: people born a few years apart share them.",
     themesTitle: "How the two charts meet",
     themesNote: `Aspects between one person’s planets and the other’s, grouped by theme, tightest first. The themes are a rough guide: one contact can be read more than one way. Orbs up to ${luminary}° when the Sun or Moon is involved and ${other}° otherwise (${sextile.luminary}° and ${sextile.other}° for sextiles).`,
     themes: {
@@ -75,7 +76,17 @@ export const synastryCopy = {
       "Without a birth time the Moon can be several degrees off, so contacts with that Moon are approximate.",
     planetOf: (name: string, planet: string) => `${name}’s ${planet}`,
     housesTitle: "In each other’s houses",
-    housesNote: "Each person’s planets in the other’s houses: the areas of the other’s life they touch.",
+    housesNote: `Each person’s planets in the other’s houses: the areas of the other’s life they touch, and what each brings there. A house with ${FOCUS_HOUSE} or more of them is a focus; the 1st, 5th, 7th and 8th houses are read as touching the bond most directly.`,
+    focusTag: "Focus",
+    relationshipTag: "Bond house",
+    angleTag: "Angle",
+    angles: { ascendant: "Ascendant", midheaven: "Midheaven" },
+    /** The angle opposite: a planet opposite the Ascendant is on the Descendant, opposite the Midheaven on the IC. */
+    oppositeAngles: { ascendant: "Descendant", midheaven: "IC" },
+    angleOf: (name: string, angle: string) => `${name}’s ${angle}`,
+    onOpposite: (name: string, angle: string) => `on ${name}’s ${angle}`,
+    onAnglesOf: (a: string, b: string) => `${a}’s planets on ${b}’s Ascendant and Midheaven`,
+    noAngleContacts: (a: string, b: string) => `None of ${a}’s planets is close to ${b}’s Ascendant or Midheaven.`,
     inHousesOf: (a: string, b: string) => `${a}’s planets in ${b}’s houses`,
     // Without a time the time is what's missing (the forms always send a place's coordinates); with one, the place.
     noHouses: (name: string, timeKnown: boolean) =>
@@ -126,7 +137,7 @@ export const synastryCopy = {
       `A la izquierda está 0° de Aries. Dentro: la carta de ${a}. En el anillo exterior, en violeta: la carta de ${b}. Las líneas del centro son los aspectos entre las dos cartas.`,
     keyContactsTitle: "Contactos clave",
     keyContactsNote:
-      "Los contactos más fuertes entre las dos cartas, un punto de partida para la lectura. El Sol y la Luna cuentan más, luego Venus y Marte, y después los demás planetas; una conjunción cuenta más que un sextil, y un aspecto exacto más que uno amplio. Un contacto con una Luna calculada sin hora de nacimiento cuenta la mitad, porque esa Luna es aproximada. Quedan fuera los contactos entre Urano, Neptuno y Plutón: los comparten las personas nacidas con pocos años de diferencia.",
+      "Los contactos más fuertes entre las dos cartas, un punto de partida para la lectura. El Sol y la Luna cuentan más, luego Venus y Marte, y después los demás planetas; una conjunción cuenta más que un sextil, y un aspecto exacto más que uno amplio. Un contacto con una Luna calculada sin hora de nacimiento cuenta la mitad, porque esa Luna es aproximada. Un planeta sobre el Ascendente o el Medio Cielo de la otra persona cuenta tanto como uno sobre su Sol. Quedan fuera los contactos entre Urano, Neptuno y Plutón: los comparten las personas nacidas con pocos años de diferencia.",
     themesTitle: "Cómo se encuentran las dos cartas",
     themesNote: `Aspectos entre los planetas de una persona y los de la otra, agrupados por tema, primero los más exactos. Los temas son una guía orientativa: un mismo contacto puede leerse de más de una manera. Orbes de hasta ${luminary}° con el Sol o la Luna y de ${other}° en los demás casos (${sextile.luminary}° y ${sextile.other}° en los sextiles).`,
     themes: {
@@ -153,7 +164,17 @@ export const synastryCopy = {
       "Sin hora de nacimiento, la Luna puede desviarse varios grados, así que los contactos con esa Luna son aproximados.",
     planetOf: (name: string, planet: string) => `${planet} de ${name}`,
     housesTitle: "En las casas de la otra persona",
-    housesNote: "Los planetas de cada persona en las casas de la otra: las áreas de la vida de la otra que tocan.",
+    housesNote: `Los planetas de cada persona en las casas de la otra: las áreas de la vida de la otra que tocan y lo que aporta cada uno. Una casa con ${FOCUS_HOUSE} o más es un foco; las casas 1, 5, 7 y 8 se leen como las que tocan el vínculo más de cerca.`,
+    focusTag: "Foco",
+    relationshipTag: "Casa del vínculo",
+    angleTag: "Ángulo",
+    angles: { ascendant: "Ascendente", midheaven: "Medio Cielo" },
+    oppositeAngles: { ascendant: "Descendente", midheaven: "Fondo del Cielo (IC)" },
+    angleOf: (name: string, angle: string) => `${angle} de ${name}`,
+    onOpposite: (name: string, angle: string) => `en el ${angle} de ${name}`,
+    onAnglesOf: (a: string, b: string) => `Planetas de ${a} en el Ascendente y el Medio Cielo de ${b}`,
+    noAngleContacts: (a: string, b: string) =>
+      `Ningún planeta de ${a} está cerca del Ascendente ni del Medio Cielo de ${b}.`,
     inHousesOf: (a: string, b: string) => `Planetas de ${a} en las casas de ${b}`,
     noHouses: (name: string, timeKnown: boolean) =>
       timeKnown
