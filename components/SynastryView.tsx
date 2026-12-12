@@ -716,8 +716,9 @@ function SynastryBar({
 }
 
 /**
- * Two charts compared, on screen or opened from the journal: the wheel, the aspects by theme and each
- * person's planets in the other's houses, for the settings chosen. No calculation beyond the overlay.
+ * Two charts compared, on screen or opened from the journal: the key contacts, the wheel, the aspects by
+ * theme and each person's planets in the other's houses, for the settings chosen. No calculation beyond
+ * the overlay.
  */
 export function SynastryCharts({
   names,
@@ -747,6 +748,18 @@ export function SynastryCharts({
     <ChartExplainContext.Provider value={false}>
       <div className="space-y-10">
         {summary}
+
+        {overlay.keyContacts.length > 0 && (
+          <section aria-labelledby="synastry-key-contacts">
+            <h3 id="synastry-key-contacts" className={sectionTitle}>
+              {t.keyContactsTitle}
+            </h3>
+            <div className={panel}>
+              <AspectList aspects={overlay.keyContacts} a={a} b={b} chartA={overlay.a} chartB={overlay.b} showTheme />
+              <p className="mt-2 font-sans text-xs leading-relaxed text-arcana-muted">{t.keyContactsNote}</p>
+            </div>
+          </section>
+        )}
 
         <figure>
           <BiWheel
@@ -844,18 +857,21 @@ function AspectList({
   b,
   chartA,
   chartB,
+  showTheme = false,
 }: {
   aspects: SynastryAspect[];
   a: { name: string };
   b: { name: string };
   chartA: ChartView;
   chartB: ChartView;
+  /** Names each aspect's theme, where the list isn't grouped by it. */
+  showTheme?: boolean;
 }) {
   const { language, locale, names, t: base } = usePersonLanguage();
   const t = synastryCopy[language];
   return (
     <ul className="divide-y divide-arcana-accent/10">
-      {aspects.map(({ id, planetA, planetB, aspect }) => (
+      {aspects.map(({ id, planetA, planetB, aspect, theme }) => (
         <li key={id} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2 font-sans text-sm">
           <span className="text-arcana-parchment/90">
             {t.planetOf(a.name, names(planetA))}{" "}
@@ -872,6 +888,7 @@ function AspectList({
             )}
           </span>
           <span className="text-xs text-arcana-muted">
+            {showTheme && `${t.themes[theme].title} · `}
             {aspect.orb.toLocaleString(locale)}° {base.terms.orb}
           </span>
         </li>

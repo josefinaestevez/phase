@@ -4,17 +4,7 @@ import type { ReadingsView } from "@/lib/readings/unsaved";
 import { birthDetailsKey } from "@/lib/journal";
 import type { BirthData } from "@/types";
 
-/**
- * Without a birth time, positions are calculated for local noon. Only the Moon moves far enough in
- * half a day to matter (about 13° a day, so up to ~7° off and possibly another sign); the other
- * planets and the nodes barely move. Houses, Ascendant and Midheaven aren't shown at all.
- */
-const TIME_SENSITIVE: ReadonlySet<string> = new Set(["Moon"]);
-
-/** Whether a result involving these natal bodies depends on the birth time, so it's approximate without one. */
-export function dependsOnBirthTime(...natalBodies: string[]): boolean {
-  return natalBodies.some((body) => TIME_SENSITIVE.has(body));
-}
+export { dependsOnBirthTime } from "@/lib/natal/time-sensitive";
 
 /** HH:MM, 00:00–23:59: what the API accepts (lib/validation.ts) and a time input gives. */
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;

@@ -12,7 +12,7 @@ import { summaryResponseSchema, type SummaryResponse } from "@/lib/schemas";
 import type { SynastryOverlay } from "@/lib/synastry-overlay";
 import type { BirthData, ChartView, Planet } from "@/types";
 
-/** Aspects between the two charts given to the model, tightest first. */
+/** Aspects between the two charts given to the model, tightest first, besides the key contacts. */
 const MAX_ASPECTS = 12;
 
 /** Two birth charts never change, so their summary can be kept for a day. */
@@ -98,16 +98,18 @@ function personFacts(chart: ChartView): string {
 /** Builds the prompt from the computed charts only, as shown with the reader's settings. */
 export function buildSynastryPrompt(overlay: SynastryOverlay, forSelf = true): string {
   const uncertain = (planet: Planet, chart: ChartView) => planet === "Moon" && !chart.birthTimeKnown;
-  // The tightest aspects overall, then grouped by theme.
-  const kept = new Set(overlay.aspects.slice(0, MAX_ASPECTS));
+  // The key contacts the page shows first, and the tightest aspects overall, then grouped by theme.
+  const key = new Set(overlay.keyContacts);
+  const kept = new Set([...overlay.keyContacts, ...overlay.aspects.slice(0, MAX_ASPECTS)]);
   const themes = overlay.themes
     .map(({ theme, aspects }) => ({ theme, aspects: aspects.filter((aspect) => kept.has(aspect)) }))
     .filter(({ aspects }) => aspects.length > 0)
     .map(({ theme, aspects }) => {
       const lines = aspects.map(
-        ({ planetA, planetB, aspect }) =>
-          `- first person's ${planetA} ${aspect.type} second person's ${planetB} (orb ${aspect.orb}°)` +
-          (uncertain(planetA, overlay.a) || uncertain(planetB, overlay.b) ? " (uncertain)" : "")
+        (contact) =>
+          `- first person's ${contact.planetA} ${contact.aspect.type} second person's ${contact.planetB} (orb ${contact.aspect.orb}°)` +
+          (uncertain(contact.planetA, overlay.a) || uncertain(contact.planetB, overlay.b) ? " (uncertain)" : "") +
+          (key.has(contact) ? " (key contact)" : "")
       );
       return `${theme}:\n${lines.join("\n")}`;
     })
@@ -119,7 +121,7 @@ export function buildSynastryPrompt(overlay: SynastryOverlay, forSelf = true): s
   return (
     `${forSelf ? "The reader (first person)" : "The first person"}: ${personFacts(overlay.a)}` +
     `\nThe second person: ${personFacts(overlay.b)}` +
-    `\n\nAspects between the two charts, grouped by theme, tightest first:\n${themes || "- none"}` +
+    `\n\nAspects between the two charts, grouped by theme, tightest first; the strongest are marked key contact:\n${themes || "- none"}` +
     `\n\nWhere each person's planets fall in the other's houses:` +
     `\n${houses("First person's planets in the second person's houses", overlay.a, overlay.aInB)}` +
     `\n${houses("Second person's planets in the first person's houses", overlay.b, overlay.bInA)}` +

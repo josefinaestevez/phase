@@ -14,6 +14,7 @@ for (const example of [
     swapped: "Leo and Ana",
     wheel: /Two-chart wheel: Ana’s chart inside, Leo’s in the outer ring/,
     themes: ["Attraction", "Communication", "Support", "Friction"],
+    keyContacts: "Key contacts",
     aspect: /^(Ana’s \w+) .+ (Leo’s \w+)/,
     anaInLeo: "Ana’s planets in Leo’s houses",
     leoHouses: "Leo’s houses need a birth time.",
@@ -35,6 +36,7 @@ for (const example of [
     swapped: "Leo y Ana",
     wheel: /Rueda doble: la carta de Ana dentro, la de Leo en el anillo exterior/,
     themes: ["Atracción", "Comunicación", "Apoyo", "Fricción"],
+    keyContacts: "Contactos clave",
     aspect: /^(\S+ de Ana) .+ (\S+ de Leo)/,
     anaInLeo: "Planetas de Ana en las casas de Leo",
     leoHouses: "Las casas de Leo necesitan una hora de nacimiento.",
@@ -69,6 +71,13 @@ for (const example of [
       const results = page.getByRole("heading", { level: 2, name: example.results });
       await expect(results).toBeFocused();
       await expect(page.getByRole("img", { name: example.wheel })).toBeVisible();
+      // The strongest contacts come first, each with its theme: at most five.
+      const keyContacts = page.getByRole("region", { name: example.keyContacts });
+      await expect(keyContacts.getByRole("heading", { level: 3 })).toHaveText(example.keyContacts);
+      const contacts = keyContacts.getByRole("listitem");
+      await expect(contacts.first()).toContainText(example.aspect);
+      await expect(contacts.first()).toContainText(new RegExp(example.themes.join("|")));
+      expect(await contacts.count()).toBeLessThanOrEqual(5);
       for (const theme of example.themes) {
         await expect(page.getByRole("heading", { level: 4, name: theme, exact: true })).toBeVisible();
       }
