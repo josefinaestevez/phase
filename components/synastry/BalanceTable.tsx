@@ -1,6 +1,5 @@
 "use client";
 
-import { Fragment } from "react";
 import GlossaryLink from "@/components/GlossaryLink";
 import { usePersonLanguage } from "@/components/ForSelf";
 import { balanceCopy } from "@/lib/balance-copy";
@@ -29,9 +28,9 @@ export default function BalanceTable({
   const { language, locale } = usePersonLanguage();
   const t = balanceCopy[language];
   const columns = [
-    { label: nameA, balance: balance.a },
-    { label: nameB, balance: balance.b },
-    { label: t.together, balance: balance.together },
+    { id: "a", label: nameA, balance: balance.a },
+    { id: "b", label: nameB, balance: balance.b },
+    { id: "together", label: t.together, balance: balance.together },
   ];
   const rows = (
     heading: string,
@@ -40,7 +39,7 @@ export default function BalanceTable({
     label: (key: Element | Modality) => string,
     count: (balance: Balance, key: Element | Modality) => number
   ) => (
-    <Fragment>
+    <tbody>
       <tr>
         <th scope="rowgroup" colSpan={4} className="pt-3 text-left text-xs font-medium text-arcana-muted">
           <GlossaryLink term={term} inline>
@@ -53,10 +52,10 @@ export default function BalanceTable({
           <th scope="row" className="py-1 pr-3 text-left font-normal text-arcana-mist">
             {label(key)}
           </th>
-          {columns.map(({ label: column, balance }) => {
+          {columns.map(({ id, balance }) => {
             const value = count(balance, key);
             return (
-              <td key={column} className="py-1 pr-3 align-middle">
+              <td key={id} className="py-1 pr-3 align-middle">
                 <span className="flex items-center gap-2">
                   <span className="w-5 text-right tabular-nums text-arcana-parchment/90">
                     {value.toLocaleString(locale)}
@@ -73,7 +72,7 @@ export default function BalanceTable({
           })}
         </tr>
       ))}
-    </Fragment>
+    </tbody>
   );
 
   const together = balance.together;
@@ -104,34 +103,32 @@ export default function BalanceTable({
           <thead>
             <tr>
               <td />
-              {columns.map(({ label }) => (
-                <th key={label} scope="col" className="pb-1 pr-3 text-left text-xs font-medium text-arcana-parchment">
+              {columns.map(({ id, label }) => (
+                <th key={id} scope="col" className="pb-1 pr-3 text-left text-xs font-medium text-arcana-parchment">
                   {label}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody>
-            {rows(
-              t.elementsHeading,
-              "elements",
-              ELEMENTS,
-              (key) => t.elements[key as Element],
-              (b, key) => b.elements[key as Element]
-            )}
-            {rows(
-              t.modalitiesHeading,
-              "modalities",
-              MODALITIES,
-              (key) => t.modalities[key as Modality],
-              (b, key) => b.modalities[key as Modality]
-            )}
-          </tbody>
+          {rows(
+            t.elementsHeading,
+            "elements",
+            ELEMENTS,
+            (key) => t.elements[key as Element],
+            (b, key) => b.elements[key as Element]
+          )}
+          {rows(
+            t.modalitiesHeading,
+            "modalities",
+            MODALITIES,
+            (key) => t.modalities[key as Modality],
+            (b, key) => b.modalities[key as Modality]
+          )}
         </table>
       </div>
       <ul className="space-y-1 font-sans text-sm text-arcana-parchment/90">
-        {lines.map((line) => (
-          <li key={line}>{line}</li>
+        {lines.map((line, i) => (
+          <li key={i}>{line}</li>
         ))}
       </ul>
       <p className="font-sans text-xs leading-relaxed text-arcana-muted">{t.note}</p>

@@ -15,12 +15,15 @@ export const balanceCopy = {
     modalitiesHeading: "Modality",
     together: "Together",
     note: `How each chart’s weight falls across the elements and modalities: the Sun and Moon count ${BALANCE_WEIGHTS.luminary}, the Ascendant ${BALANCE_WEIGHTS.ascendant} (only with a birth time) and the other planets 1.`,
-    /** "Together, most of the weight is in water and fixed signs." */
+    /** "Together, the two lean most toward water signs and fixed signs." */
     togetherDominant: (elements: string[], modalities: string[]) =>
-      `Together, most of the weight is in ${join(
-        [...elements, ...modalities].map((s) => s.toLowerCase()),
+      `Together, the two lean most toward ${join(
+        [
+          ...(elements.length ? [`${join(elements.map(lower), "and")} signs`] : []),
+          ...(modalities.length ? [`${join(modalities.map(lower), "and")} signs`] : []),
+        ],
         "and"
-      )} signs.`,
+      )}.`,
     /** "Ana has plenty of fire, which Leo has little of." */
     plenty: (name: string, element: Element, other: string) =>
       `${name} has plenty of ${element}, which ${other} has little of.`,
@@ -36,16 +39,9 @@ export const balanceCopy = {
     together: "En conjunto",
     note: `Cómo se reparte el peso de cada carta entre los elementos y las modalidades: el Sol y la Luna cuentan ${BALANCE_WEIGHTS.luminary}, el Ascendente ${BALANCE_WEIGHTS.ascendant} (solo con hora de nacimiento) y los demás planetas 1.`,
     togetherDominant: (elements: string[], modalities: string[]) =>
-      `En conjunto, la mayor parte del peso está en ${join(
+      `En conjunto, las dos se inclinan sobre todo hacia ${join(
         [
-          ...(elements.length
-            ? [
-                `signos de ${join(
-                  elements.map((s) => s.toLowerCase()),
-                  "y"
-                )}`,
-              ]
-            : []),
+          ...(elements.length ? [`signos de ${join(elements.map(lower), "y")}`] : []),
           ...(modalities.length ? [`signos ${join(modalities.map(spanishModalityPlural), "y")}`] : []),
         ],
         "y"
@@ -65,6 +61,8 @@ const MUCHO: Record<Element, string> = { fire: "mucho", earth: "mucha", air: "mu
 const POCO: Record<Element, string> = { fire: "poco", earth: "poca", air: "poco", water: "poca" };
 const spanishModalityPlural = (modality: string) =>
   ({ Cardinal: "cardinales", Fija: "fijos", Mutable: "mutables" })[modality] ?? modality.toLowerCase();
+
+const lower = (text: string) => text.toLowerCase();
 
 /** "a, b and c". */
 function join(items: string[], and: string): string {

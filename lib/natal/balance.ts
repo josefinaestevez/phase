@@ -4,6 +4,7 @@
  * so it runs in the browser from a ChartView and saved readings get it too.
  */
 import type { ChartView, Planet, ZodiacSign } from "@/types";
+import { toZodiacDegree } from "@/lib/natal/format";
 import { ZODIAC_SIGNS } from "@/lib/zodiac";
 
 export type Element = "fire" | "earth" | "air" | "water";
@@ -16,7 +17,8 @@ export const MODALITIES: readonly Modality[] = ["cardinal", "fixed", "mutable"];
 export const signElement = (sign: ZodiacSign): Element => ELEMENTS[ZODIAC_SIGNS.indexOf(sign) % 4];
 export const signModality = (sign: ZodiacSign): Modality => MODALITIES[ZODIAC_SIGNS.indexOf(sign) % 3];
 
-const signAt = (longitude: number): ZodiacSign => ZODIAC_SIGNS[Math.floor((((longitude % 360) + 360) % 360) / 30)];
+/** The sign as the page shows it: toZodiacDegree rounds to the arcminute first. */
+const signAt = (longitude: number): ZodiacSign => toZodiacDegree(longitude).sign;
 
 /** What each body counts for. */
 export const BALANCE_WEIGHTS = { luminary: 2, ascendant: 2, planet: 1 } as const;

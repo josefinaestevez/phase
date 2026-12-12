@@ -67,6 +67,13 @@ describe("chartBalance", () => {
     expect(balance.modalities.cardinal).toBe(6);
   });
 
+  it("counts a planet by the sign the page shows, rounded to the arcminute", () => {
+    // 29°59.76′ Aries shows as 0°00′ Taurus.
+    const balance = chartBalance(chart([29.996, 95, 40, 40, 40, 40, 40, 40, 40, 40]));
+    expect(balance.elements.fire).toBe(0);
+    expect(balance.elements.earth).toBe(10);
+  });
+
   it("adds two charts together", () => {
     const a = chartBalance(chart(longitudes));
     const both = combineBalances(a, chartBalance(chart(longitudes, 200)));
