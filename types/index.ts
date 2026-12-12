@@ -217,6 +217,19 @@ export interface SynastryAspect {
   theme: SynastryTheme;
 }
 
+/**
+ * A planet of one person's chart on an angle of the other's (lib/natal/angle-contacts.ts): conjunct or
+ * opposite their Ascendant or Midheaven. Worked out in the browser from the two charts (#198).
+ */
+export interface SynastryAngleContact {
+  id: string;
+  /** Whose planet it is; the angle is the other person's. */
+  owner: "a" | "b";
+  planet: Planet;
+  angle: "ascendant" | "midheaven";
+  aspect: { type: "conjunction" | "opposition"; orb: number };
+}
+
 /** What /api/synastry returns: both birth charts (every house system) and the aspects between them. */
 export interface SynastryReading {
   a: NatalChart;

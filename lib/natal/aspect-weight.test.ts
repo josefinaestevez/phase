@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aspectWeight, isGenerational, MAX_ASPECT_WEIGHT } from "./aspect-weight";
+import { angleContactWeight, aspectWeight, isGenerational, MAX_ASPECT_WEIGHT } from "./aspect-weight";
 import { comparisonOrb, natalOrb } from "./orbs";
 
 describe("aspectWeight", () => {
@@ -24,6 +24,16 @@ describe("aspectWeight", () => {
     );
     // Past the orb it never drops below half.
     expect(aspectWeight("Venus", "Mars", { type: "square", orb: 9 }, comparisonOrb)).toBeCloseTo(8 * 0.85 * 0.5);
+  });
+});
+
+describe("angleContactWeight", () => {
+  it("weighs an angle as much as the Sun", () => {
+    expect(angleContactWeight("Moon", { orb: 0 }, 6)).toBe(MAX_ASPECT_WEIGHT);
+    // On the angle or opposite it (on the Descendant or IC), it weighs as a conjunction.
+    expect(angleContactWeight("Venus", { orb: 2 }, 5)).toBe(
+      aspectWeight("Venus", "Sun", { type: "conjunction", orb: 2 }, () => 5)
+    );
   });
 });
 

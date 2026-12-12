@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { computeSynastry } from "./synastry";
-import { contactScore, KEY_CONTACTS, keyContacts, synastryOverlay } from "./synastry-overlay";
-import type { AspectType, BirthData, Planet, SynastryAspect } from "@/types";
+import {
+  contactScore,
+  emphasizedHouses,
+  isAngleContact,
+  KEY_CONTACTS,
+  keyContacts,
+  synastryOverlay,
+} from "./synastry-overlay";
+import type { AspectType, BirthData, Planet, SynastryAngleContact, SynastryAspect } from "@/types";
 
 const timed: BirthData = {
   birthDate: "1985-07-09",
@@ -123,5 +130,78 @@ describe("key contacts", () => {
     expect(overlay.keyContacts.length).toBeLessThanOrEqual(KEY_CONTACTS);
     for (const aspect of overlay.keyContacts) expect(reading.aspects).toContain(aspect);
     expect(overlay.keyContacts).toEqual(keyContacts(reading.aspects, overlay.a, overlay.b));
+  });
+});
+
+describe("angle contacts and emphasised houses", () => {
+  const settings = { houseSystem: "placidus", nodeType: "true" } as const;
+
+  it("puts each person's planets on the other's angles only where that chart has a birth time", () => {
+    const overlay = synastryOverlay(computeSynastry(untimed, timed), settings);
+    // The second chart has angles: the first person's planets can be on them.
+    expect(overlay.aOnB).toBeDefined();
+    expect(overlay.bOnA).toBeUndefined();
+    // The same chart twice: the planets near its own angles are on them, conjunct.
+    const same = synastryOverlay(computeSynastry(timed, timed), settings);
+    for (const contact of same.aOnB!) {
+      expect(contact.owner).toBe("a");
+      expect(contact.id).toBe(`a-${contact.planet}-${contact.aspect.type}-b-${contact.angle}`);
+      expect(contact.aspect.orb).toBeLessThanOrEqual(6);
+    }
+    expect(same.bOnA!.map(({ planet, angle, aspect }) => [planet, angle, aspect])).toEqual(
+      same.aOnB!.map(({ planet, angle, aspect }) => [planet, angle, aspect])
+    );
+  });
+
+  it("weighs an angle like the Sun, and counts an untimed Moon on one half", () => {
+    const { a, b } = synastryOverlay(computeSynastry(timed, timed), settings);
+    const { a: noTimeA } = synastryOverlay(computeSynastry(untimed, timed), settings);
+    const onAngle = (planet: Planet, orb: number): SynastryAngleContact => ({
+      id: `a-${planet}-conjunction-b-ascendant`,
+      owner: "a",
+      planet,
+      angle: "ascendant",
+      aspect: { type: "conjunction", orb },
+    });
+    const onSun: SynastryAspect = {
+      id: "a-Venus-conjunction-b-Sun",
+      planetA: "Venus",
+      planetB: "Sun",
+      aspect: { type: "conjunction", orb: 1 },
+      theme: "attraction",
+    };
+    // Venus (4) and an angle (5, as the Sun), conjunct, 1° within a 5° orb.
+    expect(contactScore(onAngle("Venus", 1), a, b)).toBeCloseTo(9 * (0.5 + 0.5 * (1 - 1 / 5)));
+    expect(contactScore(onAngle("Moon", 1), noTimeA, b)).toBe(contactScore(onAngle("Moon", 1), a, b) / 2);
+    const ranked = keyContacts([onSun, onAngle("Venus", 0.2), onAngle("Pluto", 4)], a, b);
+    expect(ranked.map(({ id }) => id)).toEqual([
+      "a-Venus-conjunction-b-ascendant",
+      "a-Venus-conjunction-b-Sun",
+      "a-Pluto-conjunction-b-ascendant",
+    ]);
+    expect(isAngleContact(ranked[0])).toBe(true);
+    expect(isAngleContact(ranked[1])).toBe(false);
+  });
+
+  it("feeds the angle contacts into the key contacts", () => {
+    const overlay = synastryOverlay(computeSynastry(timed, timed), settings);
+    expect(overlay.keyContacts).toEqual(
+      keyContacts([...overlay.aspects, ...overlay.aOnB!, ...overlay.bOnA!], overlay.a, overlay.b)
+    );
+  });
+
+  it("marks houses with three or more of the other's planets, and the occupied relationship houses", () => {
+    const placed = (houses: number[]) =>
+      houses.map((house, i) => ({ planet: (["Sun", "Moon", "Venus", "Mars", "Saturn"] as Planet[])[i], house }));
+    expect(emphasizedHouses(placed([7, 2, 2, 2, 11]))).toEqual([
+      { house: 2, focus: true, relationship: false },
+      { house: 7, focus: false, relationship: true },
+    ]);
+    expect(emphasizedHouses(placed([3, 4, 6, 9, 10]))).toEqual([]);
+    expect(emphasizedHouses(placed([5, 5, 5, 1, 8]))).toEqual([
+      { house: 1, focus: false, relationship: true },
+      { house: 5, focus: true, relationship: true },
+      { house: 8, focus: false, relationship: true },
+    ]);
   });
 });

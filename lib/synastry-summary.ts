@@ -9,8 +9,8 @@ import { generateJson, geminiDeadline } from "@/lib/gemini";
 import { summaryLanguageInstruction, type Language } from "@/lib/language";
 import { toZodiacDegree } from "@/lib/natal/format";
 import { summaryResponseSchema, type SummaryResponse } from "@/lib/schemas";
-import type { SynastryOverlay } from "@/lib/synastry-overlay";
-import type { BirthData, ChartView, Planet } from "@/types";
+import type { KeyContact, SynastryOverlay } from "@/lib/synastry-overlay";
+import type { BirthData, ChartView, Planet, SynastryAngleContact } from "@/types";
 
 /** Aspects between the two charts given to the model, tightest first, besides the key contacts. */
 const MAX_ASPECTS = 12;
@@ -76,7 +76,15 @@ export function synastryCacheKey(
     coordinate(data.lon),
     view.houses?.system ?? "none",
   ];
-  const fields = ["synastry", language, forSelf ? "self" : "other", ...person(a, overlay.a), ...person(b, overlay.b)];
+  // The prompt's version: a new one (v2 added the angle contacts, #198) doesn't reuse summaries of the old.
+  const fields = [
+    "synastry",
+    "v2",
+    language,
+    forSelf ? "self" : "other",
+    ...person(a, overlay.a),
+    ...person(b, overlay.b),
+  ];
   return `synastry|${createHash("sha256").update(fields.join("|")).digest("hex")}`;
 }
 
@@ -99,8 +107,8 @@ function personFacts(chart: ChartView): string {
 export function buildSynastryPrompt(overlay: SynastryOverlay, forSelf = true): string {
   const uncertain = (planet: Planet, chart: ChartView) => planet === "Moon" && !chart.birthTimeKnown;
   // The key contacts the page shows first, and the tightest aspects overall, then grouped by theme.
-  const key = new Set(overlay.keyContacts);
-  const kept = new Set([...overlay.keyContacts, ...overlay.aspects.slice(0, MAX_ASPECTS)]);
+  const key = new Set<KeyContact>(overlay.keyContacts);
+  const kept = new Set<KeyContact>([...overlay.keyContacts, ...overlay.aspects.slice(0, MAX_ASPECTS)]);
   const themes = overlay.themes
     .map(({ theme, aspects }) => ({ theme, aspects: aspects.filter((aspect) => kept.has(aspect)) }))
     .filter(({ aspects }) => aspects.length > 0)
@@ -114,6 +122,19 @@ export function buildSynastryPrompt(overlay: SynastryOverlay, forSelf = true): s
       return `${theme}:\n${lines.join("\n")}`;
     })
     .join("\n\n");
+  const angles = (label: string, from: ChartView, to: ChartView, contacts?: SynastryAngleContact[]) =>
+    contacts
+      ? `- ${label}: ${
+          contacts
+            .map(
+              (contact) =>
+                `${contact.planet} ${contact.aspect.type} ${contact.angle === "ascendant" ? "Ascendant" : "Midheaven"} (orb ${contact.aspect.orb}°)` +
+                (uncertain(contact.planet, from) ? " (uncertain)" : "") +
+                (key.has(contact) ? " (key contact)" : "")
+            )
+            .join(", ") || "none"
+        }.`
+      : `- ${label}: unknown (${to === overlay.a ? "the first" : "the second"} person's chart has no angles without a birth time).`;
   const houses = (label: string, from: ChartView, placed?: { planet: Planet; house: number }[]) =>
     placed
       ? `- ${label}: ${placed.map(({ planet, house }) => `${planet} in house ${house}${uncertain(planet, from) ? " (uncertain)" : ""}`).join(", ")}.`
@@ -125,6 +146,9 @@ export function buildSynastryPrompt(overlay: SynastryOverlay, forSelf = true): s
     `\n\nWhere each person's planets fall in the other's houses:` +
     `\n${houses("First person's planets in the second person's houses", overlay.a, overlay.aInB)}` +
     `\n${houses("Second person's planets in the first person's houses", overlay.b, overlay.bInA)}` +
+    `\n\nPlanets on the other person's Ascendant or Midheaven (conjunct, or opposite: on the Descendant or IC):` +
+    `\n${angles("First person's planets on the second person's angles", overlay.a, overlay.b, overlay.aOnB)}` +
+    `\n${angles("Second person's planets on the first person's angles", overlay.b, overlay.a, overlay.bOnA)}` +
     `\n\nPlease write the summary of the dynamics between these two people.`
   );
 }

@@ -905,6 +905,24 @@ export const GLOSSARY: Record<GlossaryTerm, GlossaryEntry> = {
 
 export const GLOSSARY_TERMS = Object.keys(GLOSSARY) as GlossaryTerm[];
 
+/**
+ * What each planet brings, as a short noun phrase with no "you", for composed lines such as a planet
+ * in another person's house (#198) or a placement in the birth chart. Kept with the definitions above
+ * so a planet's meaning lives in one place.
+ */
+export const PLANET_ROLES: Record<Planet, Record<Language, string>> = {
+  Sun: { en: "identity, vitality and purpose", es: "identidad, vitalidad y propósito" },
+  Moon: { en: "feelings, needs and comfort", es: "emociones, necesidades y bienestar" },
+  Mercury: { en: "talk, ideas and curiosity", es: "conversación, ideas y curiosidad" },
+  Venus: { en: "affection, pleasure and what is valued", es: "afecto, placer y lo que se valora" },
+  Mars: { en: "drive, desire and courage", es: "impulso, deseo y valentía" },
+  Jupiter: { en: "growth, generosity and optimism", es: "crecimiento, generosidad y optimismo" },
+  Saturn: { en: "structure, commitment and responsibility", es: "estructura, compromiso y responsabilidad" },
+  Uranus: { en: "change, surprise and freedom", es: "cambio, sorpresa y libertad" },
+  Neptune: { en: "dreams, empathy and idealism", es: "sueños, empatía e idealismo" },
+  Pluto: { en: "depth, intensity and transformation", es: "profundidad, intensidad y transformación" },
+};
+
 type NeutralText = Partial<Pick<GlossaryText, "definition" | "why">>;
 
 const neutralHouse =

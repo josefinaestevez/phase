@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { computeSynastry } from "./synastry";
-import { synastryOverlay } from "./synastry-overlay";
+import { isAngleContact, synastryOverlay } from "./synastry-overlay";
 import { buildSynastryPrompt, synastryCacheKey } from "./synastry-summary";
-import type { BirthData } from "@/types";
+import type { BirthData, SynastryAspect } from "@/types";
 
 const timed: BirthData = {
   birthDate: "1985-07-09",
@@ -42,17 +42,29 @@ describe("buildSynastryPrompt", () => {
     const lines = buildSynastryPrompt(overlay)
       .split("\n")
       .filter((line) => line.startsWith("- first person's"));
-    const kept = new Set([...overlay.keyContacts, ...overlay.aspects.slice(0, 12)]);
+    const kept = new Set([...overlay.keyContacts.filter((c) => !isAngleContact(c)), ...overlay.aspects.slice(0, 12)]);
     expect(lines).toHaveLength(kept.size);
     const marked = lines.filter((line) => line.endsWith(" (key contact)"));
-    expect(marked).toHaveLength(overlay.keyContacts.length);
-    for (const { planetA, planetB, aspect } of overlay.keyContacts) {
+    const keyAspects = overlay.keyContacts.filter((contact): contact is SynastryAspect => !isAngleContact(contact));
+    expect(marked).toHaveLength(keyAspects.length);
+    for (const { planetA, planetB, aspect } of keyAspects) {
       expect(
         marked.some((line) => line.includes(`first person's ${planetA} ${aspect.type} second person's ${planetB} `))
       ).toBe(true);
     }
     const untimedFirst = synastryOverlay(computeSynastry(untimed, timed), settings);
     expect(buildSynastryPrompt(untimedFirst)).toMatch(/second person's houses: .*Moon in house \d+ \(uncertain\)/);
+  });
+
+  it("gives the planets on each other's angles, and says when a chart has none", () => {
+    const prompt = buildSynastryPrompt(overlay);
+    // The first person has a birth time, so the second person's planets can be on their angles.
+    expect(prompt).toMatch(
+      /Second person's planets on the first person's angles: (none|\w+ (conjunction|opposition) (Ascendant|Midheaven) \(orb)/
+    );
+    expect(prompt).toContain("First person's planets on the second person's angles: unknown");
+    const both = synastryOverlay(computeSynastry(timed, { ...timed, birthDate: "1986-01-20" }), settings);
+    expect(buildSynastryPrompt(both)).not.toContain("angles: unknown");
   });
 
   it("doesn't call the first person the reader when they aren't", () => {

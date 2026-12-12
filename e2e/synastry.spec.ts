@@ -20,6 +20,9 @@ for (const example of [
     leoHouses: "Leo’s houses need a birth time.",
     leoInAna: "Leo’s planets in Ana’s houses",
     house: /\d+(st|nd|rd|th) house · /,
+    sunRole: "Sun: identity, vitality and purpose",
+    leoOnAna: "Leo’s planets on Ana’s Ascendant and Midheaven",
+    anaOnLeo: "Ana’s planets on Leo’s Ascendant and Midheaven",
     summaryButton: "This connection in plain words",
     footnote: "* Written by an AI, inspired by the two birth charts.",
     swap: "Swap inside and outside",
@@ -42,6 +45,9 @@ for (const example of [
     leoHouses: "Las casas de Leo necesitan una hora de nacimiento.",
     leoInAna: "Planetas de Leo en las casas de Ana",
     house: /Casa \d+\.ª · /,
+    sunRole: "Sol: identidad, vitalidad y propósito",
+    leoOnAna: "Planetas de Leo en el Ascendente y el Medio Cielo de Ana",
+    anaOnLeo: "Planetas de Ana en el Ascendente y el Medio Cielo de Leo",
     summaryButton: "Este vínculo en palabras sencillas",
     footnote: "* Escrito por una IA, inspirado en las dos cartas natales.",
     swap: "Intercambiar dentro y fuera",
@@ -87,6 +93,11 @@ for (const example of [
       await expect(page.getByText(example.leoHouses)).toBeVisible();
       await expect(page.getByRole("heading", { name: example.leoInAna })).toBeVisible();
       await expect(page.getByRole("listitem").filter({ hasText: example.house }).first()).toBeVisible();
+      // Each placed planet says what it brings to that house.
+      await expect(page.getByRole("listitem").filter({ hasText: example.sunRole }).last()).toBeVisible();
+      // Ana has a birth time, so Leo's planets can be on her angles; Leo has none, so no list for his.
+      await expect(page.getByRole("heading", { name: example.leoOnAna })).toBeVisible();
+      await expect(page.getByRole("heading", { name: example.anaOnLeo })).toHaveCount(0);
 
       // The summary is asked for only on request, with both people's details and no names.
       expect(summaries.bodies).toHaveLength(0);
