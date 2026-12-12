@@ -296,7 +296,7 @@ export const GLOSSARY: Record<GlossaryTerm, GlossaryEntry> = {
       definition: "The four groups the signs fall into, fire, earth, air and water, each with a basic temperament.",
       why: "Fire (Aries, Leo, Sagittarius) is spirited, earth (Taurus, Virgo, Capricorn) practical, air (Gemini, Libra, Aquarius) curious and social, and water (Cancer, Scorpio, Pisces) emotional.",
       where:
-        "Not shown on their own in Phase yet: each sign below names its element, so you can see which ones your planets lean toward.",
+        "On the Synastry page, as each person’s balance of elements; and each sign below names its element, so you can see which ones your planets lean toward.",
     },
     es: {
       name: "Elementos",
@@ -304,7 +304,7 @@ export const GLOSSARY: Record<GlossaryTerm, GlossaryEntry> = {
         "Los cuatro grupos en los que se reparten los signos, fuego, tierra, aire y agua, cada uno con un temperamento básico.",
       why: "El fuego (Aries, Leo, Sagitario) es entusiasta; la tierra (Tauro, Virgo, Capricornio), práctica; el aire (Géminis, Libra, Acuario), curioso y sociable; y el agua (Cáncer, Escorpio, Piscis), emocional.",
       where:
-        "Phase todavía no los muestra por separado: cada signo de este glosario indica su elemento, así puedes ver hacia cuáles se inclinan tus planetas.",
+        "En la página de sinastría, como el equilibrio de elementos de cada persona; y cada signo de este glosario indica su elemento, así puedes ver hacia cuáles se inclinan tus planetas.",
     },
   },
   modalities: {
@@ -314,14 +314,15 @@ export const GLOSSARY: Record<GlossaryTerm, GlossaryEntry> = {
       definition:
         "The three ways the signs move energy: cardinal signs start things, fixed signs sustain them and mutable signs adapt.",
       why: "Cardinal: Aries, Cancer, Libra, Capricorn; fixed: Taurus, Leo, Scorpio, Aquarius; mutable: Gemini, Virgo, Sagittarius, Pisces. Together with the element, it gives each sign its character.",
-      where: "Not shown on their own in Phase yet: each sign below names its modality.",
+      where: "On the Synastry page, as each person’s balance of modalities; and each sign below names its modality.",
     },
     es: {
       name: "Modalidades",
       definition:
         "Las tres formas en que los signos mueven la energía: los cardinales inician, los fijos sostienen y los mutables se adaptan.",
       why: "Cardinales: Aries, Cáncer, Libra y Capricornio; fijos: Tauro, Leo, Escorpio y Acuario; mutables: Géminis, Virgo, Sagitario y Piscis. Junto con el elemento, la modalidad le da a cada signo su carácter.",
-      where: "Phase todavía no las muestra por separado: cada signo de este glosario indica su modalidad.",
+      where:
+        "En la página de sinastría, como el equilibrio de modalidades de cada persona; y cada signo de este glosario indica su modalidad.",
     },
   },
   Aries: sign(

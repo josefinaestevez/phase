@@ -25,8 +25,10 @@ import SiteHeader from "@/components/SiteHeader";
 import SaveReading from "@/components/SaveReading";
 import SaveReadingGuest from "@/components/SaveReadingGuest";
 import SummaryOnRequest from "@/components/SummaryOnRequest";
+import BalanceTable from "@/components/synastry/BalanceTable";
 import { useAuthUser } from "@/components/useAuthUser";
 import { useProfiles } from "@/components/useProfiles";
+import { balanceCopy } from "@/lib/balance-copy";
 import type { BirthDateRangeError } from "@/lib/birth-date";
 import { chartApproximate } from "@/lib/explain-sections";
 import { GLOSSARY, PLANET_ROLES } from "@/lib/glossary";
@@ -804,6 +806,15 @@ export function SynastryCharts({
           idPrefix="synastry"
           nodes={false}
         />
+
+        <section aria-labelledby="synastry-balance">
+          <h3 id="synastry-balance" className={sectionTitle}>
+            {balanceCopy[language].title}
+          </h3>
+          <div className={panel}>
+            <BalanceTable names={names} balance={overlay.balance} />
+          </div>
+        </section>
 
         <section aria-labelledby="synastry-themes">
           <h3 id="synastry-themes" className={sectionTitle}>
