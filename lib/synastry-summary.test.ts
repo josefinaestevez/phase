@@ -38,12 +38,19 @@ describe("buildSynastryPrompt", () => {
     expect(prompt).not.toContain("Buenos Aires");
   });
 
-  it("gives the model only the tightest aspects overall, and marks an untimed Moon's house as uncertain", () => {
+  it("gives the model the key contacts and the tightest aspects, and marks an untimed Moon's house as uncertain", () => {
     const lines = buildSynastryPrompt(overlay)
       .split("\n")
       .filter((line) => line.startsWith("- first person's"));
-    expect(lines.length).toBeLessThanOrEqual(12);
-    expect(lines.length).toBe(Math.min(12, overlay.aspects.length));
+    const kept = new Set([...overlay.keyContacts, ...overlay.aspects.slice(0, 12)]);
+    expect(lines).toHaveLength(kept.size);
+    const marked = lines.filter((line) => line.endsWith(" (key contact)"));
+    expect(marked).toHaveLength(overlay.keyContacts.length);
+    for (const { planetA, planetB, aspect } of overlay.keyContacts) {
+      expect(
+        marked.some((line) => line.includes(`first person's ${planetA} ${aspect.type} second person's ${planetB} `))
+      ).toBe(true);
+    }
     const untimedFirst = synastryOverlay(computeSynastry(untimed, timed), settings);
     expect(buildSynastryPrompt(untimedFirst)).toMatch(/second person's houses: .*Moon in house \d+ \(uncertain\)/);
   });

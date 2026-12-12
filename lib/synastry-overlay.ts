@@ -6,10 +6,10 @@
  * on the server (the summary prompt).
  */
 import type { ChartSettings, ChartView, Planet, SynastryAspect, SynastryReading, SynastryTheme } from "@/types";
-import { chartApproximate } from "@/lib/explain-sections";
 import { houseOf } from "@/lib/natal/angles";
 import { aspectWeight, isGenerational } from "@/lib/natal/aspect-weight";
 import { comparisonOrb } from "@/lib/natal/orbs";
+import { dependsOnBirthTime } from "@/lib/natal/time-sensitive";
 import { chartView } from "@/lib/natal/view";
 
 /** The order the page lists the themes in. Here rather than in lib/synastry.ts, which the browser can't load. */
@@ -25,7 +25,8 @@ export const KEY_CONTACTS = 5;
  */
 export function contactScore({ planetA, planetB, aspect }: SynastryAspect, chartA: ChartView, chartB: ChartView) {
   if (isGenerational(planetA, planetB)) return 0;
-  const approximate = chartApproximate(chartA, planetA) || chartApproximate(chartB, planetB);
+  const approximate =
+    (!chartA.birthTimeKnown && dependsOnBirthTime(planetA)) || (!chartB.birthTimeKnown && dependsOnBirthTime(planetB));
   return aspectWeight(planetA, planetB, aspect, comparisonOrb) * (approximate ? 0.5 : 1);
 }
 
