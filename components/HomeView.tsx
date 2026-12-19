@@ -158,7 +158,7 @@ function Intro({ onStart }: { onStart: () => void }) {
     <section className="relative isolate flex flex-1 flex-col items-center justify-center overflow-hidden px-5 pb-16 pt-10 text-center">
       <HomeSky />
       <div className="flex max-w-2xl flex-col items-center">
-        <p className={`arcana-eyebrow tracking-[0.16em] ${rise}`}>{homeIntro.eyebrow}</p>
+        <p className={`eyebrow tracking-[0.16em] ${rise}`}>{homeIntro.eyebrow}</p>
         <h1
           className={`mb-6 mt-5 font-display text-5xl font-light leading-[1.05] text-text sm:text-7xl ${rise} [animation-delay:250ms]`}
         >

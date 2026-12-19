@@ -139,7 +139,7 @@ export function ReadingCard({
       })}
     >
       <p className="mb-2 flex items-center justify-between">
-        <span className="arcana-eyebrow">{eyebrow}</span>
+        <span className="eyebrow">{eyebrow}</span>
         <span aria-hidden className="font-display text-xl text-accent/70">
           {glyph}
         </span>

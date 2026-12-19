@@ -60,7 +60,7 @@ export default function YourDay({ owner }: { owner: string }) {
     <section className="relative isolate flex flex-1 flex-col items-center overflow-hidden px-4 pb-14 pt-10 text-center sm:pt-12">
       <HomeSky dim />
       <div className="w-full max-w-3xl">
-        <p className="arcana-eyebrow mb-2 min-h-5 first-letter:uppercase">{today}</p>
+        <p className="eyebrow mb-2 min-h-5 first-letter:uppercase">{today}</p>
         <h1
           ref={title}
           tabIndex={-1}

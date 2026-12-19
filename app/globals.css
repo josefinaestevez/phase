@@ -37,7 +37,7 @@
 }
 
 /* Labels above titles sit in ash: the accent is kept for the one thing on a screen that matters most. */
-@utility arcana-eyebrow {
+@utility eyebrow {
   color: var(--color-text-secondary);
 }
 
